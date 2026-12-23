@@ -11350,7 +11350,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '1.1';
+const GAME_VERSION = '1.2';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
@@ -11378,7 +11378,7 @@ function drawDownload() {
   drawBackground(BIOMES[0], G.time * 8, 0, G.time);
   ctx.fillStyle = 'rgba(16,8,34,.55)'; fillScreen();
   text('Get the desktop app', W / 2, 18, 18, '#ffcf4d', 'center');
-  text('Version ' + GAME_VERSION + '  \u2022  plays without the internet', W / 2, 42, 8, '#e8dcff', 'center');
+  text('Version ' + GAME_VERSION + '  \u2022  updates itself, plays offline too', W / 2, 42, 8, '#e8dcff', 'center');
   BUILDS.forEach((b, i) => {
     const x = W / 2 - 214 + i * 222;
     panel(x, 58, 206, 172, 'rgba(24,14,48,.94)', '#8a5cff');
