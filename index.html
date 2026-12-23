@@ -6317,19 +6317,19 @@ Boss.prototype.update = function(dt) {
 /* The desert's twilight rhythm is a readable environmental feature.
    Night silhouettes and lantern motes make the cycle visible without
    hiding hazards or reducing contrast needed for platforming. */
-const DAY_CYCLE = 300;   // seconds for a full day and night
-function dayPhase() { return ((Save.dayClock || 0) / DAY_CYCLE + 0.14) % 1; }
+const DAY_CYCLE = 420;   // seconds for a full day and night
+function dayPhase() { return ((Save.dayClock || 0) / DAY_CYCLE + 0.1) % 1; }
 function isNight() {
   if (G.tutorial || G.umbraFight) return false;
   const c = dayPhase();
-  return c > 0.62 || c < 0.08;
+  return c > 0.8 || c < 0.03;
 }
 function nightAmount() {
   if (G.tutorial || G.umbraFight) return 0;
   const c = dayPhase();
-  return c > 0.52 && c <= 0.68 ? (c - 0.52) / 0.16
-    : c > 0.68 || c <= 0.02 ? 1
-    : c < 0.14 ? (0.14 - c) / 0.12 : 0;
+  return c > 0.72 && c <= 0.82 ? (c - 0.72) / 0.1          // mostly daylight; night is the short part
+    : c > 0.82 || c <= 0.01 ? 1
+    : c < 0.07 ? (0.07 - c) / 0.06 : 0;
 }
 /* who wakes up in each world after dark */
 const NIGHT_POOL = {
@@ -6362,7 +6362,7 @@ function drawDesertCycle() {
   if (G.cine) return;
   const dark = nightAmount();
   if (dark <= 0) return;
-  const depth = { grass: 0.34, savanna: 0.32, forest: 0.18, ice: 0.18, desert: 0.26 }[G.biome.key] || 0.26;
+  const depth = { grass: 0.22, savanna: 0.2, forest: 0.1, ice: 0.11, desert: 0.16 }[G.biome.key] || 0.18;
   ctx.fillStyle = 'rgba(20,24,66,' + depth * dark + ')';
   fillScreen();
   for (let i = 0; i < 22; i++) {
@@ -6374,7 +6374,7 @@ function drawDesertCycle() {
   }
   ctx.globalAlpha = 1;
   const c = dayPhase();
-  if (isNight() || (c > 0.52 && c <= 0.62)) {
+  if (isNight() || (c > 0.72 && c <= 0.8)) {
     if (!G.nightLabelDone && !told('night-label')) G.nightLabelUntil = G.time + 4;
     G.nightLabelDone = true;
     if (G.time < (G.nightLabelUntil || 0)) {
@@ -8626,7 +8626,7 @@ drawHUD = function() {
   if (G.screen === 'play' && !G.umbraFight && !G.tutorial && TW.sky) {
     drawSky(G.time);
     if (TW.kind === 'dark') drawDarkness(Save.settings.easy ? .62 : isHard() ? .9 : .82);
-    else if (TW.kind === 'dusk') drawDarkness(.5);
+    else if (TW.kind === 'dusk') drawDarkness(.3);
     if (TW.kind === 'gust') {
       const f = gustForce(), soon = G.time % 7 > 3.6 && G.time % 7 <= 4.4;
       if (f) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; for (let i = 0; i < 16; i++) { const x = W - ((G.time * 420 + hash2(i, 8) * W) % (W + 60)), y = 60 + hash2(i, 9) * (H - 90); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 26, y); ctx.stroke(); } }
@@ -11462,7 +11462,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '2.2';
+const GAME_VERSION = '2.3';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
@@ -11707,6 +11707,12 @@ const _sharpScenery = drawBackground;
 drawBackground = function (b, camX, camY, t) {
   _sharpScenery(b, camX, camY, t);
   if (pixelText) sharpBackdrop();
+};
+/* every level opens in broad daylight; the sixth of each biome opens at dusk, so night animals stay easy to find */
+const _daylightStart = startLevel;
+startLevel = function (b, l) {
+  Save.dayClock = l === 5 ? DAY_CYCLE * .61 : 0;
+  return _daylightStart(b, l);
 };
 /* <<END FIXES>> */
 </script>
