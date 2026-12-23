@@ -4918,7 +4918,7 @@ function drawRelicPointer() {
 function controlsCard(p, t) {
   const a = p.form && ANIMALS[p.form];
   const title = a ? a.name + '   [Z] ' + a.z.split(' (')[0] : 'Orion';
-  const lines = a ? ['[\u2190][\u2192] Move   [SPACE] Jump   [Q] Back to Orion'] : ['[\u2190][\u2192] Move   [SPACE] Jump   [S] Drop down', 'Stomp an animal to daze it, then [E] possess'];
+  const lines = a ? ['[\u2190][\u2192] Move   [SPACE] Jump   [Q] Back to Orion'] : ['[\u2190][\u2192] Move   [SPACE] Jump   [S] Drop down', '[E] Possess'];
   if (a && firstSight('ability:' + p.form, G.level)) lines.push(a.ability);
   const h = 19 + lines.length * 10, y = H - 4 - h;
   ctx.save();
@@ -11360,7 +11360,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '1.4';
+const GAME_VERSION = '1.5';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
