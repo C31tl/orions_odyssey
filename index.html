@@ -528,7 +528,17 @@ function starsIn(b) {
 
 /* ---------- text helpers ---------- */
 /* ---------- one pixel grid for the whole level ---------- */
-let pixelText = null, pixelBuffer = null;
+let pixelText = null, pixelBuffer = null, backdrop = null, backdropHeld = false;
+/* scenery stays sharp: set it aside, so only what is drawn after it gets pixelated */
+function sharpBackdrop() {
+  if (!backdrop) backdrop = document.createElement('canvas');
+  if (backdrop.width !== canvas.width || backdrop.height !== canvas.height) { backdrop.width = canvas.width; backdrop.height = canvas.height; backdropHeld = false; }
+  const g = backdrop.getContext('2d');
+  if (!backdropHeld) g.clearRect(0, 0, backdrop.width, backdrop.height);
+  g.drawImage(canvas, 0, 0);
+  backdropHeld = true;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.restore();
+}
 function pixelate() {
   const queued = pixelText; pixelText = null;
   const w = Math.max(1, Math.round(canvas.width / SCALE)), h = Math.max(1, Math.round(canvas.height / SCALE));
@@ -541,6 +551,7 @@ function pixelate() {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
+  if (backdropHeld) { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(backdrop, 0, 0); backdropHeld = false; }
   ctx.drawImage(pixelBuffer, 0, 0, canvas.width, canvas.height);
   for (const q of queued || []) { ctx.setTransform(q.m); ctx.globalAlpha = q.alpha; q.draw(); }
   ctx.restore();
@@ -1219,7 +1230,7 @@ const ORION_TOP = [
   '...ysssssssss...',
   '...yssesssess...',
   '....ssssssssss..',
-  '....sssssmmss...',
+  '....ssssmmsss...',
   '.....ssssss.....',
   '..rrrrrrrrrr....',
   '.rrrtttttttt....'
@@ -1243,7 +1254,7 @@ const ORION_POSES = {
     '..pp.....kkk....', '.kkk.....kkkk...', '.kkkk...........', '................']
 };
 const ORION_COLORS = {
-  y: '#ffcf4d', s: '#f3b995', e: '#2b1b4a', m: '#c7665a', r: '#e0364f',
+  y: '#ffcf4d', s: '#f3b995', e: '#2b1b4a', m: '#b5574e', r: '#e0364f',
   t: '#3a58c7', g: '#fff59a', o: '#6b3f1d', p: '#2c2f4a', k: '#7a4a21'
 };
 const orionSprites = {};
@@ -4854,7 +4865,7 @@ function drawPlay() {
   // keep the camera inside the stage if the screen was rotated while paused
   G.cam.x = clamp(G.cam.x, 0, Math.max(0, G.level.w * T - W));
   G.cam.y = clamp(G.cam.y, 0, ROWS * T - H);
-  pixelText = [];
+  pixelText = []; backdropHeld = false;
   drawBackground(b, G.cam.x, G.cam.y, t);
   ctx.save();
   let ox = -Math.round(G.cam.x), oy = -Math.round(G.cam.y);
@@ -10980,6 +10991,7 @@ function paintSet(c, dx, dy) {
     if (S.stars) sceneStars(c.T, S.stars === true ? undefined : S.stars);
   } else drawBackground(S.look, camX + 300, 0, c.T);
   if (S.tint) { ctx.fillStyle = S.tint; fillScreen(); }
+  if (pixelText) sharpBackdrop();
   ctx.restore();
 }
 function drawFilm(c) {
@@ -11450,7 +11462,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '2.1';
+const GAME_VERSION = '2.2';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
@@ -11658,7 +11670,7 @@ function drawGlowWorm(x, y, t) {
 const _retroFrame = frameDraw;
 frameDraw = function (dt) {
   if (G.screen === 'play' || G.screen === 'logo' || G.screen === 'title') return _retroFrame(dt);   // intro and title stay sharp
-  pixelText = [];
+  pixelText = []; backdropHeld = false;
   const out = _retroFrame(dt);
   if (pixelText) pixelate();
   return out;
@@ -11689,6 +11701,12 @@ drawStar = function (x, y, r, t, color) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .48 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
   ctx.closePath(); ctx.fillStyle = color || '#ffe45c'; ctx.fill();
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(60,30,0,.7)'; ctx.stroke(); ctx.restore();
+};
+
+const _sharpScenery = drawBackground;
+drawBackground = function (b, camX, camY, t) {
+  _sharpScenery(b, camX, camY, t);
+  if (pixelText) sharpBackdrop();
 };
 /* <<END FIXES>> */
 </script>
