@@ -4914,6 +4914,24 @@ function drawRelicPointer() {
   poly(ctx, [[12, -4], [18, 0], [12, 4]], '#ffe45c');
   ctx.restore();
 }
+/* bottom-left card on keyboard: who you are and which keys do what */
+function controlsCard(p, t) {
+  const a = p.form && ANIMALS[p.form];
+  const title = a ? a.name + '   [Z] ' + a.z.split(' (')[0] : 'Orion';
+  const lines = a ? ['[\u2190][\u2192] Move   [SPACE] Jump   [Q] Back to Orion'] : ['[\u2190][\u2192] Move   [SPACE] Jump   [S] Drop down', 'Stomp an animal to daze it, then [E] possess'];
+  if (a && firstSight('ability:' + p.form, G.level)) lines.push(a.ability);
+  const h = 19 + lines.length * 10, y = H - 4 - h;
+  ctx.save();
+  ctx.font = 'bold 7px monospace';
+  const w = Math.max(190, ...lines.map(l => ctx.measureText(l).width + 48), a ? ctx.measureText(title).width * 8 / 7 + 48 : 0);
+  ctx.restore();
+  panel(4, y, Math.ceil(w), h, 'rgba(20,16,40,.72)');
+  if (a) drawAnimal(p.form, 22, H - 9, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');
+  else drawSprite(orionSprites.idle, 22, H - 7, 1, false);
+  text(title, 42, y + 5, a ? 8 : 9, a ? '#3df5ff' : '#ffcf4d');
+  lines.forEach((l, i) => text(l, 42, y + 17 + i * 10, 7, a && i ? '#cfeff5' : '#e8e0f5'));
+}
+
 function drawHUD() {
   const p = G.player, t = G.time;
   panel(4, 4, 128, 40, 'rgba(20,16,40,.72)');
@@ -4964,19 +4982,10 @@ function drawHUD() {
     } else {
       drawSprite(orionSprites.idle, 22, 95, 1, false);
       text('Orion', 42, 72, 9, '#ffcf4d');
-      if (firstSight('daze-tip', G.level)) text('Daze, then tap \u2605', 42, 85, 7, '#e8e0f5');
+      text('Daze, then tap \u2605', 42, 85, 7, '#e8e0f5');
     }
-  } else if (p.form) {
-    panel(4, H - 34, 190, 30, 'rgba(20,16,40,.72)');
-    const a = ANIMALS[p.form];
-    drawAnimal(p.form, 22, H - 9, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');
-    text(a.name + '   [Z] ' + a.z.split(' (')[0], 42, H - 29, 8, '#3df5ff');
-    if (firstSight('ability:' + p.form, G.level)) text(a.ability, 42, H - 18, 7, '#cfeff5');
   } else {
-    panel(4, H - 34, 190, 30, 'rgba(20,16,40,.72)');
-    drawSprite(orionSprites.idle, 22, H - 7, 1, false);
-    text('Orion', 42, H - 29, 9, '#ffcf4d');
-    if (firstSight('daze-tip', G.level)) text('Daze an animal, then press [E]', 42, H - 17, 7, '#e8e0f5');
+    controlsCard(p, t);
   }
 
   if (SIG.m && SIG.m.key === 'cold' && !G.boss && !G.tutorial) {
@@ -11351,7 +11360,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '1.3';
+const GAME_VERSION = '1.4';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
