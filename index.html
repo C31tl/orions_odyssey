@@ -10892,17 +10892,52 @@ function actorHeight(a) {
   if (a.kind === 'bat') return 18 * a.s;
   return animalSprite(a.kind, 0, 'free').height * a.s;
 }
-function drawEmote(c, a, toScreen) {               // drawn on top of the picture, kept clear of the face
+/* where the head really is in a sprite: first painted row, and the middle of the pixels just under it */
+const headCache = new Map();
+function headOf(spr) {
+  if (headCache.has(spr)) return headCache.get(spr);
+  const w = spr.width, h = spr.height, d = spr.getContext('2d').getImageData(0, 0, w, h).data;
+  const painted = (x, y) => d[(y * w + x) * 4 + 3] > 0;
+  let top = 0; while (top < h - 1 && ![...Array(w).keys()].some(x => painted(x, top))) top++;
+  let sum = 0, n = 0;
+  for (let y = top; y < Math.min(h, top + 7); y++) for (let x = 0; x < w; x++) if (painted(x, y)) { sum += x + .5; n++; }
+  const head = { up: h - top, side: n ? sum / n - w / 2 : 0 };
+  headCache.set(spr, head);
+  return head;
+}
+function headPoint(c, a) {                        // follows the same hop, squash and bob as the body
+  let sy = a.sy;
+  if (a.hop && a.to && c.bt > a.wait) sy *= 1 + .18 * Math.abs(Math.cos(clamp((c.bt - a.wait) / a.dur, 0, 1) * Math.PI)) - .06;
+  const since = c.T - (a.landed || -9);
+  if (since < .22) sy *= 1 - .22 * Math.sin(since / .22 * Math.PI);
+  if (!a.moving && !a.hop && since >= .22) sy *= 1 + Math.sin(c.T * 3 + a.x * .1) * .018;
+  const spr = a.kind === 'orion' ? orionSprites.idle : ANIMALS[a.kind] && a.kind !== 'owl' && a.kind !== 'bat' ? animalSprite(a.kind, 0, 'free') : null;
+  if (spr) { const h = headOf(spr); return [a.x + h.side * a.s * (a.flip ? -1 : 1), a.y - h.up * a.s * sy]; }
+  const bob = a.kind === 'lyra' && a.moving ? Math.abs(Math.sin(c.T * 10)) * 3 : a.kind === 'umbra' ? -Math.sin(c.T * 1.8) * 2.5 + 2 : 0;
+  return [a.x, a.y - actorHeight(a) * sy - bob];
+}
+function drawEmote(c, a, toScreen) {               // just the symbol, riding above the head
   const T = c.T;
   if (!a.emote || a.a <= 0 || T - a.emoteAt >= 1.6) return;
-  const q = clamp((T - a.emoteAt) / .22, 0, 1), k = q < 1 ? q * 1.25 : 1;
-  let [x, y] = toScreen(a.x, a.y - actorHeight(a));
-  y -= 17;
-  if (y < 40) { y = 40; x += (a.flip ? -1 : 1) * 10 * a.s * c.cam.z; }
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  disc(ctx, 0, 0, 11, 11, '#fff'); poly(ctx, [[-4, 9], [-1, 16], [4, 9]], '#fff');
-  if (a.emote === '\u2665') drawHeart(-4, -5, true);
-  else text(a.emote, 0, -7, a.emote.length > 1 ? 10 : 13, a.emote === '!' ? '#e0364f' : '#3b2a63', 'center', false);
+  const age = T - a.emoteAt, q = clamp(age / .2, 0, 1);
+  const k = (q < 1 ? q * 1.3 : 1 + .3 * Math.max(0, 1 - (age - .2) / .15)) * clamp(Math.sqrt(c.cam.z), 1, 1.4);
+  let [x, y] = toScreen(...headPoint(c, a));
+  y = Math.max(40, y - 3);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.globalAlpha *= a.a * clamp((1.6 - age) / .25, 0, 1);
+  ctx.lineJoin = 'round'; ctx.strokeStyle = '#1a0c28';
+  if (a.emote === '\u2665') {
+    ctx.beginPath(); ctx.moveTo(0, -1);
+    ctx.bezierCurveTo(-9, -7, -7, -14, -3.5, -13); ctx.bezierCurveTo(-1.5, -12.5, 0, -11, 0, -10);
+    ctx.bezierCurveTo(0, -11, 1.5, -12.5, 3.5, -13); ctx.bezierCurveTo(7, -14, 9, -7, 0, -1);
+    ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#ff5470'; ctx.fill();
+    disc(ctx, -3.5, -10, 1.3, 1.3, '#ffd0da');
+  } else {
+    ctx.font = 'bold ' + (a.emote.length > 1 ? 13 : 16) + 'px "Trebuchet MS", Verdana, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3;
+    ctx.strokeText(a.emote, 0, 0);
+    ctx.fillStyle = a.emote === '!' ? '#ffd23f' : '#ffffff';
+    ctx.fillText(a.emote, 0, 0);
+  }
   ctx.restore();
 }
 function paintSet(c, dx, dy) {
@@ -11382,7 +11417,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '1.7';
+const GAME_VERSION = '1.8';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
