@@ -10004,7 +10004,7 @@ class Plat extends Mover {
   draw() { if (this.look) this.look(); }
 }
 Plat.prototype.look = function () { MECH_BY[this.key].look(this); };
-const addPlat = o => G.movers.push(new Plat(Object.assign({ key: SIG.m.key }, o)));
+const addPlat = o => G.movers.push(new Plat(Object.assign({ key: SIG.s.m.key }, o)));
 
 /* every section is a list of builder calls on the piece() helper; k = 0..5 */
 const MECH = [
@@ -10629,7 +10629,24 @@ const MECH = [
 const MECH_BY = {};
 MECH.forEach(r => r.forEach(m => MECH_BY[m.key] = m));
 
-/* ---------- stages: opening, signature, gate, signature, gate, finish ---------- */
+/* ---------- stages: platforming, gates, one signature twist, and old friends ---------- */
+/* classic ground for each world, six different stretches to a level */
+const CLASSIC = [
+  ['rolling', 'springs', 'stumps', 'hurdles', 'canopy', 'ferries', 'fork', 'vines', 'islands', 'valley', 'mesa', 'tunnel'],
+  ['mesa', 'rolling', 'canopy', 'hurdles', 'ruins', 'crumble', 'vents', 'stumps', 'fork', 'pyramid', 'valley', 'islands'],
+  ['vines', 'canopy', 'stones', 'tower', 'tunnel', 'crumble', 'fork', 'stumps', 'ruins', 'springs', 'valley', 'hurdles'],
+  ['glacier', 'islands', 'stones', 'belts', 'beat', 'tower', 'icefall', 'ferries', 'hurdles', 'mesa', 'valley', 'stumps'],
+  ['pyramid', 'mirage', 'timers', 'valley', 'sands', 'hurdles', 'crumble', 'ruins', 'rolling', 'tower', 'vents', 'fork']
+];
+const OPENING = ['rolling', 'stumps', 'hurdles', 'fork', 'mesa', 'springs'];   // the very first level stays gentle
+function classicKind(b, l, s, j) { return b === 0 && l === 0 ? OPENING[s * 2 + j] : CLASSIC[b][(l * 5 + s * 2 + j) % CLASSIC[b].length]; }
+/* mechanics that work on their own, so later levels can bring them back */
+const GUESTS = [[0, 1, 2, 4, 5], [0, 1, 3, 4, 5, 6], [0, 1, 5, 6], [0, 1, 2, 3, 5, 6], [0, 1, 2, 3, 4, 6]];
+function guestFor(b, l, s) {
+  const known = GUESTS[b].filter(i => i < l);
+  if (!s || !known.length || (s === 2 && known.length < 2)) return null;
+  return MECH[b][known[(l + s) % known.length]];
+}
 function leadRows(b) { return piece(8, g => { g.put(2, 1, 'P'); if (b === 3) g.put(5, 1, 'f'); }); }
 function sigRows(m, k) { return piece(m.w, g => m.make(g, k)); }
 function sigArena(b, l) {                              // no two guardians share a floor plan
@@ -10657,23 +10674,30 @@ buildStage = function (b, l, s) {
     st.shrines.push(animal);
     if (type === 'switch') for (let y = 0; y < ROWS; y++) for (let x = from; x < st.w; x++) if (st.grid[y][x] === 'S') st.switchRequirements[x + ',' + y] = animal;
   };
-  const section = k => {
+  const section = (mech, k) => {
     const from = st.w;
-    appendChunk(st, sigRows(m, k), m.line, m.mk === '789' || m.key === 'hollow');
-    st.sig.push({ from, to: st.w, k });
+    appendChunk(st, sigRows(mech, k), mech.line, mech.mk === '789' || mech.key === 'hollow');
+    st.sig.push({ from, to: st.w, k, key: mech.key });
   };
+  const rng = makeRng(4100 + b * 977 + l * 131 + s * 17);
+  const o = { s, hard, shuffle: a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; } };
+  const classic = j => { const [w, make] = SEG[classicKind(b, l, s, j)](o); appendChunk(st, piece(w, g => { make(g); if (b === 3) g.put(1, 1, 'f'); })); };
+  const twist = () => section(m, s ? s * 2 + l % 2 : 0);
+  const guest = guestFor(b, l, s);
+  const secondGate = () => { if (gates.length > 1) gate(1); };
+  const moon = () => { if (b === 2 && l === 3 && s === 1) { appendChunk(st, MOON_CHUNK.rows, MOON_CHUNK.hint); st.shrines.push(MOON_CHUNK.shrine); } };
   appendChunk(st, leadRows(b));
-  section(s * 2);
-  if (gates.length) gate(0);
-  appendChunk(st, CHECKPOINT_CHUNK);
-  section(s * 2 + 1);
-  if (b === 2 && l === 3 && s === 1) { appendChunk(st, MOON_CHUNK.rows, MOON_CHUNK.hint); st.shrines.push(MOON_CHUNK.shrine); }
-  if (gates.length > 1) gate(1);
+  if (s === 0) {                                        // learn the ground, then meet the twist
+    classic(0); if (gates.length) gate(0); twist(); appendChunk(st, CHECKPOINT_CHUNK); classic(1); secondGate();
+  } else if (s === 1) {                                 // an old friend first, the twist after the flag
+    classic(0); if (gates.length) gate(0); if (guest) section(guest, (l + 1) % 6); appendChunk(st, CHECKPOINT_CHUNK); moon(); twist(); classic(1); secondGate();
+  } else {                                              // open on the twist
+    twist(); classic(0); if (gates.length) gate(0); appendChunk(st, CHECKPOINT_CHUNK); classic(1); if (guest) section(guest, (l + 3) % 6); secondGate();
+  }
   if (s === 2) { appendChunk(st, CHECKPOINT_CHUNK); appendChunk(st, sigArena(b, l)); st.guardian = true; }
   else appendChunk(st, CHUNK_END);
   const candidates = [];
   for (let x = 24; x < st.w - 24; x++) for (let y = 2; y < ROWS - 1; y++) if (st.grid[y][x] === 'c') candidates.push([x, y]);
-  const rng = makeRng(4100 + b * 977 + l * 131 + s * 17);
   if (candidates.length && s !== 2) { const p = candidates[Math.floor(rng() * candidates.length)]; st.grid[p[1]][p[0]] = '*'; }
   else st.grid[SURFACE - 10][st.w - 16] = '*';
   return st;
@@ -10683,17 +10707,19 @@ buildStage = function (b, l, s) {
 /* each section keeps its own state, so two copies of a mechanic never mix */
 function sigSetup(L, m) {
   const parts = (L.sig || []).map(part => {
-    const s = { o: [], k: part.k, x0: part.from * T, x1: part.to * T };
+    const own = MECH_BY[part.key] || m;
+    const s = { o: [], m: own, k: part.k, x0: part.from * T, x1: part.to * T };
     for (let x = part.from; x < part.to; x++) for (let y = 0; y < ROWS; y++) {
       const ch = L.grid[y][x];
-      if (m.mk.includes(ch)) { s.o.push({ c: ch, x: x * T + 8, y: y * T, tx: x, ty: y }); L.grid[y][x] = ' '; }
+      if (own.mk.includes(ch)) { s.o.push({ c: ch, x: x * T + 8, y: y * T, tx: x, ty: y }); L.grid[y][x] = ' '; }
     }
     return s;
   });
   SIG = { m, parts, s: parts[0] || { o: [] } };
-  for (const s of parts) { SIG.s = s; if (m.start) m.start(s); }
+  for (const s of parts) { SIG.s = s; if (s.m.start) s.m.start(s); }
 }
-function sigEach(fn) { if (!SIG.m) return; for (const s of SIG.parts) { SIG.s = s; fn(SIG.m, s); } }
+function sigEach(fn) { if (!SIG.m) return; for (const s of SIG.parts) { SIG.s = s; fn(s.m, s); } }
+const sigMain = () => SIG.parts.find(s => s.m === SIG.m && sigNear(s));    // the level's own section, if Orion is in it
 const sigNear = s => G.player && mid(G.player) > s.x0 - 40 && mid(G.player) < s.x1 + 40;
 function sigLevel() { return !G.tutorial && !G.umbraFight && G.level && G.level.sig ? MECH[G.biomeIndex][G.levelIndex] : null; }
 /* movers look their section up by position, so they can find their own bulbs */
@@ -10730,7 +10756,7 @@ drawEffects = function () { _sigFx(); sigEach((m, s) => { if (m.front) m.front(s
 const _sigDark = drawDarkness;
 drawDarkness = function (alpha) {
   if (SIG.m && SIG.m.key === 'glow' && G.player) {
-    const s = SIG.parts.find(sigNear) || SIG.parts[0], r = (s && s.light) || 110;
+    const s = sigMain(), r = (s && s.light) || 120;
     const x = (mid(G.player) - G.cam.x), y = (G.player.y + 8 - G.cam.y);
     const g = ctx.createRadialGradient(x, y, r * .35, x, y, r);
     g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(4,3,10,.97)');
@@ -10743,14 +10769,14 @@ const _sigHUD = drawHUD;
 drawHUD = function () {
   _sigHUD();
   if (!SIG.m || !SIG.m.hud || G.boss) return;
-  const s = SIG.parts.find(sigNear);
+  const s = sigMain();
   if (s) SIG.m.hud(s);
 };
 /* biome-wide hazards now belong to single levels */
 updateHazards = function (dt) {
   const p = G.player;
   if (G.tutorial || G.boss || !SIG.m) return;
-  const near = SIG.parts.some(sigNear);
+  const near = !!sigMain();
   if (SIG.m.key === 'stampede') {
     G.hazardTimer -= dt;
     if (G.hazardTimer <= 0 && G.stampedeWarn <= 0 && !G.herd.length && near) {
@@ -11462,7 +11488,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '2.3';
+const GAME_VERSION = '2.4';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
