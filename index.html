@@ -1265,11 +1265,11 @@ for (const pose in ORION_POSES) {
 /* ---------- cosmetics: outfits (coins) and masks ---------- */
 const OUTFITS = [
   { id: 'classic', name: 'Spiritwalker', price: 0, colors: {} },
-  { id: 'ranger', name: 'Forest Ranger', price: 150, colors: { r: '#c9a227', t: '#2f7d46', g: '#e9f7a8', p: '#4a3a28' } },
-  { id: 'frost', name: 'Frost Walker', price: 200, colors: { r: '#e9f8ff', t: '#3fa6c9', g: '#ffffff', p: '#27506e', k: '#c9dbe8' } },
-  { id: 'sunset', name: 'Sunset Rider', price: 250, colors: { r: '#7b2d8e', t: '#e8742a', g: '#ffe08a', p: '#5a2438' } },
-  { id: 'midnight', name: 'Midnight', price: 300, colors: { r: '#8a5cff', t: '#1d1b3f', g: '#9ff3ff', p: '#14122b', k: '#3a3560' } },
-  { id: 'royal', name: 'Golden Royal', price: 600, colors: { r: '#b3122f', t: '#f0b323', g: '#ffffff', p: '#7a4a08', k: '#4a2a08' } }
+  { id: 'ranger', name: 'Forest Ranger', price: 300, colors: { r: '#c9a227', t: '#2f7d46', g: '#e9f7a8', p: '#4a3a28' } },
+  { id: 'frost', name: 'Frost Walker', price: 450, colors: { r: '#e9f8ff', t: '#3fa6c9', g: '#ffffff', p: '#27506e', k: '#c9dbe8' } },
+  { id: 'sunset', name: 'Sunset Rider', price: 550, colors: { r: '#7b2d8e', t: '#e8742a', g: '#ffe08a', p: '#5a2438' } },
+  { id: 'midnight', name: 'Midnight', price: 700, colors: { r: '#8a5cff', t: '#1d1b3f', g: '#9ff3ff', p: '#14122b', k: '#3a3560' } },
+  { id: 'royal', name: 'Golden Royal', price: 1500, colors: { r: '#b3122f', t: '#f0b323', g: '#ffffff', p: '#7a4a08', k: '#4a2a08' } }
 ];
 /* masks repaint the upper part of Orion's face; '.' leaves it alone */
 const MASKS = [
@@ -1277,10 +1277,10 @@ const MASKS = [
   { id: 'owl', name: 'Owl Mask', price: null, how: 'Reward: cross a moon bridge in the forest.',
     colors: { '1': '#6b4327', '2': '#fff0d4', '3': '#ffb52e', '4': '#1a0c10', '5': '#e89a22' },
     rows: { 0: '..11........11..', 1: '..1111111111111.', 2: '..1111111111111.', 3: '..1122211122211.', 4: '..1223322233221.', 5: '..1234422244321.', 6: '..1223325233221.', 7: '...12222555221..', 8: '....111125111...' } },
-  { id: 'fox', name: 'Fox Mask', price: 250,
+  { id: 'fox', name: 'Fox Mask', price: 550,
     colors: { '1': '#e8742a', '2': '#fff1dc', '3': '#ffd23f', '4': '#2a120c' },
     rows: { 0: '....1......1....', 1: '....11....11....', 2: '....121111121...', 4: '...11111111111..', 5: '...11131111311..', 6: '...11141111411..', 7: '....222222222...', 8: '.......22244....' } },
-  { id: 'bunny', name: 'Bunny Ears', price: 180,
+  { id: 'bunny', name: 'Bunny Ears', price: 400,
     colors: { '1': '#f4f0fa', '2': '#f29db4' },
     rows: { 0: '....121..121....', 1: '....121..121....', 2: '....121111121...', 3: '...1111111111...' } }
 ];
@@ -5390,11 +5390,11 @@ function drawMap() {
 
 /* ---------- shop ---------- */
 const BIOME_SPECIALS = [
-  { id: 'magnet', name: 'Clover Charm', desc: 'Coins fly to you when you are near.', price: 5 },
-  { id: 'boots', name: 'Sun Boots', desc: 'A second jump while in the air.', price: 9 },
-  { id: 'cloak', name: 'Leaf Cloak', desc: 'Hold jump to fall slowly, in any form.', price: 10 },
-  { id: 'scarf', name: 'Ember Scarf', desc: 'Complete immunity to the cold.', price: 8 },
-  { id: 'soles', name: 'Dune Soles', desc: 'Walk across quicksand in any form.', price: 8 }
+  { id: 'magnet', name: 'Clover Charm', desc: 'Coins fly to you when you are near.', price: 7 },
+  { id: 'boots', name: 'Sun Boots', desc: 'A second jump while in the air.', price: 12 },
+  { id: 'cloak', name: 'Leaf Cloak', desc: 'Hold jump to fall slowly, in any form.', price: 13 },
+  { id: 'scarf', name: 'Ember Scarf', desc: 'Complete immunity to the cold.', price: 11 },
+  { id: 'soles', name: 'Dune Soles', desc: 'Walk across quicksand in any form.', price: 11 }
 ];
 function relicsLeft() {
   return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) - (Save.relicsSpent || 0));
@@ -5403,17 +5403,17 @@ function shopStock(b) {
   const owned = Save.upgrades.hearts || 0;
   const s = BIOME_SPECIALS[b];
   return [
-    { icon: 'heart', name: 'Heart Container ' + (owned < 3 ? (owned + 1) : ''), desc: '+1 maximum health, forever.', price: [5, 8, 12][owned] || 12, relic: true,
+    { icon: 'heart', name: 'Heart Container ' + (owned < 3 ? (owned + 1) : ''), desc: '+1 maximum health, forever.', price: [7, 10, 14][owned] || 14, relic: true,
       sold: owned >= 3, buy: () => { Save.upgrades.hearts = owned + 1; } },
     { icon: s.id, name: s.name, desc: s.desc, price: s.price, relic: true,
       sold: !!Save.upgrades[s.id], buy: () => { Save.upgrades[s.id] = true; } },
-    { icon: 'star', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 6, relic: true,
+    { icon: 'star', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 8, relic: true,
       sold: !!Save.upgrades.daze, buy: () => { Save.upgrades.daze = true; } },
-    { icon: 'speed', name: 'Speed Berry  (have ' + Save.items.speed + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 1, relic: true,
+    { icon: 'speed', name: 'Speed Berry  (have ' + Save.items.speed + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 2, relic: true,
       buy: () => { Save.items.speed += 2; } },
-    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'absorbs the next hit. Pack of 2.', price: 1, relic: true,
+    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'absorbs the next hit. Pack of 2.', price: 2, relic: true,
       buy: () => { Save.items.shield += 2; } },
-    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. 2x', price: 2, relic: true,
+    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. 2x', price: 3, relic: true,
       buy: () => { Save.items.star += 2; } }
   ];
 }
@@ -11492,7 +11492,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '2.5';
+const GAME_VERSION = '2.6';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
