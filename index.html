@@ -11450,7 +11450,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '2.0';
+const GAME_VERSION = '2.1';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
@@ -11657,7 +11657,7 @@ function drawGlowWorm(x, y, t) {
 /* menus, title, story and results share the level's pixel look */
 const _retroFrame = frameDraw;
 frameDraw = function (dt) {
-  if (G.screen === 'play') return _retroFrame(dt);
+  if (G.screen === 'play' || G.screen === 'logo' || G.screen === 'title') return _retroFrame(dt);   // intro and title stay sharp
   pixelText = [];
   const out = _retroFrame(dt);
   if (pixelText) pixelate();
@@ -11681,6 +11681,14 @@ Shot.prototype.draw = function () {
   else if (this.kind === 'carrot' && this.vx < 0) ctx.scale(-1, 1);
   a.rows.forEach((row, j) => { for (let i = 0; i < w; i++) if (row[i] !== '.') { ctx.fillStyle = a.pal[row[i]]; ctx.fillRect(i - (w >> 1), j - (h >> 1), 1, 1); } });
   ctx.restore();
+};
+const _pixelStar = drawStar;
+drawStar = function (x, y, r, t, color) {
+  if (G.screen !== 'title' && G.screen !== 'logo') return _pixelStar(x, y, r, t, color);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2) * .25); ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .48 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+  ctx.closePath(); ctx.fillStyle = color || '#ffe45c'; ctx.fill();
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(60,30,0,.7)'; ctx.stroke(); ctx.restore();
 };
 /* <<END FIXES>> */
 </script>
