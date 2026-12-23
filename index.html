@@ -1269,7 +1269,19 @@ const OUTFITS = [
   { id: 'frost', name: 'Frost Walker', price: 450, colors: { r: '#e9f8ff', t: '#3fa6c9', g: '#ffffff', p: '#27506e', k: '#c9dbe8' } },
   { id: 'sunset', name: 'Sunset Rider', price: 550, colors: { r: '#7b2d8e', t: '#e8742a', g: '#ffe08a', p: '#5a2438' } },
   { id: 'midnight', name: 'Midnight', price: 700, colors: { r: '#8a5cff', t: '#1d1b3f', g: '#9ff3ff', p: '#14122b', k: '#3a3560' } },
-  { id: 'royal', name: 'Golden Royal', price: 1500, colors: { r: '#b3122f', t: '#f0b323', g: '#ffffff', p: '#7a4a08', k: '#4a2a08' } }
+  { id: 'royal', name: 'Golden Royal', price: 1500, colors: { r: '#b3122f', t: '#f0b323', g: '#ffffff', p: '#7a4a08', k: '#4a2a08' } },
+  { id: 'safari', name: 'Safari Scout', price: 400, colors: { r: '#d9772b', t: '#b89a5a', g: '#fff4c8', p: '#6a5432', k: '#4a3218', 1: '#c9a96a', 2: '#6a4a26' },
+    rows: { 0: '.....111111.....', 1: '....11111111....', 2: '....22222222....', 3: '.11111111111111.' } },
+  { id: 'parka', name: 'Snow Parka', price: 600, colors: { r: '#2f86c9', t: '#e0364f', g: '#ffffff', p: '#2a3a66', k: '#e8f4ff', 1: '#c92c48', 2: '#f4fbff' },
+    rows: { 0: '....11111111....', 1: '...1111111111...', 2: '..111111111111..', 3: '..122222222221..', 4: '..12.........21.', 5: '..12.........21.', 6: '..12.........21.', 7: '..12.........21.', 8: '..12.........21.', 9: '..122222222221..' } },
+  { id: 'ninja', name: 'Night Ninja', price: 650, colors: { r: '#c4243c', t: '#23243a', g: '#c4243c', p: '#1a1b2c', k: '#11121f', o: '#c4243c', 1: '#23243a', 2: '#c4243c' },
+    rows: { 0: '................', 1: '.....111111.....', 2: '....11111111....', 3: '...2222222222...', 4: '.2211......11...', 5: '2..1............', 6: '...1............', 7: '....1111111111..', 8: '....111111111...', 9: '.....111111.....' } },
+  { id: 'pirate', name: 'Sea Captain', price: 800, colors: { r: '#1c1c2e', t: '#a8243a', g: '#ffd23f', p: '#2b2438', k: '#17121c', o: '#ffd23f', 1: '#211a2a', 2: '#ffd23f', 3: '#f4f0fa' },
+    rows: { 0: '....11111111....', 1: '...1111331111...', 2: '..111113311111..', 3: '.11222222222211.' } },
+  { id: 'wizard', name: 'Star Wizard', price: 900, colors: { r: '#5b2fb0', t: '#3a2478', g: '#ffe45c', p: '#2a1a58', k: '#1d1240', o: '#ffe45c', 1: '#9a6cff', 2: '#6a3fc4', 3: '#ffe45c' },
+    rows: { 0: '.......11.......', 1: '......1111......', 2: '.....113111.....', 3: '..222222222222..' } },
+  { id: 'astro', name: 'Astronaut', price: 1100, colors: { r: '#ff8a2b', t: '#e9eef8', g: '#3fa6ff', p: '#c3ccdc', k: '#7d879c', o: '#ff8a2b', 1: '#dfe8f8', 3: '#8fd8ff' },
+    rows: { 0: '....11111111....', 1: '...11......11...', 2: '..113.......11..', 3: '..13.........1..', 4: '..1...........1.', 5: '..1...........1.', 6: '..1...........1.', 7: '..1...........1.', 8: '..1...........1.', 9: '..111111111111..' } }
 ];
 /* masks repaint the upper part of Orion's face; '.' leaves it alone */
 const MASKS = [
@@ -1289,8 +1301,9 @@ function makeOrion(pose, outfit, mask) {
   const o = OUTFITS.find(x => x.id === outfit) || OUTFITS[0];
   const m = MASKS.find(x => x.id === mask) || MASKS[0];
   const rows = ORION_TOP.concat(ORION_POSES[pose]).map((row, i) => {
-    const over = m.rows && m.rows[i];
-    return over ? [...row].map((ch, x) => over[x] && over[x] !== '.' ? over[x] : ch).join('') : row;
+    for (const over of [o.rows && o.rows[i], m.rows && m.rows[i]])     // headgear first, then the mask
+      if (over) row = [...row].map((ch, x) => over[x] && over[x] !== '.' ? over[x] : ch).join('');
+    return row;
   });
   return rasterize(rows, Object.assign({}, ORION_COLORS, o.colors, m.colors || {}));
 }
@@ -1333,19 +1346,19 @@ function drawWardrobe() {
   text('Wearing', 60, 208, 8, '#bfe9ff', 'center');
   const card = (slot, item, x, y, w) => {
     const worn = Save[slot] === item.id, owned = ownsSkin(item);
-    UI.button(x, y, w, 76, '', () => pickSkin(slot, item), { color: worn ? '#6a3fc4' : '#2b2347' });
+    UI.button(x, y, w, 57, '', () => pickSkin(slot, item), { color: worn ? '#6a3fc4' : '#2b2347' });
     const spr = slot === 'outfit' ? orionPreview(item.id, Save.mask) : orionPreview(Save.outfit, item.id);
     ctx.globalAlpha = owned ? 1 : 0.5;
-    drawSprite(spr, x + w / 2, y + 52, 2, false);
+    drawSprite(spr, x + w / 2, y + 38, 1.5, false);
     ctx.globalAlpha = 1;
-    text(item.name, x + w / 2, y + 54, 7, '#fff', 'center');
-    text(worn ? 'Wearing' : owned ? 'Owned' : item.price === null ? 'Locked' : item.price + ' coins', x + w / 2, y + 64, 7, worn ? '#9dff8a' : owned ? '#bfe9ff' : '#ffd23f', 'center');
+    text(item.name, x + w / 2, y + 39, 6.5, '#fff', 'center');
+    text(worn ? 'Wearing' : owned ? 'Owned' : item.price === null ? 'Locked' : item.price + ' coins', x + w / 2, y + 48, 6.5, worn ? '#9dff8a' : owned ? '#bfe9ff' : '#ffd23f', 'center');
   };
-  text('Outfits', 118, 28, 8, '#d8d0ee');
-  OUTFITS.forEach((it, i) => card('outfit', it, 118 + i * 59, 38, 56));
-  text('Masks', 118, 122, 8, '#d8d0ee');
-  MASKS.forEach((it, i) => card('mask', it, 118 + i * 89, 132, 86));
-  text(wardrobeMsg, W / 2 + 54, 218, 9, '#9dff8a', 'center');
+  text('Outfits', 118, 27, 8, '#d8d0ee');
+  OUTFITS.forEach((it, i) => card('outfit', it, 118 + (i % 6) * 59, 37 + Math.floor(i / 6) * 61, 56));
+  text('Masks', 118, 161, 8, '#d8d0ee');
+  MASKS.forEach((it, i) => card('mask', it, 118 + i * 89, 171, 86));
+  text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
   backButton();
 }
 
@@ -5417,7 +5430,81 @@ function shopStock(b) {
       buy: () => { Save.items.star += 2; } }
   ];
 }
+/* ---------- Bramble, who keeps every Trading Post ---------- */
+const BRAMBLE = [
+  '....kk........kk....', '...kwwk......kwwk...', '...kkwwkkkkkkwwkk...', '....kwwwwwwwwwwk....',
+  '...kwkkwwwwwwkkwk...', '...wkyyywwwwyyykw...', '...wkyeyyyyyyeykw...', '...wwyyywwwwyyyww...',
+  '....wwwwwnnwwwww....', '.....wwwwnnwwww.....', '......wwwmmwww......', '.....ggwwwwwwgg.....',
+  '...gggaaggggaaggg...', '..ggggaaaaaaaagggg..', '..gg.gaaaaaaaag.gg..', '..bb.gaaccccaag.bb..',
+  '..bb.gaaccccaag.bb..', '.....gaaaaaaaag.....'];
+const BRAMBLE_COLORS = { k: '#2a2a38', w: '#f1eee6', y: '#e0a93c', e: '#1a1020', n: '#2a1a22', m: '#8a3a44', g: '#7d7a8c', a: '#8a5a34', c: '#c98f55', b: '#3a3848' };
+/* she dresses for wherever the post is: flower, straw hat, leaf, scarf, sun hat */
+const BRAMBLE_DRESS = [
+  { rows: { 1: '...............f....', 2: '..............fhf...', 3: '...............f....' }, colors: { f: '#ff8ac0', h: '#ffe45c' } },
+  { rows: { 0: '......ffffffff......', 1: '.....ffffffffff.....', 2: '.....hhhhhhhhhh.....', 3: '.ffffffffffffffffff.' }, colors: { f: '#e8c05a', h: '#b5574e' } },
+  { rows: { 1: '.........ff.........', 2: '........fffh........', 3: '.........h..........' }, colors: { f: '#5cc24e', h: '#2f7d46' } },
+  { rows: { 11: '.....ffffffffff.....', 12: '......ffffffff......', 13: '...........ff.......', 14: '...........ff.......' }, colors: { f: '#e0364f' } },
+  { rows: { 0: '.......ffffff.......', 1: '.....ffffffffff.....', 2: '....ffffhhhhffff....', 3: '....ff........ff....' }, colors: { f: '#f4ead0', h: '#d9772b' } }
+];
+const brambleArt = {};
+function brambleSprite(b, open) {
+  const key = b + ':' + open;
+  if (brambleArt[key]) return brambleArt[key];
+  const d = BRAMBLE_DRESS[b];
+  const rows = BRAMBLE.map((row, i) => {
+    if (open && i === 10) row = '......wwmmmmww......';
+    if (open && i === 11) row = '.....ggwwmmwwgg.....';
+    const over = d.rows[i];
+    return over ? [...row].map((ch, x) => over[x] && over[x] !== '.' ? over[x] : ch).join('') : row;
+  });
+  return (brambleArt[key] = rasterize(rows, Object.assign({}, BRAMBLE_COLORS, d.colors)));
+}
+const SHOP_TALK = {
+  hello: [
+    ['Welcome, welcome! Mind the clover.', 'A Spiritwalker! Come in, dear, come in.'],
+    ['Dusty out there, isn\u2019t it? Browse a while.', 'Shut the flap! You\u2019ll let the stampede in.'],
+    ['Shh. The owl\u2019s asleep. What do you need?', 'I wondered who was rustling my leaves.'],
+    ['Brrr! Close the door and warm your paws.', 'Even badgers wear scarves down here.'],
+    ['Sit in the shade before you shop.', 'Sand in everything. Even the till.']],
+  special: {
+    magnet: 'Clover Charm. Coins simply adore it.', boots: 'Sun Boots! Jump once, then jump again.',
+    cloak: 'Leaf Cloak. Fall like a leaf, land like one.', scarf: 'Knitted it myself. No more shivers.', soles: 'Dune Soles. The sand won\u2019t get you now.'
+  },
+  heart: ['A bigger heart. Not that yours was small.', 'There. Harder to knock down now.'],
+  daze: 'They\u2019ll see stars a good while longer.',
+  speed: ['Speed Berries. Don\u2019t eat both at once!', 'Zoom, zoom. Watch the ledges.'],
+  shield: ['One bump, free of charge. Well, not free.', 'A shield! My nerves thank you.'],
+  dust: ['Comet Dust. Sneeze-proof bag, I hope.', 'Sparkly! Bosses don\u2019t care for it, mind.'],
+  poor: ['Not quite enough relics, dear.', 'Come back with a few more stars.', 'I\u2019d love to, but a badger has to eat.'],
+  chat: ['Juniper bought berries here once. Sweet girl.', 'Every level hides three star relics, you know.', 'The animals talk about you. Kind things.',
+    'No, the apron does not come off.', 'Outfits? Try the Wardrobe, down in the corner.', 'Umbra never shops here. Says a lot.']
+};
+let bramble = { line: '', at: 0, seen: -9, hop: 0, n: 0 };
+function brambleSay(line, happy) {
+  if (Array.isArray(line)) line = line[bramble.n++ % line.length];
+  bramble.line = line; bramble.at = G.time; bramble.hop = happy ? G.time : 0;
+}
+function drawBramble() {
+  const talking = (G.time - bramble.at) * 34 < bramble.line.length;
+  panel(8, 34, 112, 66, '#4a3350', '#f5d67b');
+  wrapText(bramble.line.slice(0, Math.ceil((G.time - bramble.at) * 34)), 64, 42, 100, 8, '#fff3d6', 11, 'center');
+  poly(ctx, [[56, 99], [72, 99], [62, 110]], '#f5d67b');
+  const k = G.time - bramble.hop, hop = bramble.hop && k < .7 ? Math.abs(Math.sin(k * 9)) * 9 * (1 - k / .7) : 0;
+  UI.button(8, 112, 112, 80, '', () => brambleSay(SHOP_TALK.chat), { color: '#3a2c55' });   // click her for a chat
+  drawSprite(brambleSprite(shopBiome, talking && Math.floor(G.time * 9) % 2), 64, 200 - hop + Math.sin(G.time * 2) * 1.2, 4, false);
+  /* the counter, with her wares on it */
+  ctx.fillStyle = '#6b3f1d'; ctx.fillRect(8, 196, 112, 28);
+  ctx.fillStyle = '#a8743c'; ctx.fillRect(6, 192, 116, 7);
+  ctx.fillStyle = '#4a2a12'; for (let x = 24; x < 116; x += 24) ctx.fillRect(x, 201, 2, 23);
+  ctx.fillStyle = '#bfe9ff'; ctx.fillRect(16, 181, 12, 11); ctx.fillStyle = '#8a5a34'; ctx.fillRect(17, 178, 10, 3);
+  ctx.fillStyle = '#ff5c74'; ctx.fillRect(19, 185, 3, 3); ctx.fillRect(23, 187, 3, 3);
+  drawStar(106, 186, 6, G.time);
+  text('Bramble', 64, 209, 9, '#ffe9a8', 'center');
+}
+
 function drawShop() {
+  if (G.time - bramble.seen > .5 || G.time < bramble.seen) brambleSay(SHOP_TALK.hello[shopBiome]);   // you just walked in
+  bramble.seen = G.time;
   const bi = BIOMES[shopBiome];
   drawBackground(bi, G.time * 6, 0, G.time);
   ctx.fillStyle = 'rgba(10,6,24,.55)';
@@ -5426,18 +5513,19 @@ function drawShop() {
   drawStar(W - 76, 16, 7, G.time);
   text(relicsLeft() + ' relics', W - 65, 10, 11, '#ffe45c');
   shopStock(shopBiome).forEach((it, i) => {
-    const x = 12 + (i % 2) * 231, y = 34 + Math.floor(i / 2) * 66;
-    panel(x, y, 225, 61, 'rgba(25,18,50,.93)');
-    drawItemIcon(it.icon, x + 22, y + 25, G.time);
-    text(it.name, x + 42, y + 7, 9, '#fff');
-    wrapText(it.desc, x + 42, y + 20, 176, 7, '#c9c2e6', 9);
+    const x = 126 + (i % 2) * 176, y = 34 + Math.floor(i / 2) * 66;
+    panel(x, y, 171, 61, 'rgba(25,18,50,.93)');
+    drawItemIcon(it.icon, x + 14, y + 25, G.time);
+    text(it.name, x + 27, y + 6, 8, '#fff');
+    wrapText(it.desc, x + 27, y + 18, 139, 6.5, '#c9c2e6', 8);
     const funds = () => it.relic ? relicsLeft() : Save.coins;
     const unit = it.relic ? (it.price === 1 ? ' relic' : ' relics') : ' coins';
     const poor = funds() < it.price;
-    UI.button(x + 122, y + 38, 95, 18, it.sold ? 'Owned' : 'Buy: ' + it.price + unit, () => {
+    UI.button(x + 82, y + 41, 83, 16, it.sold ? 'Owned' : 'Buy: ' + it.price + unit, () => {
       if (it.sold) return;
       if (funds() < it.price) {
         shopMsg = it.relic ? 'Not enough star relics. Find more in levels.' : 'You need ' + (it.price - Save.coins) + ' more coins.';
+        brambleSay(SHOP_TALK.poor);
         Sound.play('deny');
         return;
       }
@@ -5447,9 +5535,12 @@ function drawShop() {
       writeSave();
       Sound.play('buy');
       shopMsg = 'Purchased!';
+      brambleSay(it.icon === 'heart' ? SHOP_TALK.heart : it.icon === 'speed' ? SHOP_TALK.speed : it.icon === 'shield' ? SHOP_TALK.shield
+        : it.name.startsWith('Comet') ? SHOP_TALK.dust : it.name === 'Deep Daze' ? SHOP_TALK.daze : SHOP_TALK.special[it.icon], true);
     }, { size: 8, disabled: !!it.sold, color: poor ? '#6b5a30' : '#2f7a57' });
   });
-  text(shopMsg, W / 2, H - 21, 9, '#9dff8a', 'center');
+  text(shopMsg, W / 2 + 30, H - 21, 9, '#9dff8a', 'center');
+  drawBramble();
   UI.button(W - 86, H - 26, 80, 20, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
   backButton();
 }
@@ -7444,7 +7535,7 @@ function updateFeatures(dt) {
   }
   updateMechanisms(dt);
   for (const k of G.checkpoints) {
-    if (!k.lit && Math.abs(p.x + p.w / 2 - k.x) < 14 && Math.abs(p.y + p.h - k.y) < 48) {
+    if (!k.lit && Math.abs(p.x + p.w / 2 - k.x) < 14 && p.y + p.h < k.y + 48) {
       k.lit = true;
       G.respawnAt = { x: k.x - 5, y: k.y };
       Sound.play('heart');
@@ -11492,7 +11583,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '2.6';
+const GAME_VERSION = '2.7';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
