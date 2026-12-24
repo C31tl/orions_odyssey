@@ -418,21 +418,21 @@ const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach led
 
 function controlsCard(p, t) {
   if (p.form) {
-    const sheep = p.form === 'goldsheep', lines = sheep ? SHEEP_CARD : [zLine(p.form), ...(TRAITS[p.form] || [])];
+    const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...(TRAITS[p.form] || [])])];
     ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36; ctx.restore();
     const h = 9 + lines.length * 9, y = H - 4 - h;
     panel(4, y, w, h, 'rgba(20,16,40,.6)');
     drawAnimal(p.form, 16, H - 7, .8, false, t, 'orion', false);
-    lines.forEach((l, i) => text(l, 31, y + 5 + i * 9, 7, !i ? (sheep ? '#ffd23f' : '#cfeff5') : sheep ? '#cfeff5' : '#9dff8a'));
+    lines.forEach((l, i) => text(l, 31, y + 5 + i * 9, 7, !i ? (sheep ? '#ffd23f' : '#3df5ff') : i === 1 || sheep ? '#cfeff5' : '#9dff8a'));
     return;
   }
   const key = 'orion:' + G.biomeIndex + '.' + G.levelIndex + '.' + G.stageIndex;
   if (p.cardKey !== key) { p.cardKey = key; p.cardAt = G.time; }
   if (!(G.tutorial || G.time - p.cardAt < 4)) {    // a small chip leaves the ground in view
-    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText('Orion  [E]').width) + 32; ctx.restore();
+    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText('Orion  [E] Possess').width) + 32; ctx.restore();
     panel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
     drawSprite(orionSprites.idle, 15, H - 6, .6, false);
-    text('Orion  [E]', 27, H - 17, 7, '#ffcf4d');
+    text('Orion  [E] Possess', 27, H - 17, 7, '#ffcf4d');
     return;
   }
   const line = '[\u2190][\u2192] Move  [SPACE] Jump  [E] Possess';
