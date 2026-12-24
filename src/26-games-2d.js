@@ -286,7 +286,7 @@ GAMES[2] = {
   keys: 'Left and Right walk, Space jumps the water, Z swipes', touch: 'Arrows walk, Jump the water, Punch to swipe',
   start(v) { return { p: miniBody(v.w * .15, v.gy), fish: [], next: .8, n: 0, swipe: 0, cool: 0, stun: 0, frenzy: 0, stage: -1, load: [], cub: 1, flying: [], order: null, orders: 0, hawk: null, hawkNext: 9, flood: 0, floodNext: 7, stride: 0, splash: 0 }; },
   meter: g => g.load.length ? { label: 'Carrying ' + g.load.length + '/8   x' + loadBonus(g.load.length), value: g.load.length / 8, color: g.load.length >= 5 ? '#9dff8a' : '#ffd23f', full: g.load.length >= 8 } : g.frenzy > 0 ? { label: 'FRENZY! x2', value: g.frenzy / 7, color: '#ff8a2a', full: true } : { label: 'Streak ' + MINI.combo + '/6', value: MINI.combo / 6, color: '#5ce8ff' },
-  paw(g) { const p = g.p, r = g.frenzy > 0 ? 46 : 36; return box(p.dir > 0 ? p.x - 2 : p.x - r + 2, p.y - 48, r, 46); },
+  paw(g) { const p = g.p, r = g.frenzy > 0 ? 62 : 52, back = 18; return box(p.dir > 0 ? p.x - back : p.x - r + back, p.y - 66, r, 74); },
   body(p) { return box(p.x - 10, p.y - 25, 20, 25); },
   cubAt: (g, v) => g.cub ? v.w - 44 : 44,
   sunk: g => g.flood > 2 ? 0 : g.flood > 0 ? 1 : 0,                  // the island is under while this is 1
@@ -319,24 +319,24 @@ GAMES[2] = {
     g.next -= dt;
     if (g.next <= 0) {
       const i = g.n++, h = k => hash2(i, k), q = h(1), ch = riverChannels(v);
-      let kind = q < .07 ? 'puff' : q < .14 ? 'boot' : q < .22 && i > 4 ? 'gold' : q < .52 ? 'red' : 'pink';
+      let kind = q < .05 ? 'puff' : q < .1 ? 'boot' : q < .2 && i > 4 ? 'gold' : q < .52 ? 'red' : 'pink';
       if (g.frenzy > 0 && (kind === 'puff' || kind === 'boot')) kind = 'red';
       const from = Math.floor(h(2) * 4), to = (from + 1 + Math.floor(h(3) * (h(4) > .7 ? 3 : 1.4))) % 4;
-      const height = kind === 'gold' ? 70 + h(5) * 18 : 40 + h(5) * 42, grav = 230 + st * 35, vy = -Math.sqrt(2 * grav * (height + 6)), air = -2 * vy / grav;
+      const height = kind === 'gold' ? 70 + h(5) * 18 : 40 + h(5) * 42, grav = 135 + st * 25, vy = -Math.sqrt(2 * grav * (height + 6)), air = -2 * vy / grav;
       g.fish.push({ kind, x: ch[from], y: water, vx: (ch[to] - ch[from]) / air, vy, grav, warn: .55, spin: 0 });
       g.next = (g.frenzy > 0 ? .38 : .92 - st * .12) * (.7 + h(6) * .6);
     }
-    if (padZ() && g.cool <= 0 && g.stun <= 0) { g.swipe = .22; g.cool = g.frenzy > 0 ? .24 : .36; g.got = 0; Sound.play('slash'); }
+    if (padZ() && g.cool <= 0 && g.stun <= 0) { g.swipe = .32; g.cool = g.frenzy > 0 ? .3 : .36; g.got = 0; Sound.play('slash'); }
     const body = this.body(p), paw = this.paw(g);
     for (const f of g.fish) {
       if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) burst2(f.x, water, '#e0fafc', 7, 60); continue; }
       f.x += f.vx * dt; f.vy += f.grav * dt; f.y += f.vy * dt; f.spin += dt * 6;
       if (f.y > water + 2 && f.vy > 0) { f.done = true; burst2(f.x, water, '#c8f0f4', 5, 45); continue; }
-      const shape = [dot(f.x, f.y, f.kind === 'puff' ? 8 : 7)];
+      const shape = [dot(f.x, f.y, f.kind === 'puff' ? 8 : f.kind === 'boot' ? 6 : 11)];
       if (g.swipe > 0 && g.load.length < 8 && touches(paw, shape)) {
         f.done = true; g.got++; burst2(f.x, f.y, '#f0feff', 10, 80);
-        if (f.kind === 'boot') { g.stun = .9; MINI.combo = 0; miniPop('Old boot!', f.x * ZOOM, f.y * ZOOM - 20, '#c8a070'); Sound.play('deny'); continue; }
-        if (f.kind === 'puff') { miniHurt(); this.spill(g); continue; }
+        if (f.kind === 'boot') { g.stun = .4; MINI.combo = 0; miniPop('Old boot!', f.x * ZOOM, f.y * ZOOM - 20, '#c8a070'); Sound.play('deny'); continue; }
+        if (f.kind === 'puff') { g.got--; miniPop('Swatted!', f.x * ZOOM, f.y * ZOOM - 20, '#c8d860'); continue; }
         MINI.combo++; g.load.push(f.kind); if (g.frenzy > 0 && g.load.length < 8) g.load.push(f.kind);
         Sound.play('coin'); miniPop(p.onGround ? 'Got it' : 'Mid-air!', f.x * ZOOM, f.y * ZOOM - 20, '#fff');
         if (!p.onGround && g.load.length < 8) g.load.push('pink');                             // a leaping catch scoops an extra
@@ -400,7 +400,7 @@ GAMES[2] = {
     }
     if (g.hawk) drawAnimal('hawk', g.hawk.x, g.hawk.y + 8, 1.5, g.hawk.dir < 0, t * 2, 'evil', true);
     for (const q of g.flying) if (q.t > 0) drawFish({ kind: q.kind, x: lerp(q.x, q.tx, q.t), y: lerp(q.y, q.ty, q.t) - Math.sin(q.t * Math.PI) * 24, vx: q.tx - q.x || 1, vy: (q.t - .5) * 90 }, t);
-    if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .22, cx = p.x + p.dir * 4, cy = p.y - 24; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 3.5 - k * 2; for (const rr of [r.w - 6, r.w - 14]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
+    if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .32, cx = p.x, cy = p.y - 28; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 3.5 - k * 2; for (const rr of [r.w - 18, r.w - 28]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
     if (g.stun > 0) for (let k = 0; k < 3; k++) fourPoint(p.x + Math.cos(t * 9 + k * 2.1) * 13, p.y - 36 + Math.sin(t * 9 + k * 2.1) * 4, 3, '#ffe45c');
     if (g.order) { const o = g.order, x = v.w / 2, [c1, c2] = FISH[o.kind]; panel(x - 46, 27, 92, 15, 'rgba(20,14,38,.85)', '#f5d67b'); text('ORDER ' + o.have + '/' + o.need, x - 40, 31, 7, '#fff'); disc(ctx, x + 14, 34.5, 6, 3.5, c1); poly(ctx, [[x + 10, 34.5], [x + 5, 31], [x + 5, 38]], c2); text('+' + o.pay, x + 24, 31, 7, '#9dff8a'); }
     if (night) for (let k = 0; k < 24; k++) { ctx.globalAlpha = .5 + .5 * Math.sin(t * 4 + k); disc(ctx, hash2(k, 4) * v.w + Math.sin(t + k) * 8, hash2(k, 5) * (gy - 30), 1.4, 1.4, '#eaff7a'); } ctx.globalAlpha = 1;

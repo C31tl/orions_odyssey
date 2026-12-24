@@ -63,6 +63,7 @@ function stepMini(dt) {
    that arrived on a frame with no clock tick, which happens constantly on fast screens. */
 const miniLive = () => G.screen === 'mini' && !MINI.paused && (MINI.phase === 'ready' || MINI.phase === 'go');
 function updateMini(dt) {
+  if (G.screen === 'mini' && !MINI.paused && MINI.phase === 'over') { stepMini(dt); return; }
   if (!miniLive()) return;
   if (Keys.pressed('back') || Keys.pressed('pause')) { MINI.paused = true; UI.reset(); Keys.clear(); return; }
   stepMini(dt);
@@ -104,6 +105,14 @@ function miniHud(game, g) {
   }
 }
 
+const PAUSE_BOX = { x: 282, y: 6, w: 24, h: 22 };
+function miniPauseButton() {
+  const r = PAUSE_BOX;
+  panel(r.x, r.y, r.w, r.h, 'rgba(20,14,38,.85)', '#f5d67b');
+  ctx.fillStyle = '#fff'; ctx.fillRect(r.x + 8, r.y + 6, 3, 10); ctx.fillRect(r.x + 14, r.y + 6, 3, 10);
+  if (Mouse.click && inRect(Mouse, r)) { Mouse.click = false; MINI.paused = true; UI.reset(); Keys.clear(); Sound.play('click'); }
+}
+
 function drawMini() {
   const b = MINI.b, game = GAMES[b], t = G.time;
   if (!miniLive() && (Keys.pressed('back') || Keys.pressed('pause'))) {   // during play, updateMini handles these
@@ -140,9 +149,11 @@ function drawMini() {
     UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); }, { size: 14, color: '#e0364f' });
     UI.button(8, H - 28, 66, 20, '\u2190 Back', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'ready') {
+    miniPauseButton();
     text(MINI.t < 1.4 ? 'Ready' : 'Go!', W / 2, 96, 30, '#ffcf4d', 'center');
   } else if (MINI.phase === 'go') {
-    UI.list.length = 0;                                        // nothing to press mid-game
+    UI.list.length = 0;                                        // nothing else to press mid-game
+    miniPauseButton();
   } else {
     ctx.fillStyle = 'rgba(8,4,20,.66)'; fillScreen();
     text(MINI.hearts <= 0 ? 'Bumped out!' : 'Time!', W / 2, 24, 20, '#ffcf4d', 'center');
