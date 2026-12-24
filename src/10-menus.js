@@ -234,11 +234,11 @@ function drawMap() {
 
 /* ---------- shop ---------- */
 const BIOME_SPECIALS = [
-  { id: 'magnet', name: 'Clover Charm', desc: 'Coins fly to you when you are near.', price: 7 },
-  { id: 'boots', name: 'Sun Boots', desc: 'A second jump while in the air.', price: 12 },
-  { id: 'cloak', name: 'Leaf Cloak', desc: 'Hold jump to fall slowly, in any form.', price: 13 },
-  { id: 'scarf', name: 'Ember Scarf', desc: 'Complete immunity to the cold.', price: 11 },
-  { id: 'soles', name: 'Dune Soles', desc: 'Walk across quicksand in any form.', price: 11 }
+  { id: 'magnet', name: 'Clover Charm', desc: 'Coins fly to you when you are near.', price: 9 },
+  { id: 'boots', name: 'Sun Boots', desc: 'A second jump while in the air.', price: 14 },
+  { id: 'cloak', name: 'Leaf Cloak', desc: 'Hold jump to fall slowly, in any form.', price: 15 },
+  { id: 'scarf', name: 'Ember Scarf', desc: 'Complete immunity to the cold.', price: 13 },
+  { id: 'soles', name: 'Dune Soles', desc: 'Walk across quicksand in any form.', price: 13 }
 ];
 
 function relicsLeft() {
@@ -250,17 +250,17 @@ function shopStock(b) {
   const owned = Save.upgrades.hearts || 0;
   const s = BIOME_SPECIALS[b];
   return [
-    { icon: 'heart', name: 'Heart Container ' + (owned < 3 ? (owned + 1) : ''), desc: '+1 maximum health, forever.', price: [7, 10, 14][owned] || 14, relic: true,
+    { icon: 'heart', name: 'Heart Container ' + (owned < 3 ? (owned + 1) : ''), desc: '+1 maximum health, forever.', price: [9, 12, 15][owned] || 15, relic: true,
       sold: owned >= 3, buy: () => { Save.upgrades.hearts = owned + 1; } },
     { icon: s.id, name: s.name, desc: s.desc, price: s.price, relic: true,
       sold: !!Save.upgrades[s.id], buy: () => { Save.upgrades[s.id] = true; } },
-    { icon: 'star', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 8, relic: true,
+    { icon: 'star', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 10, relic: true,
       sold: !!Save.upgrades.daze, buy: () => { Save.upgrades.daze = true; } },
-    { icon: 'speed', name: 'Speed Berry  (have ' + Save.items.speed + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 2, relic: true,
+    { icon: 'speed', name: 'Speed Berry  (have ' + Save.items.speed + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.speed += 2; } },
-    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 2, relic: true,
+    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.shield += 2; } },
-    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. 2x', price: 3, relic: true,
+    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. 2x', price: 4, relic: true,
       buy: () => { Save.items.star += 2; } }
   ];
 }
