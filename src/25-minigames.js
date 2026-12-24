@@ -330,8 +330,8 @@ const GAMES = [
 ];
 
 /* ---------- running a game ---------- */
-function startMini(b) {
-  Object.assign(MINI, { b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, g: GAMES[b].start(), last: G.time });
+function startMini(b, dev) {                                  // dev: a test run from the developer menu
+  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, g: GAMES[b].start(), last: G.time });
   Keys.clear(); Finger.tapped = false;
   go('mini');
   Sound.music(BIOMES[b].music);
@@ -340,12 +340,14 @@ function startMini(b) {
 function finishMini() {
   const b = MINI.b, game = GAMES[b], old = miniSave(b), score = MINI.score;
   const tier = game.goals.filter(n => score >= n).length;
-  MINI.won = [];
-  for (let k = old.tier; k < tier; k++) MINI.won.push(k);
-  Save.mini = Save.mini || {};
-  Save.mini[b] = { best: Math.max(old.best, score), tier: Math.max(old.tier, tier) };
-  if (tier === 3) Save.skins[game.skin] = true;
-  writeSave();
+  MINI.won = []; MINI.reached = tier;
+  if (!MINI.dev) {
+    for (let k = old.tier; k < tier; k++) MINI.won.push(k);
+    Save.mini = Save.mini || {};
+    Save.mini[b] = { best: Math.max(old.best, score), tier: Math.max(old.tier, tier) };
+    if (tier === 3) Save.skins[game.skin] = true;
+    writeSave();
+  }
   MINI.phase = 'over'; MINI.t = 0;
   UI.reset();
   Sound.play(tier ? 'win' : 'deny');
@@ -414,7 +416,7 @@ function drawMini() {
     ctx.fillStyle = 'rgba(8,4,20,.6)'; fillScreen();
     text('Paused', W / 2, 82, 18, '#ffcf4d', 'center');
     UI.button(W / 2 - 60, 116, 120, 24, 'Keep playing', () => { MINI.paused = false; MINI.last = G.time; });
-    UI.button(W / 2 - 60, 146, 120, 24, 'Back to the map', leaveMini, { color: '#3d3660' });
+    UI.button(W / 2 - 60, 146, 120, 24, MINI.dev ? 'Developer menu' : 'Back to the map', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'intro') {
     ctx.fillStyle = 'rgba(8,4,20,.62)'; fillScreen();
     text(game.name, W / 2, 24, 22, '#ffcf4d', 'center');
@@ -434,12 +436,12 @@ function drawMini() {
     text(MINI.hearts <= 0 ? 'Bumped out!' : 'Time!', W / 2, 24, 20, '#ffcf4d', 'center');
     text(MINI.score + ' ' + game.unit, W / 2, 52, 16, '#fff', 'center');
     const n = MINI.won.length;
-    text(n ? 'New: ' + n + (n > 1 ? ' relics' : ' relic') + (MINI.won.includes(2) ? ' and a new skin!' : '!') : miniSave(b).tier === 3 ? 'All prizes are already yours.' : 'No new prize this time.', W / 2, 78, 9, n ? '#9dff8a' : '#c8bfe6', 'center');
-    prizeRow(b, 100, miniSave(b).tier, t);
+    text(MINI.dev ? 'Test run: ' + MINI.reached + ' of 3 goals reached, nothing saved.' : n ? 'New: ' + n + (n > 1 ? ' relics' : ' relic') + (MINI.won.includes(2) ? ' and a new skin!' : '!') : miniSave(b).tier === 3 ? 'All prizes are already yours.' : 'No new prize this time.', W / 2, 78, 9, n ? '#9dff8a' : '#c8bfe6', 'center');
+    prizeRow(b, 100, MINI.dev ? MINI.reached : miniSave(b).tier, t);
     if (MINI.won.includes(2)) UI.button(W / 2 - 62, 160, 124, 20, 'Wear it now', () => { Save.outfit = game.skin; writeSave(); ensureSkin(); MINI.won = MINI.won.filter(k => k !== 2); }, { color: '#2f7a57' });
     if (MINI.t > 1.2) {                                         // a moment's grace so a held key does not skip the result
-      UI.button(W / 2 - 130, 190, 124, 28, 'Play again', () => { startMini(b); MINI.phase = 'ready'; }, { size: 13, color: '#e0364f' });
-      UI.button(W / 2 + 6, 190, 124, 28, 'Back to map', leaveMini, { size: 13, color: '#3d3660' });
+      UI.button(W / 2 - 130, 190, 124, 28, 'Play again', () => { startMini(b, MINI.dev); MINI.phase = 'ready'; }, { size: 13, color: '#e0364f' });
+      UI.button(W / 2 + 6, 190, 124, 28, MINI.dev ? 'Developer menu' : 'Back to map', leaveMini, { size: 13, color: '#3d3660' });
     }
   }
 }
@@ -451,9 +453,9 @@ function drawMiniHeart(x, y, full) {
 }
 
 function leaveMini() {
-  G.screen = 'gallery'; G.screenTime = 0; G.fade = .6; UI.reset();
+  G.screen = MINI.dev ? 'secretMenu' : 'gallery'; G.screenTime = 0; G.fade = .6; UI.reset();
   G.history = G.history.filter(s => s !== 'mini');
-  if (G.history[G.history.length - 1] === 'gallery') G.history.pop();
+  if (G.history[G.history.length - 1] === G.screen) G.history.pop();
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && typeof G !== 'undefined' && G.screen === 'mini' && MINI.phase === 'go') MINI.paused = true; });

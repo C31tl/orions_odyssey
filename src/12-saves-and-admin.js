@@ -672,7 +672,9 @@ function drawSecretMenu() {
   }, { size: 8, color: SecretAccess.infiniteRelics ? '#397e55' : '#514078' });
   UI.button(100, 188, 135, 22, 'Animal Tester', () => startTester(), { size: 8, color: '#2f6f86' });
   UI.button(245, 188, 135, 22, 'Preview Stats Page', showStats, { size: 8, color: '#2f6f86' });
-  UI.button(172, 228, 136, 22, 'Return to Title', () => { G.screen = 'title'; }, { size: 8 });
+  text('MINIGAMES  (test runs, nothing is saved)', W / 2, 214, 7, '#bdb3d6', 'center');
+  GAMES.forEach((g, i) => UI.button(69 + i * 69, 223, 66, 18, g.name, () => startMini(i, true), { size: 7, color: '#5b2fb0' }));
+  UI.button(172, 244, 136, 18, 'Return to Title', () => { G.screen = 'title'; }, { size: 8 });
 }
 
 const _secretWriteSave = writeSave;
