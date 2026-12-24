@@ -457,6 +457,20 @@ const OUTFITS = [
     rows: { 0: '....11111111....', 1: '...11......11...', 2: '..113.......11..', 3: '..13.........1..', 4: '..1...........1.', 5: '..1...........1.', 6: '..1...........1.', 7: '..1...........1.', 8: '..1...........1.', 9: '..111111111111..' } }
 ];
 
+/* prizes from the five side detours */
+OUTFITS.push(
+  { id: 'skylark', name: 'Skylark', price: null, prize: true, how: 'Prize: Sky Rings, in the Grasslands.', colors: { r: '#2f7fd0', t: '#46a6ff', g: '#ffe45c', p: '#1f4f8a', k: '#14345c', o: '#ffa42b', 1: '#46a6ff', 2: '#ffa42b', 3: '#ffffff' },
+    rows: { 0: '.......131......', 1: '.....111111.....', 2: '....11111111....', 3: '...1122222211...' } },
+  { id: 'cheetahcoat', name: 'Cheetah Coat', price: null, prize: true, how: 'Prize: Stampede Sprint, in the Savanna.', colors: { r: '#4a2f10', t: '#f0b23a', g: '#fff0d0', p: '#c98a24', k: '#4a2f10', o: '#4a2f10', 1: '#f7c354', 2: '#4a2f10' },
+    rows: { 0: '...11......11...', 1: '...121....121...', 2: '....11211211....', 3: '...1121111211...' } },
+  { id: 'salmon', name: 'Salmon Suit', price: null, prize: true, how: 'Prize: Salmon Run, in the Forest.', colors: { r: '#e2604e', t: '#ff8a70', g: '#ffd9cc', p: '#c94f48', k: '#7a2a30', o: '#ffc4b0', 1: '#ff8a70', 2: '#c94f48', 3: '#ffffff', 4: '#1a1020' },
+    rows: { 0: '.......22.......', 1: '.....111111.....', 2: '....13411431....', 3: '...1111111111...' } },
+  { id: 'tuxedo', name: 'Penguin Tux', price: null, prize: true, how: 'Prize: Ice Chute, in Antarctica.', colors: { r: '#ff9a2a', t: '#1c2440', g: '#ffffff', p: '#141a30', k: '#ff9a2a', o: '#ff9a2a', 1: '#1c2440', 2: '#ffffff', 3: '#ff9a2a' },
+    rows: { 0: '.....111111.....', 1: '....11111111....', 2: '...1122112211...', 3: '...1111331111...' } },
+  { id: 'serpent', name: 'Serpent Scales', price: null, prize: true, how: 'Prize: Serpent Feast, in the Desert.', colors: { r: '#d8c23a', t: '#5f9a24', g: '#f4ec9a', p: '#3f6a18', k: '#263f0e', o: '#ff3b5c', 1: '#7ab52c', 2: '#d8c23a', 3: '#ffffff' },
+    rows: { 0: '.....111111.....', 1: '....12121212....', 2: '...1311111131...', 3: '...2121212121...' } }
+);
+
 /* masks repaint the upper part of Orion's face; '.' leaves it alone */
 const MASKS = [
   { id: 'none', name: 'No mask', price: 0 },
@@ -505,7 +519,7 @@ function orionPreview(outfit, mask) {
 
 function ownsSkin(item) { return item.price === 0 || !!Save.skins[item.id]; }
 
-let wardrobeMsg = '';
+let wardrobeMsg = '', wardrobeTab = 0;
 
 function pickSkin(slot, item) {
   if (!ownsSkin(item)) {
@@ -541,10 +555,20 @@ function drawWardrobe() {
     text(item.name, x + w / 2, y + 39, 6.5, '#fff', 'center');
     text(worn ? 'Wearing' : owned ? 'Owned' : item.price === null ? 'Locked' : item.price + ' coins', x + w / 2, y + 48, 6.5, worn ? '#9dff8a' : owned ? '#bfe9ff' : '#ffd23f', 'center');
   };
-  text('Outfits', 118, 27, 8, '#d8d0ee');
-  OUTFITS.forEach((it, i) => card('outfit', it, 118 + (i % 6) * 59, 37 + Math.floor(i / 6) * 61, 56));
-  text('Masks', 118, 161, 8, '#d8d0ee');
-  MASKS.forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));
+  UI.button(196, 7, 80, 18, 'Outfits', () => { wardrobeTab = 0; wardrobeMsg = ''; }, { color: wardrobeTab ? '#2b2347' : '#6a3fc4' });
+  UI.button(280, 7, 80, 18, 'Prizes', () => { wardrobeTab = 1; wardrobeMsg = ''; }, { color: wardrobeTab ? '#6a3fc4' : '#2b2347' });
+  if (!wardrobeTab) {
+    text('Outfits', 118, 27, 8, '#d8d0ee');
+    OUTFITS.filter(it => !it.prize).forEach((it, i) => card('outfit', it, 118 + (i % 6) * 59, 37 + Math.floor(i / 6) * 61, 56));
+    text('Masks', 118, 161, 8, '#d8d0ee');
+    MASKS.forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));
+  } else {
+    text('Won from the side detours on each map', 118, 31, 8, '#d8d0ee');
+    OUTFITS.filter(it => it.prize).forEach((it, i) => {
+      card('outfit', it, 130 + (i % 3) * 112, 46 + Math.floor(i / 3) * 74, 100);
+      text(it.how.replace('Prize: ', '').split(',')[0], 180 + (i % 3) * 112, 106 + Math.floor(i / 3) * 74, 7, '#bfe9ff', 'center');
+    });
+  }
   text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
   backButton();
 }

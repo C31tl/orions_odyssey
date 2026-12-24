@@ -421,6 +421,7 @@ function frameDraw(dt) {
     case 'tutorialAsk': drawTutorialAsk(); break;
     case 'gallery': drawGallery(); break;
     case 'map': drawMap(); break;
+    case 'mini': drawMini(); break;
     case 'shop': drawShop(); break;
     case 'wardrobe': drawWardrobe(); break;
     case 'checklist': drawChecklist(); break;
@@ -447,7 +448,7 @@ function frameDraw(dt) {
     } else if (inPlay && G.confirmLeave && Keys.pressed('back')) {
       G.confirmLeave = false;
       UI.reset();
-    } else if (!inPlay && Keys.pressed('back') && !['logo', 'story', 'ending', 'title', 'complete', 'gameover', 'stats'].includes(G.screen)) {
+    } else if (!inPlay && Keys.pressed('back') && !['mini', 'logo', 'story', 'ending', 'title', 'complete', 'gameover', 'stats'].includes(G.screen)) {
       resetArmed = false;
       Sound.play('click');
       back();

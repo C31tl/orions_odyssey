@@ -435,6 +435,7 @@ function freshSave() {
     nightSeen: false,
     scenes: {},
     relicsSpent: 0,
+    mini: {},
     skins: {},
     outfit: 'classic',
     mask: 'none',

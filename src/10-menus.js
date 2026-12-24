@@ -243,7 +243,7 @@ const BIOME_SPECIALS = [
 
 function relicsLeft() {
   if (SecretAccess.infiniteRelics) return 999;
-  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) - (Save.relicsSpent || 0));
+  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) + miniRelics() - (Save.relicsSpent || 0));
 }
 
 function shopStock(b) {

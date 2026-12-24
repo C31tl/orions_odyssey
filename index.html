@@ -534,6 +534,7 @@ function freshSave() {
     nightSeen: false,
     scenes: {},
     relicsSpent: 0,
+    mini: {},
     skins: {},
     outfit: 'classic',
     mask: 'none',
@@ -1384,6 +1385,20 @@ const OUTFITS = [
     rows: { 0: '....11111111....', 1: '...11......11...', 2: '..113.......11..', 3: '..13.........1..', 4: '..1...........1.', 5: '..1...........1.', 6: '..1...........1.', 7: '..1...........1.', 8: '..1...........1.', 9: '..111111111111..' } }
 ];
 
+/* prizes from the five side detours */
+OUTFITS.push(
+  { id: 'skylark', name: 'Skylark', price: null, prize: true, how: 'Prize: Sky Rings, in the Grasslands.', colors: { r: '#2f7fd0', t: '#46a6ff', g: '#ffe45c', p: '#1f4f8a', k: '#14345c', o: '#ffa42b', 1: '#46a6ff', 2: '#ffa42b', 3: '#ffffff' },
+    rows: { 0: '.......131......', 1: '.....111111.....', 2: '....11111111....', 3: '...1122222211...' } },
+  { id: 'cheetahcoat', name: 'Cheetah Coat', price: null, prize: true, how: 'Prize: Stampede Sprint, in the Savanna.', colors: { r: '#4a2f10', t: '#f0b23a', g: '#fff0d0', p: '#c98a24', k: '#4a2f10', o: '#4a2f10', 1: '#f7c354', 2: '#4a2f10' },
+    rows: { 0: '...11......11...', 1: '...121....121...', 2: '....11211211....', 3: '...1121111211...' } },
+  { id: 'salmon', name: 'Salmon Suit', price: null, prize: true, how: 'Prize: Salmon Run, in the Forest.', colors: { r: '#e2604e', t: '#ff8a70', g: '#ffd9cc', p: '#c94f48', k: '#7a2a30', o: '#ffc4b0', 1: '#ff8a70', 2: '#c94f48', 3: '#ffffff', 4: '#1a1020' },
+    rows: { 0: '.......22.......', 1: '.....111111.....', 2: '....13411431....', 3: '...1111111111...' } },
+  { id: 'tuxedo', name: 'Penguin Tux', price: null, prize: true, how: 'Prize: Ice Chute, in Antarctica.', colors: { r: '#ff9a2a', t: '#1c2440', g: '#ffffff', p: '#141a30', k: '#ff9a2a', o: '#ff9a2a', 1: '#1c2440', 2: '#ffffff', 3: '#ff9a2a' },
+    rows: { 0: '.....111111.....', 1: '....11111111....', 2: '...1122112211...', 3: '...1111331111...' } },
+  { id: 'serpent', name: 'Serpent Scales', price: null, prize: true, how: 'Prize: Serpent Feast, in the Desert.', colors: { r: '#d8c23a', t: '#5f9a24', g: '#f4ec9a', p: '#3f6a18', k: '#263f0e', o: '#ff3b5c', 1: '#7ab52c', 2: '#d8c23a', 3: '#ffffff' },
+    rows: { 0: '.....111111.....', 1: '....12121212....', 2: '...1311111131...', 3: '...2121212121...' } }
+);
+
 /* masks repaint the upper part of Orion's face; '.' leaves it alone */
 const MASKS = [
   { id: 'none', name: 'No mask', price: 0 },
@@ -1432,7 +1447,7 @@ function orionPreview(outfit, mask) {
 
 function ownsSkin(item) { return item.price === 0 || !!Save.skins[item.id]; }
 
-let wardrobeMsg = '';
+let wardrobeMsg = '', wardrobeTab = 0;
 
 function pickSkin(slot, item) {
   if (!ownsSkin(item)) {
@@ -1468,10 +1483,20 @@ function drawWardrobe() {
     text(item.name, x + w / 2, y + 39, 6.5, '#fff', 'center');
     text(worn ? 'Wearing' : owned ? 'Owned' : item.price === null ? 'Locked' : item.price + ' coins', x + w / 2, y + 48, 6.5, worn ? '#9dff8a' : owned ? '#bfe9ff' : '#ffd23f', 'center');
   };
-  text('Outfits', 118, 27, 8, '#d8d0ee');
-  OUTFITS.forEach((it, i) => card('outfit', it, 118 + (i % 6) * 59, 37 + Math.floor(i / 6) * 61, 56));
-  text('Masks', 118, 161, 8, '#d8d0ee');
-  MASKS.forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));
+  UI.button(196, 7, 80, 18, 'Outfits', () => { wardrobeTab = 0; wardrobeMsg = ''; }, { color: wardrobeTab ? '#2b2347' : '#6a3fc4' });
+  UI.button(280, 7, 80, 18, 'Prizes', () => { wardrobeTab = 1; wardrobeMsg = ''; }, { color: wardrobeTab ? '#6a3fc4' : '#2b2347' });
+  if (!wardrobeTab) {
+    text('Outfits', 118, 27, 8, '#d8d0ee');
+    OUTFITS.filter(it => !it.prize).forEach((it, i) => card('outfit', it, 118 + (i % 6) * 59, 37 + Math.floor(i / 6) * 61, 56));
+    text('Masks', 118, 161, 8, '#d8d0ee');
+    MASKS.forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));
+  } else {
+    text('Won from the side detours on each map', 118, 31, 8, '#d8d0ee');
+    OUTFITS.filter(it => it.prize).forEach((it, i) => {
+      card('outfit', it, 130 + (i % 3) * 112, 46 + Math.floor(i / 3) * 74, 100);
+      text(it.how.replace('Prize: ', '').split(',')[0], 180 + (i % 3) * 112, 106 + Math.floor(i / 3) * 74, 7, '#bfe9ff', 'center');
+    });
+  }
   text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
   backButton();
 }
@@ -6072,7 +6097,7 @@ const BIOME_SPECIALS = [
 
 function relicsLeft() {
   if (SecretAccess.infiniteRelics) return 999;
-  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) - (Save.relicsSpent || 0));
+  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) + miniRelics() - (Save.relicsSpent || 0));
 }
 
 function shopStock(b) {
@@ -7490,6 +7515,7 @@ function frameDraw(dt) {
     case 'tutorialAsk': drawTutorialAsk(); break;
     case 'gallery': drawGallery(); break;
     case 'map': drawMap(); break;
+    case 'mini': drawMini(); break;
     case 'shop': drawShop(); break;
     case 'wardrobe': drawWardrobe(); break;
     case 'checklist': drawChecklist(); break;
@@ -7516,7 +7542,7 @@ function frameDraw(dt) {
     } else if (inPlay && G.confirmLeave && Keys.pressed('back')) {
       G.confirmLeave = false;
       UI.reset();
-    } else if (!inPlay && Keys.pressed('back') && !['logo', 'story', 'ending', 'title', 'complete', 'gameover', 'stats'].includes(G.screen)) {
+    } else if (!inPlay && Keys.pressed('back') && !['mini', 'logo', 'story', 'ending', 'title', 'complete', 'gameover', 'stats'].includes(G.screen)) {
       resetArmed = false;
       Sound.play('click');
       back();
@@ -12525,9 +12551,10 @@ const STOPS = [[96, 156], [208, 112], [318, 164], [430, 116], [544, 168], [650, 
 const MAP_HOME = [14, 184];                                    // the road comes in from here
 const MAP_EXIT = [928, 172];                                   // and leaves from here, past the castle
 const GATE_IN = -.55, GATE_OUT = 6.8;                          // where the two gateways stand along it
+const SPUR_FROM = 2, SPUR_END = [322, 104];                    // the side path to the minigame
 
 let galleryBiome_seen = -1, levelSel = 0, levelSeenAt = -9;
-const map = { s: 0, v: 0, cam: 0, face: 1, moving: false, enter: null, reveal: null, deco: [], dust: [] };
+const map = { s: 0, v: 0, cam: 0, face: 1, side: 0, sideWant: false, moving: false, enter: null, reveal: null, deco: [], dust: [] };
 const mapAt = {};                                             // where Orion last stood in each kingdom
 
 /* the road: a smooth curve through every stop, measured so he walks it at an even pace */
@@ -12565,7 +12592,8 @@ function mapDecor(b) {
     const x = hash2(i, b + 21) * (WORLD_W + 80) - 40, y = 88 + hash2(i, b + 47) * 108;
     if (road.some(p => Math.hypot((p[0] - x) * .8, p[1] - y) < 19)) continue;
     if (x > MAP_EXIT[0] - 26 && x < MAP_EXIT[0] + 14 && y > 140) continue;
-    if (STOPS.some(p => Math.abs(p[0] + 8 - x) < 34 && y > p[1] - 24 && y < p[1] + 30)) continue;
+    if (Math.abs(x - SPUR_END[0]) < 30 && y > SPUR_END[1] - 26 && y < STOPS[SPUR_FROM][1]) continue;
+    if (STOPS.some(p => Math.abs(p[0] - x) < 42 && y > p[1] - 28 && y < p[1] + 46)) continue;     // room for the keepsakes
     if (out.some(d => Math.hypot(d.x - x, (d.y - y) * 1.8) < 17)) continue;
     const r = hash2(i, b + 83);
     out.push({ x, y, s: .7 + hash2(i, 5) * .5, type: r < .42 ? 'tree' : r < .62 ? 'rock' : r < .86 ? 'tuft' : 'bush' });
@@ -12656,9 +12684,11 @@ function drawRoad(b, t) {
   ROAD.forEach((g, i) => {                                     // segment i leads to stop i
     let part = i < open || (i === 7 && b < 4 && biomeUnlocked(b + 1)) ? 1 : 0;
     if (map.reveal && map.reveal.b === b && i === map.reveal.seg) part = easeOut(clamp((map.reveal.t - .25) / 1.1, 0, 1));
-    if (part < 1 && i < 7) for (let k = 3; k < 30; k += 4) disc(ctx, g.pts[k][0], g.pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)');
+    if (part < 1 && i > 0 && i < 7) for (let k = 3; k < 30; k += 4) disc(ctx, g.pts[k][0], g.pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)');
     if (part <= 0) return;
-    const pts = g.pts.slice(0, Math.max(2, Math.round(part * 30) + 1));
+    let pts = g.pts.slice(0, Math.max(2, Math.round(part * 30) + 1));
+    if (i === 0) pts = [roadPoint(GATE_IN), ...pts.filter((p, k) => g.acc[k] > (1 + GATE_IN) * g.len)];
+    if (i === 7) pts = [...pts.filter((p, k) => g.acc[k] < (GATE_OUT - 6) * g.len), roadPoint(GATE_OUT)];
     strokeRoad(pts, 13, 'rgba(70,42,20,.55)');
     strokeRoad(pts, 10, b === 3 ? '#b9a58c' : '#c99a5c');
     strokeRoad(pts, 7, b === 3 ? '#d9cbb2' : '#ecd29a');
@@ -12760,7 +12790,9 @@ function mapArrive(b) {
   const best = openCount(b) - 1;
   let s = mapAt[b];
   if (s === undefined) { s = 0; for (let l = 0; l <= best; l++) { s = l; if (!levelDone(b, l)) break; } }
-  map.s = clamp(s, 0, Math.max(0, best)); map.v = 0; map.enter = null; map.dust = [];
+  map.s = clamp(s, 0, Math.max(0, best)); map.v = 0;
+  if (map.sideWant && miniUnlocked(b) && mapAt.side === b) { map.s = SPUR_FROM; map.side = 1; }
+  else { map.side = 0; map.sideWant = false; } map.enter = null; map.dust = [];
   levelSel = map.s;
   if (map.reveal && map.reveal.b === b) { levelSel = map.reveal.seg; map.reveal.t = 0; }
   map.deco = mapDecor(b);
@@ -12775,6 +12807,7 @@ const SLIDE = .6;
 function switchKingdom(to, dir, walk) {
   if (map.travel || map.enter || map.reveal) return;
   map.travel = { to, dir, walk, t: 0 };
+  map.side = 0; map.sideWant = false;
   Sound.play(walk ? 'tick' : 'portal');
 }
 
@@ -12818,12 +12851,31 @@ function slideStep(tr) {
 function mapChoose(b, l) {
   if (map.enter || map.travel) return;
   if (!levelUnlocked(b, l)) { Sound.play('deny'); floatLock = { l, t: 1.2 }; return; }
-  if (levelSel === l && Math.abs(map.s - l) < .02) mapEnter(b, l);
-  else { levelSel = l; Sound.play('tick'); }
+  if (!map.sideWant && levelSel === l && Math.abs(map.s - l) < .02 && !map.side) mapEnter(b, l);
+  else { levelSel = l; map.sideWant = false; Sound.play('tick'); }
+}
+
+function spurPoint(u) {                                        // from the road up to the detour, with a little bend
+  const [x0, y0] = STOPS[SPUR_FROM], [x1, y1] = SPUR_END, k = Math.sin(u * Math.PI) * 14;
+  return [lerp(x0, x1, u) + k, lerp(y0, y1, u)];
+}
+
+const orionSpot = () => map.side > 0 ? spurPoint(map.side) : roadPoint(map.s);
+
+function mapDetour(b) {                                        // walk there, or go in if already there
+  if (map.enter || map.travel || map.reveal) return;
+  if (!miniUnlocked(b)) { Sound.play('deny'); floatLock = { mini: true, t: 1.4 }; return; }
+  if (map.sideWant && map.side > .98) mapEnter(b, -1);
+  else { levelSel = SPUR_FROM; map.sideWant = true; mapAt.side = b; Sound.play('tick'); }
 }
 
 function mapEnter(b, l) {
-  if (map.enter || map.travel || !levelUnlocked(b, l)) return;
+  if (map.enter || map.travel) return;
+  if (l === -1 || map.sideWant) {
+    if (map.side < .98) return;
+    map.enter = { t: 0, b, mini: true }; Sound.play('jump'); return;
+  }
+  if (!levelUnlocked(b, l)) return;
   levelSel = l; map.enter = { t: 0, b, l }; Sound.play('jump');
 }
 
@@ -12843,7 +12895,11 @@ function mapStep(b, dt) {
   }
   if (!map.enter && !map.reveal && !map.travel) {
     const step = (Keys.pressed('right') || Keys.pressed('downk') ? 1 : 0) - (Keys.pressed('left') || Keys.pressed('up') ? 1 : 0);
-    if (step > 0) {
+    const up = Keys.pressed('up'), down = Keys.pressed('downk');
+    if (map.sideWant && (down || Keys.pressed('left') || Keys.pressed('right'))) { map.sideWant = false; Sound.play('tick'); }
+    else if (!map.sideWant && up && levelSel === SPUR_FROM && miniUnlocked(b)) mapDetour(b);
+    else if (map.sideWant) { /* already on the detour */ }
+    else if (step > 0) {
       if (levelSel < 6 && levelUnlocked(b, levelSel + 1)) { levelSel++; Sound.play('tick'); }
       else if (levelSel === 6 && b < 4 && biomeUnlocked(b + 1)) switchKingdom(b + 1, 1, true);
       else Sound.play('deny');
@@ -12853,7 +12909,9 @@ function mapStep(b, dt) {
     }
   }
   const tr = map.travel, goal = tr && tr.walk && !tr.sliding ? (tr.dir > 0 ? GATE_OUT : GATE_IN) : levelSel;
-  const gap = goal - map.s, dist = Math.abs(gap);
+  const onSpur = map.side > 0 || (map.sideWant && Math.abs(map.s - SPUR_FROM) < .002);
+  if (onSpur && map.sideWant) map.s = SPUR_FROM;
+  const gap = goal - map.s, dist = onSpur ? 0 : Math.abs(gap);
   if (dist > .002 && !map.reveal) {
     const want = Math.min(dist > 1 ? 3.6 : 2.2, dist * 7 + .3);
     map.v = approach(map.v, want, dt * 9);
@@ -12863,23 +12921,28 @@ function mapStep(b, dt) {
     if (Math.abs(now - before) > .05) map.face = now > before ? 1 : -1;
     map.moving = true;
     if (Math.random() < dt * 16) { const [x, y] = roadPoint(map.s); map.dust.push({ x: x - map.face * 4, y: y + 3, t: 0 }); }
-  } else { map.s = dist <= .002 ? goal : map.s; map.v = 0; map.moving = false; }
+  } else { map.s = dist <= .002 && !onSpur ? goal : map.s; map.v = 0; map.moving = false; }
+  if (onSpur) {
+    const was = map.side;
+    map.side = clamp(map.side + (map.sideWant ? 1 : -1) * dt * 2.1, 0, 1);
+    if (map.side !== was) { map.moving = true; map.face = map.sideWant === (SPUR_END[0] >= STOPS[SPUR_FROM][0]) ? 1 : -1; }
+  }
   mapAt[b] = levelSel;
   for (const d of map.dust) d.t += dt;
   map.dust = map.dust.filter(d => d.t < .45);
-  const lead = map.reveal ? STOPS[map.reveal.seg][0] : roadPoint(map.s)[0] + map.face * 30;
+  const lead = map.reveal ? STOPS[map.reveal.seg][0] : orionSpot()[0] + map.face * 30;
   map.cam = lerp(map.cam, clamp(lead - BASE_W / 2, 0, WORLD_W - BASE_W), 1 - Math.pow(.02, dt));
   if (map.enter && (map.enter.t += dt) > .85) {
-    const { l } = map.enter;
+    const { l, mini } = map.enter;
     map.enter = null;
-    startLevel(b, l);
+    if (mini) startMini(b); else startLevel(b, l);
     return true;
   }
   return false;
 }
 
 function drawMapOrion(t) {
-  let [x, y] = roadPoint(map.s), lift = 0, spin = 0, size = 1;
+  let [x, y] = orionSpot(), lift = 0, spin = 0, size = 1;
   if (map.enter) {
     const k = clamp(map.enter.t / .6, 0, 1);
     lift = Math.sin(k * Math.PI) * 34 - (k > .5 ? (k - .5) * 8 : 0); spin = k * TAU; size = 1 - clamp((k - .7) / .3, 0, 1) * .8;
@@ -12941,6 +13004,7 @@ function drawGallery() {
   drawLand(b, t);
   mapScenery(b, 160, 190, t); mapScenery(b, 372, 98, t); mapScenery(b, 590, 96, t);
   drawRoad(b, t);
+  drawSpur(b, t);
   for (let l = 0; l < 7; l++) drawStopDot(b, l, t);
 
   // everything that stands up is drawn back to front
@@ -12959,13 +13023,16 @@ function drawGallery() {
       if (king && done) drawCrown(ax, ay - 34, 1.1, t);
     } });
   }
-  things.push({ y: roadPoint(map.s)[1] + 4, draw: () => {
+  things.push({ y: SPUR_END[1], draw: () => drawDetourNode(b, t) });
+  things.push(detourKeepsake(b, t));
+  for (let l = 0; l < 7; l++) things.push(stopKeepsake(b, l, t));
+  things.push({ y: orionSpot()[1] + 4, draw: () => {
     for (const d of map.dust) disc(ctx, d.x, d.y - d.t * 8, 2 + d.t * 6, 1.5 + d.t * 4, 'rgba(255,245,220,' + (.6 - d.t * 1.3) + ')');
     drawMapOrion(t);
   } });
   things.sort((p, q) => p.y - q.y).forEach(p => p.draw());
   for (let l = 0; l < 7; l++) if (!levelUnlocked(b, l)) drawLock(STOPS[l][0], STOPS[l][1] - 10);
-  if (floatLock) text('Locked', STOPS[floatLock.l][0], STOPS[floatLock.l][1] - 32, 9, '#ffb3b3', 'center');
+  if (floatLock && !floatLock.mini) text('Locked', STOPS[floatLock.l][0], STOPS[floatLock.l][1] - 32, 9, '#ffb3b3', 'center');
   for (let i = 0; i < 6; i++) {                                // cloud shadows and a few low clouds drift by
     const x = (hash2(i, b + 61) * (WORLD_W + 300) + t * (7 + i)) % (WORLD_W + 300) - 150;
     disc(ctx, x, 120 + hash2(i, 62) * 70, 34, 11, 'rgba(10,20,50,.08)');
@@ -12977,7 +13044,8 @@ function drawGallery() {
   const over = UI.prev.findIndex(u => Mouse.x >= u.x && Mouse.x <= u.x + u.w && Mouse.y >= u.y && Mouse.y <= u.y + u.h);
   UI.focus = over >= 0 ? over : 0;
   mapSlide();
-  drawLevelDetails(b, levelSel);
+  if (map.sideWant) drawDetourDetails(b);
+  else drawLevelDetails(b, levelSel);
   UI.button(304, DOCK_Y + 7, 76, 30, 'Play', () => mapEnter(b, levelSel), { size: 14, color: '#e0364f' });
   UI.button(394, DOCK_Y + 5, 74, 16, 'World Map', () => go('map'), { color: '#2f7a57' });
   UI.button(394, DOCK_Y + 23, 74, 16, 'Shop', () => { shopBiome = b; shopMsg = ''; go('shop'); }, { color: '#b77900' });
@@ -12994,14 +13062,62 @@ function drawGallery() {
   drawCoin(415, 18, t);
   text(String(Save.coins), 466, 13, 10, '#ffe45c', 'right');
 
+  if (Mouse.click && Math.abs(Mouse.x + map.cam - SPUR_END[0]) < 30 && Mouse.y > SPUR_END[1] - 40 && Mouse.y < SPUR_END[1] + 16) { Mouse.click = false; mapDetour(b); }
   if (Mouse.click) for (let l = 0; l < 7; l++) {               // tap a stop to walk there, again to go in
     const [x, y] = STOPS[l];
     if (Math.abs(Mouse.x + map.cam - x) < 24 && Mouse.y > y - 30 && Mouse.y < y + 24 && Mouse.y < DOCK_Y - 2) { Mouse.click = false; mapChoose(b, l); }
   }
   if (map.enter) {                                             // the iris closes on him
-    const k = 1 - clamp((map.enter.t - .4) / .45, 0, 1), [x, y] = roadPoint(map.s);
+    const k = 1 - clamp((map.enter.t - .4) / .45, 0, 1), [x, y] = orionSpot();
     if (k < 1) { ctx.fillStyle = '#0a0620'; ctx.beginPath(); ctx.rect(-OX - 2, -OY - 2, VW + 4, VH + 4); ctx.arc(x - map.cam, y - 8, Math.max(0, k * 520), 0, TAU, true); ctx.fill(); }
   }
+}
+
+/* ---------- the side detour: a dotted-edged path, a striped tent and the prizes on offer ---------- */
+function drawSpur(b, t) {
+  const open = miniUnlocked(b), pts = [];
+  for (let k = 0; k <= 16; k++) pts.push(spurPoint(k / 16));
+  if (!open) { for (let k = 2; k < 16; k += 3) disc(ctx, pts[k][0], pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)'); return; }
+  strokeRoad(pts, 10, 'rgba(70,42,20,.55)');
+  strokeRoad(pts, 7, b === 3 ? '#b9a58c' : '#c99a5c');
+  strokeRoad(pts, 4, b === 3 ? '#e8dcc4' : '#f7e2b0');
+}
+
+function drawDetourNode(b, t) {
+  const [x, y] = SPUR_END, open = miniUnlocked(b), got = miniSave(b).tier, game = GAMES[b];
+  disc(ctx, x, y + 6, 17, 9, 'rgba(0,0,0,.3)');
+  disc(ctx, x, y + 3, 15, 8.5, '#5b2fb0'); disc(ctx, x, y + 2, 12, 6.5, open ? '#8a5cff' : '#8a8998');
+  // a little striped tent
+  const stripe = open ? ['#ff4560', '#fff4e0'] : ['#77758a', '#b9b7c6'];
+  for (let i = 0; i < 6; i++) poly(ctx, [[x - 15 + i * 5, y - 9], [x - 10 + i * 5, y - 9], [x, y - 25]], stripe[i & 1]);
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = stripe[i & 1]; ctx.fillRect(x - 12 + i * 4, y - 9, 4, 11); disc(ctx, x - 12.5 + i * 5, y - 9, 2.6, 2.2, stripe[i & 1]); }
+  ctx.fillStyle = '#2b1b4a'; ctx.fillRect(x - 4, y - 7, 8, 9);
+  ctx.fillStyle = '#5a4a5a'; ctx.fillRect(x - .5, y - 33, 1, 9);
+  poly(ctx, [[x, y - 33], [x + 9, y - 30.5 + Math.sin(t * 5) * 1.2], [x, y - 28]], '#ffd23f');
+  // what can be won, floating above it
+  const bob = Math.sin(t * 2.2) * 1.5, cy = y - 49 + bob;
+  panel(x - 31, cy - 10, 62, 21, 'rgba(20,14,38,.92)', got === 3 ? '#9dff8a' : '#f5d67b');
+  poly(ctx, [[x - 4, cy + 11], [x + 4, cy + 11], [x, cy + 15]], got === 3 ? '#9dff8a' : '#f5d67b');
+  for (let k = 0; k < 3; k++) drawStar(x - 22 + k * 10, cy, 4.6, 0, k < got ? '#ffe45c' : '#6d668c');
+  drawSprite(orionPreview(game.skin, 'none'), x + 18, cy + 9, .92, false);
+  if (!open) drawLock(x, y - 6);
+  if (floatLock && floatLock.mini) text('Beat level 2 first', x, y - 74, 8, '#ffb3b3', 'center');
+}
+
+function drawDetourDetails(b) {
+  const game = GAMES[b], y = DOCK_Y, save = miniSave(b);
+  panel(6, y, 468, 44, 'rgba(20,14,38,.94)', '#8a5cff');
+  disc(ctx, 30, y + 22, 17, 17, '#fff'); disc(ctx, 30, y + 22, 15, 15, '#8a5cff');
+  text('3D', 30, y + 17, 10, '#fff', 'center');
+  text(game.name, 55, y + 6, 12, '#ffcf4d');
+  text('Optional side game' + (save.best ? '   \u2022   best ' + save.best : ''), 55, y + 24, 8, '#fff');
+  text('Relics', 196, y + 8, 7, '#c8bfe6');
+  for (let i = 0; i < 3; i++) drawStar(234 + i * 12, y + 12, 4.2, 0, i < save.tier ? '#ffe45c' : '#6d668c');
+  text('Skin', 196, y + 26, 7, '#c8bfe6');
+  text(OUTFITS.find(o => o.id === game.skin).name, 228, y + 26, 7, save.tier === 3 ? '#9dff8a' : '#fff');
+  drawSprite(orionPreview(game.skin, 'none'), 288, y + 40, 1.35, false);
+  ctx.fillStyle = 'rgba(255,255,255,.14)';
+  ctx.fillRect(296, y + 7, 1, 30); ctx.fillRect(388, y + 7, 1, 30);
 }
 
 /* beating a level for the first time opens the road to the next */
@@ -13011,6 +13127,688 @@ function completeLevel__overworld(previous) {
   previous();
   mapAt[b] = l;
   if (first && l < 6) map.reveal = { b, seg: l + 1, t: 0 };
+}
+
+/* ################ src/24-mini3d.js ################ */
+/* =====================================================================
+   24  A SMALL 3D DRAWER
+   Flat-shaded low-poly shapes on the 2D canvas, drawn far to near.
+   x is right, y is up, z is away from the viewer.
+   ===================================================================== */
+const R3 = (() => {
+  const NEAR = .4, LIGHT = [-.45, .8, -.4];
+  let cam = null, cos = 1, sin = 0, cyaw = 1, syaw = 0, fog = null, under = [], items = [];
+  const rgb = {};
+  const parse = c => rgb[c] || (rgb[c] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+
+  function tint(color, k, z) {
+    const c = parse(color), f = clamp((z - fog.near) / (fog.far - fog.near), 0, 1), to = parse(fog.color);
+    return 'rgb(' + c.map((v, i) => Math.round(lerp(clamp(v * k, 0, 255), to[i], f))).join(',') + ')';
+  }
+
+  const toView = p => {
+    const dx = p[0] - cam.x, dy = p[1] - cam.y, dz = p[2] - cam.z;
+    const x = dx * cyaw - dz * syaw, z0 = dx * syaw + dz * cyaw;
+    return [x, dy * cos + z0 * sin, z0 * cos - dy * sin];
+  };
+  const toScreen = v => [W / 2 + cam.f * v[0] / v[2], cam.h - cam.f * v[1] / v[2]];
+
+  function clipNear(vs) {
+    const out = [];
+    for (let i = 0; i < vs.length; i++) {
+      const a = vs[i], b = vs[(i + 1) % vs.length], ina = a[2] >= NEAR, inb = b[2] >= NEAR;
+      if (ina) out.push(a);
+      if (ina !== inb) { const u = (NEAR - a[2]) / (b[2] - a[2]); out.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u), NEAR]); }
+    }
+    return out;
+  }
+
+  function begin(camera, fogColor, near, far) {
+    cam = Object.assign({ yaw: 0, pitch: 0, f: 300, h: H / 2 }, camera);
+    cos = Math.cos(cam.pitch); sin = Math.sin(cam.pitch); cyaw = Math.cos(cam.yaw); syaw = Math.sin(cam.yaw);
+    fog = { color: fogColor, near, far }; under = []; items = [];
+  }
+
+  /* a flat face; floor faces are always painted before anything standing on them */
+  function face(pts, color, opt) {
+    opt = opt || {};
+    const vs = clipNear(pts.map(toView));
+    if (vs.length < 3) return;
+    const z = vs.reduce((n, v) => n + v[2], 0) / vs.length;
+    if (z > fog.far * 1.15) return;
+    (opt.floor ? under : items).push({ z: z + (opt.bias || 0), s: vs.map(toScreen), c: tint(color, opt.k === undefined ? 1 : opt.k, z), a: opt.alpha });
+  }
+
+  /* a box, turned by yaw about its own upright axis */
+  function box(x, y, z, w, h, d, color, yaw, opt) {
+    const c = Math.cos(yaw || 0), s = Math.sin(yaw || 0), p = [];
+    for (let i = 0; i < 8; i++) {
+      const lx = (i & 1 ? w : -w) / 2, ly = (i & 2 ? h : -h) / 2, lz = (i & 4 ? d : -d) / 2;
+      p.push([x + lx * c + lz * s, y + ly, z - lx * s + lz * c]);
+    }
+    const faces = [[0, 1, 3, 2, 0, 0, -1], [5, 4, 6, 7, 0, 0, 1], [4, 0, 2, 6, -1, 0, 0], [1, 5, 7, 3, 1, 0, 0], [2, 3, 7, 6, 0, 1, 0], [4, 5, 1, 0, 0, -1, 0]];
+    for (const [a, b, e, f, nx, ny, nz] of faces) {
+      const n = [nx * c + nz * s, ny, -nx * s + nz * c], q = p[a];
+      if ((cam.x - q[0]) * n[0] + (cam.y - q[1]) * n[1] + (cam.z - q[2]) * n[2] <= 0) continue;   // facing away
+      const lit = .72 + .42 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+      face([p[a], p[b], p[e], p[f]], color, Object.assign({}, opt, { k: lit }));
+    }
+  }
+
+  /* a rounded lump: a disc with its own light and shade */
+  function ball(x, y, z, r, color, opt) {
+    opt = opt || {};
+    const v = toView([x, y, z]);
+    if (v[2] < NEAR || v[2] > fog.far * 1.1) return;
+    const [sx, sy] = toScreen(v), sr = cam.f * r / v[2];
+    items.push({ z: v[2] + (opt.bias || 0), ball: [sx, sy, sr, sr * (opt.tall || 1)], c: tint(color, 1, v[2]), lit: tint(color, 1.25, v[2]), dark: tint(color, .72, v[2]), a: opt.alpha, flat: opt.flat });
+  }
+
+  /* a soft shadow or marking on the floor */
+  function spot(x, z, r, alpha, y) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) pts.push([x + Math.cos(i / 10 * TAU) * r, y || .02, z + Math.sin(i / 10 * TAU) * r]);
+    face(pts, '#101828', { alpha, bias: 0, floor: true });
+  }
+
+  function project(p) {
+    const v = toView(p);
+    return v[2] < NEAR ? null : [...toScreen(v), cam.f / v[2]];
+  }
+
+  function paint(q) {
+    ctx.globalAlpha = q.a === undefined ? 1 : q.a;
+    if (q.ball) {
+      const [x, y, rx, ry] = q.ball;
+      disc(ctx, x, y, rx, ry, q.flat ? q.c : q.dark);
+      if (!q.flat) { disc(ctx, x - rx * .08, y - ry * .1, rx * .9, ry * .88, q.c); disc(ctx, x - rx * .32, y - ry * .38, rx * .36, ry * .3, q.lit); }
+    } else {
+      ctx.beginPath();
+      q.s.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.closePath();
+      ctx.fillStyle = q.c; ctx.fill();
+      if (q.a === undefined) { ctx.strokeStyle = q.c; ctx.lineWidth = .6; ctx.stroke(); }   // hide seams
+    }
+  }
+
+  function end() {
+    for (const list of [under, items]) { list.sort((a, b) => b.z - a.z); list.forEach(paint); }
+    ctx.globalAlpha = 1;
+  }
+
+  return { begin, face, box, ball, spot, project, end };
+})();
+
+/* ---------- a finger or mouse held on the screen ---------- */
+const Finger = { down: false, x: 0, y: 0, sx: 0, sy: 0, id: null, tapped: false };
+
+function fingerAt(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * VW - (VW - BASE_W) / 2, (e.clientY - r.top) / r.height * VH - (VH - BASE_H) / 2];
+}
+canvas.addEventListener('pointerdown', e => {
+  if (Finger.down) return;
+  [Finger.x, Finger.y] = fingerAt(e);
+  Finger.sx = Finger.x; Finger.sy = Finger.y; Finger.down = true; Finger.tapped = true; Finger.id = e.pointerId;
+});
+canvas.addEventListener('pointermove', e => { if (Finger.down && e.pointerId === Finger.id) [Finger.x, Finger.y] = fingerAt(e); });
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, e => { if (e.pointerId === Finger.id) Finger.down = false; });
+window.addEventListener('blur', () => { Finger.down = false; });
+
+/* ################ src/25-minigames.js ################ */
+/* =====================================================================
+   25  SIDE DETOURS: one 3D minigame per kingdom
+   Optional. Reaching a goal earns relics; the last goal earns a costume.
+   ===================================================================== */
+const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: null, last: 0, hurtT: 0, pops: [], won: [], paused: false };
+
+const miniSave = b => (Save.mini || {})[b] || { best: 0, tier: 0 };
+const miniUnlocked = b => levelUnlocked(b, 2);                 // the path opens once two levels are done
+const miniRelics = () => [0, 1, 2, 3, 4].reduce((n, b) => n + miniSave(b).tier, 0);
+const axis = (neg, pos) => (Keys.is(pos) ? 1 : 0) - (Keys.is(neg) ? 1 : 0);
+const actionKey = () => Keys.pressed('jump') || Keys.pressed('attack') || Keys.pressed('ok') || Keys.pressed('up');
+
+function miniPop(text_, x, y, color) { MINI.pops.push({ s: text_, x, y, t: 0, c: color || '#fff' }); }
+function miniScore(n, x, y) { MINI.score += n; miniPop('+' + n, x, y, n > 1 ? '#ffd23f' : '#fff'); Sound.play(n > 1 ? 'star' : 'coin'); }
+function miniHurt() {
+  if (MINI.hurtT > 0) return;
+  MINI.hearts--; MINI.hurtT = 1.2; Sound.play('hurt');
+}
+
+/* ---------- shared scenery ---------- */
+function skyFill(top, low) {
+  const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, top); g.addColorStop(1, low);
+  ctx.fillStyle = g; fillScreen();
+}
+function tree3(x, z, s, kind) {
+  R3.spot(x, z, .9 * s, .25);
+  if (kind === 'cactus') {
+    R3.box(x, 1.2 * s, z, .45 * s, 2.4 * s, .45 * s, '#3f8a4d'); R3.box(x - .55 * s, 1.3 * s, z, .7 * s, .28 * s, .28 * s, '#3f8a4d');
+    R3.box(x - .8 * s, 1.7 * s, z, .28 * s, .8 * s, .28 * s, '#57a85c'); R3.box(x + .5 * s, 1.0 * s, z, .6 * s, .25 * s, .25 * s, '#3f8a4d'); R3.box(x + .72 * s, 1.35 * s, z, .25 * s, .7 * s, .25 * s, '#57a85c');
+    return;
+  }
+  R3.box(x, .7 * s, z, .35 * s, 1.4 * s, .35 * s, '#6b4226');
+  if (kind === 'pine') for (let i = 0; i < 3; i++) R3.box(x, (1.4 + i * .7) * s, z, (1.7 - i * .45) * s, .75 * s, (1.7 - i * .45) * s, ['#1f5232', '#2a6b3f', '#38854d'][i], .5);
+  else if (kind === 'acacia') { R3.box(x, 1.8 * s, z, .3 * s, 1 * s, .3 * s, '#6b4226'); R3.ball(x, 2.5 * s, z, 1.3 * s, '#7a9c32', { tall: .4 }); }
+  else { R3.ball(x, 2 * s, z, .95 * s, kind === 'blossom' ? '#f48fb6' : '#43a04a'); R3.ball(x + .5 * s, 1.6 * s, z - .1, .6 * s, kind === 'blossom' ? '#ffb4d0' : '#55b350'); }
+}
+function cloud3(x, y, z, s) { for (const [dx, dy, r] of [[-1.3, 0, 1], [0, .4, 1.4], [1.4, 0, 1.1]]) R3.ball(x + dx * s, y + dy * s, z, r * s, '#ffffff', { tall: .7, alpha: .92 }); }
+function ground3(color, stripe, travel, width) {
+  const step = 4, off = travel % (step * 2);
+  for (let i = -2; i < 22; i++) {
+    const z0 = i * step - off, z1 = z0 + step;
+    R3.face([[-width, 0, z0], [width, 0, z0], [width, 0, z1], [-width, 0, z1]], (i & 1) ? stripe : color, { floor: true });
+  }
+}
+
+/* ---------- the five games ---------- */
+const GAMES = [
+  /* ---- Grasslands: fly a songbird through rings ---- */
+  {
+    name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 45, goals: [14, 26, 40], unit: 'points', fog: '#cfe9ff',
+    how: 'Fly the songbird through the rings. Gold rings count triple. Dodge the balloons.',
+    keys: 'Arrow keys to steer', touch: 'Drag to steer',
+    start() { return { x: 0, y: 3, vx: 0, vy: 0, z: 0, next: 1, rings: [], balls: [], trail: [] }; },
+    update(g, dt) {
+      let ix = axis('left', 'right'), iy = axis('downk', 'up');
+      if (Finger.down) { ix = clamp(((Finger.x - W / 2) / 110 * 6 - g.x) * .9, -1, 1); iy = clamp((3 - (Finger.y - H / 2) / 60 * 3 - g.y) * .9, -1, 1); }
+      g.vx += (ix * 9 - g.vx) * Math.min(1, dt * 7); g.vy += (iy * 7 - g.vy) * Math.min(1, dt * 7);
+      g.x = clamp(g.x + g.vx * dt, -6.5, 6.5); g.y = clamp(g.y + g.vy * dt, .8, 7);
+      const speed = 15 + MINI.t * .12; g.z += speed * dt;
+      while (g.next * 17 < g.z + 90) {
+        const i = g.next++, gold = i % 6 === 0;
+        g.rings.push({ z: i * 17, x: Math.sin(i * 1.7) * 4.2 * (.5 + hash2(i, 3) * .6), y: 3.2 + Math.sin(i * 1.1 + 2) * 2, gold, done: 0 });
+        if (i > 3 && i % 3 === 1) g.balls.push({ z: i * 17 + 8.5, x: (hash2(i, 9) - .5) * 9, y: 1.5 + hash2(i, 11) * 4.5, c: ['#ff5c74', '#ffd23f', '#8a5cff'][i % 3], hit: false });
+      }
+      for (const r of g.rings) if (!r.done && r.z <= g.z) {
+        const d = Math.hypot(r.x - g.x, r.y - g.y);
+        r.done = d < (r.gold ? 1.25 : 1.55) ? 1 : -1;
+        if (r.done > 0) miniScore(r.gold ? 3 : 1, W / 2, H / 2 - 40);
+      }
+      for (const o of g.balls) if (!o.hit && Math.abs(o.z - g.z) < .7 && Math.hypot(o.x - g.x, o.y - g.y) < 1.1) { o.hit = true; miniHurt(); }
+      g.rings = g.rings.filter(r => r.z > g.z - 4); g.balls = g.balls.filter(o => o.z > g.z - 4);
+    },
+    draw(g, t) {
+      skyFill('#4f9be8', '#cfe9ff');
+      R3.begin({ x: g.x * .65, y: g.y * .6 + 2.6, z: g.z - 7.5, pitch: .1, f: 290, h: H * .48 }, '#cfe9ff', 30, 92);
+      const base = Math.floor(g.z / 6);
+      for (let i = base - 2; i < base + 17; i++) {
+        const z = i * 6;
+        R3.face([[-40, -2, z], [40, -2, z], [40, -2, z + 6], [-40, -2, z + 6]], i & 1 ? '#5fbf4a' : '#55b343', { floor: true });
+        R3.face([[-3 + Math.sin(i * .5) * 5, -1.95, z], [1 + Math.sin(i * .5) * 5, -1.95, z], [1 + Math.sin((i + 1) * .5) * 5, -1.95, z + 6], [-3 + Math.sin((i + 1) * .5) * 5, -1.95, z + 6]], '#5cb8ec', { floor: true });
+        for (const side of [-1, 1]) if (hash2(i, side + 5) > .35) tree3(side * (9 + hash2(i, side + 8) * 8), z + hash2(i, side + 2) * 5, 1 + hash2(i, 4), i % 3 ? 'round' : 'blossom');
+        if (i % 4 === 0) cloud3((hash2(i, 61) - .5) * 40, 9 + hash2(i, 62) * 4, z, 1.6);
+      }
+      for (const r of g.rings) {
+        const col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : r.gold ? '#ffd23f' : '#ff5c8a', n = 14, R = r.gold ? 1.4 : 1.7;
+        for (let k = 0; k < n; k++) {
+          const a = k / n * TAU, b = (k + 1) / n * TAU;
+          R3.face([[r.x + Math.cos(a) * R, r.y + Math.sin(a) * R, r.z], [r.x + Math.cos(b) * R, r.y + Math.sin(b) * R, r.z], [r.x + Math.cos(b) * (R + .35), r.y + Math.sin(b) * (R + .35), r.z], [r.x + Math.cos(a) * (R + .35), r.y + Math.sin(a) * (R + .35), r.z]], col, { k: 1 + Math.sin(a + t * 4) * .18 });
+        }
+      }
+      for (const o of g.balls) if (!o.hit) { R3.ball(o.x, o.y, o.z, .85, o.c, { tall: 1.15 }); R3.box(o.x, o.y - 1.35, o.z, .35, .3, .35, '#8a5a32'); R3.box(o.x, o.y - 1.05, o.z, .05, .4, .05, '#3a2b20'); }
+      // the songbird
+      const flap = Math.sin(t * 14) * .45, x = g.x, y = g.y, z = g.z, bank = g.vx * .03;
+      for (const s of [-1, 1]) R3.face([[x + s * .25, y + .1, z + .25], [x + s * 1.35, y + flap - s * bank * 3, z - .15], [x + s * .9, y + flap * .6 - s * bank * 2, z - .55], [x + s * .22, y, z - .3]], '#2f7fd0', { k: s < 0 ? 1.1 : .92 });
+      R3.ball(x, y, z, .45, '#46a6ff', { tall: .9 }); R3.ball(x, y + .3, z + .35, .3, '#63b8ff');
+      R3.box(x, y + .25, z + .72, .14, .12, .3, '#ffa42b'); R3.face([[x - .15, y, z - .4], [x + .15, y, z - .4], [x, y + .05, z - 1.1]], '#1f5fa8');
+      R3.spot(x, z, .8, .22, -1.9);
+      R3.end();
+    }
+  },
+  /* ---- Savanna: sprint as a cheetah ---- */
+  {
+    name: 'Stampede Sprint', animal: 'cheetah', skin: 'cheetahcoat', time: 50, goals: [260, 520, 780], unit: 'metres', fog: '#ffd9a0',
+    how: 'Outrun the stampede. Change lanes around rocks and leap the logs.',
+    keys: 'Left and right change lane, Space jumps', touch: 'Swipe sideways to change lane, tap to leap',
+    start() { return { lane: 0, x: 0, y: 0, vy: 0, z: 0, next: 30, things: [], swiped: false }; },
+    update(g, dt) {
+      let move = (Keys.pressed('right') ? 1 : 0) - (Keys.pressed('left') ? 1 : 0), jump = actionKey();
+      if (Finger.down && !g.swiped && Math.abs(Finger.x - Finger.sx) > 28) { move = Math.sign(Finger.x - Finger.sx); g.swiped = true; }
+      if (!Finger.down) { if (g.touching && !g.swiped) jump = true; g.swiped = false; }
+      g.touching = Finger.down;
+      if (move) { g.lane = clamp(g.lane + move, -1, 1); Sound.play('tick'); }
+      if (jump && g.y <= 0) { g.vy = 9.5; Sound.play('jump'); }
+      g.vy -= 26 * dt; g.y = Math.max(0, g.y + g.vy * dt); if (g.y === 0) g.vy = Math.max(0, g.vy);
+      g.x += (g.lane * 2.6 - g.x) * Math.min(1, dt * 13);
+      const speed = Math.min(25, 14 + MINI.t * .24); g.z += speed * dt; MINI.score = Math.floor(g.z);
+      while (g.next < g.z + 90) {
+        const i = Math.floor(g.next), open = Math.floor(hash2(i, 5) * 3) - 1;          // one lane is always clear
+        for (const lane of [-1, 0, 1]) if (lane !== open && hash2(i, lane + 9) > .35) g.things.push({ z: g.next, lane, kind: hash2(i, lane + 13) > .5 ? 'log' : 'rock', hit: false });
+        g.next += 12 + hash2(i, 7) * 6;
+      }
+      for (const o of g.things) if (!o.hit && Math.abs(o.z - g.z) < .8 && Math.abs(o.lane * 2.6 - g.x) < 1.3 && g.y < (o.kind === 'log' ? .9 : 1.7)) { o.hit = true; miniHurt(); }
+      g.things = g.things.filter(o => o.z > g.z - 6);
+    },
+    draw(g, t) {
+      skyFill('#7a5ab8', '#ffd9a0');
+      disc(ctx, W * .74, H * .28, 26, 26, '#fff0b0');
+      R3.begin({ x: g.x * .5, y: 4.4, z: -7, pitch: .25, f: 290, h: H * .42 }, '#ffd9a0', 34, 82);
+      ground3('#d9a441', '#cf9a3a', g.z, 30);
+      R3.face([[-3.9, .01, -4], [3.9, .01, -4], [3.9, .01, 85], [-3.9, .01, 85]], '#b9793a', { floor: true });
+      for (let k = Math.floor(g.z / 4); k < g.z / 4 + 20; k++) for (const x of [-1.3, 1.3]) R3.face([[x - .08, .02, k * 4 - g.z], [x + .08, .02, k * 4 - g.z], [x + .08, .02, k * 4 - g.z + 1.8], [x - .08, .02, k * 4 - g.z + 1.8]], '#e8c07a', { floor: true });
+      for (let i = Math.floor(g.z / 9); i < g.z / 9 + 10; i++) for (const s of [-1, 1]) tree3(s * (6.5 + hash2(i, s + 3) * 8), i * 9 - g.z, 1 + hash2(i, 2) * .5, 'acacia');
+      for (const o of g.things) {
+        const x = o.lane * 2.6, z = o.z - g.z;
+        R3.spot(x, z, 1.1, .3);
+        if (o.kind === 'log') { R3.box(x, .42, z, 2.2, .75, .75, '#8a5a32'); R3.box(x - 1.13, .42, z, .08, .55, .55, '#e0b076'); R3.box(x + 1.13, .42, z, .08, .55, .55, '#e0b076'); }
+        else { R3.ball(x, .8, z, 1.05, '#8d8494'); R3.ball(x + .5, .45, z - .3, .6, '#a9a0b2'); }
+      }
+      for (let i = 0; i < 3; i++) {                              // the herd behind
+        const x = (i - 1) * 2.9 + Math.sin(t * 3 + i) * .3, z = -4.4 - (MINI.hearts - 1) * .35 - (i % 2) * .5, hop = Math.abs(Math.sin(t * 8 + i * 2)) * .2;
+        R3.box(x, 1 + hop, z, 1.3, 1.1, 1.6, '#6b4a3a'); R3.box(x, 1.55 + hop, z + .9, .8, .7, .6, '#5a3c2e'); for (const s of [-1, 1]) R3.box(x + s * .55, 1.9 + hop, z + 1, .12, .5, .12, '#f0e0c0');
+      }
+      // the cheetah
+      const x = g.x, y = g.y, run = g.y > 0 ? 1 : Math.sin(t * 17);
+      R3.spot(x, 0, .9, .32);
+      for (const s of [-1, 1]) { R3.box(x + s * .28, y + .35, .55 + run * .3, .2, .7, .22, '#d8912c'); R3.box(x + s * .28, y + .35, -.55 - run * .3, .2, .7, .22, '#d8912c'); }
+      R3.box(x, y + .95, 0, .8, .65, 1.6, '#f0b23a'); R3.box(x, y + 1.35, .95, .68, .6, .62, '#f7c354'); R3.box(x, y + 1.18, 1.34, .4, .28, .2, '#fff0d0');
+      for (const s of [-1, 1]) R3.box(x + s * .24, y + 1.74, .95, .17, .24, .12, '#8a5a1c');
+      for (const [dx, dz] of [[-.2, -.5], [.18, -.15], [-.15, .25], [.22, .5], [.05, -.65]]) R3.box(x + dx, y + 1.29, dz, .14, .05, .16, '#4a2f10');
+      R3.box(x, y + 1.05 + run * .1, -1.05, .16, .16, .6, '#e0a030'); R3.box(x, y + 1.25 + run * .2, -1.45, .15, .15, .35, '#3a2410');
+      R3.end();
+    }
+  },
+  /* ---- Forest: catch salmon as a bear ---- */
+  {
+    name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 50, goals: [18, 32, 48], unit: 'salmon', fog: '#bfe0d0',
+    how: 'Stand in the stream and swat salmon as they leap. Golden salmon count as three.',
+    keys: 'Left and right wade, Space swipes', touch: 'Drag to wade, tap to swipe',
+    start() { return { x: 0, swipe: 0, cool: 0, next: .5, n: 0, fish: [], splash: [] }; },
+    update(g, dt) {
+      let ix = axis('left', 'right');
+      if (Finger.down) ix = clamp(((Finger.x - W / 2) / 45 - g.x) * 1.5, -1, 1);
+      g.x = clamp(g.x + ix * 7.5 * dt, -4.6, 4.6);
+      g.swipe = Math.max(0, g.swipe - dt); g.cool = Math.max(0, g.cool - dt);
+      if ((actionKey() || Finger.tapped) && g.cool <= 0) { g.swipe = .22; g.cool = .34; Sound.play('splash'); }
+      if ((g.next -= dt) <= 0) {
+        const i = ++g.n, x = (hash2(i, 41) - .5) * 9;
+        g.fish.push({ x, z: 14, vx: (hash2(i, 42) - .5) * 1.4, speed: 4.6 + hash2(i, 43) * 2 + MINI.t * .04, jumpAt: 4 + hash2(i, 44) * 3, y: -.2, vy: 0, jumped: false, gold: i % 9 === 0, got: 0 });
+        g.next = Math.max(.45, 1.05 - MINI.t * .013);
+      }
+      for (const f of g.fish) {
+        if (f.got) { f.got += dt; f.x += (g.x - 6 - f.x) * dt * 2; f.y += 7 * dt; f.z -= dt; continue; }
+        f.z -= f.speed * dt; f.x = clamp(f.x + f.vx * dt, -4.8, 4.8);
+        if (!f.jumped && f.z < f.jumpAt) { f.jumped = true; f.vy = 7.2; g.splash.push({ x: f.x, z: f.z, t: 0 }); }
+        if (f.jumped) { f.vy -= 11 * dt; f.y += f.vy * dt; if (f.y < -.2) { if (f.vy < 0) g.splash.push({ x: f.x, z: f.z, t: 0 }); f.y = -.2; f.vy = 0; } }
+        if (g.swipe > .05 && f.z > -.4 && f.z < 2.9 && Math.abs(f.x - g.x) < 1.5) { f.got = .001; miniScore(f.gold ? 3 : 1, W / 2 + (f.x * 22), H * .5); }
+      }
+      g.fish = g.fish.filter(f => f.z > -3 && f.got < .7);
+      for (const s of g.splash) s.t += dt;
+      g.splash = g.splash.filter(s => s.t < .5);
+    },
+    draw(g, t) {
+      skyFill('#6fb6c9', '#d8efdc');
+      R3.begin({ x: g.x * .35, y: 5.4, z: -6.6, pitch: .4, f: 280, h: H * .46 }, '#bfe0d0', 20, 40);
+      R3.face([[-30, -.3, -8], [30, -.3, -8], [30, -.3, 40], [-30, -.3, 40]], '#3f8a4f', { floor: true });
+      for (let i = 0; i < 16; i++) {
+        const z0 = -8 + i * 1.5 - (t * 3 % 3);
+        R3.face([[-5.6, -.25, z0], [5.6, -.25, z0], [5.6, -.25, z0 + 1.5], [-5.6, -.25, z0 + 1.5]], (Math.floor(z0 / 1.5 + Math.floor(t * 3 / 3) * 2) & 1) ? '#3fa0c4' : '#3894ba', { floor: true });
+      }
+      for (let i = 0; i < 22; i++) { const x = (hash2(i, 71) - .5) * 10, z = 16 - ((hash2(i, 72) * 24 + t * 4) % 24); R3.face([[x, -.22, z], [x + .12, -.22, z], [x + .12, -.22, z + 1], [x, -.22, z + 1]], '#c8f0ff', { floor: true, alpha: .7 }); }
+      // the little falls upstream
+      R3.face([[-5.6, -.3, 16], [5.6, -.3, 16], [5.6, 2.2, 16.6], [-5.6, 2.2, 16.6]], '#a8e4f4', { bias: 2 });
+      for (let i = 0; i < 16; i++) { const x = -5.4 + i * .72, v = (t * 1.8 + hash2(i, 75)) % 1; R3.face([[x, 2.1 - v * 2.2, 15.9], [x + .16, 2.1 - v * 2.2, 15.9], [x + .16, 2.6 - v * 2.2, 15.9], [x, 2.6 - v * 2.2, 15.9]], '#ffffff'); R3.ball(x, -.15, 15.4, .3 + Math.sin(t * 8 + i) * .08, '#eefcff', { flat: true }); }
+      for (let i = 0; i < 12; i++) for (const s of [-1, 1]) {
+        const z = -5 + i * 2.1;
+        R3.ball(s * (6.1 + hash2(i, s + 2) * .6), -.1, z, .65 + hash2(i, s + 4) * .4, '#8d9a92', { tall: .6 });
+        if (i % 2 === 0) tree3(s * (8.2 + hash2(i, s + 6) * 2), z + 1, 1.3 + hash2(i, 5) * .5, 'pine');
+      }
+      for (let i = 0; i < 9; i++) tree3(-12 + i * 3 + hash2(i, 3), 19 + hash2(i, 4) * 3, 1.8, 'pine');
+      for (const s of g.splash) for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, r = s.t * 2.2; R3.ball(s.x + Math.cos(a) * r, Math.sin(s.t * TAU) * .6, s.z + Math.sin(a) * r, .12 * (1 - s.t), '#ffffff', { flat: true }); }
+      for (const f of g.fish) {
+        const body = f.gold ? '#ffcf3a' : '#ff8a70', belly = f.gold ? '#fff0a0' : '#ffc4b0', y = f.y, wag = Math.sin(t * 16 + f.x) * .18;
+        if (f.y <= -.15 && !f.got) { R3.spot(f.x, f.z, .55, .3, -.21); R3.face([[f.x - .16, -.2, f.z + .5], [f.x + .16, -.2, f.z + .5], [f.x, .25, f.z + .7]], body); continue; }
+        R3.ball(f.x, y, f.z, .34, body, { tall: .9 }); R3.ball(f.x, y + f.vy * .02, f.z - .38, .27, body); R3.ball(f.x, y - .12, f.z - .25, .2, belly); R3.ball(f.x, y - f.vy * .02, f.z + .4, .24, body);
+        R3.face([[f.x, y - f.vy * .03, f.z + .55], [f.x + wag - .3, y + .3 - f.vy * .04, f.z + 1], [f.x + wag + .3, y - .3 - f.vy * .04, f.z + 1]], body, { k: .85 });
+        R3.ball(f.x + .1, y + .08, f.z - .58, .06, '#1a1020', { flat: true, bias: -.3 });
+        if (!f.got && f.z > -.4 && f.z < 2.9 && Math.abs(f.x - g.x) < 1.5) R3.spot(f.x, f.z, .7, .35, -.2);
+      }
+      // the bear, seen from behind, waist deep
+      const x = g.x, sw = g.swipe > 0 ? Math.sin((1 - g.swipe / .22) * Math.PI) : 0, bob = Math.sin(t * 3) * .05;
+      R3.spot(x, 0, 1.3, .3, -.2);
+      R3.ball(x, .55 + bob, 0, 1.05, '#8a5530', { tall: .95 }); R3.ball(x, .25, -.5, .8, '#7a4828');
+      R3.ball(x, 1.7 + bob, .45, .68, '#9a6238'); R3.ball(x, 1.55 + bob, 1.05, .3, '#d8ac78');
+      for (const s of [-1, 1]) { R3.ball(x + s * .5, 2.28 + bob, .35, .24, '#8a5530'); R3.ball(x + s * .5, 2.28 + bob, .2, .12, '#d8ac78'); }
+      for (const s of [-1, 1]) { R3.ball(x + s * (1.05 + sw * .1), .45 + sw * 1.1, .35 + sw * 1.4, .36, '#9a6238'); R3.ball(x + s * (1.12 - sw * .6), .15 + sw * 1.35, .7 + sw * 1.7, .3, '#7a4828'); }
+      R3.end();
+      if (sw > 0) { const p = R3.project([x, 1.4, 2]); if (p) { ctx.strokeStyle = 'rgba(255,255,255,' + sw + ')'; ctx.lineWidth = 2.5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(p[0], p[1] + 10, 26 + i * 7, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke(); } } }
+    }
+  },
+  /* ---- Antarctica: belly slide down an ice chute ---- */
+  {
+    name: 'Ice Chute', animal: 'penguin', skin: 'tuxedo', time: 45, goals: [35, 65, 95], unit: 'fish', fog: '#bfdcf5',
+    how: 'Belly-slide down the chute, scoop up fish and swerve round the ice blocks.',
+    keys: 'Left and right steer', touch: 'Drag to steer',
+    start() { return { a: 0, va: 0, z: 0, next: 4, things: [] }; },
+    bend: z => Math.sin(z * .045) * 5 + Math.sin(z * .019) * 4,
+    update(g, dt) {
+      let ix = axis('left', 'right');
+      if (Finger.down) ix = clamp(((Finger.x - W / 2) / 130 - g.a) * 3, -1, 1);
+      g.va += (ix * 2.5 - g.va) * Math.min(1, dt * 8); g.a = clamp(g.a + g.va * dt, -1.15, 1.15);
+      const speed = Math.min(27, 16 + MINI.t * .25); g.z += speed * dt;
+      while (g.next * 5 < g.z + 70) {
+        const i = g.next++;
+        if (i % 4 === 3) g.things.push({ z: i * 5, a: (hash2(i, 21) - .5) * 1.9, ice: true, done: false });
+        else g.things.push({ z: i * 5, a: Math.sin(i * .55) * .85 * Math.sin(i * .17 + 1), ice: false, done: false });
+      }
+      for (const o of g.things) if (!o.done && o.z <= g.z + .3) {
+        if (Math.abs(o.a - g.a) < (o.ice ? .32 : .36)) { o.done = true; if (o.ice) miniHurt(); else miniScore(1, W / 2, H * .62); }
+        else if (o.z < g.z - 1) o.done = true;
+      }
+      g.things = g.things.filter(o => o.z > g.z - 3);
+    },
+    draw(g, t) {
+      skyFill('#1d2f6b', '#bfdcf5');
+      ctx.fillStyle = 'rgba(120,255,200,.18)';
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(W * (.2 + i * .22), 40 + Math.sin(t + i) * 8, 70, 9, .15, 0, TAU); ctx.fill(); }
+      const bend = this.bend, here = bend(g.z), R = 4.2;
+      const at = (z, a, lift) => [bend(z) - here + Math.sin(a) * (R - (lift || 0)), R - Math.cos(a) * (R - (lift || 0)), z - g.z];
+      R3.begin({ x: Math.sin(g.a) * 1.6, y: 4.3, z: -6.2, pitch: .27, f: 280, h: H * .45, yaw: Math.atan((bend(g.z + 14) - here) / 24) }, '#bfdcf5', 24, 66);
+      const seg = 3, first = Math.floor(g.z / seg) - 2, angles = [-1.5, -1.15, -.7, -.25, .25, .7, 1.15, 1.5];
+      for (let i = first; i < first + 25; i++) {
+        const z0 = i * seg, z1 = z0 + seg;
+        for (let k = 0; k < angles.length - 1; k++) R3.face([at(z0, angles[k]), at(z0, angles[k + 1]), at(z1, angles[k + 1]), at(z1, angles[k])], (i + k) & 1 ? '#dff2ff' : '#cbe8fb', { floor: true, k: 1.04 - Math.abs(k - 3) * .075 });
+        for (const s of [-1, 1]) R3.face([at(z0, s * 1.5), at(z0, s * 1.66), at(z1, s * 1.66), at(z1, s * 1.5)], i & 1 ? '#ff5c74' : '#ffffff', { floor: true });
+        if (i % 3 === 0) for (const s of [-1, 1]) { const x = bend(z0) - here + s * (9 + hash2(i, s + 2) * 6), h = 3 + hash2(i, s + 5) * 6; R3.face([[x - 3, 0, z0 - g.z], [x, h, z0 - g.z], [x + 3, 0, z0 - g.z]], '#8fc0e8'); R3.face([[x - 1, h * .66, z0 - g.z - .05], [x, h, z0 - g.z - .05], [x + 1, h * .66, z0 - g.z - .05]], '#ffffff'); }
+      }
+      for (const o of g.things) {
+        if (o.done) continue;
+        const p = at(o.z, o.a, o.ice ? .65 : .7);
+        if (o.ice) { R3.box(p[0], p[1], p[2], 1.25, 1.25, 1.25, '#5aa8e0', .6); R3.box(p[0], p[1] + .7, p[2], .9, .2, .9, '#e8f8ff', .6); }
+        else { const spin = t * 4 + o.z, c = Math.cos(spin) * .5, s = Math.sin(spin) * .5; R3.ball(p[0], p[1], p[2], .3, '#ff9a4a', { tall: .75 }); R3.face([[p[0] - c, p[1], p[2] - s], [p[0] - c * 1.9, p[1] + .32, p[2] - s * 1.9], [p[0] - c * 1.9, p[1] - .32, p[2] - s * 1.9]], '#ff7a2a'); R3.ball(p[0] + c * .35, p[1] + .08, p[2] + s * .35, .07, '#1a1020', { flat: true, bias: -.4 }); }
+      }
+      // the penguin on its belly
+      const p = at(g.z, g.a, .55), x = p[0], y = p[1], lean = g.va * .12;
+      R3.spot(x, 0, .7, .2, y - .5);
+      R3.ball(x, y, 0, .62, '#1c2440', { tall: .85, bias: .2 }); R3.ball(x, y - .05, .5, .5, '#1c2440');
+      R3.ball(x, y + .25, -.15, .4, '#2c3860', { tall: .8 }); R3.ball(x + lean, y + .35, .95, .38, '#1c2440');
+      R3.box(x + lean, y + .3, 1.35, .18, .14, .3, '#ff9a2a');
+      for (const s of [-1, 1]) { R3.face([[x + s * .4, y + .1, .35], [x + s * 1.15, y + .15 + s * lean, -.2], [x + s * .5, y - .05, -.2]], '#141a30'); R3.box(x + s * .26, y - .2, -.75, .24, .12, .4, '#ff9a2a'); R3.ball(x + lean + s * .2, y + .46, .8, .09, '#ffffff', { flat: true, bias: -1 }); }
+      R3.end();
+    }
+  },
+  /* ---- Desert: the snake's feast ---- */
+  {
+    name: 'Serpent Feast', animal: 'snake', skin: 'serpent', time: 60, goals: [8, 13, 19], unit: 'beetles', fog: '#f4d9a0',
+    how: 'Slither after golden beetles. You grow with each one. Avoid cacti, the fence and your own tail.',
+    keys: 'Left and right turn', touch: 'Hold where you want to go',
+    start() { return { x: 0, z: -4, dir: 0, path: [], len: 4, beetle: { x: 0, z: 3 }, n: 0, cacti: [[-6, 4], [6, -3], [-4, -7], [7, 7], [-8, -1], [2, 9]] }; },
+    update(g, dt) {
+      let turn = axis('left', 'right');
+      if (Finger.down) {
+        const want = Math.atan2(Finger.x - W / 2, H * .62 - Finger.y);                 // screen up is away
+        turn = clamp(Math.atan2(Math.sin(want - g.dir), Math.cos(want - g.dir)) * 2.5, -1, 1);
+      }
+      g.dir += turn * 3.2 * dt;
+      const speed = 5.4 + Math.min(2.2, MINI.score * .1);
+      g.x += Math.sin(g.dir) * speed * dt; g.z += Math.cos(g.dir) * speed * dt;
+      g.path.unshift([g.x, g.z]);
+      let run = 0, keep = 1;
+      for (; keep < g.path.length && run < g.len; keep++) run += Math.hypot(g.path[keep][0] - g.path[keep - 1][0], g.path[keep][1] - g.path[keep - 1][1]);
+      g.path.length = keep;
+      if (Math.hypot(g.x - g.beetle.x, g.z - g.beetle.z) < 1.2) {
+        miniScore(1, W / 2, H * .4); g.len += .75;
+        for (let i = 0; i < 40; i++) {
+          const k = ++g.n, x = (hash2(k, 51) - .5) * 19, z = (hash2(k, 52) - .5) * 19;
+          g.beetle = { x, z };
+          if (g.cacti.every(c => Math.hypot(c[0] - x, c[1] - z) > 2) && g.path.every(p => Math.hypot(p[0] - x, p[1] - z) > 1.6) && Math.hypot(x - g.x, z - g.z) > 5) break;
+        }
+      }
+      let crash = Math.abs(g.x) > 10.5 || Math.abs(g.z) > 10.5 || g.cacti.some(c => Math.hypot(c[0] - g.x, c[1] - g.z) < .85);
+      let along = 0;
+      for (let i = 1; i < g.path.length && !crash; i++) { along += Math.hypot(g.path[i][0] - g.path[i - 1][0], g.path[i][1] - g.path[i - 1][1]); if (along > 1.8 && Math.hypot(g.path[i][0] - g.x, g.path[i][1] - g.z) < .5) crash = true; }
+      if (crash && MINI.hurtT <= 0) { miniHurt(); g.dir += Math.PI; g.x = clamp(g.x, -10.3, 10.3); g.z = clamp(g.z, -10.3, 10.3); }
+      g.x = clamp(g.x, -11, 11); g.z = clamp(g.z, -11, 11);
+    },
+    draw(g, t) {
+      skyFill('#e8a866', '#f4d9a0');
+      R3.begin({ x: g.x * .75, y: 12.5, z: g.z * .75 - 11.5, pitch: .83, f: 300, h: H * .52 }, '#f4d9a0', 26, 50);
+      for (let i = -7; i < 7; i++) for (let k = -7; k < 7; k++) R3.face([[i * 3, 0, k * 3], [i * 3 + 3, 0, k * 3], [i * 3 + 3, 0, k * 3 + 3], [i * 3, 0, k * 3 + 3]], Math.abs(i * 3 + 1.5) > 11 || Math.abs(k * 3 + 1.5) > 11 ? '#d9a860' : (i + k) & 1 ? '#f0cf86' : '#eac67a', { floor: true });
+      for (let i = -11; i <= 11; i += 2.2) for (const [x, z] of [[i, 11.2], [i, -11.2], [11.2, i], [-11.2, i]]) { R3.box(x, .4, z, .35, .8, .35, '#9a6b3a'); R3.box(x, .85, z, .45, .15, .45, '#c99a5c'); }
+      for (const [x, z] of g.cacti) tree3(x, z, .85, 'cactus');
+      const b = g.beetle, hop = Math.abs(Math.sin(t * 6)) * .15;
+      R3.spot(b.x, b.z, .7, .3); R3.ball(b.x, .4 + hop, b.z, .45, '#ffc21a', { tall: .75 }); R3.ball(b.x, .4 + hop, b.z + .42, .22, '#3a2410');
+      R3.box(b.x, .72 + hop, b.z, .06, .04, .7, '#8a5a10'); R3.ball(b.x, 1.5 + Math.sin(t * 3) * .2, b.z, .12, '#fff8c0', { flat: true });
+      let along = 0, part = 0;
+      for (let i = 1; i < g.path.length; i++) {
+        along += Math.hypot(g.path[i][0] - g.path[i - 1][0], g.path[i][1] - g.path[i - 1][1]);
+        if (along < (part + 1) * .42) continue;
+        part++;
+        const [x, z] = g.path[i], r = .44 - .22 * Math.min(1, along / g.len);
+        R3.ball(x, r, z, r, part % 2 ? '#7ab52c' : '#d8c23a');
+      }
+      const hx = g.x, hz = g.z, f = [Math.sin(g.dir), Math.cos(g.dir)], s = [f[1], -f[0]];
+      R3.ball(hx, .55, hz, .58, '#8fce34', { tall: .8 });
+      for (const k of [-1, 1]) { R3.ball(hx + f[0] * .25 + s[0] * k * .28, .9, hz + f[1] * .25 + s[1] * k * .28, .15, '#ffffff', { flat: true, bias: -1 }); R3.ball(hx + f[0] * .34 + s[0] * k * .28, .93, hz + f[1] * .34 + s[1] * k * .28, .07, '#1a1020', { flat: true, bias: -1.1 }); }
+      if (Math.sin(t * 9) > .2) R3.face([[hx + f[0] * .55, .45, hz + f[1] * .55], [hx + f[0] * 1.15 + s[0] * .14, .45, hz + f[1] * 1.15 + s[1] * .14], [hx + f[0] * .95, .45, hz + f[1] * .95], [hx + f[0] * 1.15 - s[0] * .14, .45, hz + f[1] * 1.15 - s[1] * .14]], '#ff3b5c');
+      R3.end();
+    }
+  }
+];
+
+/* ---------- running a game ---------- */
+function startMini(b) {
+  Object.assign(MINI, { b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, g: GAMES[b].start(), last: G.time });
+  Keys.clear(); Finger.tapped = false;
+  go('mini');
+  Sound.music(BIOMES[b].music);
+}
+
+function finishMini() {
+  const b = MINI.b, game = GAMES[b], old = miniSave(b), score = MINI.score;
+  const tier = game.goals.filter(n => score >= n).length;
+  MINI.won = [];
+  for (let k = old.tier; k < tier; k++) MINI.won.push(k);
+  Save.mini = Save.mini || {};
+  Save.mini[b] = { best: Math.max(old.best, score), tier: Math.max(old.tier, tier) };
+  if (tier === 3) Save.skins[game.skin] = true;
+  writeSave();
+  MINI.phase = 'over'; MINI.t = 0;
+  UI.reset();
+  Sound.play(tier ? 'win' : 'deny');
+}
+
+function stepMini(dt) {
+  const game = GAMES[MINI.b];
+  MINI.t += dt; MINI.hurtT = Math.max(0, MINI.hurtT - dt);
+  for (const p of MINI.pops) p.t += dt;
+  MINI.pops = MINI.pops.filter(p => p.t < .8);
+  if (MINI.phase === 'ready' && MINI.t >= 2) { MINI.phase = 'go'; MINI.t = 0; }
+  else if (MINI.phase === 'go') {
+    game.update(MINI.g, dt);
+    MINI.clock += dt;
+    if (MINI.hearts <= 0 || MINI.clock >= game.time) finishMini();
+  }
+}
+
+function prizeRow(b, y, have, t) {
+  const game = GAMES[b];
+  for (let k = 0; k < 3; k++) {
+    const x = W / 2 - 110 + k * 110, got = k < have;
+    panel(x - 50, y, 100, 52, got ? 'rgba(46,110,74,.95)' : 'rgba(30,22,58,.95)', got ? '#9dff8a' : '#8a5cff');
+    text(game.goals[k] + ' ' + game.unit, x, y + 4, 8, '#fff', 'center');
+    if (k < 2) drawStar(x, y + 27, 8, 0, got ? '#ffe45c' : '#8b84a8');
+    else { drawStar(x - 17, y + 27, 7, 0, got ? '#ffe45c' : '#8b84a8'); drawSprite(orionPreview(game.skin, 'none'), x + 15, y + 39, 1.25, false); }
+    text(k < 2 ? '+1 relic' : '+1 relic and skin', x, y + 40, 7, got ? '#dfffd4' : '#c8bfe6', 'center');
+  }
+}
+
+function drawMini() {
+  const b = MINI.b, game = GAMES[b], t = G.time;
+  const dt = clamp(t - MINI.last, 0, .05); MINI.last = t;
+  if (Keys.pressed('back') || Keys.pressed('pause')) {
+    if (MINI.phase === 'go' || MINI.phase === 'ready') { MINI.paused = !MINI.paused; UI.reset(); }
+    else { Keys.clear(); leaveMini(); return; }
+    Keys.clear();
+  }
+  if (!MINI.paused) {
+    let left = dt;
+    while (left > 0 && G.screen === 'mini') { const step = Math.min(left, STEP); stepMini(step); left -= step; Finger.tapped = false;
+      if (MINI.phase === 'go' || MINI.phase === 'ready') Keys.hit = {};               // menus still need their key presses
+    }
+  }
+
+  pixelText = []; backdropHeld = false;                        // same chunky pixels as the levels
+  if (MINI.hurtT > .9) { ctx.save(); ctx.translate(rand(-3, 3), rand(-3, 3)); game.draw(MINI.g, t); ctx.restore(); }
+  else game.draw(MINI.g, t);
+  if (MINI.hurtT > .9) { ctx.fillStyle = 'rgba(255,40,60,' + (MINI.hurtT - .9) + ')'; fillScreen(); }
+  pixelate();
+
+  for (const p of MINI.pops) text(p.s, p.x, p.y - p.t * 26, 13, p.c, 'center');
+  if (MINI.phase === 'go' || MINI.phase === 'ready') {
+    panel(6, 6, 116, 34, 'rgba(20,14,38,.85)', '#f5d67b');
+    text(MINI.score + ' ' + game.unit, 14, 10, 12, '#ffcf4d');
+    const goal = game.goals.find(n => MINI.score < n);
+    text(goal ? 'Next prize at ' + goal : 'Every prize reached!', 14, 27, 7, '#fff');
+    panel(200, 6, 80, 22, 'rgba(20,14,38,.85)', '#f5d67b');
+    text(String(Math.max(0, Math.ceil(game.time - MINI.clock))) + 's', W / 2, 11, 11, '#fff', 'center');
+    for (let i = 0; i < 3; i++) drawMiniHeart(W - 58 + i * 18, 14, i < MINI.hearts);
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(6, 42, 116, 4);
+    ctx.fillStyle = '#9dff8a'; ctx.fillRect(6, 42, 116 * clamp(MINI.score / game.goals[2], 0, 1), 4);
+    ctx.fillStyle = '#fff'; for (const n of game.goals) ctx.fillRect(5 + 116 * n / game.goals[2], 41, 2, 6);
+  }
+  if (MINI.paused) {
+    ctx.fillStyle = 'rgba(8,4,20,.6)'; fillScreen();
+    text('Paused', W / 2, 82, 18, '#ffcf4d', 'center');
+    UI.button(W / 2 - 60, 116, 120, 24, 'Keep playing', () => { MINI.paused = false; MINI.last = G.time; });
+    UI.button(W / 2 - 60, 146, 120, 24, 'Back to the map', leaveMini, { color: '#3d3660' });
+  } else if (MINI.phase === 'intro') {
+    ctx.fillStyle = 'rgba(8,4,20,.62)'; fillScreen();
+    text(game.name, W / 2, 24, 22, '#ffcf4d', 'center');
+    wrapText(game.how, W / 2, 56, 330, 9, '#fff', 13, 'center');
+    text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, 90, 8, '#bfe9ff', 'center');
+    prizeRow(b, 112, miniSave(b).tier, t);
+    if (miniSave(b).best) text('Your best: ' + miniSave(b).best, W / 2, 176, 8, '#ffe45c', 'center');
+    UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); Finger.tapped = false; }, { size: 14, color: '#e0364f' });
+    UI.button(8, H - 28, 66, 20, '\u2190 Back', leaveMini, { color: '#3d3660' });
+  } else if (MINI.phase === 'ready') {
+    const n = MINI.t < 1.4 ? 'Ready' : 'Go!';
+    text(n, W / 2, 96, 30, '#ffcf4d', 'center');
+  } else if (MINI.phase === 'go') {
+    UI.list.length = 0;                                        // nothing to press mid-game
+  } else {
+    ctx.fillStyle = 'rgba(8,4,20,.66)'; fillScreen();
+    text(MINI.hearts <= 0 ? 'Bumped out!' : 'Time!', W / 2, 24, 20, '#ffcf4d', 'center');
+    text(MINI.score + ' ' + game.unit, W / 2, 52, 16, '#fff', 'center');
+    const n = MINI.won.length;
+    text(n ? 'New: ' + n + (n > 1 ? ' relics' : ' relic') + (MINI.won.includes(2) ? ' and a new skin!' : '!') : miniSave(b).tier === 3 ? 'All prizes are already yours.' : 'No new prize this time.', W / 2, 78, 9, n ? '#9dff8a' : '#c8bfe6', 'center');
+    prizeRow(b, 100, miniSave(b).tier, t);
+    if (MINI.won.includes(2)) UI.button(W / 2 - 62, 160, 124, 20, 'Wear it now', () => { Save.outfit = game.skin; writeSave(); ensureSkin(); MINI.won = MINI.won.filter(k => k !== 2); }, { color: '#2f7a57' });
+    if (MINI.t > 1.2) {                                         // a moment's grace so a held key does not skip the result
+      UI.button(W / 2 - 130, 190, 124, 28, 'Play again', () => { startMini(b); MINI.phase = 'ready'; }, { size: 13, color: '#e0364f' });
+      UI.button(W / 2 + 6, 190, 124, 28, 'Back to map', leaveMini, { size: 13, color: '#3d3660' });
+    }
+  }
+}
+
+function drawMiniHeart(x, y, full) {
+  const c = full ? '#ff4560' : '#4a4060';
+  disc(ctx, x - 3, y - 2, 4, 4, c); disc(ctx, x + 3, y - 2, 4, 4, c);
+  poly(ctx, [[x - 7, y - 1], [x + 7, y - 1], [x, y + 8]], c);
+}
+
+function leaveMini() {
+  G.screen = 'gallery'; G.screenTime = 0; G.fade = .6; UI.reset();
+  G.history = G.history.filter(s => s !== 'mini');
+  if (G.history[G.history.length - 1] === 'gallery') G.history.pop();
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && typeof G !== 'undefined' && G.screen === 'mini' && MINI.phase === 'go') MINI.paused = true; });
+window.addEventListener('blur', () => { if (typeof G !== 'undefined' && G.screen === 'mini' && MINI.phase === 'go') MINI.paused = true; });
+
+/* ################ src/26-map-decor.js ################ */
+/* =====================================================================
+   26  MAP KEEPSAKES
+   A few small props beside every stop and detour, taken from what makes
+   that place itself: acorns at Acorn Hollow, barrels, ropes, floes...
+   ===================================================================== */
+const DK = {
+  box: (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); },
+  oval: (x, y, rx, ry, c) => disc(ctx, x, y, rx, ry, c),
+  tri: (pts, c) => poly(ctx, pts, c),
+  line: (pts, width, c) => { ctx.strokeStyle = c; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); ctx.stroke(); },
+  ring: (x, y, rx, ry, width, c) => { ctx.strokeStyle = c; ctx.lineWidth = width; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.stroke(); },
+  shade: (x, y, r) => disc(ctx, x + 1.5, y + .5, r, r * .35, 'rgba(0,0,0,.25)')
+};
+
+const acorn = (x, y, s) => { DK.shade(x, y, 5 * s); DK.oval(x, y - 3.5 * s, 3.5 * s, 4 * s, '#c58a3a'); DK.oval(x - 1 * s, y - 3.5 * s, 1.2 * s, 2.2 * s, '#e6b366'); DK.oval(x, y - 6.5 * s, 4.2 * s, 2.2 * s, '#6b4226'); DK.box(x - .7, y - 10 * s, 1.4, 2 * s, '#4a2f1c'); };
+const mushroom = (x, y, s, c) => { DK.shade(x, y, 6 * s); DK.box(x - 1.8 * s, y - 6 * s, 3.6 * s, 6 * s, '#f4e8d0'); DK.oval(x, y - 7 * s, 6.5 * s, 3.8 * s, c); DK.oval(x - 2.5 * s, y - 8 * s, 1.4 * s, 1 * s, '#fff'); DK.oval(x + 2.5 * s, y - 6.5 * s, 1.1 * s, .8 * s, '#fff'); };
+const crate = (x, y, c) => { DK.shade(x, y, 6); DK.box(x - 5, y - 10, 10, 10, '#7a4a24'); DK.box(x - 4, y - 9, 8, 8, c); DK.line([[x - 4, y - 9], [x + 4, y - 1]], 1.2, '#7a4a24'); };
+const flower = (x, y, c) => { DK.box(x - .4, y - 4, .8, 4, '#2f7d3a'); DK.oval(x, y - 5, 2.4, 2, c); DK.oval(x, y - 5, .9, .8, '#ffd23f'); };
+const barrel = (x, y) => { DK.shade(x, y, 7); DK.oval(x, y - 6, 6, 7, '#8a5a32'); DK.box(x - 6, y - 10, 12, 1.6, '#4a2f1c'); DK.box(x - 6, y - 3.5, 12, 1.6, '#4a2f1c'); DK.oval(x, y - 12, 4.5, 1.8, '#2b1a10'); };
+const campfire = (x, y, t) => { DK.shade(x, y, 7); DK.line([[x - 5, y], [x + 5, y - 3]], 2, '#6b4226'); DK.line([[x - 5, y - 3], [x + 5, y]], 2, '#6b4226'); softGlow(x, y - 6, 10, '#ffb52e', .8); const f = Math.sin(t * 13 + x) * 1.2; DK.tri([[x - 3.5, y - 2], [x + f, y - 11], [x + 3.5, y - 2]], '#ff7a2a'); DK.tri([[x - 1.8, y - 2], [x - f * .5, y - 7], [x + 1.8, y - 2]], '#ffe45c'); };
+const jar = (x, y, c) => { DK.shade(x, y, 5); DK.oval(x, y - 4, 4.5, 4.5, c); DK.box(x - 2, y - 10, 4, 3, c); DK.box(x - 3, y - 11, 6, 1.6, '#6e4424'); DK.oval(x - 1.5, y - 5, 1, 1.8, 'rgba(255,255,255,.5)'); };
+const bones = (x, y) => { DK.line([[x - 6, y - 2], [x + 6, y - 4]], 2.2, '#f0e6cc'); for (const [dx, dy] of [[-6.5, -1], [-6, -3.5], [6, -5.5], [6.5, -3]]) DK.oval(x + dx, y + dy, 1.7, 1.7, '#f0e6cc'); };
+const fishOut = (x, y, c, a) => { DK.oval(x, y, 4, 2.2, c); DK.tri([[x - a * 3, y], [x - a * 7, y - 2.5], [x - a * 7, y + 2.5]], c); DK.oval(x + a * 2, y - .5, .7, .7, '#1a1020'); };
+
+/* one drawing per signature idea; a, b and c are three spots around the stop */
+const KEEPSAKES = {
+  /* Grasslands */
+  meadow: (a, b, c) => { crate(...a, '#ff9ec4'); flower(b[0], b[1], '#ff5c74'); flower(b[0] + 6, b[1] + 3, '#fff'); flower(c[0], c[1], '#ff9ec4'); flower(c[0] + 5, c[1] - 3, '#ffd23f'); },
+  puff: (a, b, c, t) => { mushroom(...a, 1.15, '#e0364f'); mushroom(a[0] + 8, a[1] + 4, .65, '#e0364f'); for (let i = 0; i < 3; i++) { const x = b[0] - 4 + i * 7 + Math.sin(t * 1.4 + i * 2) * 3, y = b[1] - 6 - ((t * 5 + i * 7) % 16); DK.box(x - .3, y, .6, 4, '#cfe0d0'); DK.oval(x, y, 2.4, 2.4, 'rgba(255,255,255,.9)'); } mushroom(...c, .8, '#ff8a3a'); },
+  acorns: (a, b, c) => { acorn(a[0], a[1], 1.3); acorn(a[0] + 9, a[1] + 5, .9); acorn(c[0], c[1], 1); acorn(c[0] - 8, c[1] + 2, .7); DK.tri([[b[0] - 4, b[1]], [b[0], b[1] - 4], [b[0] + 5, b[1] + 1]], '#d9822b'); },
+  gale: (a, b, c, t) => { for (const [x, y] of [a, c]) { DK.box(x - .7, y - 16, 1.4, 16, '#6b4226'); const f = Math.sin(t * 7 + x) * 2; DK.tri([[x, y - 16], [x + 11, y - 13 + f], [x, y - 10]], '#ff4560'); } for (let i = 0; i < 3; i++) { const u = (t * .7 + i * .33) % 1; DK.line([[b[0] - 10 + u * 24, b[1] - i * 5], [b[0] - 3 + u * 24, b[1] - i * 5]], 1, 'rgba(255,255,255,' + (1 - u) + ')'); } },
+  thorns: (a, b, c, t) => { for (const [x, y] of [a, c]) { const s = 1 + Math.sin(t * 2.1 + x) * .18; DK.shade(x, y, 8); for (let i = 0; i < 5; i++) { const ang = Math.PI + i * Math.PI / 4; DK.line([[x, y], [x + Math.cos(ang) * 8 * s, y + Math.sin(ang) * 9 * s]], 1.8, '#2f6b34'); DK.oval(x + Math.cos(ang) * 8 * s, y + Math.sin(ang) * 9 * s, 1.5, 1.5, '#c4243c'); } } flower(b[0], b[1], '#c4243c'); },
+  mill: (a, b, c, t) => { const [x, y] = a; DK.shade(x, y, 8); DK.tri([[x - 6, y], [x - 3, y - 15], [x + 3, y - 15], [x + 6, y]], '#efe2c4'); DK.tri([[x - 4, y - 15], [x, y - 20], [x + 4, y - 15]], '#a8432c'); for (let i = 0; i < 4; i++) { const g = t * 1.5 + i * Math.PI / 2; DK.line([[x, y - 14], [x + Math.cos(g) * 10, y - 14 + Math.sin(g) * 10]], 2.4, '#fff'); } DK.oval(x, y - 14, 1.6, 1.6, '#6b4226'); DK.oval(c[0], c[1] - 3, 5, 4, '#e8c46a'); DK.box(c[0] - 4, c[1] - 4, 8, 1, '#a8862c'); },
+  glow: (a, b, c, t) => { DK.oval(a[0], a[1] - 3, 9, 6, '#6b4a32'); DK.oval(a[0], a[1] - 2, 5, 3.6, '#1a0e0a'); for (const [i, [x, y]] of [a, b, c, [c[0] - 7, c[1] + 2]].entries()) { const yy = y - 6 + Math.sin(t * 2 + i) * 2; softGlow(x + 5, yy, 7, '#d8ff6a', .9); DK.oval(x + 5, yy, 1.4, 1.4, '#f4ffb0'); } },
+  /* Savanna */
+  tumble: (a, b, c, t) => { for (const [i, [x, y]] of [a, c].entries()) { const hop = Math.abs(Math.sin(t * 2.4 + i * 2)) * 4; DK.shade(x, y, 6); for (let k = 0; k < 3; k++) DK.ring(x, y - 6 - hop, 6 - k, 5 - k * .5, 1, ['#8a6a32', '#b8944a', '#6e5226'][k]); DK.line([[x - 5, y - 9 - hop], [x + 5, y - 3 - hop]], 1, '#8a6a32'); } },
+  bees: (a, b, c, t) => { const [x, y] = a; DK.box(x - .7, y - 19, 1.4, 19, '#6b4226'); DK.box(x, y - 19, 8, 1.4, '#6b4226'); for (let k = 0; k < 4; k++) DK.oval(x + 7, y - 16 + k * 2.6, [3, 4.6, 4.2, 2.6][k], 2, k % 2 ? '#d98e0e' : '#f0b323'); for (let i = 0; i < 4; i++) { const u = t * (3 + i * .4) + i * 1.7, bx = x + 7 + Math.cos(u) * (8 + i), by = y - 12 + Math.sin(u * 1.3) * 7; DK.oval(bx, by, 1.6, 1.2, '#ffd23f'); DK.box(bx - .3, by - 1.2, .7, 2.4, '#2a1a0c'); DK.oval(bx, by - 1.6, 1, .7, '#fff'); } jar(...c, '#f0b323'); },
+  stampede: (a, b, c, t) => { for (const [x, y] of [a, [a[0] + 9, a[1] + 7], c]) { DK.oval(x, y - 1, 2.2, 1.6, 'rgba(90,50,20,.55)'); for (const d of [-2, 0, 2]) DK.oval(x + d, y - 3.6, .9, .9, 'rgba(90,50,20,.55)'); } for (let i = 0; i < 4; i++) { const u = (t * .8 + i * .25) % 1; DK.oval(b[0] - 4 + u * 12, b[1] - u * 7, 2 + u * 4, 1.6 + u * 3, 'rgba(225,185,120,' + (.75 - u * .7) + ')'); } },
+  devils: (a, b, c, t) => { for (const [x, y] of [a, c]) for (let k = 0; k < 6; k++) DK.ring(x + Math.sin(t * 5 + k) * (1 + k * .4), y - 2 - k * 3, 2 + k * 1.3, 1 + k * .4, 1.1, 'rgba(255,240,205,' + (.9 - k * .08) + ')'); },
+  teeter: (a, b, c, t) => { const [x, y] = a, tilt = Math.sin(t * 1.8) * 4; DK.tri([[x - 4, y], [x, y - 6], [x + 4, y]], '#8a7a5a'); DK.line([[x - 11, y - 7 + tilt], [x + 11, y - 7 - tilt]], 2.4, '#f0e6cc'); for (const s of [-1, 1]) DK.oval(x + s * 11.5, y - 7 - s * tilt, 2.2, 2.2, '#f0e6cc'); DK.oval(c[0], c[1] - 4, 5, 4.4, '#f0e6cc'); DK.oval(c[0] - 1.8, c[1] - 4.5, 1.2, 1.4, '#3a2b20'); DK.oval(c[0] + 1.8, c[1] - 4.5, 1.2, 1.4, '#3a2b20'); DK.line([[c[0] - 5, c[1] - 7], [c[0] - 9, c[1] - 11]], 1.6, '#f0e6cc'); DK.line([[c[0] + 5, c[1] - 7], [c[0] + 9, c[1] - 11]], 1.6, '#f0e6cc'); },
+  storm: (a, b, c, t) => { const [x, y] = a; DK.box(x - .7, y - 17, 1.4, 17, '#8d8a9a'); DK.oval(x, y - 18, 1.8, 1.8, '#ffe45c'); const [cx, cy] = [b[0] - 2, b[1] - 8]; for (const [dx, r] of [[-6, 4], [0, 6], [6, 4.5]]) DK.oval(cx + dx, cy, r, r * .75, '#5a5470'); if (Math.sin(t * 2.3) > .8) DK.line([[cx, cy + 3], [cx - 3, cy + 9], [cx + 1, cy + 9], [x, y - 18]], 1.4, '#fff59a'); },
+  crush: (a, b, c, t) => { for (const [i, [x, y]] of [a, c].entries()) { const drop = Math.max(0, Math.sin(t * 2.2 + i * 3)) * 6; DK.shade(x, y, 8); DK.box(x - 6, y - 3, 12, 3, '#9a7048'); DK.box(x - 6, y - 17 + drop, 12, 8, '#c49a68'); DK.box(x - 6, y - 17 + drop, 12, 2, '#e8c48c'); for (let k = 0; k < 3; k++) DK.tri([[x - 5 + k * 4, y - 9 + drop], [x - 3 + k * 4, y - 6 + drop], [x - 1 + k * 4, y - 9 + drop]], '#7a5432'); } },
+  /* Forest */
+  sap: (a, b, c, t) => { const [x, y] = a; DK.shade(x, y, 8); DK.box(x - 5, y - 9, 10, 9, '#6b4226'); DK.oval(x, y - 9, 5, 2.4, '#c99a5c'); DK.oval(x, y - 9, 2.6, 1.2, '#8a5a32'); const u = (t * .5) % 1; DK.oval(x + 3.5, y - 7 + u * 6, 1.3, 2, '#ffb52e'); DK.oval(x + 5, y + 1, 5, 2, '#e8981a'); DK.oval(c[0], c[1] - 1, 7, 2.8, '#e8981a'); DK.oval(c[0] - 2, c[1] - 2, 2, .8, '#ffe08a'); },
+  rope: (a, b, c, t) => { const [x, y] = a; DK.box(x - 4, y - 22, 2, 22, '#5a3a22'); DK.box(x - 4, y - 22, 14, 2, '#5a3a22'); const sw = Math.sin(t * 2.2) * 6; DK.line([[x + 8, y - 21], [x + 8 + sw, y - 6]], 1.6, '#4f9c3e'); DK.oval(x + 8 + sw, y - 6, 2.4, 2.4, '#6fbf4a'); DK.oval(x + 8 + sw * .5, y - 14, 1.8, 1.2, '#6fbf4a'); DK.oval(c[0], c[1] - 2, 3, 2, '#ffd23f'); DK.oval(c[0] + 4, c[1], 3, 2, '#ffd23f'); },
+  howl: (a, b, c) => { for (const [x, y, h] of [[a[0], a[1], 17], [c[0], c[1], 12]]) { DK.shade(x, y, 7); DK.tri([[x - 5, y], [x - 4, y - h], [x, y - h - 4], [x + 5, y - h + 2], [x + 5, y]], '#8d948e'); DK.tri([[x, y - h - 4], [x + 5, y - h + 2], [x + 5, y], [x + 1, y]], '#69716b'); DK.ring(x - .5, y - h * .6, 2, 2, .8, '#bfe9ff'); } DK.oval(b[0], b[1] - 8, 5, 5, '#f4f0d8'); DK.oval(b[0] + 2, b[1] - 9.5, 4.2, 4.2, '#2a4a3a'); },
+  watch: (a, b, c, t) => { const [x, y] = a; DK.box(x - 1, y - 13, 2, 13, '#5a3a22'); DK.oval(x, y - 17, 6, 6.5, '#8a6a48'); const open = Math.sin(t * 1.4) > -.2; for (const s of [-1, 1]) { DK.tri([[x + s * 2, y - 22], [x + s * 6, y - 26], [x + s * 5.5, y - 19]], '#8a6a48'); if (open) { DK.oval(x + s * 2.6, y - 18, 2.2, 2.2, '#ffd23f'); DK.oval(x + s * 2.6, y - 18, .9, .9, '#1a1020'); } else DK.box(x + s * 2.6 - 2, y - 18, 4, .9, '#3a2418'); } DK.tri([[x - 1.4, y - 16], [x, y - 13.5], [x + 1.4, y - 16]], '#ffa42b'); DK.line([[c[0] - 3, c[1]], [c[0] + 4, c[1] - 4]], 1.6, '#e8d8c0'); },
+  flood: (a, b, c, t) => { for (const [x, y, r] of [[a[0], a[1], 11], [c[0], c[1], 8]]) { DK.oval(x, y - 1, r, r * .42, '#2f8fb8'); DK.ring(x, y - 1, r * (.3 + (t * .5 + x) % 1 * .6), r * .3, .8, 'rgba(220,250,255,.8)'); } DK.box(a[0] - 1, a[1] - 14, 2, 13, '#6b4226'); for (let k = 0; k < 3; k++) DK.box(a[0] - 4, a[1] - 12 + k * 4, 8, 1, '#f4e8d0'); },
+  roots: (a, b, c, t) => { DK.line([[a[0] - 8, a[1]], [a[0] - 4, a[1] - 9], [a[0] + 4, a[1] - 10], [a[0] + 9, a[1] - 1]], 3, '#6b4a2a'); for (const [x, y] of [a, c]) { softGlow(x, y - 4, 9 + Math.sin(t * 3 + x) * 2, '#9dff8a', .8); DK.oval(x, y - 3, 3.2, 3.8, '#6fd06a'); DK.oval(x - 1, y - 4.5, 1, 1.4, '#eaffd8'); } },
+  hollow: (a, b, c, t) => { for (const [x, y] of [a, c]) { DK.shade(x, y, 9); DK.box(x - 7, y - 17, 14, 17, '#5a3a22'); DK.oval(x, y - 17, 7, 3, '#8a5a32'); DK.oval(x, y - 6, 4, 6, '#140a1e'); softGlow(x, y - 6, 7, '#b79cff', .5 + Math.sin(t * 3 + x) * .25); DK.line([[x - 7, y - 2], [x - 10, y + 1]], 2, '#5a3a22'); } },
+  /* Antarctica */
+  skate: (a, b, c) => { for (const [x, y, r] of [[a[0], a[1], 12], [c[0], c[1], 8]]) { DK.oval(x, y - 1, r, r * .4, '#8fd0f0'); DK.line([[x - r * .6, y - 1], [x, y - 3], [x + r * .5, y]], .8, '#fff'); } DK.line([[a[0] - 5, a[1] - 8], [a[0] + 3, a[1] - 8], [a[0] + 5, a[1] - 11]], 1.4, '#e0364f'); },
+  belts: (a, b, c, t) => { for (const [i, [x, y]] of [a, c].entries()) { DK.box(x - 11, y - 6, 22, 6, '#3a5a82'); DK.box(x - 11, y - 7, 22, 2, '#cfeeff'); for (let k = 0; k < 3; k++) { const u = ((t * (i ? -9 : 9) + k * 7) % 21 + 21) % 21 - 10, d = i ? -1 : 1; DK.line([[x + u - d * 2, y - 5], [x + u + d, y - 3], [x + u - d * 2, y - 1]], 1, '#9ff3ff'); } } },
+  floes: (a, b, c, t) => { for (const [i, [x, y]] of [a, c, [c[0] - 11, c[1] + 3]].entries()) { const sink = Math.sin(t * 2 + i * 2) * 1.5; DK.oval(x, y - 1, 9, 3.6, '#2f7fb8'); DK.tri([[x - 7, y - 3 + sink], [x - 2, y - 5 + sink], [x + 6, y - 4 + sink], [x + 7, y - 1], [x - 6, y]], '#f4fbff'); } },
+  aurora: (a, b, c, t) => { for (const [i, [x, y]] of [a, c, [a[0] + 9, a[1] + 8]].entries()) { const col = ['#7affc0', '#8fd6ff', '#c79cff'][i], on = (Math.floor(t * 1.4) % 3) === i; if (on) softGlow(x, y - 6, 12, col, .9); DK.box(x - 6, y - 7, 12, 4, col); DK.box(x - 6, y - 7, 12, 1.2, '#fff'); } },
+  cold: (a, b, c, t) => { campfire(...a, t); DK.oval(c[0], c[1] - 3, 5.5, 4.5, '#fff'); DK.oval(c[0], c[1] - 9, 3.8, 3.4, '#fff'); DK.box(c[0] - 4, c[1] - 7, 8, 1.6, '#e0364f'); DK.oval(c[0] - 1.3, c[1] - 10, .6, .6, '#222'); DK.oval(c[0] + 1.3, c[1] - 10, .6, .6, '#222'); DK.tri([[c[0], c[1] - 9], [c[0] + 4, c[1] - 8.5], [c[0], c[1] - 8]], '#ff8a2a'); },
+  bubble: (a, b, c, t) => { DK.oval(a[0], a[1] - 1, 10, 4, '#1f5c9e'); for (let i = 0; i < 4; i++) { const u = (t * .55 + i * .25) % 1, x = a[0] - 5 + i * 3.4 + Math.sin(t * 3 + i) * 1.5, y = a[1] - 2 - u * 22; DK.ring(x, y, 1.5 + u * 2.2, 1.5 + u * 2.2, .9, 'rgba(210,245,255,' + (1 - u * .6) + ')'); } fishOut(c[0], c[1] - 6 + Math.sin(t * 2) * 2, '#ff9a4a', 1); },
+  icicles: (a, b, c) => { for (const [x, y, h] of [[a[0], a[1], 15], [a[0] + 7, a[1] + 4, 9], [c[0], c[1], 11]]) { DK.shade(x, y, 5); DK.tri([[x - 3, y], [x, y - h], [x + 3, y]], '#8fd0f0'); DK.tri([[x - 1, y], [x, y - h], [x + .5, y]], '#f4fbff'); } },
+  /* Desert */
+  surf: (a, b, c, t) => { const [x, y] = a; DK.tri([[x - 12, y], [x - 2, y - 9], [x + 12, y]], '#d9a45a'); DK.line([[x - 6, y - 7], [x + 8, y]], 3, '#2f8f8a'); DK.line([[x - 4, y - 7], [x + 6, y - 2]], .8, '#fff'); for (let i = 0; i < 3; i++) { const u = (t + i * .33) % 1; DK.oval(c[0] - 6 + u * 14, c[1] - 2 - Math.sin(u * Math.PI) * 5, 1.2, 1, 'rgba(255,230,170,' + (1 - u) + ')'); } },
+  mirage: (a, b, c, t) => { for (const [i, [x, y]] of [a, c].entries()) { ctx.save(); ctx.globalAlpha = .35 + Math.sin(t * 1.8 + i * 3) * .3 + .25; const w = Math.sin(t * 4 + i) * 1.2; DK.oval(x + w, y - 1, 9, 3, '#5cc8d8'); DK.box(x - 1 - w, y - 13, 2, 12, '#8a5a32'); for (const d of [-7, -2, 3]) DK.oval(x + d + 2 + w, y - 14 - (d === -2 ? 3 : 0), 5, 2, '#4fae5a'); ctx.restore(); } },
+  darts: (a, b, c, t) => { for (const [x, y] of [a]) { DK.shade(x, y, 7); DK.box(x - 5, y - 5, 10, 5, '#9a7048'); DK.oval(x, y - 10, 4, 6, '#b98a58'); DK.oval(x + 2, y - 15, 5, 3.6, '#b98a58'); DK.oval(x + 4, y - 16, 1, 1, '#ff3b5c'); } const u = (t * .9) % 1; DK.line([[a[0] + 7 + u * 20, a[1] - 14], [a[0] + 12 + u * 20, a[1] - 14]], 1.4, 'rgba(90,40,120,' + (1 - u) + ')'); bones(...c); },
+  sands: (a, b, c, t) => { const [x, y] = a; DK.oval(x, y - 2, 12, 5, '#b8823c'); for (let k = 0; k < 3; k++) { const u = (t * .35 + k / 3) % 1; DK.ring(x, y - 2, 11 * (1 - u), 4.5 * (1 - u), .9, '#8a5c28'); } DK.box(x - 2, y - 8, 1.6, 6, '#6b4226'); DK.box(x - 6, y - 9, 9, 2, '#6b4226'); bones(...c); },
+  traps: (a, b, c, t) => { for (const [x, y] of [a, c]) { const up = Math.sin(t * 2 + x) > 0 ? 7 : 2; DK.box(x - 9, y - 3, 18, 4, '#8a6a48'); for (let k = 0; k < 4; k++) DK.tri([[x - 8 + k * 4.4, y - 3], [x - 6 + k * 4.4, y - 3 - up], [x - 4 + k * 4.4, y - 3]], '#dfe4f0'); } },
+  thirst: (a, b, c) => { jar(a[0], a[1], '#2f8f8a'); jar(a[0] + 9, a[1] + 4, '#c4643a'); DK.line([[c[0] - 7, c[1] - 2], [c[0] - 1, c[1] - 3]], 1.4, '#6e4424'); DK.oval(c[0] + 2, c[1] - 4, 4.5, 4, '#a8703c'); DK.box(c[0] + 1, c[1] - 10, 2.4, 3, '#6e4424'); },
+  glyphs: (a, b, c, t) => { for (const [i, [x, y]] of [a, c].entries()) { DK.shade(x, y, 8); DK.box(x - 6, y - 14, 12, 14, '#c49a68'); DK.box(x - 6, y - 14, 12, 2, '#e8c48c'); const lit = (Math.sin(t * 1.6) > 0) === !i; if (lit) softGlow(x, y - 7, 10, i ? '#9fc8ff' : '#ffd23f', .9); if (i) { DK.oval(x, y - 7, 3.6, 3.6, '#dfeeff'); DK.oval(x + 1.8, y - 8, 3, 3, '#c49a68'); } else { DK.oval(x, y - 7, 2.6, 2.6, '#ffd23f'); for (let k = 0; k < 8; k++) { const g = k * Math.PI / 4; DK.box(x + Math.cos(g) * 4.4 - .6, y - 7 + Math.sin(g) * 4.4 - .6, 1.2, 1.2, '#ffd23f'); } } } }
+};
+
+/* the five detours, either side of their tent */
+const DETOUR_KEEPSAKES = [
+  (l, r, t) => { for (const [x, y, c] of [[l[0], l[1], '#ff5c8a'], [l[0] - 11, l[1] + 8, '#ffd23f']]) { DK.box(x - .6, y - 9, 1.2, 9, '#6b4226'); DK.ring(x, y - 15, 5.5, 6.5, 2, c); } const by = r[1] - 18 + Math.sin(t * 2) * 2; DK.line([[r[0], r[1]], [r[0], by + 6]], .7, '#5a4a5a'); DK.oval(r[0], by, 5, 6, '#8a5cff'); DK.oval(r[0] - 1.8, by - 2, 1.3, 1.8, '#d8c8ff'); },
+  (l, r) => { DK.line([[l[0] - 8, l[1] - 3], [l[0] + 6, l[1] - 1]], 5, '#8a5a32'); DK.oval(l[0] + 7, l[1] - 1, 2, 2.6, '#e0b076'); for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) DK.box(r[0] + 1 + i * 3, r[1] - 16 + k * 3, 3, 3, (i + k) & 1 ? '#fff' : '#222'); DK.box(r[0], r[1] - 17, 1.2, 17, '#6b4226'); DK.oval(r[0] - 7, r[1] - 2, 3.5, 3, '#8d8494'); },
+  (l, r, t) => { DK.oval(l[0] - 2, l[1] + 2, 16, 6, '#3894ba'); DK.oval(l[0] - 8, l[1] - 1, 3, 2, '#8d9a92'); DK.oval(l[0] + 9, l[1] + 5, 3, 2, '#8d9a92'); const u = (t * .7) % 1; fishOut(l[0] - 9 + u * 16, l[1] - Math.sin(u * Math.PI) * 14, '#ff8a70', 1); barrel(...r); fishOut(r[0], r[1] - 14, '#ff8a70', -1); },
+  (l, r, t) => { DK.tri([[l[0] - 14, l[1] + 4], [l[0] + 8, l[1] - 14], [l[0] + 12, l[1] - 10], [l[0] - 6, l[1] + 7]], '#8fd0f0'); DK.line([[l[0] - 12, l[1] + 4], [l[0] + 9, l[1] - 13]], 1.4, '#ff5c74'); const u = (t * .5) % 1; DK.oval(l[0] + 7 - u * 17, l[1] - 12 + u * 14, 2.6, 2.6, '#1c2440'); DK.box(r[0] - 6, r[1] - 6, 12, 6, '#3a5a82'); fishOut(r[0] - 2, r[1] - 8, '#ff9a4a', 1); fishOut(r[0] + 3, r[1] - 10, '#8fd6f5', -1); },
+  (l, r, t) => { const pts = []; for (let k = 0; k <= 16; k++) pts.push([l[0] - 12 + k * 1.5, l[1] - 2 + Math.sin(k * .9 + t * 2) * 3]); DK.line(pts, 3.4, '#7ab52c'); DK.oval(pts[16][0] + 1, pts[16][1], 3, 2.6, '#8fce34'); DK.oval(pts[16][0] + 2, pts[16][1] - 1, .7, .7, '#1a1020'); for (const [x, y] of [r, [r[0] + 7, r[1] + 5]]) { DK.oval(x, y - 3, 3.4, 2.8, '#ffc21a'); DK.oval(x + 3, y - 3, 1.6, 1.6, '#3a2410'); DK.box(x - 3, y - 3.4, 6, .7, '#8a5a10'); } }
+];
+
+/* where the props stand, as things to be sorted with everything else on the map */
+function stopKeepsake(b, l, t) {
+  const [x, y] = STOPS[l], m = MECH[b][l];
+  const a = [x - 23, y + 2], up = [x - 14, y - 11], c = l === 6 ? [x - 24, y + 18] : [x + 21, y + 15];
+  return { y: y + 2, draw: () => {                             // drawn a little large so they read
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.3, 1.3); ctx.translate(-x, -y);
+    KEEPSAKES[m.key](a, up, c, t);
+    ctx.restore();
+  } };
+}
+
+function detourKeepsake(b, t) {
+  const [x, y] = SPUR_END;
+  return { y: y + 1, draw: () => DETOUR_KEEPSAKES[b]([x - 30, y + 2], [x + 28, y + 4], t) };
 }
 
 /* ################ src/99-wiring.js ################ */

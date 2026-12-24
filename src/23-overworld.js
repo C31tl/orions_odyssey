@@ -8,9 +8,10 @@ const STOPS = [[96, 156], [208, 112], [318, 164], [430, 116], [544, 168], [650, 
 const MAP_HOME = [14, 184];                                    // the road comes in from here
 const MAP_EXIT = [928, 172];                                   // and leaves from here, past the castle
 const GATE_IN = -.55, GATE_OUT = 6.8;                          // where the two gateways stand along it
+const SPUR_FROM = 2, SPUR_END = [322, 104];                    // the side path to the minigame
 
 let galleryBiome_seen = -1, levelSel = 0, levelSeenAt = -9;
-const map = { s: 0, v: 0, cam: 0, face: 1, moving: false, enter: null, reveal: null, deco: [], dust: [] };
+const map = { s: 0, v: 0, cam: 0, face: 1, side: 0, sideWant: false, moving: false, enter: null, reveal: null, deco: [], dust: [] };
 const mapAt = {};                                             // where Orion last stood in each kingdom
 
 /* the road: a smooth curve through every stop, measured so he walks it at an even pace */
@@ -48,7 +49,8 @@ function mapDecor(b) {
     const x = hash2(i, b + 21) * (WORLD_W + 80) - 40, y = 88 + hash2(i, b + 47) * 108;
     if (road.some(p => Math.hypot((p[0] - x) * .8, p[1] - y) < 19)) continue;
     if (x > MAP_EXIT[0] - 26 && x < MAP_EXIT[0] + 14 && y > 140) continue;
-    if (STOPS.some(p => Math.abs(p[0] + 8 - x) < 34 && y > p[1] - 24 && y < p[1] + 30)) continue;
+    if (Math.abs(x - SPUR_END[0]) < 30 && y > SPUR_END[1] - 26 && y < STOPS[SPUR_FROM][1]) continue;
+    if (STOPS.some(p => Math.abs(p[0] - x) < 42 && y > p[1] - 28 && y < p[1] + 46)) continue;     // room for the keepsakes
     if (out.some(d => Math.hypot(d.x - x, (d.y - y) * 1.8) < 17)) continue;
     const r = hash2(i, b + 83);
     out.push({ x, y, s: .7 + hash2(i, 5) * .5, type: r < .42 ? 'tree' : r < .62 ? 'rock' : r < .86 ? 'tuft' : 'bush' });
@@ -139,9 +141,11 @@ function drawRoad(b, t) {
   ROAD.forEach((g, i) => {                                     // segment i leads to stop i
     let part = i < open || (i === 7 && b < 4 && biomeUnlocked(b + 1)) ? 1 : 0;
     if (map.reveal && map.reveal.b === b && i === map.reveal.seg) part = easeOut(clamp((map.reveal.t - .25) / 1.1, 0, 1));
-    if (part < 1 && i < 7) for (let k = 3; k < 30; k += 4) disc(ctx, g.pts[k][0], g.pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)');
+    if (part < 1 && i > 0 && i < 7) for (let k = 3; k < 30; k += 4) disc(ctx, g.pts[k][0], g.pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)');
     if (part <= 0) return;
-    const pts = g.pts.slice(0, Math.max(2, Math.round(part * 30) + 1));
+    let pts = g.pts.slice(0, Math.max(2, Math.round(part * 30) + 1));
+    if (i === 0) pts = [roadPoint(GATE_IN), ...pts.filter((p, k) => g.acc[k] > (1 + GATE_IN) * g.len)];
+    if (i === 7) pts = [...pts.filter((p, k) => g.acc[k] < (GATE_OUT - 6) * g.len), roadPoint(GATE_OUT)];
     strokeRoad(pts, 13, 'rgba(70,42,20,.55)');
     strokeRoad(pts, 10, b === 3 ? '#b9a58c' : '#c99a5c');
     strokeRoad(pts, 7, b === 3 ? '#d9cbb2' : '#ecd29a');
@@ -243,7 +247,9 @@ function mapArrive(b) {
   const best = openCount(b) - 1;
   let s = mapAt[b];
   if (s === undefined) { s = 0; for (let l = 0; l <= best; l++) { s = l; if (!levelDone(b, l)) break; } }
-  map.s = clamp(s, 0, Math.max(0, best)); map.v = 0; map.enter = null; map.dust = [];
+  map.s = clamp(s, 0, Math.max(0, best)); map.v = 0;
+  if (map.sideWant && miniUnlocked(b) && mapAt.side === b) { map.s = SPUR_FROM; map.side = 1; }
+  else { map.side = 0; map.sideWant = false; } map.enter = null; map.dust = [];
   levelSel = map.s;
   if (map.reveal && map.reveal.b === b) { levelSel = map.reveal.seg; map.reveal.t = 0; }
   map.deco = mapDecor(b);
@@ -258,6 +264,7 @@ const SLIDE = .6;
 function switchKingdom(to, dir, walk) {
   if (map.travel || map.enter || map.reveal) return;
   map.travel = { to, dir, walk, t: 0 };
+  map.side = 0; map.sideWant = false;
   Sound.play(walk ? 'tick' : 'portal');
 }
 
@@ -301,12 +308,31 @@ function slideStep(tr) {
 function mapChoose(b, l) {
   if (map.enter || map.travel) return;
   if (!levelUnlocked(b, l)) { Sound.play('deny'); floatLock = { l, t: 1.2 }; return; }
-  if (levelSel === l && Math.abs(map.s - l) < .02) mapEnter(b, l);
-  else { levelSel = l; Sound.play('tick'); }
+  if (!map.sideWant && levelSel === l && Math.abs(map.s - l) < .02 && !map.side) mapEnter(b, l);
+  else { levelSel = l; map.sideWant = false; Sound.play('tick'); }
+}
+
+function spurPoint(u) {                                        // from the road up to the detour, with a little bend
+  const [x0, y0] = STOPS[SPUR_FROM], [x1, y1] = SPUR_END, k = Math.sin(u * Math.PI) * 14;
+  return [lerp(x0, x1, u) + k, lerp(y0, y1, u)];
+}
+
+const orionSpot = () => map.side > 0 ? spurPoint(map.side) : roadPoint(map.s);
+
+function mapDetour(b) {                                        // walk there, or go in if already there
+  if (map.enter || map.travel || map.reveal) return;
+  if (!miniUnlocked(b)) { Sound.play('deny'); floatLock = { mini: true, t: 1.4 }; return; }
+  if (map.sideWant && map.side > .98) mapEnter(b, -1);
+  else { levelSel = SPUR_FROM; map.sideWant = true; mapAt.side = b; Sound.play('tick'); }
 }
 
 function mapEnter(b, l) {
-  if (map.enter || map.travel || !levelUnlocked(b, l)) return;
+  if (map.enter || map.travel) return;
+  if (l === -1 || map.sideWant) {
+    if (map.side < .98) return;
+    map.enter = { t: 0, b, mini: true }; Sound.play('jump'); return;
+  }
+  if (!levelUnlocked(b, l)) return;
   levelSel = l; map.enter = { t: 0, b, l }; Sound.play('jump');
 }
 
@@ -326,7 +352,11 @@ function mapStep(b, dt) {
   }
   if (!map.enter && !map.reveal && !map.travel) {
     const step = (Keys.pressed('right') || Keys.pressed('downk') ? 1 : 0) - (Keys.pressed('left') || Keys.pressed('up') ? 1 : 0);
-    if (step > 0) {
+    const up = Keys.pressed('up'), down = Keys.pressed('downk');
+    if (map.sideWant && (down || Keys.pressed('left') || Keys.pressed('right'))) { map.sideWant = false; Sound.play('tick'); }
+    else if (!map.sideWant && up && levelSel === SPUR_FROM && miniUnlocked(b)) mapDetour(b);
+    else if (map.sideWant) { /* already on the detour */ }
+    else if (step > 0) {
       if (levelSel < 6 && levelUnlocked(b, levelSel + 1)) { levelSel++; Sound.play('tick'); }
       else if (levelSel === 6 && b < 4 && biomeUnlocked(b + 1)) switchKingdom(b + 1, 1, true);
       else Sound.play('deny');
@@ -336,7 +366,9 @@ function mapStep(b, dt) {
     }
   }
   const tr = map.travel, goal = tr && tr.walk && !tr.sliding ? (tr.dir > 0 ? GATE_OUT : GATE_IN) : levelSel;
-  const gap = goal - map.s, dist = Math.abs(gap);
+  const onSpur = map.side > 0 || (map.sideWant && Math.abs(map.s - SPUR_FROM) < .002);
+  if (onSpur && map.sideWant) map.s = SPUR_FROM;
+  const gap = goal - map.s, dist = onSpur ? 0 : Math.abs(gap);
   if (dist > .002 && !map.reveal) {
     const want = Math.min(dist > 1 ? 3.6 : 2.2, dist * 7 + .3);
     map.v = approach(map.v, want, dt * 9);
@@ -346,23 +378,28 @@ function mapStep(b, dt) {
     if (Math.abs(now - before) > .05) map.face = now > before ? 1 : -1;
     map.moving = true;
     if (Math.random() < dt * 16) { const [x, y] = roadPoint(map.s); map.dust.push({ x: x - map.face * 4, y: y + 3, t: 0 }); }
-  } else { map.s = dist <= .002 ? goal : map.s; map.v = 0; map.moving = false; }
+  } else { map.s = dist <= .002 && !onSpur ? goal : map.s; map.v = 0; map.moving = false; }
+  if (onSpur) {
+    const was = map.side;
+    map.side = clamp(map.side + (map.sideWant ? 1 : -1) * dt * 2.1, 0, 1);
+    if (map.side !== was) { map.moving = true; map.face = map.sideWant === (SPUR_END[0] >= STOPS[SPUR_FROM][0]) ? 1 : -1; }
+  }
   mapAt[b] = levelSel;
   for (const d of map.dust) d.t += dt;
   map.dust = map.dust.filter(d => d.t < .45);
-  const lead = map.reveal ? STOPS[map.reveal.seg][0] : roadPoint(map.s)[0] + map.face * 30;
+  const lead = map.reveal ? STOPS[map.reveal.seg][0] : orionSpot()[0] + map.face * 30;
   map.cam = lerp(map.cam, clamp(lead - BASE_W / 2, 0, WORLD_W - BASE_W), 1 - Math.pow(.02, dt));
   if (map.enter && (map.enter.t += dt) > .85) {
-    const { l } = map.enter;
+    const { l, mini } = map.enter;
     map.enter = null;
-    startLevel(b, l);
+    if (mini) startMini(b); else startLevel(b, l);
     return true;
   }
   return false;
 }
 
 function drawMapOrion(t) {
-  let [x, y] = roadPoint(map.s), lift = 0, spin = 0, size = 1;
+  let [x, y] = orionSpot(), lift = 0, spin = 0, size = 1;
   if (map.enter) {
     const k = clamp(map.enter.t / .6, 0, 1);
     lift = Math.sin(k * Math.PI) * 34 - (k > .5 ? (k - .5) * 8 : 0); spin = k * TAU; size = 1 - clamp((k - .7) / .3, 0, 1) * .8;
@@ -424,6 +461,7 @@ function drawGallery() {
   drawLand(b, t);
   mapScenery(b, 160, 190, t); mapScenery(b, 372, 98, t); mapScenery(b, 590, 96, t);
   drawRoad(b, t);
+  drawSpur(b, t);
   for (let l = 0; l < 7; l++) drawStopDot(b, l, t);
 
   // everything that stands up is drawn back to front
@@ -442,13 +480,16 @@ function drawGallery() {
       if (king && done) drawCrown(ax, ay - 34, 1.1, t);
     } });
   }
-  things.push({ y: roadPoint(map.s)[1] + 4, draw: () => {
+  things.push({ y: SPUR_END[1], draw: () => drawDetourNode(b, t) });
+  things.push(detourKeepsake(b, t));
+  for (let l = 0; l < 7; l++) things.push(stopKeepsake(b, l, t));
+  things.push({ y: orionSpot()[1] + 4, draw: () => {
     for (const d of map.dust) disc(ctx, d.x, d.y - d.t * 8, 2 + d.t * 6, 1.5 + d.t * 4, 'rgba(255,245,220,' + (.6 - d.t * 1.3) + ')');
     drawMapOrion(t);
   } });
   things.sort((p, q) => p.y - q.y).forEach(p => p.draw());
   for (let l = 0; l < 7; l++) if (!levelUnlocked(b, l)) drawLock(STOPS[l][0], STOPS[l][1] - 10);
-  if (floatLock) text('Locked', STOPS[floatLock.l][0], STOPS[floatLock.l][1] - 32, 9, '#ffb3b3', 'center');
+  if (floatLock && !floatLock.mini) text('Locked', STOPS[floatLock.l][0], STOPS[floatLock.l][1] - 32, 9, '#ffb3b3', 'center');
   for (let i = 0; i < 6; i++) {                                // cloud shadows and a few low clouds drift by
     const x = (hash2(i, b + 61) * (WORLD_W + 300) + t * (7 + i)) % (WORLD_W + 300) - 150;
     disc(ctx, x, 120 + hash2(i, 62) * 70, 34, 11, 'rgba(10,20,50,.08)');
@@ -460,7 +501,8 @@ function drawGallery() {
   const over = UI.prev.findIndex(u => Mouse.x >= u.x && Mouse.x <= u.x + u.w && Mouse.y >= u.y && Mouse.y <= u.y + u.h);
   UI.focus = over >= 0 ? over : 0;
   mapSlide();
-  drawLevelDetails(b, levelSel);
+  if (map.sideWant) drawDetourDetails(b);
+  else drawLevelDetails(b, levelSel);
   UI.button(304, DOCK_Y + 7, 76, 30, 'Play', () => mapEnter(b, levelSel), { size: 14, color: '#e0364f' });
   UI.button(394, DOCK_Y + 5, 74, 16, 'World Map', () => go('map'), { color: '#2f7a57' });
   UI.button(394, DOCK_Y + 23, 74, 16, 'Shop', () => { shopBiome = b; shopMsg = ''; go('shop'); }, { color: '#b77900' });
@@ -477,14 +519,62 @@ function drawGallery() {
   drawCoin(415, 18, t);
   text(String(Save.coins), 466, 13, 10, '#ffe45c', 'right');
 
+  if (Mouse.click && Math.abs(Mouse.x + map.cam - SPUR_END[0]) < 30 && Mouse.y > SPUR_END[1] - 40 && Mouse.y < SPUR_END[1] + 16) { Mouse.click = false; mapDetour(b); }
   if (Mouse.click) for (let l = 0; l < 7; l++) {               // tap a stop to walk there, again to go in
     const [x, y] = STOPS[l];
     if (Math.abs(Mouse.x + map.cam - x) < 24 && Mouse.y > y - 30 && Mouse.y < y + 24 && Mouse.y < DOCK_Y - 2) { Mouse.click = false; mapChoose(b, l); }
   }
   if (map.enter) {                                             // the iris closes on him
-    const k = 1 - clamp((map.enter.t - .4) / .45, 0, 1), [x, y] = roadPoint(map.s);
+    const k = 1 - clamp((map.enter.t - .4) / .45, 0, 1), [x, y] = orionSpot();
     if (k < 1) { ctx.fillStyle = '#0a0620'; ctx.beginPath(); ctx.rect(-OX - 2, -OY - 2, VW + 4, VH + 4); ctx.arc(x - map.cam, y - 8, Math.max(0, k * 520), 0, TAU, true); ctx.fill(); }
   }
+}
+
+/* ---------- the side detour: a dotted-edged path, a striped tent and the prizes on offer ---------- */
+function drawSpur(b, t) {
+  const open = miniUnlocked(b), pts = [];
+  for (let k = 0; k <= 16; k++) pts.push(spurPoint(k / 16));
+  if (!open) { for (let k = 2; k < 16; k += 3) disc(ctx, pts[k][0], pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)'); return; }
+  strokeRoad(pts, 10, 'rgba(70,42,20,.55)');
+  strokeRoad(pts, 7, b === 3 ? '#b9a58c' : '#c99a5c');
+  strokeRoad(pts, 4, b === 3 ? '#e8dcc4' : '#f7e2b0');
+}
+
+function drawDetourNode(b, t) {
+  const [x, y] = SPUR_END, open = miniUnlocked(b), got = miniSave(b).tier, game = GAMES[b];
+  disc(ctx, x, y + 6, 17, 9, 'rgba(0,0,0,.3)');
+  disc(ctx, x, y + 3, 15, 8.5, '#5b2fb0'); disc(ctx, x, y + 2, 12, 6.5, open ? '#8a5cff' : '#8a8998');
+  // a little striped tent
+  const stripe = open ? ['#ff4560', '#fff4e0'] : ['#77758a', '#b9b7c6'];
+  for (let i = 0; i < 6; i++) poly(ctx, [[x - 15 + i * 5, y - 9], [x - 10 + i * 5, y - 9], [x, y - 25]], stripe[i & 1]);
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = stripe[i & 1]; ctx.fillRect(x - 12 + i * 4, y - 9, 4, 11); disc(ctx, x - 12.5 + i * 5, y - 9, 2.6, 2.2, stripe[i & 1]); }
+  ctx.fillStyle = '#2b1b4a'; ctx.fillRect(x - 4, y - 7, 8, 9);
+  ctx.fillStyle = '#5a4a5a'; ctx.fillRect(x - .5, y - 33, 1, 9);
+  poly(ctx, [[x, y - 33], [x + 9, y - 30.5 + Math.sin(t * 5) * 1.2], [x, y - 28]], '#ffd23f');
+  // what can be won, floating above it
+  const bob = Math.sin(t * 2.2) * 1.5, cy = y - 49 + bob;
+  panel(x - 31, cy - 10, 62, 21, 'rgba(20,14,38,.92)', got === 3 ? '#9dff8a' : '#f5d67b');
+  poly(ctx, [[x - 4, cy + 11], [x + 4, cy + 11], [x, cy + 15]], got === 3 ? '#9dff8a' : '#f5d67b');
+  for (let k = 0; k < 3; k++) drawStar(x - 22 + k * 10, cy, 4.6, 0, k < got ? '#ffe45c' : '#6d668c');
+  drawSprite(orionPreview(game.skin, 'none'), x + 18, cy + 9, .92, false);
+  if (!open) drawLock(x, y - 6);
+  if (floatLock && floatLock.mini) text('Beat level 2 first', x, y - 74, 8, '#ffb3b3', 'center');
+}
+
+function drawDetourDetails(b) {
+  const game = GAMES[b], y = DOCK_Y, save = miniSave(b);
+  panel(6, y, 468, 44, 'rgba(20,14,38,.94)', '#8a5cff');
+  disc(ctx, 30, y + 22, 17, 17, '#fff'); disc(ctx, 30, y + 22, 15, 15, '#8a5cff');
+  text('3D', 30, y + 17, 10, '#fff', 'center');
+  text(game.name, 55, y + 6, 12, '#ffcf4d');
+  text('Optional side game' + (save.best ? '   \u2022   best ' + save.best : ''), 55, y + 24, 8, '#fff');
+  text('Relics', 196, y + 8, 7, '#c8bfe6');
+  for (let i = 0; i < 3; i++) drawStar(234 + i * 12, y + 12, 4.2, 0, i < save.tier ? '#ffe45c' : '#6d668c');
+  text('Skin', 196, y + 26, 7, '#c8bfe6');
+  text(OUTFITS.find(o => o.id === game.skin).name, 228, y + 26, 7, save.tier === 3 ? '#9dff8a' : '#fff');
+  drawSprite(orionPreview(game.skin, 'none'), 288, y + 40, 1.35, false);
+  ctx.fillStyle = 'rgba(255,255,255,.14)';
+  ctx.fillRect(296, y + 7, 1, 30); ctx.fillRect(388, y + 7, 1, 30);
 }
 
 /* beating a level for the first time opens the road to the next */
