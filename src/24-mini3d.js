@@ -109,8 +109,24 @@ const R3 = (() => {
   const unit = a => { const d = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / d, a[1] / d, a[2] / d]; };
 
   /* a smooth skin stretched over rings: nodes are [x, y, z, rx, ry]; paint(i, k) gives each patch its colour */
+  /* extra rings along a gentle curve, so a body bends instead of kinking */
+  function curve(nodes, steps) {
+    const out = [], at = i => nodes[Math.max(0, Math.min(nodes.length - 1, i))];
+    for (let i = 0; i < nodes.length - 1; i++) for (let s = 0; s < steps; s++) {
+      const u = s / steps, p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+      const q = [0, 1, 2, 3, 4].map(k => { const a = p0[k] ?? p0[3], b = p1[k] ?? p1[3], c = p2[k] ?? p2[3], d = p3[k] ?? p3[3];
+        return .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); });
+      q[3] = Math.max(.005, q[3]); q[4] = Math.max(.005, q[4]); q.seg = i;
+      out.push(q);
+    }
+    const last = nodes[nodes.length - 1].slice(); last[4] = last[4] ?? last[3]; last.seg = nodes.length - 2;
+    out.push(last);
+    return out;
+  }
+
   function tube(nodes, paint, opt) {
     opt = opt || {};
+    if (opt.smooth) nodes = curve(nodes, opt.smooth);
     const n = opt.sides || 9, rings = [];
     let side = [1, 0, 0];
     for (let i = 0; i < nodes.length; i++) {
@@ -135,11 +151,12 @@ const R3 = (() => {
         const out = sub3(c, mid);
         if (nm[0] * out[0] + nm[1] * out[1] + nm[2] * out[2] < 0) nm = [-nm[0], -nm[1], -nm[2]];
         if ((cam.x - c[0]) * nm[0] + (cam.y - c[1]) * nm[1] + (cam.z - c[2]) * nm[2] <= 0) continue;
-        const lit = .68 + .5 * Math.max(0, nm[0] * LIGHT[0] + nm[1] * LIGHT[1] + nm[2] * LIGHT[2]);
-        face(q, color(i, k), { k: lit * (opt.k || 1), alpha: opt.alpha, bias: opt.bias, floor: opt.floor });
+        const toLight = nm[0] * LIGHT[0] + nm[1] * LIGHT[1] + nm[2] * LIGHT[2];
+        const lit = opt.smooth ? .9 + .24 * toLight : .68 + .5 * Math.max(0, toLight);   // fur and feathers shade softly
+        face(q, color(nodes[i].seg ?? i, k), { k: lit * (opt.k || 1), alpha: opt.alpha, bias: opt.bias, floor: opt.floor });
       }
     }
-    if (opt.caps !== false) for (const i of [0, rings.length - 1]) if (nodes[i][3] > .03) face(rings[i], color(Math.max(0, i - 1), 0), { k: .85 * (opt.k || 1), alpha: opt.alpha, bias: opt.bias });
+    if (opt.caps !== false) for (const i of [0, rings.length - 1]) if (nodes[i][3] > .03) face(rings[i], color(nodes[i].seg ?? Math.max(0, i - 1), 0), { k: .85 * (opt.k || 1), alpha: opt.alpha, bias: opt.bias });
   }
 
   /* an egg shape, long along z */
@@ -149,7 +166,7 @@ const R3 = (() => {
       const a = -Math.PI / 2 + i / 6 * Math.PI, r = Math.max(.04, Math.cos(a));
       nodes.push([x, y, z + Math.sin(a) * rz, rx * r, ry * r]);
     }
-    tube(nodes, paint, opt);
+    tube(nodes, paint, opt && opt.smooth ? Object.assign({}, opt, { smooth: 2 }) : opt);
   }
 
   /* a lumpy stone or bush, never quite the same twice */

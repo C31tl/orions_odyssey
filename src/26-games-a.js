@@ -85,6 +85,7 @@ GAMES[0] = {
       if (i % 4 === 0) cloud3((hash2(i, 61) - .5) * 44, 11 + hash2(i, 62) * 5, z, storm ? 2.6 : 1.7, storm ? '#4a4e70' : undefined);
     }
     for (const r of g.rings) {
+      if (r.z < g.z - .6) continue;
       const col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : r.type === 'gold' ? '#ffd23f' : r.type === 'boost' ? '#4ce4ff' : '#ff5c8a', R = r.type === 'gold' ? 1.35 : 1.65;
       const nodes = [];
       for (let k = 0; k <= 16; k++) { const a = k / 16 * TAU; nodes.push([r.px + Math.cos(a) * R, r.y + Math.sin(a) * R, r.z, .17, .17]); }
@@ -102,7 +103,6 @@ GAMES[0] = {
         R3.egg(o.x, o.y, o.z, .42, .26, .26, '#2a2438'); R3.egg(o.x + d * .48, o.y + .16, o.z, .22, .2, .2, '#2a2438');
         R3.tube([[o.x + d * .68, o.y + .14, o.z, .08], [o.x + d * .98, o.y + .08, o.z, .008]], '#e8a020', { sides: 5 });
         for (const s of [-1, 1]) R3.face([[o.x - .25, o.y + .1, o.z + s * .1], [o.x + .25, o.y + .1, o.z + s * .1], [o.x - d * .35, o.y + .2 + f, o.z + s * 1.05]], '#3a3050', { k: 1.1 });
-        R3.ball(o.x + d * .56, o.y + .22, o.z - .2, .05, '#ff4560', { flat: true, bias: -.5 });
       } else if (o.kind === 'mill') {
         R3.tube([[o.x, -2, o.z + .7, 1.3], [o.x, 1.5, o.z + .7, .95], [o.x, o.y + .5, o.z + .7, .65]], (i, k) => (i + k) % 2 ? '#e8d8b4' : '#dccaa0', { sides: 9 });
         R3.tube([[o.x, o.y + .5, o.z + .7, .85], [o.x, o.y + 1.5, o.z + .7, .03]], '#b4483a', { sides: 9 });
@@ -218,7 +218,7 @@ GAMES[1] = {
     for (const p of g.paws) { const z = p.z - g.z, x = p.lane * LANE, y = p.y + Math.sin(t * 5 + p.z) * .08; R3.ball(x, y, z, .26, '#ffd23f'); for (let k = -1; k <= 1; k++) R3.ball(x + k * .2, y + .3 - Math.abs(k) * .06, z, .09, '#fff0a0', { flat: true }); }
     for (const o of g.things) {
       const x = o.x, z = o.z - g.z;
-      if (o.kind === 'ravine') continue;
+      if (o.kind === 'ravine' || z < (o.kind === 'branch' ? -.5 : -2.2)) continue;
       if (o.kind === 'branch') {
         for (const s of [-1, 1]) R3.tube([[s * 4.8, 0, z, .34], [s * 4.6, 1.5, z, .24], [s * 4.3, 2.2, z, .2]], '#6e4628', { sides: 7 });
         R3.tube([[-4.4, 2.0, z, .26], [-1.5, 1.72, z, .3], [1.4, 1.82, z, .28], [4.4, 2.0, z, .24]], '#7a5030', { sides: 7 });

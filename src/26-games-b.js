@@ -205,7 +205,7 @@ GAMES[3] = {
     }
     for (const o of g.things) {
       const z = o.z - g.z, x = o.x + bend(z);
-      if (z < -5) continue;
+      if (z < (o.kind === 'crevasse' || o.kind === 'pad' || o.kind === 'ramp' ? -5 : -1.8)) continue;
       if (o.kind === 'pad') { for (let k = 0; k < 3; k++) { const zz = z - 1.4 + k * 1.1, lit = (Math.floor(t * 8) - k) % 3 === 0; R3.face([[x - 1.3, .03, zz], [x, .03, zz + 1], [x + 1.3, .03, zz], [x, .03, zz + .5]], lit ? '#e8ffff' : '#22c8f0', { floor: true }); } }
       else if (o.kind === 'ramp') { R3.face([[x - 1.8, .02, z - 1.6], [x + 1.8, .02, z - 1.6], [x + 1.8, 1.1, z + .8], [x - 1.8, 1.1, z + .8]], '#8accf8', { bias: -.3 }); for (const s of [-1, 1]) R3.face([[x + s * 1.8, 0, z - 1.6], [x + s * 1.8, 1.1, z + .8], [x + s * 1.8, 0, z + .8]], '#4a90d0'); R3.face([[x - 1.8, .96, z + .5], [x + 1.8, .96, z + .5], [x + 1.8, 1.14, z + .85], [x - 1.8, 1.14, z + .85]], '#ff5c74', { bias: -.5 }); }
       else if (o.kind === 'crevasse') {
@@ -410,13 +410,20 @@ GAMES[4] = {
       while (acc + d >= step) { const u = (step - acc) / d; at = [at[0] + (p[0] - at[0]) * u, at[1] + (p[1] - at[1]) * u]; nodes.push(at.slice()); d = Math.hypot(p[0] - at[0], p[1] - at[1]); acc = 0; }
       acc += d; at = p.slice();
     }
-    const hot = g.hot > 0, skin = hot ? '#f0642a' : '#46a83c', mark = hot ? '#ffd23f' : '#e8d83c', dark = hot ? '#b03a14' : '#2a7a2c', n = nodes.length;
-    const spine = nodes.map((p, i) => { const r = .46 * Math.min(1, (n - i) / (n * .55) + .08); return [p[0], r + .02, p[1], r, r * .92]; });
-    if (n > 2) R3.tube(spine, (i, k) => k === 0 || k === 7 ? '#f4eaa8' : (k === 3 || k === 4) && i % 3 === 0 ? mark : (k === 2 || k === 5) && i % 3 === 0 ? dark : skin, { sides: 8 });
-    for (let i = 0; i < n; i += 2) R3.spot(nodes[i][0], nodes[i][1], .5, .2);
+    const hot = g.hot > 0, skin = hot ? '#e0662c' : '#6f8c34', mark = hot ? '#ffd23f' : '#3f5320', rim = hot ? '#fff0a0' : '#c9b860', n = nodes.length;
+    const wave = nodes.map((p, i) => {                                // the body ripples sideways as it travels
+      const a = nodes[Math.max(0, i - 1)], b = nodes[Math.min(n - 1, i + 1)], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+      const sway = Math.sin(i * .85 - g.len - (g.x + g.z) * 1.6) * .24 * Math.min(1, i / 4);
+      return [p[0] - (a[1] - b[1]) / d * sway, p[1] + (a[0] - b[0]) / d * sway];
+    });
+    const spine = wave.map((p, i) => { const r = .4 * Math.min(1, (n - i) / (n * .6) + .05) * (i < 2 ? .82 : 1); return [p[0], r * .82 + .02, p[1], r, r * .8]; });
+    const scales = coatPaint(12, mixHex(skin, '#1c2408', .2), skin, '#e8dca4');
+    if (n > 2) R3.tube(spine, (i, k) => { const m = i % 4; if (m < 2 && k >= 5 && k <= 6) return mark; if ((m === 0 && (k === 4 || k === 7)) || (m === 2 && k >= 5 && k <= 6)) return rim; return scales(i, k); }, { sides: 12, smooth: 2 });
+    for (let i = 0; i < n; i += 2) R3.spot(wave[i][0], wave[i][1], .42, .18);
     const fx = Math.cos(g.dir), fz = Math.sin(g.dir), hp = (f, side, y) => [g.x + fx * f - fz * side, y, g.z + fz * f + fx * side];
-    R3.tube([[...hp(-.15, 0, .52), .4, .36], [...hp(.3, 0, .6), .6, .42], [...hp(.75, 0, .56), .45, .3], [...hp(1.05, 0, .5), .2, .16]], (i, k) => k === 0 || k === 9 ? '#f4eaa8' : (k === 4 || k === 5) && i === 1 ? dark : skin, { sides: 10 });
-    for (const s of [-1, 1]) { const e = hp(.55, s * .34, .92); R3.ball(...e, .18, '#fff8d0', { flat: true, bias: -.6 }); R3.ball(e[0] + fx * .08, e[1] + .05, e[2] + fz * .08, .1, '#1a1008', { flat: true, bias: -.8 }); }
+    R3.tube([[...hp(-.2, 0, .36), .3, .26], [...hp(.2, 0, .44), .46, .28], [...hp(.55, 0, .42), .38, .23], [...hp(.9, 0, .38), .22, .15], [...hp(1.08, 0, .36), .1, .08]],
+      (i, k) => i < 3 && k >= 5 && k <= 6 ? mark : scales(i, k), { sides: 12, smooth: 3 });
+    for (const s of [-1, 1]) { const e = hp(.52, s * .29, .62); R3.ball(...e, .095, '#e0a21c', { flat: true, bias: -.6 }); R3.ball(e[0] + fx * .03, e[1] + .02, e[2] + fz * .03, .045, '#140c04', { flat: true, bias: -.8 }); }
     if (Math.floor(t * 5) % 3 === 0) { R3.tube([[...hp(1.05, 0, .46), .05], [...hp(1.5, 0, .42), .04]], '#e8305a', { sides: 4 }); for (const s of [-1, 1]) R3.tube([[...hp(1.5, 0, .42), .04], [...hp(1.82, s * .2, .42), .008]], '#e8305a', { sides: 4 }); }
     if (hot || g.dashT > 0) for (let i = 1; i < n; i += 2) R3.ball(nodes[i][0] + Math.sin(t * 20 + i) * .3, .7 + Math.abs(Math.sin(t * 13 + i)) * .6, nodes[i][1], .2, hot ? (i % 4 === 1 ? '#ffd23f' : '#ff5a2a') : '#fff6d0', { flat: true, alpha: .7 });
     R3.end();
