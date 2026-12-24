@@ -1265,8 +1265,8 @@ function updateHazards(dt) {
     if (near && p.onGround && G.cold > .2 && playScene('blizzard')) return;
     const warm = Save.upgrades.scarf || (p.form && ANIMALS[p.form].warm);
     const fire = SIG.parts.length && (() => { const tx = Math.floor(p.x / T); for (let x = tx - 3; x <= tx + 3; x++) for (let y = 0; y < ROWS; y++) if (tileAt(x, y) === 'f' && Math.abs(y * T - p.y) < 56) return true; return false; })();
-    if (fire) G.cold = Math.max(0, G.cold - dt * .6);
-    else if (near) G.cold += dt / (warm ? 40 : 15);
+    if (fire || warm) G.cold = Math.max(0, G.cold - dt * .6);
+    else if (near) G.cold += dt / 15;
     else G.cold = Math.max(0, G.cold - dt * .2);
     if (G.cold >= 1) { G.cold = .6; p.hurt(mid(p) + p.dir * 20); floatText(p.x, p.y - 12, 'Freezing!', '#cdefff'); }
   }
