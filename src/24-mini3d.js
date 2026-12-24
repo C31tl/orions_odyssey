@@ -104,18 +104,82 @@ const R3 = (() => {
     ctx.globalAlpha = 1;
   }
 
-  return { begin, face, box, ball, spot, project, end };
+  const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const d = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / d, a[1] / d, a[2] / d]; };
+
+  /* a smooth skin stretched over rings: nodes are [x, y, z, rx, ry]; paint(i, k) gives each patch its colour */
+  function tube(nodes, paint, opt) {
+    opt = opt || {};
+    const n = opt.sides || 9, rings = [];
+    let side = [1, 0, 0];
+    for (let i = 0; i < nodes.length; i++) {
+      const t = unit(sub3(nodes[Math.min(nodes.length - 1, i + 1)], nodes[Math.max(0, i - 1)]));
+      let s0 = cross([0, 1, 0], t);
+      if (Math.hypot(...s0) < .25) s0 = cross(t, cross(side, t));      // nearly upright: keep the last side
+      side = unit(s0);
+      const up = unit(cross(t, side)), [x, y, z, rx, ry] = nodes[i], ring = [];
+      for (let k = 0; k < n; k++) {
+        const a = k / n * TAU - Math.PI / 2, c = Math.cos(a) * rx, d = Math.sin(a) * (ry === undefined ? rx : ry);
+        ring.push([x + side[0] * c + up[0] * d, y + side[1] * c + up[1] * d, z + side[2] * c + up[2] * d]);
+      }
+      rings.push(ring);
+    }
+    const color = typeof paint === 'string' ? () => paint : paint;
+    for (let i = 0; i < rings.length - 1; i++) {
+      const mid = [0, 1, 2].map(j => (nodes[i][j] + nodes[i + 1][j]) / 2);
+      for (let k = 0; k < n; k++) {
+        const q = [rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]];
+        const c = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j] + q[3][j]) / 4);
+        let nm = unit(cross(sub3(q[2], q[0]), sub3(q[3], q[1])));
+        const out = sub3(c, mid);
+        if (nm[0] * out[0] + nm[1] * out[1] + nm[2] * out[2] < 0) nm = [-nm[0], -nm[1], -nm[2]];
+        if ((cam.x - c[0]) * nm[0] + (cam.y - c[1]) * nm[1] + (cam.z - c[2]) * nm[2] <= 0) continue;
+        const lit = .68 + .5 * Math.max(0, nm[0] * LIGHT[0] + nm[1] * LIGHT[1] + nm[2] * LIGHT[2]);
+        face(q, color(i, k), { k: lit * (opt.k || 1), alpha: opt.alpha, bias: opt.bias, floor: opt.floor });
+      }
+    }
+    if (opt.caps !== false) for (const i of [0, rings.length - 1]) if (nodes[i][3] > .03) face(rings[i], color(Math.max(0, i - 1), 0), { k: .85 * (opt.k || 1), alpha: opt.alpha, bias: opt.bias });
+  }
+
+  /* an egg shape, long along z */
+  function egg(x, y, z, rx, ry, rz, paint, opt) {
+    const nodes = [];
+    for (let i = 0; i <= 6; i++) {
+      const a = -Math.PI / 2 + i / 6 * Math.PI, r = Math.max(.04, Math.cos(a));
+      nodes.push([x, y, z + Math.sin(a) * rz, rx * r, ry * r]);
+    }
+    tube(nodes, paint, opt);
+  }
+
+  /* a lumpy stone or bush, never quite the same twice */
+  function lump(x, y, z, r, seed, color, tall) {
+    const nodes = [], h = r * (tall || 1);
+    for (let i = 0; i <= 4; i++) {
+      const u = i / 4, w = r * [1, 1.12, .95, .66, .08][i] * (.82 + hash2(seed, i) * .36);
+      nodes.push([x + (hash2(seed, i + 9) - .5) * r * .35, y + u * h * 1.5, z + (hash2(seed, i + 17) - .5) * r * .35, w, w]);
+    }
+    tube(nodes, (i, k) => (hash2(seed + i, k) > .7 ? hexShade(color, 18) : color), { sides: 7, caps: false });
+  }
+
+  /* a marking on a skin: drawn only where that side faces the camera */
+  function dot(p, n, r, color) {
+    if ((cam.x - p[0]) * n[0] + (cam.y - p[1]) * n[1] + (cam.z - p[2]) * n[2] <= 0) return;
+    ball(p[0], p[1], p[2], r, color, { flat: true, bias: -.32 });
+  }
+
+  return { begin, face, box, ball, spot, project, end, tube, egg, lump, dot };
 })();
 
 /* ---------- a finger or mouse held on the screen ---------- */
-const Finger = { down: false, x: 0, y: 0, sx: 0, sy: 0, id: null, tapped: false };
+const Finger = { down: false, x: 0, y: 0, sx: 0, sy: 0, id: null, tapped: false, extra: null };
 
 function fingerAt(e) {
   const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) / r.width * VW - (VW - BASE_W) / 2, (e.clientY - r.top) / r.height * VH - (VH - BASE_H) / 2];
 }
 canvas.addEventListener('pointerdown', e => {
-  if (Finger.down) return;
+  if (Finger.down) { Finger.extra = fingerAt(e); return; }
   [Finger.x, Finger.y] = fingerAt(e);
   Finger.sx = Finger.x; Finger.sy = Finger.y; Finger.down = true; Finger.tapped = true; Finger.id = e.pointerId;
 });

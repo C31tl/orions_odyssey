@@ -607,7 +607,7 @@ function starsIn(b) {
 
 /* ---------- text helpers ---------- */
 /* ---------- one pixel grid for the whole level ---------- */
-let pixelText = null, pixelBuffer = null, backdrop = null, backdropHeld = false;
+let pixelText = null, pixelBuffer = null, backdrop = null, backdropHeld = false, pixelSize = 0;
 
 /* scenery stays sharp: set it aside, so only what is drawn after it gets pixelated */
 function sharpBackdrop() {
@@ -622,7 +622,7 @@ function sharpBackdrop() {
 
 function pixelate() {
   const queued = pixelText; pixelText = null;
-  const px = SCALE * zoomNow();
+  const px = pixelSize || SCALE * zoomNow();
   const w = Math.max(1, Math.round(canvas.width / px)), h = Math.max(1, Math.round(canvas.height / px));
   if (!pixelBuffer) pixelBuffer = document.createElement('canvas');
   if (pixelBuffer.width !== w || pixelBuffer.height !== h) { pixelBuffer.width = w; pixelBuffer.height = h; }
@@ -13238,18 +13238,82 @@ const R3 = (() => {
     ctx.globalAlpha = 1;
   }
 
-  return { begin, face, box, ball, spot, project, end };
+  const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const d = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / d, a[1] / d, a[2] / d]; };
+
+  /* a smooth skin stretched over rings: nodes are [x, y, z, rx, ry]; paint(i, k) gives each patch its colour */
+  function tube(nodes, paint, opt) {
+    opt = opt || {};
+    const n = opt.sides || 9, rings = [];
+    let side = [1, 0, 0];
+    for (let i = 0; i < nodes.length; i++) {
+      const t = unit(sub3(nodes[Math.min(nodes.length - 1, i + 1)], nodes[Math.max(0, i - 1)]));
+      let s0 = cross([0, 1, 0], t);
+      if (Math.hypot(...s0) < .25) s0 = cross(t, cross(side, t));      // nearly upright: keep the last side
+      side = unit(s0);
+      const up = unit(cross(t, side)), [x, y, z, rx, ry] = nodes[i], ring = [];
+      for (let k = 0; k < n; k++) {
+        const a = k / n * TAU - Math.PI / 2, c = Math.cos(a) * rx, d = Math.sin(a) * (ry === undefined ? rx : ry);
+        ring.push([x + side[0] * c + up[0] * d, y + side[1] * c + up[1] * d, z + side[2] * c + up[2] * d]);
+      }
+      rings.push(ring);
+    }
+    const color = typeof paint === 'string' ? () => paint : paint;
+    for (let i = 0; i < rings.length - 1; i++) {
+      const mid = [0, 1, 2].map(j => (nodes[i][j] + nodes[i + 1][j]) / 2);
+      for (let k = 0; k < n; k++) {
+        const q = [rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]];
+        const c = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j] + q[3][j]) / 4);
+        let nm = unit(cross(sub3(q[2], q[0]), sub3(q[3], q[1])));
+        const out = sub3(c, mid);
+        if (nm[0] * out[0] + nm[1] * out[1] + nm[2] * out[2] < 0) nm = [-nm[0], -nm[1], -nm[2]];
+        if ((cam.x - c[0]) * nm[0] + (cam.y - c[1]) * nm[1] + (cam.z - c[2]) * nm[2] <= 0) continue;
+        const lit = .68 + .5 * Math.max(0, nm[0] * LIGHT[0] + nm[1] * LIGHT[1] + nm[2] * LIGHT[2]);
+        face(q, color(i, k), { k: lit * (opt.k || 1), alpha: opt.alpha, bias: opt.bias, floor: opt.floor });
+      }
+    }
+    if (opt.caps !== false) for (const i of [0, rings.length - 1]) if (nodes[i][3] > .03) face(rings[i], color(Math.max(0, i - 1), 0), { k: .85 * (opt.k || 1), alpha: opt.alpha, bias: opt.bias });
+  }
+
+  /* an egg shape, long along z */
+  function egg(x, y, z, rx, ry, rz, paint, opt) {
+    const nodes = [];
+    for (let i = 0; i <= 6; i++) {
+      const a = -Math.PI / 2 + i / 6 * Math.PI, r = Math.max(.04, Math.cos(a));
+      nodes.push([x, y, z + Math.sin(a) * rz, rx * r, ry * r]);
+    }
+    tube(nodes, paint, opt);
+  }
+
+  /* a lumpy stone or bush, never quite the same twice */
+  function lump(x, y, z, r, seed, color, tall) {
+    const nodes = [], h = r * (tall || 1);
+    for (let i = 0; i <= 4; i++) {
+      const u = i / 4, w = r * [1, 1.12, .95, .66, .08][i] * (.82 + hash2(seed, i) * .36);
+      nodes.push([x + (hash2(seed, i + 9) - .5) * r * .35, y + u * h * 1.5, z + (hash2(seed, i + 17) - .5) * r * .35, w, w]);
+    }
+    tube(nodes, (i, k) => (hash2(seed + i, k) > .7 ? hexShade(color, 18) : color), { sides: 7, caps: false });
+  }
+
+  /* a marking on a skin: drawn only where that side faces the camera */
+  function dot(p, n, r, color) {
+    if ((cam.x - p[0]) * n[0] + (cam.y - p[1]) * n[1] + (cam.z - p[2]) * n[2] <= 0) return;
+    ball(p[0], p[1], p[2], r, color, { flat: true, bias: -.32 });
+  }
+
+  return { begin, face, box, ball, spot, project, end, tube, egg, lump, dot };
 })();
 
 /* ---------- a finger or mouse held on the screen ---------- */
-const Finger = { down: false, x: 0, y: 0, sx: 0, sy: 0, id: null, tapped: false };
+const Finger = { down: false, x: 0, y: 0, sx: 0, sy: 0, id: null, tapped: false, extra: null };
 
 function fingerAt(e) {
   const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) / r.width * VW - (VW - BASE_W) / 2, (e.clientY - r.top) / r.height * VH - (VH - BASE_H) / 2];
 }
 canvas.addEventListener('pointerdown', e => {
-  if (Finger.down) return;
+  if (Finger.down) { Finger.extra = fingerAt(e); return; }
   [Finger.x, Finger.y] = fingerAt(e);
   Finger.sx = Finger.x; Finger.sy = Finger.y; Finger.down = true; Finger.tapped = true; Finger.id = e.pointerId;
 });
@@ -13257,12 +13321,153 @@ canvas.addEventListener('pointermove', e => { if (Finger.down && e.pointerId ===
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, e => { if (e.pointerId === Finger.id) Finger.down = false; });
 window.addEventListener('blur', () => { Finger.down = false; });
 
+/* ################ src/25-mini-models.js ################ */
+/* =====================================================================
+   25a  MINIGAME MODELS
+   Every creature and prop, built from smooth skins and rounded lumps.
+   ===================================================================== */
+function hexShade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => clamp(Math.round(v + amt), 0, 255).toString(16).padStart(2, '0')).join('');
+}
+const eye3 = (x, y, z, r) => { R3.ball(x, y, z, r, '#fdfdf5', { flat: true, bias: -.6 }); R3.ball(x, y, z - r * .5, r * .58, '#17101c', { flat: true, bias: -.7 }); R3.ball(x - r * .25, y + r * .25, z - r * .9, r * .2, '#ffffff', { flat: true, bias: -.8 }); };
+
+/* a cheetah at full gallop, facing away (+z). air: 0 running, 1 leaping. duck flattens it */
+function cheetahModel(x, y, z, run, o) {
+  o = o || {};
+  const duck = o.duck ? .55 : 1, g = o.air ? .35 : Math.sin(run), h = o.air ? -.6 : Math.cos(run);
+  const coat = o.gold ? '#ffd84a' : '#eca935', belly = '#fbeac2', spot = '#4a2c10';
+  const paint = (seed) => (i, k) => (k === 0 || k === 9) && seed < 3 ? belly : (i + k) % 2 ? coat : hexShade(coat, -7);
+  const by = y + (1.02 + Math.abs(g) * .12) * duck, st = g * .18;
+  const body = [[x, by + .02, z - 1.0 - st, .22, .22], [x, by + .08, z - .72 - st, .45, .43], [x, by - .02, z - .2, .36, .33], [x, by + .06 - h * .05, z + .35 + st, .49, .46], [x, by + .1, z + .72 + st, .35, .35]];
+  R3.tube(body, paint(1), { sides: 10 });
+  for (let j = 0; j < 60; j++) {                                  // the spots, small and scattered
+    const u = .25 + hash2(j, 91) * 3.6, i = Math.floor(u), f = u - i, a = -.45 + hash2(j, 92) * 4.04;
+    const at = k => body[i][k] + (body[i + 1][k] - body[i][k]) * f, c = Math.cos(a), d = Math.sin(a);
+    R3.dot([at(0) + c * at(3) * 1.03, at(1) + d * at(4) * 1.03, at(2)], [c, d, 0], .026 + hash2(j, 93) * .022, spot);
+  }
+  R3.tube([[x, by + .18, z + .66 + st, .26, .27], [x, by + .28 * duck, z + 1.02 + st, .19, .2], [x, by + .33 * duck, z + 1.22 + st, .2, .2]], paint(4), { caps: false });
+  const hy = by + .38 * duck, hz = z + 1.36 + st;
+  R3.egg(x, hy, hz, .34, .29, .32, paint(5));
+  R3.egg(x, hy - .08, hz + .29, .15, .11, .17, belly);
+  R3.ball(x, hy - .03, hz + .46, .05, '#2a160c', { flat: true });
+  for (const s of [-1, 1]) {
+    R3.tube([[x + s * .16, hy + .17, hz - .04, .1, .05], [x + s * .22, hy + .34, hz - .08, .02, .02]], coat, { sides: 5 });
+    R3.ball(x + s * .18, hy + .24, hz - .12, .05, spot, { flat: true });
+  }
+  for (const [s, front] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) {      // hip, knee, paw
+    const swing = o.air ? (front ? .75 : -.8) : (front ? h : -h) * .62 + s * .09, lift = o.air ? .42 : Math.max(0, (front ? g : -g)) * .36;
+    const hipz = z + (front ? .5 + st : -.68 - st), hx = x + s * (front ? .34 : .42);
+    const paw = [hx, y + .09 + lift, hipz + swing], knee = [hx, (by + paw[1]) / 2 - .08, hipz + swing * .35 + (front ? -.08 : -.26)];
+    R3.tube([[hx - s * .1, by - .02, hipz, front ? .17 : .22, front ? .21 : .3], [...knee, .11, .12], [...paw, .075, .075]], paint(front ? 6 : 8), { sides: 6 });
+    R3.egg(paw[0], paw[1] - .02, paw[2] + .08, .11, .07, .13, coat);
+  }
+  const wag = Math.sin(run * .5) * .3;
+  R3.tube([[x, by + .12, z - .98 - st, .13, .13], [x + wag * .3, by + .1, z - 1.4 - st, .09, .09], [x + wag * .7, by + .28, z - 1.75 - st, .085, .085], [x + wag, by + .55 + g * .1, z - 1.98 - st, .09, .09], [x + wag * 1.1, by + .74 + g * .12, z - 2.04 - st, .03, .03]], (i) => i === 3 ? belly : i === 2 ? spot : coat, { sides: 7 });
+}
+
+/* a fish of any kind, nose toward -z, so it swims at the bear */
+const FISH_LOOKS = {
+  pink: ['#e8788a', '#f8d0cc', '#8a3a58'], red: ['#d83a34', '#f08a68', '#2f6a48'], gold: ['#ffc422', '#fff0a8', '#c07c08'], puff: ['#c8b04a', '#f4ecc0', '#6a5420']
+};
+function fishModel(x, y, z, look, t, pitch) {
+  const [back, belly, fin] = FISH_LOOKS[look], wag = Math.sin(t * 13 + x * 2) * .17, p = pitch || 0;
+  const pt = (dz, rx, ry, dx) => [x + (dx || 0), y - dz * p, z + dz, rx, ry];
+  if (look === 'puff') {
+    R3.egg(x, y, z, .46, .44, .46, (i, k) => k < 2 || k > 6 ? belly : back);
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, b = (i % 5 - 2) * .5, v = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; R3.tube([[x + v[0] * .4, y + v[1] * .4, z + v[2] * .4, .05, .05], [x + v[0] * .66, y + v[1] * .66, z + v[2] * .66, .005, .005]], fin, { sides: 4, caps: false }); }
+    eye3(x - .2, y + .15, z - .42, .11); eye3(x + .2, y + .15, z - .42, .11);
+    return;
+  }
+  R3.tube([pt(-.68, .03, .04), pt(-.52, .14, .17), pt(-.18, .23, .31, wag * .1), pt(.22, .19, .27, wag * .3), pt(.55, .09, .12, wag * .7), pt(.68, .04, .08, wag)],
+    (i, k) => k <= 1 || k >= 8 ? belly : (i === 2 || i === 3) && (k === 3 || k === 6) && hash2(i, k) > .4 ? fin : i === 0 ? fin : back, { sides: 10 });
+  const tx = x + wag, ty = y - .68 * p, tz = z + .66;
+  R3.face([[tx, ty, tz], [tx + wag * .8, ty + .34, tz + .34], [tx + wag * .5, ty + .02, tz + .2]], fin);
+  R3.face([[tx, ty, tz], [tx + wag * .5, ty + .02, tz + .2], [tx + wag * .8, ty - .3, tz + .34]], fin, { k: .8 });
+  R3.face([[x, y + .29, z - .14], [x + wag * .3, y + .55, z + .2], [x + wag * .2, y + .24, z + .3]], fin);
+  for (const s of [-1, 1]) { R3.face([[x + s * .2, y - .08, z - .25], [x + s * .46, y - .22, z + .04], [x + s * .2, y - .14, z]], fin); eye3(x + s * .13, y + .07, z - .52, .065); }
+}
+
+function bearModel(x, t, swipe, frenzy) {
+  const fur = frenzy ? '#b86a30' : '#8a5530', dark = '#6a3e22', muzzle = '#d9ad7a', bob = Math.sin(t * 3) * .05;
+  const sw = swipe > 0 ? Math.sin((1 - swipe) * Math.PI) : 0;
+  const coat = (i, k) => hash2(i * 9 + 2, k * 5) > .7 ? hexShade(fur, -10) : fur;
+  R3.tube([[x, -.45, -.25, .9, .7], [x, .25 + bob, -.2, 1.02, .82], [x, .9 + bob, -.05, .92, .72], [x, 1.38 + bob, .12, .6, .5]], coat, { sides: 12 });
+  R3.egg(x, .95 + bob, -.55, .62, .5, .34, coat);                       // the hump
+  R3.egg(x, .3, -.98, .22, .22, .18, fur);                               // stubby tail
+  R3.egg(x, 1.78 + bob, .38, .56, .5, .52, coat);
+  R3.egg(x, 1.62 + bob, .9, .28, .22, .3, muzzle); R3.ball(x, 1.72 + bob, 1.2, .1, '#24120c', { flat: true });
+  for (const s of [-1, 1]) {
+    R3.egg(x + s * .43, 2.22 + bob, .28, .19, .19, .1, dark); R3.egg(x + s * .43, 2.2 + bob, .22, .1, .1, .06, muzzle);
+    eye3(x + s * .2, 1.9 + bob, .86, .06);
+    const up = sw * (frenzy || s > 0 ? 1.1 : .9);
+    const elbow = [x + s * (1.3 - sw * .2), .5 + up * .75, .3 + sw * .7], paw = [x + s * (1.18 - sw * .8), .16 + up * 1.3, 1.05 + sw * 1.35];
+    R3.tube([[x + s * .7, 1.12 + bob, -.1, .38, .38], [...elbow, .29, .29], [...paw, .23, .23]], coat, { sides: 8 });
+    R3.egg(paw[0], paw[1], paw[2] + .12, .32, .24, .32, dark);
+    for (let c = -1; c <= 1; c++) R3.tube([[paw[0] + c * .12, paw[1] - .02, paw[2] + .34, .035, .035], [paw[0] + c * .14, paw[1] - .1, paw[2] + .5, .006, .006]], '#f4ead0', { sides: 4, caps: false });
+  }
+}
+
+function penguinModel(x, y, z, lean, t, air, spin) {
+  const flip = spin || 0, c = Math.cos(flip), s0 = Math.sin(flip), turn = (dy, dz) => [y + .2 + (dy - .2) * c + dz * s0, z + dz * c - (dy - .2) * s0];
+  const pt = (dy, dz, rx, ry, dx) => { const [a, b] = turn(dy, dz); return [x + (dx || 0), a, b, rx, ry]; };
+  R3.tube([pt(.05, -.85, .08, .06), pt(.12, -.55, .42, .34), pt(.2, 0, .56, .46), pt(.26, .45, .44, .4), pt(.3, .72, .26, .26, lean * .5)], (i, k) => k === 0 || k === 10 || k === 1 || k === 9 ? '#f6f4ee' : '#222c4c', { sides: 11 });
+  const [hy, hz] = turn(.43, .92), hx = x + lean;
+  R3.egg(hx, hy, hz, .33, .31, .33, (i, k) => (k === 2 || k === 6) && i >= 3 ? '#ffd23f' : '#1b2340');
+  R3.tube([[hx, hy - .04, hz + .28, .11, .08], [hx, hy - .08, hz + .62, .02, .015]], '#ff9a2a', { sides: 6 });
+  for (const s of [-1, 1]) {
+    eye3(hx + s * .17, hy + .09, hz + .24, .07);
+    const [fy, fz] = turn(.18 + (air ? .35 : Math.sin(t * 9) * .05) + s * lean * .6, -.25);
+    R3.tube([pt(.28, .25, .07, .14, s * .5), [x + s * 1.0, (fy + y + .2) / 2 + .05, z + .02, .04, .17], [x + s * 1.35, fy, fz, .012, .04]], '#161d38', { sides: 6 });
+    const [ly, lz] = turn(-.02, -.98); R3.egg(x + s * .24, ly, lz, .15, .06, .24, '#ff9a2a');
+  }
+}
+
+function birdModel(x, y, z, t, bank, gold) {
+  const blue = gold ? '#ffcf3a' : '#2f8be0', deep = gold ? '#c98a12' : '#1d5a9e', chest = gold ? '#fff2b0' : '#ffcf8a', flap = Math.sin(t * 15);
+  R3.tube([[x, y, z - .5, .08, .08], [x, y - .02, z - .2, .26, .27], [x, y + .02, z + .18, .3, .31], [x, y + .16, z + .46, .2, .2]], (i, k) => k <= 1 || k >= 8 ? chest : (i + k) % 5 === 0 ? deep : blue, { sides: 10 });
+  R3.egg(x, y + .28, z + .58, .23, .22, .23, blue);
+  R3.tube([[x, y + .26, z + .76, .08, .06], [x, y + .22, z + 1.02, .008, .008]], '#ffa42b', { sides: 5 });
+  for (const s of [-1, 1]) {
+    eye3(x + s * .13, y + .34, z + .74, .055);
+    const roll = s * bank, ex = x + s * .85, ey = y + flap * .34 - roll * .5, tx = x + s * 1.65, ty = y + flap * .7 - roll;
+    R3.face([[x + s * .22, y + .12, z + .3], [ex, ey + .06, z + .18], [ex, ey, z - .28], [x + s * .2, y + .04, z - .2]], blue, { k: 1.08 });
+    for (let f = 0; f < 4; f++) R3.face([[ex, ey + .06, z + .18 - f * .13], [tx - s * f * .2, ty - f * .02, z - .02 - f * .2], [ex, ey, z + .03 - f * .13]], f % 2 ? blue : deep, { k: 1.05 - f * .06 });
+  }
+  for (let f = -2; f <= 2; f++) R3.face([[x + f * .04, y, z - .42], [x + f * .22 - .07, y + .03, z - 1.12 + Math.abs(f) * .1], [x + f * .22 + .07, y + .03, z - 1.12 + Math.abs(f) * .1]], f % 2 ? blue : deep);
+}
+
+/* ---------- scenery ---------- */
+function treeModel(x, y, z, s, kind, seed) {
+  R3.spot(x, z, .9 * s, .24, y + .02);
+  if (kind === 'cactus') {
+    const green = (i, k) => k % 2 ? '#3f9150' : '#57ab5e';
+    R3.tube([[x, y, z, .27 * s], [x, y + 1.3 * s, z, .3 * s], [x, y + 2.3 * s, z, .24 * s], [x, y + 2.55 * s, z, .06 * s]], green, { sides: 8 });
+    for (const side of hash2(seed, 2) > .3 ? [-1, 1] : [1]) { const h = (.8 + hash2(seed, side + 4) * .5) * s; R3.tube([[x, y + h, z, .17 * s], [x + side * .6 * s, y + h + .08 * s, z, .18 * s], [x + side * .7 * s, y + h + .8 * s, z, .15 * s], [x + side * .7 * s, y + h + .95 * s, z, .03]], green, { sides: 7 }); }
+    R3.ball(x, y + 2.6 * s, z, .11 * s, '#ff6a9a', { flat: true });
+    return;
+  }
+  const lean = (hash2(seed, 1) - .5) * .5 * s;
+  if (kind === 'pine') {
+    R3.tube([[x, y, z, .2 * s], [x, y + 1.1 * s, z, .14 * s]], '#5a3a26', { sides: 6, caps: false });
+    for (let i = 0; i < 3; i++) R3.tube([[x, y + (.8 + i * .75) * s, z, (1.15 - i * .28) * s], [x + lean * i * .2, y + (1.9 + i * .75) * s, z, .03]], (a, k) => ['#1f5a38', '#27683f', '#2f7a47'][(k + i) % 3], { sides: 8 });
+    return;
+  }
+  const trunk = kind === 'acacia' ? 2.3 : 1.5;
+  R3.tube([[x, y, z, .2 * s], [x + lean, y + trunk * .6 * s, z, .14 * s], [x + lean * 1.4, y + trunk * s, z, .1 * s]], '#6e4628', { sides: 6, caps: false });
+  if (kind === 'acacia') { for (const [dx, dy, r] of [[0, 0, 1.3], [-.9, -.25, .7], [.95, -.15, .8]]) R3.lump(x + lean + dx * s, y + (trunk + dy) * s, z, r * s, seed + r * 10, dy ? '#6f9230' : '#86aa38', .32); return; }
+  const [a, b] = kind === 'blossom' ? ['#f284b0', '#ffabc8'] : hash2(seed, 6) > .5 ? ['#3f9a46', '#58b54c'] : ['#2f8a50', '#43a35c'];
+  R3.lump(x + lean, y + 1.25 * s, z, .9 * s, seed, a, .95); R3.lump(x + lean + .55 * s, y + 1.15 * s, z - .2, .55 * s, seed + 3, b); R3.lump(x + lean - .45 * s, y + 1.85 * s, z - .1, .6 * s, seed + 5, b);
+}
+function tuft3(x, y, z, c, s) { for (const [dx, h] of [[-.18, .4], [0, .62], [.2, .36]]) R3.face([[x + dx * s - .06, y, z], [x + dx * s * 1.7, y + h * s, z], [x + dx * s + .06, y, z]], c); }
+function cloud3(x, y, z, s, c) { for (const [dx, dy, r] of [[-1.3, 0, 1], [0, .4, 1.4], [1.4, 0, 1.1], [.5, -.15, 1]]) R3.ball(x + dx * s, y + dy * s, z + dx * .1, r * s, c || '#ffffff', { tall: .72, alpha: .93 }); }
+
 /* ################ src/25-minigames.js ################ */
 /* =====================================================================
    25  SIDE DETOURS: one 3D minigame per kingdom
    Optional. Reaching a goal earns relics; the last goal earns a costume.
    ===================================================================== */
-const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: null, last: 0, hurtT: 0, pops: [], won: [], paused: false };
+const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: null, last: 0, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0 };
 
 const miniSave = b => (Save.mini || {})[b] || { best: 0, tier: 0 };
 const miniUnlocked = b => levelUnlocked(b, 2);                 // the path opens once two levels are done
@@ -13270,329 +13475,40 @@ const miniRelics = () => [0, 1, 2, 3, 4].reduce((n, b) => n + miniSave(b).tier, 
 const axis = (neg, pos) => (Keys.is(pos) ? 1 : 0) - (Keys.is(neg) ? 1 : 0);
 const actionKey = () => Keys.pressed('jump') || Keys.pressed('attack') || Keys.pressed('ok') || Keys.pressed('up');
 
-function miniPop(text_, x, y, color) { MINI.pops.push({ s: text_, x, y, t: 0, c: color || '#fff' }); }
-function miniScore(n, x, y) { MINI.score += n; miniPop('+' + n, x, y, n > 1 ? '#ffd23f' : '#fff'); Sound.play(n > 1 ? 'star' : 'coin'); }
+function miniPop(s, x, y, color) { MINI.pops.push({ s, x, y, t: 0, c: color || '#fff' }); }
+function miniScore(n, x, y, color) { MINI.score += n; miniPop('+' + n, x, y, color || (n > 1 ? '#ffd23f' : '#fff')); Sound.play(n > 2 ? 'star' : 'coin'); }
+function miniShout(s, c) { MINI.banner = { s, c: c || '#ffd23f', t: 0 }; }
 function miniHurt() {
-  if (MINI.hurtT > 0) return;
-  MINI.hearts--; MINI.hurtT = 1.2; Sound.play('hurt');
+  if (MINI.hurtT > 0) return false;
+  MINI.hearts--; MINI.hurtT = 1.4; MINI.combo = 0; MINI.shake = .35; Sound.play('hurt');
+  return true;
 }
+/* dash and power buttons: keys, or a tap on the round button */
+const DASH_AT = [440, 232, 26];
+const dashPressed = () => Keys.pressed('attack') || Keys.pressed('possess') || (DeviceInfo.mobile && ((Finger.tapped && Math.hypot(Finger.x - DASH_AT[0], Finger.y - DASH_AT[1]) < 34) || (Finger.extra && Math.hypot(Finger.extra[0] - DASH_AT[0], Finger.extra[1] - DASH_AT[1]) < 34)));
 
-/* ---------- shared scenery ---------- */
-function skyFill(top, low) {
-  const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, top); g.addColorStop(1, low);
+/* ---------- shared painting ---------- */
+function skyFill(top, mid, low) {
+  const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, top); g.addColorStop(.55, mid); g.addColorStop(1, low);
   ctx.fillStyle = g; fillScreen();
 }
-function tree3(x, z, s, kind) {
-  R3.spot(x, z, .9 * s, .25);
-  if (kind === 'cactus') {
-    R3.box(x, 1.2 * s, z, .45 * s, 2.4 * s, .45 * s, '#3f8a4d'); R3.box(x - .55 * s, 1.3 * s, z, .7 * s, .28 * s, .28 * s, '#3f8a4d');
-    R3.box(x - .8 * s, 1.7 * s, z, .28 * s, .8 * s, .28 * s, '#57a85c'); R3.box(x + .5 * s, 1.0 * s, z, .6 * s, .25 * s, .25 * s, '#3f8a4d'); R3.box(x + .72 * s, 1.35 * s, z, .25 * s, .7 * s, .25 * s, '#57a85c');
-    return;
-  }
-  R3.box(x, .7 * s, z, .35 * s, 1.4 * s, .35 * s, '#6b4226');
-  if (kind === 'pine') for (let i = 0; i < 3; i++) R3.box(x, (1.4 + i * .7) * s, z, (1.7 - i * .45) * s, .75 * s, (1.7 - i * .45) * s, ['#1f5232', '#2a6b3f', '#38854d'][i], .5);
-  else if (kind === 'acacia') { R3.box(x, 1.8 * s, z, .3 * s, 1 * s, .3 * s, '#6b4226'); R3.ball(x, 2.5 * s, z, 1.3 * s, '#7a9c32', { tall: .4 }); }
-  else { R3.ball(x, 2 * s, z, .95 * s, kind === 'blossom' ? '#f48fb6' : '#43a04a'); R3.ball(x + .5 * s, 1.6 * s, z - .1, .6 * s, kind === 'blossom' ? '#ffb4d0' : '#55b350'); }
+function ridge(y, amp, color, scroll, seed) {                  // a painted mountain line on the horizon
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-OX, H);
+  for (let x = -OX; x <= W + OX + 8; x += 8) { const u = (x + scroll) * .021 + seed; ctx.lineTo(x, y - Math.abs(Math.sin(u) * .65 + Math.sin(u * 2.3 + 1) * .35) * amp); }
+  ctx.lineTo(W + OX, H); ctx.fill();
 }
-function cloud3(x, y, z, s) { for (const [dx, dy, r] of [[-1.3, 0, 1], [0, .4, 1.4], [1.4, 0, 1.1]]) R3.ball(x + dx * s, y + dy * s, z, r * s, '#ffffff', { tall: .7, alpha: .92 }); }
-function ground3(color, stripe, travel, width) {
-  const step = 4, off = travel % (step * 2);
-  for (let i = -2; i < 22; i++) {
-    const z0 = i * step - off, z1 = z0 + step;
-    R3.face([[-width, 0, z0], [width, 0, z0], [width, 0, z1], [-width, 0, z1]], (i & 1) ? stripe : color, { floor: true });
-  }
+function speedLines(k, t) {
+  if (k <= 0) return;
+  ctx.strokeStyle = 'rgba(255,255,255,' + (.55 * k) + ')'; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 22; i++) { const a = hash2(i, 3) * TAU, r = 90 + (t * 420 + hash2(i, 7) * 200) % 200; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * .7); ctx.lineTo(W / 2 + Math.cos(a) * (r + 34), H / 2 + Math.sin(a) * (r + 34) * .7); ctx.stroke(); }
 }
-
-/* ---------- the five games ---------- */
-const GAMES = [
-  /* ---- Grasslands: fly a songbird through rings ---- */
-  {
-    name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 45, goals: [14, 26, 40], unit: 'points', fog: '#cfe9ff',
-    how: 'Fly the songbird through the rings. Gold rings count triple. Dodge the balloons.',
-    keys: 'Arrow keys to steer', touch: 'Drag to steer',
-    start() { return { x: 0, y: 3, vx: 0, vy: 0, z: 0, next: 1, rings: [], balls: [], trail: [] }; },
-    update(g, dt) {
-      let ix = axis('left', 'right'), iy = axis('downk', 'up');
-      if (Finger.down) { ix = clamp(((Finger.x - W / 2) / 110 * 6 - g.x) * .9, -1, 1); iy = clamp((3 - (Finger.y - H / 2) / 60 * 3 - g.y) * .9, -1, 1); }
-      g.vx += (ix * 9 - g.vx) * Math.min(1, dt * 7); g.vy += (iy * 7 - g.vy) * Math.min(1, dt * 7);
-      g.x = clamp(g.x + g.vx * dt, -6.5, 6.5); g.y = clamp(g.y + g.vy * dt, .8, 7);
-      const speed = 15 + MINI.t * .12; g.z += speed * dt;
-      while (g.next * 17 < g.z + 90) {
-        const i = g.next++, gold = i % 6 === 0;
-        g.rings.push({ z: i * 17, x: Math.sin(i * 1.7) * 4.2 * (.5 + hash2(i, 3) * .6), y: 3.2 + Math.sin(i * 1.1 + 2) * 2, gold, done: 0 });
-        if (i > 3 && i % 3 === 1) g.balls.push({ z: i * 17 + 8.5, x: (hash2(i, 9) - .5) * 9, y: 1.5 + hash2(i, 11) * 4.5, c: ['#ff5c74', '#ffd23f', '#8a5cff'][i % 3], hit: false });
-      }
-      for (const r of g.rings) if (!r.done && r.z <= g.z) {
-        const d = Math.hypot(r.x - g.x, r.y - g.y);
-        r.done = d < (r.gold ? 1.25 : 1.55) ? 1 : -1;
-        if (r.done > 0) miniScore(r.gold ? 3 : 1, W / 2, H / 2 - 40);
-      }
-      for (const o of g.balls) if (!o.hit && Math.abs(o.z - g.z) < .7 && Math.hypot(o.x - g.x, o.y - g.y) < 1.1) { o.hit = true; miniHurt(); }
-      g.rings = g.rings.filter(r => r.z > g.z - 4); g.balls = g.balls.filter(o => o.z > g.z - 4);
-    },
-    draw(g, t) {
-      skyFill('#4f9be8', '#cfe9ff');
-      R3.begin({ x: g.x * .65, y: g.y * .6 + 2.6, z: g.z - 7.5, pitch: .1, f: 290, h: H * .48 }, '#cfe9ff', 30, 92);
-      const base = Math.floor(g.z / 6);
-      for (let i = base - 2; i < base + 17; i++) {
-        const z = i * 6;
-        R3.face([[-40, -2, z], [40, -2, z], [40, -2, z + 6], [-40, -2, z + 6]], i & 1 ? '#5fbf4a' : '#55b343', { floor: true });
-        R3.face([[-3 + Math.sin(i * .5) * 5, -1.95, z], [1 + Math.sin(i * .5) * 5, -1.95, z], [1 + Math.sin((i + 1) * .5) * 5, -1.95, z + 6], [-3 + Math.sin((i + 1) * .5) * 5, -1.95, z + 6]], '#5cb8ec', { floor: true });
-        for (const side of [-1, 1]) if (hash2(i, side + 5) > .35) tree3(side * (9 + hash2(i, side + 8) * 8), z + hash2(i, side + 2) * 5, 1 + hash2(i, 4), i % 3 ? 'round' : 'blossom');
-        if (i % 4 === 0) cloud3((hash2(i, 61) - .5) * 40, 9 + hash2(i, 62) * 4, z, 1.6);
-      }
-      for (const r of g.rings) {
-        const col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : r.gold ? '#ffd23f' : '#ff5c8a', n = 14, R = r.gold ? 1.4 : 1.7;
-        for (let k = 0; k < n; k++) {
-          const a = k / n * TAU, b = (k + 1) / n * TAU;
-          R3.face([[r.x + Math.cos(a) * R, r.y + Math.sin(a) * R, r.z], [r.x + Math.cos(b) * R, r.y + Math.sin(b) * R, r.z], [r.x + Math.cos(b) * (R + .35), r.y + Math.sin(b) * (R + .35), r.z], [r.x + Math.cos(a) * (R + .35), r.y + Math.sin(a) * (R + .35), r.z]], col, { k: 1 + Math.sin(a + t * 4) * .18 });
-        }
-      }
-      for (const o of g.balls) if (!o.hit) { R3.ball(o.x, o.y, o.z, .85, o.c, { tall: 1.15 }); R3.box(o.x, o.y - 1.35, o.z, .35, .3, .35, '#8a5a32'); R3.box(o.x, o.y - 1.05, o.z, .05, .4, .05, '#3a2b20'); }
-      // the songbird
-      const flap = Math.sin(t * 14) * .45, x = g.x, y = g.y, z = g.z, bank = g.vx * .03;
-      for (const s of [-1, 1]) R3.face([[x + s * .25, y + .1, z + .25], [x + s * 1.35, y + flap - s * bank * 3, z - .15], [x + s * .9, y + flap * .6 - s * bank * 2, z - .55], [x + s * .22, y, z - .3]], '#2f7fd0', { k: s < 0 ? 1.1 : .92 });
-      R3.ball(x, y, z, .45, '#46a6ff', { tall: .9 }); R3.ball(x, y + .3, z + .35, .3, '#63b8ff');
-      R3.box(x, y + .25, z + .72, .14, .12, .3, '#ffa42b'); R3.face([[x - .15, y, z - .4], [x + .15, y, z - .4], [x, y + .05, z - 1.1]], '#1f5fa8');
-      R3.spot(x, z, .8, .22, -1.9);
-      R3.end();
-    }
-  },
-  /* ---- Savanna: sprint as a cheetah ---- */
-  {
-    name: 'Stampede Sprint', animal: 'cheetah', skin: 'cheetahcoat', time: 50, goals: [260, 520, 780], unit: 'metres', fog: '#ffd9a0',
-    how: 'Outrun the stampede. Change lanes around rocks and leap the logs.',
-    keys: 'Left and right change lane, Space jumps', touch: 'Swipe sideways to change lane, tap to leap',
-    start() { return { lane: 0, x: 0, y: 0, vy: 0, z: 0, next: 30, things: [], swiped: false }; },
-    update(g, dt) {
-      let move = (Keys.pressed('right') ? 1 : 0) - (Keys.pressed('left') ? 1 : 0), jump = actionKey();
-      if (Finger.down && !g.swiped && Math.abs(Finger.x - Finger.sx) > 28) { move = Math.sign(Finger.x - Finger.sx); g.swiped = true; }
-      if (!Finger.down) { if (g.touching && !g.swiped) jump = true; g.swiped = false; }
-      g.touching = Finger.down;
-      if (move) { g.lane = clamp(g.lane + move, -1, 1); Sound.play('tick'); }
-      if (jump && g.y <= 0) { g.vy = 9.5; Sound.play('jump'); }
-      g.vy -= 26 * dt; g.y = Math.max(0, g.y + g.vy * dt); if (g.y === 0) g.vy = Math.max(0, g.vy);
-      g.x += (g.lane * 2.6 - g.x) * Math.min(1, dt * 13);
-      const speed = Math.min(25, 14 + MINI.t * .24); g.z += speed * dt; MINI.score = Math.floor(g.z);
-      while (g.next < g.z + 90) {
-        const i = Math.floor(g.next), open = Math.floor(hash2(i, 5) * 3) - 1;          // one lane is always clear
-        for (const lane of [-1, 0, 1]) if (lane !== open && hash2(i, lane + 9) > .35) g.things.push({ z: g.next, lane, kind: hash2(i, lane + 13) > .5 ? 'log' : 'rock', hit: false });
-        g.next += 12 + hash2(i, 7) * 6;
-      }
-      for (const o of g.things) if (!o.hit && Math.abs(o.z - g.z) < .8 && Math.abs(o.lane * 2.6 - g.x) < 1.3 && g.y < (o.kind === 'log' ? .9 : 1.7)) { o.hit = true; miniHurt(); }
-      g.things = g.things.filter(o => o.z > g.z - 6);
-    },
-    draw(g, t) {
-      skyFill('#7a5ab8', '#ffd9a0');
-      disc(ctx, W * .74, H * .28, 26, 26, '#fff0b0');
-      R3.begin({ x: g.x * .5, y: 4.4, z: -7, pitch: .25, f: 290, h: H * .42 }, '#ffd9a0', 34, 82);
-      ground3('#d9a441', '#cf9a3a', g.z, 30);
-      R3.face([[-3.9, .01, -4], [3.9, .01, -4], [3.9, .01, 85], [-3.9, .01, 85]], '#b9793a', { floor: true });
-      for (let k = Math.floor(g.z / 4); k < g.z / 4 + 20; k++) for (const x of [-1.3, 1.3]) R3.face([[x - .08, .02, k * 4 - g.z], [x + .08, .02, k * 4 - g.z], [x + .08, .02, k * 4 - g.z + 1.8], [x - .08, .02, k * 4 - g.z + 1.8]], '#e8c07a', { floor: true });
-      for (let i = Math.floor(g.z / 9); i < g.z / 9 + 10; i++) for (const s of [-1, 1]) tree3(s * (6.5 + hash2(i, s + 3) * 8), i * 9 - g.z, 1 + hash2(i, 2) * .5, 'acacia');
-      for (const o of g.things) {
-        const x = o.lane * 2.6, z = o.z - g.z;
-        R3.spot(x, z, 1.1, .3);
-        if (o.kind === 'log') { R3.box(x, .42, z, 2.2, .75, .75, '#8a5a32'); R3.box(x - 1.13, .42, z, .08, .55, .55, '#e0b076'); R3.box(x + 1.13, .42, z, .08, .55, .55, '#e0b076'); }
-        else { R3.ball(x, .8, z, 1.05, '#8d8494'); R3.ball(x + .5, .45, z - .3, .6, '#a9a0b2'); }
-      }
-      for (let i = 0; i < 3; i++) {                              // the herd behind
-        const x = (i - 1) * 2.9 + Math.sin(t * 3 + i) * .3, z = -4.4 - (MINI.hearts - 1) * .35 - (i % 2) * .5, hop = Math.abs(Math.sin(t * 8 + i * 2)) * .2;
-        R3.box(x, 1 + hop, z, 1.3, 1.1, 1.6, '#6b4a3a'); R3.box(x, 1.55 + hop, z + .9, .8, .7, .6, '#5a3c2e'); for (const s of [-1, 1]) R3.box(x + s * .55, 1.9 + hop, z + 1, .12, .5, .12, '#f0e0c0');
-      }
-      // the cheetah
-      const x = g.x, y = g.y, run = g.y > 0 ? 1 : Math.sin(t * 17);
-      R3.spot(x, 0, .9, .32);
-      for (const s of [-1, 1]) { R3.box(x + s * .28, y + .35, .55 + run * .3, .2, .7, .22, '#d8912c'); R3.box(x + s * .28, y + .35, -.55 - run * .3, .2, .7, .22, '#d8912c'); }
-      R3.box(x, y + .95, 0, .8, .65, 1.6, '#f0b23a'); R3.box(x, y + 1.35, .95, .68, .6, .62, '#f7c354'); R3.box(x, y + 1.18, 1.34, .4, .28, .2, '#fff0d0');
-      for (const s of [-1, 1]) R3.box(x + s * .24, y + 1.74, .95, .17, .24, .12, '#8a5a1c');
-      for (const [dx, dz] of [[-.2, -.5], [.18, -.15], [-.15, .25], [.22, .5], [.05, -.65]]) R3.box(x + dx, y + 1.29, dz, .14, .05, .16, '#4a2f10');
-      R3.box(x, y + 1.05 + run * .1, -1.05, .16, .16, .6, '#e0a030'); R3.box(x, y + 1.25 + run * .2, -1.45, .15, .15, .35, '#3a2410');
-      R3.end();
-    }
-  },
-  /* ---- Forest: catch salmon as a bear ---- */
-  {
-    name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 50, goals: [18, 32, 48], unit: 'salmon', fog: '#bfe0d0',
-    how: 'Stand in the stream and swat salmon as they leap. Golden salmon count as three.',
-    keys: 'Left and right wade, Space swipes', touch: 'Drag to wade, tap to swipe',
-    start() { return { x: 0, swipe: 0, cool: 0, next: .5, n: 0, fish: [], splash: [] }; },
-    update(g, dt) {
-      let ix = axis('left', 'right');
-      if (Finger.down) ix = clamp(((Finger.x - W / 2) / 45 - g.x) * 1.5, -1, 1);
-      g.x = clamp(g.x + ix * 7.5 * dt, -4.6, 4.6);
-      g.swipe = Math.max(0, g.swipe - dt); g.cool = Math.max(0, g.cool - dt);
-      if ((actionKey() || Finger.tapped) && g.cool <= 0) { g.swipe = .22; g.cool = .34; Sound.play('splash'); }
-      if ((g.next -= dt) <= 0) {
-        const i = ++g.n, x = (hash2(i, 41) - .5) * 9;
-        g.fish.push({ x, z: 14, vx: (hash2(i, 42) - .5) * 1.4, speed: 4.6 + hash2(i, 43) * 2 + MINI.t * .04, jumpAt: 4 + hash2(i, 44) * 3, y: -.2, vy: 0, jumped: false, gold: i % 9 === 0, got: 0 });
-        g.next = Math.max(.45, 1.05 - MINI.t * .013);
-      }
-      for (const f of g.fish) {
-        if (f.got) { f.got += dt; f.x += (g.x - 6 - f.x) * dt * 2; f.y += 7 * dt; f.z -= dt; continue; }
-        f.z -= f.speed * dt; f.x = clamp(f.x + f.vx * dt, -4.8, 4.8);
-        if (!f.jumped && f.z < f.jumpAt) { f.jumped = true; f.vy = 7.2; g.splash.push({ x: f.x, z: f.z, t: 0 }); }
-        if (f.jumped) { f.vy -= 11 * dt; f.y += f.vy * dt; if (f.y < -.2) { if (f.vy < 0) g.splash.push({ x: f.x, z: f.z, t: 0 }); f.y = -.2; f.vy = 0; } }
-        if (g.swipe > .05 && f.z > -.4 && f.z < 2.9 && Math.abs(f.x - g.x) < 1.5) { f.got = .001; miniScore(f.gold ? 3 : 1, W / 2 + (f.x * 22), H * .5); }
-      }
-      g.fish = g.fish.filter(f => f.z > -3 && f.got < .7);
-      for (const s of g.splash) s.t += dt;
-      g.splash = g.splash.filter(s => s.t < .5);
-    },
-    draw(g, t) {
-      skyFill('#6fb6c9', '#d8efdc');
-      R3.begin({ x: g.x * .35, y: 5.4, z: -6.6, pitch: .4, f: 280, h: H * .46 }, '#bfe0d0', 20, 40);
-      R3.face([[-30, -.3, -8], [30, -.3, -8], [30, -.3, 40], [-30, -.3, 40]], '#3f8a4f', { floor: true });
-      for (let i = 0; i < 16; i++) {
-        const z0 = -8 + i * 1.5 - (t * 3 % 3);
-        R3.face([[-5.6, -.25, z0], [5.6, -.25, z0], [5.6, -.25, z0 + 1.5], [-5.6, -.25, z0 + 1.5]], (Math.floor(z0 / 1.5 + Math.floor(t * 3 / 3) * 2) & 1) ? '#3fa0c4' : '#3894ba', { floor: true });
-      }
-      for (let i = 0; i < 22; i++) { const x = (hash2(i, 71) - .5) * 10, z = 16 - ((hash2(i, 72) * 24 + t * 4) % 24); R3.face([[x, -.22, z], [x + .12, -.22, z], [x + .12, -.22, z + 1], [x, -.22, z + 1]], '#c8f0ff', { floor: true, alpha: .7 }); }
-      // the little falls upstream
-      R3.face([[-5.6, -.3, 16], [5.6, -.3, 16], [5.6, 2.2, 16.6], [-5.6, 2.2, 16.6]], '#a8e4f4', { bias: 2 });
-      for (let i = 0; i < 16; i++) { const x = -5.4 + i * .72, v = (t * 1.8 + hash2(i, 75)) % 1; R3.face([[x, 2.1 - v * 2.2, 15.9], [x + .16, 2.1 - v * 2.2, 15.9], [x + .16, 2.6 - v * 2.2, 15.9], [x, 2.6 - v * 2.2, 15.9]], '#ffffff'); R3.ball(x, -.15, 15.4, .3 + Math.sin(t * 8 + i) * .08, '#eefcff', { flat: true }); }
-      for (let i = 0; i < 12; i++) for (const s of [-1, 1]) {
-        const z = -5 + i * 2.1;
-        R3.ball(s * (6.1 + hash2(i, s + 2) * .6), -.1, z, .65 + hash2(i, s + 4) * .4, '#8d9a92', { tall: .6 });
-        if (i % 2 === 0) tree3(s * (8.2 + hash2(i, s + 6) * 2), z + 1, 1.3 + hash2(i, 5) * .5, 'pine');
-      }
-      for (let i = 0; i < 9; i++) tree3(-12 + i * 3 + hash2(i, 3), 19 + hash2(i, 4) * 3, 1.8, 'pine');
-      for (const s of g.splash) for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, r = s.t * 2.2; R3.ball(s.x + Math.cos(a) * r, Math.sin(s.t * TAU) * .6, s.z + Math.sin(a) * r, .12 * (1 - s.t), '#ffffff', { flat: true }); }
-      for (const f of g.fish) {
-        const body = f.gold ? '#ffcf3a' : '#ff8a70', belly = f.gold ? '#fff0a0' : '#ffc4b0', y = f.y, wag = Math.sin(t * 16 + f.x) * .18;
-        if (f.y <= -.15 && !f.got) { R3.spot(f.x, f.z, .55, .3, -.21); R3.face([[f.x - .16, -.2, f.z + .5], [f.x + .16, -.2, f.z + .5], [f.x, .25, f.z + .7]], body); continue; }
-        R3.ball(f.x, y, f.z, .34, body, { tall: .9 }); R3.ball(f.x, y + f.vy * .02, f.z - .38, .27, body); R3.ball(f.x, y - .12, f.z - .25, .2, belly); R3.ball(f.x, y - f.vy * .02, f.z + .4, .24, body);
-        R3.face([[f.x, y - f.vy * .03, f.z + .55], [f.x + wag - .3, y + .3 - f.vy * .04, f.z + 1], [f.x + wag + .3, y - .3 - f.vy * .04, f.z + 1]], body, { k: .85 });
-        R3.ball(f.x + .1, y + .08, f.z - .58, .06, '#1a1020', { flat: true, bias: -.3 });
-        if (!f.got && f.z > -.4 && f.z < 2.9 && Math.abs(f.x - g.x) < 1.5) R3.spot(f.x, f.z, .7, .35, -.2);
-      }
-      // the bear, seen from behind, waist deep
-      const x = g.x, sw = g.swipe > 0 ? Math.sin((1 - g.swipe / .22) * Math.PI) : 0, bob = Math.sin(t * 3) * .05;
-      R3.spot(x, 0, 1.3, .3, -.2);
-      R3.ball(x, .55 + bob, 0, 1.05, '#8a5530', { tall: .95 }); R3.ball(x, .25, -.5, .8, '#7a4828');
-      R3.ball(x, 1.7 + bob, .45, .68, '#9a6238'); R3.ball(x, 1.55 + bob, 1.05, .3, '#d8ac78');
-      for (const s of [-1, 1]) { R3.ball(x + s * .5, 2.28 + bob, .35, .24, '#8a5530'); R3.ball(x + s * .5, 2.28 + bob, .2, .12, '#d8ac78'); }
-      for (const s of [-1, 1]) { R3.ball(x + s * (1.05 + sw * .1), .45 + sw * 1.1, .35 + sw * 1.4, .36, '#9a6238'); R3.ball(x + s * (1.12 - sw * .6), .15 + sw * 1.35, .7 + sw * 1.7, .3, '#7a4828'); }
-      R3.end();
-      if (sw > 0) { const p = R3.project([x, 1.4, 2]); if (p) { ctx.strokeStyle = 'rgba(255,255,255,' + sw + ')'; ctx.lineWidth = 2.5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(p[0], p[1] + 10, 26 + i * 7, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke(); } } }
-    }
-  },
-  /* ---- Antarctica: belly slide down an ice chute ---- */
-  {
-    name: 'Ice Chute', animal: 'penguin', skin: 'tuxedo', time: 45, goals: [35, 65, 95], unit: 'fish', fog: '#bfdcf5',
-    how: 'Belly-slide down the chute, scoop up fish and swerve round the ice blocks.',
-    keys: 'Left and right steer', touch: 'Drag to steer',
-    start() { return { a: 0, va: 0, z: 0, next: 4, things: [] }; },
-    bend: z => Math.sin(z * .045) * 5 + Math.sin(z * .019) * 4,
-    update(g, dt) {
-      let ix = axis('left', 'right');
-      if (Finger.down) ix = clamp(((Finger.x - W / 2) / 130 - g.a) * 3, -1, 1);
-      g.va += (ix * 2.5 - g.va) * Math.min(1, dt * 8); g.a = clamp(g.a + g.va * dt, -1.15, 1.15);
-      const speed = Math.min(27, 16 + MINI.t * .25); g.z += speed * dt;
-      while (g.next * 5 < g.z + 70) {
-        const i = g.next++;
-        if (i % 4 === 3) g.things.push({ z: i * 5, a: (hash2(i, 21) - .5) * 1.9, ice: true, done: false });
-        else g.things.push({ z: i * 5, a: Math.sin(i * .55) * .85 * Math.sin(i * .17 + 1), ice: false, done: false });
-      }
-      for (const o of g.things) if (!o.done && o.z <= g.z + .3) {
-        if (Math.abs(o.a - g.a) < (o.ice ? .32 : .36)) { o.done = true; if (o.ice) miniHurt(); else miniScore(1, W / 2, H * .62); }
-        else if (o.z < g.z - 1) o.done = true;
-      }
-      g.things = g.things.filter(o => o.z > g.z - 3);
-    },
-    draw(g, t) {
-      skyFill('#1d2f6b', '#bfdcf5');
-      ctx.fillStyle = 'rgba(120,255,200,.18)';
-      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(W * (.2 + i * .22), 40 + Math.sin(t + i) * 8, 70, 9, .15, 0, TAU); ctx.fill(); }
-      const bend = this.bend, here = bend(g.z), R = 4.2;
-      const at = (z, a, lift) => [bend(z) - here + Math.sin(a) * (R - (lift || 0)), R - Math.cos(a) * (R - (lift || 0)), z - g.z];
-      R3.begin({ x: Math.sin(g.a) * 1.6, y: 4.3, z: -6.2, pitch: .27, f: 280, h: H * .45, yaw: Math.atan((bend(g.z + 14) - here) / 24) }, '#bfdcf5', 24, 66);
-      const seg = 3, first = Math.floor(g.z / seg) - 2, angles = [-1.5, -1.15, -.7, -.25, .25, .7, 1.15, 1.5];
-      for (let i = first; i < first + 25; i++) {
-        const z0 = i * seg, z1 = z0 + seg;
-        for (let k = 0; k < angles.length - 1; k++) R3.face([at(z0, angles[k]), at(z0, angles[k + 1]), at(z1, angles[k + 1]), at(z1, angles[k])], (i + k) & 1 ? '#dff2ff' : '#cbe8fb', { floor: true, k: 1.04 - Math.abs(k - 3) * .075 });
-        for (const s of [-1, 1]) R3.face([at(z0, s * 1.5), at(z0, s * 1.66), at(z1, s * 1.66), at(z1, s * 1.5)], i & 1 ? '#ff5c74' : '#ffffff', { floor: true });
-        if (i % 3 === 0) for (const s of [-1, 1]) { const x = bend(z0) - here + s * (9 + hash2(i, s + 2) * 6), h = 3 + hash2(i, s + 5) * 6; R3.face([[x - 3, 0, z0 - g.z], [x, h, z0 - g.z], [x + 3, 0, z0 - g.z]], '#8fc0e8'); R3.face([[x - 1, h * .66, z0 - g.z - .05], [x, h, z0 - g.z - .05], [x + 1, h * .66, z0 - g.z - .05]], '#ffffff'); }
-      }
-      for (const o of g.things) {
-        if (o.done) continue;
-        const p = at(o.z, o.a, o.ice ? .65 : .7);
-        if (o.ice) { R3.box(p[0], p[1], p[2], 1.25, 1.25, 1.25, '#5aa8e0', .6); R3.box(p[0], p[1] + .7, p[2], .9, .2, .9, '#e8f8ff', .6); }
-        else { const spin = t * 4 + o.z, c = Math.cos(spin) * .5, s = Math.sin(spin) * .5; R3.ball(p[0], p[1], p[2], .3, '#ff9a4a', { tall: .75 }); R3.face([[p[0] - c, p[1], p[2] - s], [p[0] - c * 1.9, p[1] + .32, p[2] - s * 1.9], [p[0] - c * 1.9, p[1] - .32, p[2] - s * 1.9]], '#ff7a2a'); R3.ball(p[0] + c * .35, p[1] + .08, p[2] + s * .35, .07, '#1a1020', { flat: true, bias: -.4 }); }
-      }
-      // the penguin on its belly
-      const p = at(g.z, g.a, .55), x = p[0], y = p[1], lean = g.va * .12;
-      R3.spot(x, 0, .7, .2, y - .5);
-      R3.ball(x, y, 0, .62, '#1c2440', { tall: .85, bias: .2 }); R3.ball(x, y - .05, .5, .5, '#1c2440');
-      R3.ball(x, y + .25, -.15, .4, '#2c3860', { tall: .8 }); R3.ball(x + lean, y + .35, .95, .38, '#1c2440');
-      R3.box(x + lean, y + .3, 1.35, .18, .14, .3, '#ff9a2a');
-      for (const s of [-1, 1]) { R3.face([[x + s * .4, y + .1, .35], [x + s * 1.15, y + .15 + s * lean, -.2], [x + s * .5, y - .05, -.2]], '#141a30'); R3.box(x + s * .26, y - .2, -.75, .24, .12, .4, '#ff9a2a'); R3.ball(x + lean + s * .2, y + .46, .8, .09, '#ffffff', { flat: true, bias: -1 }); }
-      R3.end();
-    }
-  },
-  /* ---- Desert: the snake's feast ---- */
-  {
-    name: 'Serpent Feast', animal: 'snake', skin: 'serpent', time: 60, goals: [8, 13, 19], unit: 'beetles', fog: '#f4d9a0',
-    how: 'Slither after golden beetles. You grow with each one. Avoid cacti, the fence and your own tail.',
-    keys: 'Left and right turn', touch: 'Hold where you want to go',
-    start() { return { x: 0, z: -4, dir: 0, path: [], len: 4, beetle: { x: 0, z: 3 }, n: 0, cacti: [[-6, 4], [6, -3], [-4, -7], [7, 7], [-8, -1], [2, 9]] }; },
-    update(g, dt) {
-      let turn = axis('left', 'right');
-      if (Finger.down) {
-        const want = Math.atan2(Finger.x - W / 2, H * .62 - Finger.y);                 // screen up is away
-        turn = clamp(Math.atan2(Math.sin(want - g.dir), Math.cos(want - g.dir)) * 2.5, -1, 1);
-      }
-      g.dir += turn * 3.2 * dt;
-      const speed = 5.4 + Math.min(2.2, MINI.score * .1);
-      g.x += Math.sin(g.dir) * speed * dt; g.z += Math.cos(g.dir) * speed * dt;
-      g.path.unshift([g.x, g.z]);
-      let run = 0, keep = 1;
-      for (; keep < g.path.length && run < g.len; keep++) run += Math.hypot(g.path[keep][0] - g.path[keep - 1][0], g.path[keep][1] - g.path[keep - 1][1]);
-      g.path.length = keep;
-      if (Math.hypot(g.x - g.beetle.x, g.z - g.beetle.z) < 1.2) {
-        miniScore(1, W / 2, H * .4); g.len += .75;
-        for (let i = 0; i < 40; i++) {
-          const k = ++g.n, x = (hash2(k, 51) - .5) * 19, z = (hash2(k, 52) - .5) * 19;
-          g.beetle = { x, z };
-          if (g.cacti.every(c => Math.hypot(c[0] - x, c[1] - z) > 2) && g.path.every(p => Math.hypot(p[0] - x, p[1] - z) > 1.6) && Math.hypot(x - g.x, z - g.z) > 5) break;
-        }
-      }
-      let crash = Math.abs(g.x) > 10.5 || Math.abs(g.z) > 10.5 || g.cacti.some(c => Math.hypot(c[0] - g.x, c[1] - g.z) < .85);
-      let along = 0;
-      for (let i = 1; i < g.path.length && !crash; i++) { along += Math.hypot(g.path[i][0] - g.path[i - 1][0], g.path[i][1] - g.path[i - 1][1]); if (along > 1.8 && Math.hypot(g.path[i][0] - g.x, g.path[i][1] - g.z) < .5) crash = true; }
-      if (crash && MINI.hurtT <= 0) { miniHurt(); g.dir += Math.PI; g.x = clamp(g.x, -10.3, 10.3); g.z = clamp(g.z, -10.3, 10.3); }
-      g.x = clamp(g.x, -11, 11); g.z = clamp(g.z, -11, 11);
-    },
-    draw(g, t) {
-      skyFill('#e8a866', '#f4d9a0');
-      R3.begin({ x: g.x * .75, y: 12.5, z: g.z * .75 - 11.5, pitch: .83, f: 300, h: H * .52 }, '#f4d9a0', 26, 50);
-      for (let i = -7; i < 7; i++) for (let k = -7; k < 7; k++) R3.face([[i * 3, 0, k * 3], [i * 3 + 3, 0, k * 3], [i * 3 + 3, 0, k * 3 + 3], [i * 3, 0, k * 3 + 3]], Math.abs(i * 3 + 1.5) > 11 || Math.abs(k * 3 + 1.5) > 11 ? '#d9a860' : (i + k) & 1 ? '#f0cf86' : '#eac67a', { floor: true });
-      for (let i = -11; i <= 11; i += 2.2) for (const [x, z] of [[i, 11.2], [i, -11.2], [11.2, i], [-11.2, i]]) { R3.box(x, .4, z, .35, .8, .35, '#9a6b3a'); R3.box(x, .85, z, .45, .15, .45, '#c99a5c'); }
-      for (const [x, z] of g.cacti) tree3(x, z, .85, 'cactus');
-      const b = g.beetle, hop = Math.abs(Math.sin(t * 6)) * .15;
-      R3.spot(b.x, b.z, .7, .3); R3.ball(b.x, .4 + hop, b.z, .45, '#ffc21a', { tall: .75 }); R3.ball(b.x, .4 + hop, b.z + .42, .22, '#3a2410');
-      R3.box(b.x, .72 + hop, b.z, .06, .04, .7, '#8a5a10'); R3.ball(b.x, 1.5 + Math.sin(t * 3) * .2, b.z, .12, '#fff8c0', { flat: true });
-      let along = 0, part = 0;
-      for (let i = 1; i < g.path.length; i++) {
-        along += Math.hypot(g.path[i][0] - g.path[i - 1][0], g.path[i][1] - g.path[i - 1][1]);
-        if (along < (part + 1) * .42) continue;
-        part++;
-        const [x, z] = g.path[i], r = .44 - .22 * Math.min(1, along / g.len);
-        R3.ball(x, r, z, r, part % 2 ? '#7ab52c' : '#d8c23a');
-      }
-      const hx = g.x, hz = g.z, f = [Math.sin(g.dir), Math.cos(g.dir)], s = [f[1], -f[0]];
-      R3.ball(hx, .55, hz, .58, '#8fce34', { tall: .8 });
-      for (const k of [-1, 1]) { R3.ball(hx + f[0] * .25 + s[0] * k * .28, .9, hz + f[1] * .25 + s[1] * k * .28, .15, '#ffffff', { flat: true, bias: -1 }); R3.ball(hx + f[0] * .34 + s[0] * k * .28, .93, hz + f[1] * .34 + s[1] * k * .28, .07, '#1a1020', { flat: true, bias: -1.1 }); }
-      if (Math.sin(t * 9) > .2) R3.face([[hx + f[0] * .55, .45, hz + f[1] * .55], [hx + f[0] * 1.15 + s[0] * .14, .45, hz + f[1] * 1.15 + s[1] * .14], [hx + f[0] * .95, .45, hz + f[1] * .95], [hx + f[0] * 1.15 - s[0] * .14, .45, hz + f[1] * 1.15 - s[1] * .14]], '#ff3b5c');
-      R3.end();
-    }
-  }
-];
+const stage3 = (g, time) => Math.min(2, Math.floor(MINI.clock / (time / 3)));
+function newStage(g, names) { const s = stage3(g, GAMES[MINI.b].time); if (g.stage !== s) { g.stage = s; if (names[s]) miniShout(names[s], '#bfe9ff'); } return s; }
 
 /* ---------- running a game ---------- */
 function startMini(b, dev) {                                  // dev: a test run from the developer menu
-  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, g: GAMES[b].start(), last: G.time });
-  Keys.clear(); Finger.tapped = false;
+  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(), last: G.time });
+  Keys.clear(); Finger.tapped = false; Finger.extra = null;
   go('mini');
   Sound.music(BIOMES[b].music);
 }
@@ -13608,16 +13524,17 @@ function finishMini() {
     if (tier === 3) Save.skins[game.skin] = true;
     writeSave();
   }
-  MINI.phase = 'over'; MINI.t = 0;
+  MINI.phase = 'over'; MINI.t = 0; MINI.banner = null;
   UI.reset();
   Sound.play(tier ? 'win' : 'deny');
 }
 
 function stepMini(dt) {
   const game = GAMES[MINI.b];
-  MINI.t += dt; MINI.hurtT = Math.max(0, MINI.hurtT - dt);
+  MINI.t += dt; MINI.hurtT = Math.max(0, MINI.hurtT - dt); MINI.shake = Math.max(0, MINI.shake - dt);
   for (const p of MINI.pops) p.t += dt;
   MINI.pops = MINI.pops.filter(p => p.t < .8);
+  if (MINI.banner && (MINI.banner.t += dt) > 1.6) MINI.banner = null;
   if (MINI.phase === 'ready' && MINI.t >= 2) { MINI.phase = 'go'; MINI.t = 0; }
   else if (MINI.phase === 'go') {
     game.update(MINI.g, dt);
@@ -13626,15 +13543,43 @@ function stepMini(dt) {
   }
 }
 
-function prizeRow(b, y, have, t) {
+function prizeRow(b, y, have) {
   const game = GAMES[b];
   for (let k = 0; k < 3; k++) {
     const x = W / 2 - 110 + k * 110, got = k < have;
     panel(x - 50, y, 100, 52, got ? 'rgba(46,110,74,.95)' : 'rgba(30,22,58,.95)', got ? '#9dff8a' : '#8a5cff');
     text(game.goals[k] + ' ' + game.unit, x, y + 4, 8, '#fff', 'center');
     if (k < 2) drawStar(x, y + 27, 8, 0, got ? '#ffe45c' : '#8b84a8');
-    else { drawStar(x - 17, y + 27, 7, 0, got ? '#ffe45c' : '#8b84a8'); drawSprite(orionPreview(game.skin, 'none'), x + 15, y + 39, 1.25, false); }
+    else { drawStar(x - 17, y + 27, 7, 0, got ? '#ffe45c' : '#8b84a8'); drawSprite(orionPreview(game.skin, 'none'), x + 17, y + 39, 1.05, false); }
     text(k < 2 ? '+1 relic' : '+1 relic and skin', x, y + 40, 7, got ? '#dfffd4' : '#c8bfe6', 'center');
+  }
+}
+
+function miniHud(game, g) {
+  panel(6, 6, 116, 34, 'rgba(20,14,38,.85)', '#f5d67b');
+  text(MINI.score + ' ' + game.unit, 14, 10, 12, '#ffcf4d');
+  const goal = game.goals.find(n => MINI.score < n);
+  text(goal ? 'Next prize at ' + goal : 'Every prize reached!', 14, 27, 7, '#fff');
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(6, 42, 116, 4);
+  ctx.fillStyle = '#9dff8a'; ctx.fillRect(6, 42, 116 * clamp(MINI.score / game.goals[2], 0, 1), 4);
+  ctx.fillStyle = '#fff'; for (const n of game.goals) ctx.fillRect(5 + 116 * n / game.goals[2], 41, 2, 6);
+  panel(210, 6, 60, 22, 'rgba(20,14,38,.85)', '#f5d67b');
+  text(String(Math.max(0, Math.ceil(game.time - MINI.clock))) + 's', W / 2, 11, 11, '#fff', 'center');
+  for (let i = 0; i < 3; i++) drawMiniHeart(W - 58 + i * 18, 14, i < MINI.hearts);
+  const m = game.meter && game.meter(g);                       // the game's own gauge
+  if (m) {
+    panel(W - 112, 26, 106, 24, 'rgba(20,14,38,.85)', m.full ? '#9dff8a' : '#f5d67b');
+    text(m.label, W - 59, 29, 7, m.full ? '#9dff8a' : '#fff', 'center');
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(W - 106, 40, 94, 5);
+    ctx.fillStyle = m.color; ctx.fillRect(W - 106, 40, 94 * clamp(m.value, 0, 1), 5);
+  }
+  if (game.dash && DeviceInfo.mobile) {
+    disc(ctx, DASH_AT[0], DASH_AT[1], 26, 26, 'rgba(20,14,38,.7)'); disc(ctx, DASH_AT[0], DASH_AT[1], 21, 21, '#e0364f');
+    text(game.dash, DASH_AT[0], DASH_AT[1] - 5, 9, '#fff', 'center');
+  }
+  if (MINI.banner) {
+    const k = MINI.banner.t, s = 16 + Math.max(0, .2 - k) * 40;
+    ctx.save(); ctx.globalAlpha = clamp((1.6 - k) * 2.5, 0, 1); text(MINI.banner.s, W / 2, 50, s, MINI.banner.c, 'center'); ctx.restore();
   }
 }
 
@@ -13648,47 +13593,38 @@ function drawMini() {
   }
   if (!MINI.paused) {
     let left = dt;
-    while (left > 0 && G.screen === 'mini') { const step = Math.min(left, STEP); stepMini(step); left -= step; Finger.tapped = false;
+    while (left > 0 && G.screen === 'mini') {
+      const step = Math.min(left, STEP); stepMini(step); left -= step; Finger.tapped = false; Finger.extra = null;
       if (MINI.phase === 'go' || MINI.phase === 'ready') Keys.hit = {};               // menus still need their key presses
     }
   }
 
-  pixelText = []; backdropHeld = false;                        // same chunky pixels as the levels
-  if (MINI.hurtT > .9) { ctx.save(); ctx.translate(rand(-3, 3), rand(-3, 3)); game.draw(MINI.g, t); ctx.restore(); }
-  else game.draw(MINI.g, t);
-  if (MINI.hurtT > .9) { ctx.fillStyle = 'rgba(255,40,60,' + (MINI.hurtT - .9) + ')'; fillScreen(); }
-  pixelate();
+  pixelText = []; backdropHeld = false; pixelSize = SCALE / 2;          // pixels half the size of the levels', for finer models
+  ctx.save();
+  if (MINI.shake > 0) ctx.translate(rand(-1, 1) * MINI.shake * 9, rand(-1, 1) * MINI.shake * 9);
+  game.draw(MINI.g, t);
+  ctx.restore();
+  if (MINI.hurtT > 1.1) { ctx.fillStyle = 'rgba(255,40,60,' + (MINI.hurtT - 1.1) + ')'; fillScreen(); }
+  pixelate(); pixelSize = 0;
 
   for (const p of MINI.pops) text(p.s, p.x, p.y - p.t * 26, 13, p.c, 'center');
-  if (MINI.phase === 'go' || MINI.phase === 'ready') {
-    panel(6, 6, 116, 34, 'rgba(20,14,38,.85)', '#f5d67b');
-    text(MINI.score + ' ' + game.unit, 14, 10, 12, '#ffcf4d');
-    const goal = game.goals.find(n => MINI.score < n);
-    text(goal ? 'Next prize at ' + goal : 'Every prize reached!', 14, 27, 7, '#fff');
-    panel(200, 6, 80, 22, 'rgba(20,14,38,.85)', '#f5d67b');
-    text(String(Math.max(0, Math.ceil(game.time - MINI.clock))) + 's', W / 2, 11, 11, '#fff', 'center');
-    for (let i = 0; i < 3; i++) drawMiniHeart(W - 58 + i * 18, 14, i < MINI.hearts);
-    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(6, 42, 116, 4);
-    ctx.fillStyle = '#9dff8a'; ctx.fillRect(6, 42, 116 * clamp(MINI.score / game.goals[2], 0, 1), 4);
-    ctx.fillStyle = '#fff'; for (const n of game.goals) ctx.fillRect(5 + 116 * n / game.goals[2], 41, 2, 6);
-  }
+  if (MINI.phase === 'go' || MINI.phase === 'ready') miniHud(game, MINI.g);
   if (MINI.paused) {
     ctx.fillStyle = 'rgba(8,4,20,.6)'; fillScreen();
     text('Paused', W / 2, 82, 18, '#ffcf4d', 'center');
     UI.button(W / 2 - 60, 116, 120, 24, 'Keep playing', () => { MINI.paused = false; MINI.last = G.time; });
     UI.button(W / 2 - 60, 146, 120, 24, MINI.dev ? 'Developer menu' : 'Back to the map', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'intro') {
-    ctx.fillStyle = 'rgba(8,4,20,.62)'; fillScreen();
-    text(game.name, W / 2, 24, 22, '#ffcf4d', 'center');
-    wrapText(game.how, W / 2, 56, 330, 9, '#fff', 13, 'center');
-    text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, 90, 8, '#bfe9ff', 'center');
-    prizeRow(b, 112, miniSave(b).tier, t);
+    ctx.fillStyle = 'rgba(8,4,20,.66)'; fillScreen();
+    text(game.name, W / 2, 16, 22, '#ffcf4d', 'center');
+    wrapText(game.how, W / 2, 46, 380, 9, '#fff', 13, 'center');
+    text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, 92, 8, '#bfe9ff', 'center');
+    prizeRow(b, 112, miniSave(b).tier);
     if (miniSave(b).best) text('Your best: ' + miniSave(b).best, W / 2, 176, 8, '#ffe45c', 'center');
     UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); Finger.tapped = false; }, { size: 14, color: '#e0364f' });
     UI.button(8, H - 28, 66, 20, '\u2190 Back', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'ready') {
-    const n = MINI.t < 1.4 ? 'Ready' : 'Go!';
-    text(n, W / 2, 96, 30, '#ffcf4d', 'center');
+    text(MINI.t < 1.4 ? 'Ready' : 'Go!', W / 2, 96, 30, '#ffcf4d', 'center');
   } else if (MINI.phase === 'go') {
     UI.list.length = 0;                                        // nothing to press mid-game
   } else {
@@ -13697,9 +13633,9 @@ function drawMini() {
     text(MINI.score + ' ' + game.unit, W / 2, 52, 16, '#fff', 'center');
     const n = MINI.won.length;
     text(MINI.dev ? 'Test run: ' + MINI.reached + ' of 3 goals reached, nothing saved.' : n ? 'New: ' + n + (n > 1 ? ' relics' : ' relic') + (MINI.won.includes(2) ? ' and a new skin!' : '!') : miniSave(b).tier === 3 ? 'All prizes are already yours.' : 'No new prize this time.', W / 2, 78, 9, n ? '#9dff8a' : '#c8bfe6', 'center');
-    prizeRow(b, 100, MINI.dev ? MINI.reached : miniSave(b).tier, t);
+    prizeRow(b, 100, MINI.dev ? MINI.reached : miniSave(b).tier);
     if (MINI.won.includes(2)) UI.button(W / 2 - 62, 160, 124, 20, 'Wear it now', () => { Save.outfit = game.skin; writeSave(); ensureSkin(); MINI.won = MINI.won.filter(k => k !== 2); }, { color: '#2f7a57' });
-    if (MINI.t > 1.2) {                                         // a moment's grace so a held key does not skip the result
+    if (MINI.t > 1.2) {                                        // a moment's grace so a held key does not skip the result
       UI.button(W / 2 - 130, 190, 124, 28, 'Play again', () => { startMini(b, MINI.dev); MINI.phase = 'ready'; }, { size: 13, color: '#e0364f' });
       UI.button(W / 2 + 6, 190, 124, 28, MINI.dev ? 'Developer menu' : 'Back to map', leaveMini, { size: 13, color: '#3d3660' });
     }
@@ -13720,6 +13656,694 @@ function leaveMini() {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && typeof G !== 'undefined' && G.screen === 'mini' && MINI.phase === 'go') MINI.paused = true; });
 window.addEventListener('blur', () => { if (typeof G !== 'undefined' && G.screen === 'mini' && MINI.phase === 'go') MINI.paused = true; });
+
+/* ################ src/26-games-a.js ################ */
+/* =====================================================================
+   26  THE FIVE GAMES (sky and savanna)
+   ===================================================================== */
+const GAMES = [];
+
+/* ---------------- Grasslands: Sky Rings ---------------- */
+GAMES[0] = {
+  name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [70, 150, 260], unit: 'points',
+  how: 'Chain rings to multiply your score. Blue rings give a speed boost that smashes through anything. Watch for balloons, windmill blades, crows and lightning.',
+  keys: 'Arrow keys to steer', touch: 'Drag to steer',
+  start() { return { x: 0, y: 4, vx: 0, vy: 0, z: 0, next: 2, rings: [], foes: [], boost: 0, stage: -1, feathers: [] }; },
+  meter: g => g.boost > 0 ? { label: 'BOOST!', value: g.boost / 2.6, color: '#5ce8ff', full: true } : { label: 'Chain ' + MINI.combo + '   x' + Math.min(4, 1 + Math.floor(MINI.combo / 4)), value: (MINI.combo % 4) / 4 + (MINI.combo >= 12 ? 1 : 0), color: '#ffd23f' },
+  update(g, dt) {
+    let ix = axis('left', 'right'), iy = axis('downk', 'up');
+    if (Finger.down) { ix = clamp(((Finger.x - W / 2) / 110 * 6.5 - g.x) * .9, -1, 1); iy = clamp((4 - (Finger.y - H / 2) / 55 * 3.4 - g.y) * .9, -1, 1); }
+    g.vx += (ix * 11 - g.vx) * Math.min(1, dt * 8); g.vy += (iy * 9 - g.vy) * Math.min(1, dt * 8);
+    const st = newStage(g, ['', 'WINDMILL VALLEY', 'INTO THE STORM']);
+    const gust = st === 1 ? Math.sin(MINI.clock * 1.7) * 2.4 : 0;
+    g.x = clamp(g.x + (g.vx + gust) * dt, -7, 7); g.y = clamp(g.y + g.vy * dt, 1, 8.4); g.gust = gust;
+    g.boost = Math.max(0, g.boost - dt);
+    const speed = (19 + MINI.clock * .16) * (g.boost > 0 ? 1.65 : 1); g.z += speed * dt; g.speed = speed;
+    while (g.next * 15 < g.z + 130) {
+      const i = g.next++, z = i * 15, at = Math.min(2, Math.floor(z / 420)), h = k => hash2(i, k);
+      const type = i % 11 === 6 ? 'boost' : i % 7 === 3 ? 'gold' : 'ring';
+      g.rings.push({ z, x: Math.sin(i * 1.05) * 4.2 * (.6 + h(3) * .55), y: 4.3 + Math.sin(i * .77 + 2) * 2.4, type, sway: at > 0 && i % 3 === 0 ? 1.8 + h(4) : 0, phase: h(5) * TAU, done: 0 });
+      if (i < 4) continue;
+      const fz = z + 7.5, pick = h(9);
+      if (at === 0) { if (pick > .45) g.foes.push({ kind: 'balloon', z: fz, x: (h(11) - .5) * 10, y: 2 + h(12) * 5, c: ['#ff5c74', '#ffd23f', '#8a5cff', '#3fc98a'][i % 4] }); else if (pick > .2) g.foes.push({ kind: 'crow', z: fz, x: -9, y: 2.5 + h(12) * 4.5, v: 5 + h(13) * 3 }); }
+      else if (at === 1) { if (i % 4 === 1) g.foes.push({ kind: 'mill', z: fz, x: (h(11) - .5) * 4, y: 4.2, spin: 1.5 + h(12), turn: h(13) * TAU }); else if (pick > .4) g.foes.push({ kind: 'balloon', z: fz, x: (h(11) - .5) * 10, y: 2 + h(12) * 5, c: '#ff8a3a', drift: 2.5 }); else g.foes.push({ kind: 'crow', z: fz, x: 9, y: 2.5 + h(12) * 4.5, v: -7 }); }
+      else { g.foes.push({ kind: 'bolt', z: fz, x: (h(11) - .5) * 9, warn: 0 }); if (pick > .5) g.foes.push({ kind: 'crow', z: fz + 4, x: h(14) > .5 ? 10 : -10, y: 2.5 + h(12) * 4.5, v: h(14) > .5 ? -8 : 8 }); }
+    }
+    const mult = () => Math.min(4, 1 + Math.floor(MINI.combo / 4));
+    for (const r of g.rings) {
+      r.px = r.x + Math.sin(MINI.clock * 2 + r.phase) * r.sway;
+      if (r.done || r.z > g.z) continue;
+      const hit = Math.hypot(r.px - g.x, r.y - g.y) < (r.type === 'gold' ? 1.15 : 1.5);
+      r.done = hit ? 1 : -1;
+      if (!hit) { MINI.combo = 0; continue; }
+      MINI.combo++;
+      miniScore((r.type === 'gold' ? 3 : 1) * mult(), W / 2, H / 2 - 40, r.type === 'boost' ? '#5ce8ff' : undefined);
+      if (r.type === 'boost') { g.boost = 2.6; miniShout('BOOST!', '#5ce8ff'); Sound.play('jump'); }
+      if (MINI.combo % 4 === 0 && MINI.combo <= 12) miniShout('x' + mult() + ' CHAIN', '#ffd23f');
+      for (let k = 0; k < 8; k++) g.feathers.push({ x: g.x, y: g.y, z: g.z, a: k / 8 * TAU, t: 0 });
+    }
+    for (const o of g.foes) {
+      const dz = o.z - g.z;
+      if (o.kind === 'crow' && dz < 40) o.x += o.v * dt;
+      if (o.drift && dz < 45) o.x += Math.sin(MINI.clock * 1.5 + o.z) * o.drift * dt;
+      if (o.kind === 'mill') o.turn += o.spin * dt;
+      if (o.kind === 'bolt' && dz < 34) o.warn += dt;
+      if (o.hit || g.boost > 0 || Math.abs(dz) > (o.kind === 'bolt' ? 1.6 : .8)) continue;
+      let hit = false;
+      if (o.kind === 'balloon') hit = Math.hypot(o.x - g.x, o.y - g.y) < 1.15 || Math.hypot(o.x - g.x, o.y - 1.6 - g.y) < .6;
+      else if (o.kind === 'crow') hit = Math.hypot(o.x - g.x, o.y - g.y) < .95;
+      else if (o.kind === 'bolt') hit = o.warn > .9 && Math.abs(o.x - g.x) < 1.15;
+      else for (let k = 0; k < 4; k++) {                        // any of the four sails
+        const a = o.turn + k * Math.PI / 2, dx = g.x - o.x, dy = g.y - o.y, along = dx * Math.cos(a) + dy * Math.sin(a);
+        if (along > .2 && along < 3.5 && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < .45) hit = true;
+      }
+      if (hit) { o.hit = true; miniHurt(); }
+    }
+    for (const f of g.feathers) f.t += dt;
+    g.feathers = g.feathers.filter(f => f.t < .5);
+    g.rings = g.rings.filter(r => r.z > g.z - 4); g.foes = g.foes.filter(o => o.z > g.z - 4);
+  },
+  draw(g, t) {
+    const st = Math.max(0, g.stage), storm = st === 2;
+    const fog = storm ? '#6a6f92' : st ? '#ffd8b0' : '#cfe9ff';
+    skyFill(storm ? '#1d2040' : st ? '#6a6fc8' : '#3f86dc', storm ? '#414770' : st ? '#d89ac0' : '#7fbaf0', fog);
+    if (!storm) { disc(ctx, W * .8, 46, 20, 20, st ? '#ffe0a0' : '#fffbe0'); ridge(H * .56, 46, st ? '#a98ac0' : '#9cc4e8', g.x * 3, 1); ridge(H * .58, 26, st ? '#8a7aa8' : '#7fb0c8', g.x * 6, 4); }
+    if (storm && Math.sin(t * 3.1) * Math.sin(t * 7.7) > .72) { ctx.fillStyle = 'rgba(220,225,255,.28)'; fillScreen(); }
+    R3.begin({ x: g.x * .7, y: g.y * .65 + 2.5, z: g.z - 7, pitch: .09, f: 285, h: H * .5 }, fog, 40, 105);
+    const base = Math.floor(g.z / 7);
+    for (let i = base - 2; i < base + 17; i++) {
+      const z = i * 7, greens = storm ? ['#355a48', '#2f5042'] : st ? ['#8ab848', '#7aa83c'] : ['#62c24c', '#55b443'];
+      R3.face([[-60, -2, z], [60, -2, z], [60, -2, z + 7], [-60, -2, z + 7]], greens[i & 1], { floor: true });
+      const river = k => Math.sin(k * .42) * 6;
+      R3.face([[river(i) - 3, -1.95, z], [river(i) + 2, -1.95, z], [river(i + 1) + 2, -1.95, z + 7], [river(i + 1) - 3, -1.95, z + 7]], storm ? '#3a6a92' : '#5cb8ec', { floor: true });
+      for (const side of [-1, 1]) {
+        const x = side * (10 + hash2(i, side + 8) * 9);
+        if (hash2(i, side + 5) > .25) treeModel(x, -2, z + hash2(i, side + 2) * 6, 1.2 + hash2(i, 4) * .9, st === 0 && i % 3 === 0 ? 'blossom' : storm ? 'pine' : 'round', i * 7 + side);
+        if (hash2(i, side + 30) > .5) R3.lump(side * (5 + hash2(i, 31) * 4), -2, z + 3, .5 + hash2(i, 32) * .5, i + side, storm ? '#5a6070' : '#9aa39c');
+      }
+      if (i % 3 === 0) { tuft3((hash2(i, 41) - .5) * 14, -2, z + 2, storm ? '#4a7a5a' : '#3f9a3a', 1.6); }
+      if (i % 4 === 0) cloud3((hash2(i, 61) - .5) * 44, 11 + hash2(i, 62) * 5, z, storm ? 2.6 : 1.7, storm ? '#4a4e70' : undefined);
+    }
+    for (const r of g.rings) {
+      const col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : r.type === 'gold' ? '#ffd23f' : r.type === 'boost' ? '#4ce4ff' : '#ff5c8a', R = r.type === 'gold' ? 1.35 : 1.65;
+      const nodes = [];
+      for (let k = 0; k <= 16; k++) { const a = k / 16 * TAU; nodes.push([r.px + Math.cos(a) * R, r.y + Math.sin(a) * R, r.z, .17, .17]); }
+      R3.tube(nodes, (i) => (i + Math.floor(t * 9)) % 4 === 0 ? hexShade(col, 60) : col, { sides: 5, caps: false, k: 1.15 });
+      if (r.type === 'boost' && !r.done) for (let k = 0; k < 2; k++) R3.face([[r.px - .7, r.y - .5 + k * .6, r.z], [r.px, r.y + .1 + k * .6, r.z], [r.px + .7, r.y - .5 + k * .6, r.z], [r.px, r.y - .2 + k * .6, r.z]], '#e8fdff');
+      if (r.type === 'gold' && !r.done) R3.ball(r.px, r.y, r.z, .3 + Math.sin(t * 6) * .05, '#fff3b0');
+    }
+    for (const o of g.foes) {
+      if (o.kind === 'balloon') {
+        R3.tube([[o.x, o.y - .9, o.z, .12], [o.x, o.y - .45, o.z, .72], [o.x, o.y + .2, o.z, .98], [o.x, o.y + .8, o.z, .74], [o.x, o.y + 1.08, o.z, .1]], (i, k) => k % 2 ? o.c : '#fff6e0', { sides: 10 });
+        for (const s of [-1, 1]) R3.face([[o.x + s * .25, o.y - .85, o.z], [o.x + s * .22, o.y - 1.45, o.z], [o.x + s * .19, o.y - 1.45, o.z], [o.x + s * .21, o.y - .85, o.z]], '#4a3420');
+        R3.box(o.x, o.y - 1.65, o.z, .55, .42, .55, '#a8743c', .5);
+      } else if (o.kind === 'crow') {
+        const d = Math.sign(o.v), f = Math.sin(t * 16 + o.z) * .5;
+        R3.egg(o.x, o.y, o.z, .42, .26, .26, '#2a2438'); R3.egg(o.x + d * .48, o.y + .16, o.z, .22, .2, .2, '#2a2438');
+        R3.tube([[o.x + d * .68, o.y + .14, o.z, .08], [o.x + d * .98, o.y + .08, o.z, .008]], '#e8a020', { sides: 5 });
+        for (const s of [-1, 1]) R3.face([[o.x - .25, o.y + .1, o.z + s * .1], [o.x + .25, o.y + .1, o.z + s * .1], [o.x - d * .35, o.y + .2 + f, o.z + s * 1.05]], '#3a3050', { k: 1.1 });
+        R3.ball(o.x + d * .56, o.y + .22, o.z - .2, .05, '#ff4560', { flat: true, bias: -.5 });
+      } else if (o.kind === 'mill') {
+        R3.tube([[o.x, -2, o.z + .7, 1.3], [o.x, 1.5, o.z + .7, .95], [o.x, o.y + .5, o.z + .7, .65]], (i, k) => (i + k) % 2 ? '#e8d8b4' : '#dccaa0', { sides: 9 });
+        R3.tube([[o.x, o.y + .5, o.z + .7, .85], [o.x, o.y + 1.5, o.z + .7, .03]], '#b4483a', { sides: 9 });
+        for (let k = 0; k < 4; k++) {
+          const a = o.turn + k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), p = (u, v) => [o.x + c * u - s * v, o.y + s * u + c * v, o.z - .1];
+          R3.face([p(.2, -.08), p(3.5, -.08), p(3.5, .08), p(.2, .08)], '#6e4a2c', { bias: -.2 });
+          for (let j = 0; j < 3; j++) R3.face([p(.9 + j * .87, .08), p(1.65 + j * .87, .08), p(1.65 + j * .87, .7), p(.9 + j * .87, .7)], j % 2 ? '#fff4dc' : '#e86a5a');
+        }
+        R3.ball(o.x, o.y, o.z - .2, .32, '#4a3424', { bias: -.4 });
+      } else {
+        cloud3(o.x, 10.5, o.z, .9, '#2c2f4e');
+        if (o.warn > 0 && o.warn <= .9) for (let k = 0; k < 9; k += 2) R3.ball(o.x, -1 + k * 1.2, o.z, .14 + Math.sin(t * 30) * .05, '#fff59a', { flat: true });
+        if (o.warn > .9) { let px = o.x; for (let k = 0; k < 7; k++) { const ny = 10 - (k + 1) * 1.7, nx = o.x + (hash2(k, Math.floor(t * 20)) - .5) * 1.4; R3.face([[px - .2, 10 - k * 1.7, o.z], [px + .2, 10 - k * 1.7, o.z], [nx + .2, ny, o.z], [nx - .2, ny, o.z]], k % 2 ? '#ffffff' : '#fff59a', { k: 1.3 }); px = nx; } }
+      }
+    }
+    for (const f of g.feathers) R3.ball(f.x + Math.cos(f.a) * f.t * 5, f.y + Math.sin(f.a) * f.t * 5, f.z + 1, .13 * (1 - f.t * 2), '#fff3b0', { flat: true });
+    birdModel(g.x, g.y, g.z, t, g.vx * .045, g.boost > 0);
+    if (g.boost > 0) for (let k = 1; k < 6; k++) R3.ball(g.x - g.vx * k * .03, g.y - g.vy * k * .03, g.z - k * .5, .24 - k * .03, '#8ff4ff', { flat: true, alpha: .7 - k * .11 });
+    R3.spot(g.x, g.z, .8, .2, -1.9);
+    R3.end();
+    if (Math.abs(g.gust || 0) > .6) for (let i = 0; i < 9; i++) { const y = 60 + hash2(i, 5) * 160, x = ((t * 220 * Math.sign(g.gust) + hash2(i, 6) * W) % W + W) % W; ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(x, y, 22, 1); }
+    speedLines(g.boost > 0 ? 1 : 0, t);
+  }
+};
+
+/* ---------------- Savanna: Stampede Sprint ---------------- */
+const LANE = 2.7;
+GAMES[1] = {
+  name: 'Stampede Sprint', animal: 'cheetah', skin: 'cheetahcoat', time: 60, goals: [800, 1600, 2500], unit: 'metres', dash: 'DASH',
+  how: 'Leap logs and ravines, slide under branches, dodge rocks, elephants and rolling boulders. Collect paw tokens to charge a DASH that smashes through everything.',
+  keys: 'Left and right change lane, Space jumps, Down slides, Z dashes', touch: 'Swipe to change lane or slide, tap to leap, DASH button when charged',
+  start() { return { lane: 0, x: 0, y: 0, vy: 0, z: 0, next: 40, things: [], paws: [], power: 0, dash: 0, duck: 0, swiped: false, bits: [], stage: -1, bonus: 0, run: 0 }; },
+  meter: g => g.dash > 0 ? { label: 'DASHING!', value: g.dash / 3.2, color: '#ff8a2a', full: true } : { label: g.power >= 8 ? (DeviceInfo.mobile ? 'DASH READY!' : 'DASH READY: Z') : 'Paw tokens ' + g.power + '/8', value: g.power / 8, color: '#ffd23f', full: g.power >= 8 },
+  update(g, dt) {
+    let move = (Keys.pressed('right') ? 1 : 0) - (Keys.pressed('left') ? 1 : 0), jump = actionKey() && !Keys.pressed('attack'), slide = Keys.pressed('downk');
+    if (Finger.down && !g.swiped) {
+      const dx = Finger.x - Finger.sx, dy = Finger.y - Finger.sy;
+      if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) { move = Math.sign(dx); g.swiped = true; }
+      else if (dy > 26) { slide = true; g.swiped = true; }
+      else if (dy < -26) { jump = true; g.swiped = true; }
+    }
+    if (!Finger.down) { if (g.touching && !g.swiped && Math.hypot(Finger.sx - DASH_AT[0], Finger.sy - DASH_AT[1]) > 34) jump = true; g.swiped = false; }
+    g.touching = Finger.down;
+    if (dashPressed() && g.power >= 8 && g.dash <= 0) { g.power = 0; g.dash = 3.2; miniShout('DASH!', '#ff8a2a'); Sound.play('star'); }
+    if (move) { g.lane = clamp(g.lane + move, -1, 1); Sound.play('tick'); }
+    if (jump && g.y <= 0) { g.vy = 11; g.duck = 0; Sound.play('jump'); }
+    if (slide) { g.duck = .65; if (g.y > 0) g.vy = -16; }
+    g.duck = Math.max(0, g.duck - dt); g.dash = Math.max(0, g.dash - dt);
+    g.vy -= 30 * dt; g.y = Math.max(0, g.y + g.vy * dt); if (g.y === 0) g.vy = Math.max(0, g.vy);
+    g.x += (g.lane * LANE - g.x) * Math.min(1, dt * 14);
+    const st = newStage(g, ['', 'DUST STORM', 'SUNSET STAMPEDE']);
+    const speed = Math.min(33, 19 + MINI.clock * .27) * (g.dash > 0 ? 1.7 : 1); g.z += speed * dt; g.speed = speed; g.run += dt * (13 + speed * .25);
+    MINI.score = Math.floor(g.z + g.bonus);
+    while (g.next < g.z + 120) {
+      const i = Math.floor(g.next), h = k => hash2(i, k), open = Math.floor(h(5) * 3) - 1, pick = h(2);
+      const add = (lane, kind, dz) => g.things.push({ z: g.next + (dz || 0), lane, x: lane * LANE, kind, hit: false });
+      if (pick < .12 && i > 120) add(0, 'ravine');
+      else if (pick < .26 && i > 80) add(0, 'branch');
+      else if (pick < .4 && st > 0) { const from = h(6) > .5 ? 1 : -1; g.things.push({ z: g.next, lane: 0, x: from * 9, kind: 'boulder', v: -from * (5 + h(7) * 3), hit: false }); }
+      else {
+        for (const lane of [-1, 0, 1]) if (lane !== open) add(lane, ['rock', 'log', 'mound', 'elephant'][Math.floor(h(lane + 13) * (i > 200 ? 4 : 3))]);
+        if (h(8) > .6) add(open, 'log', 0);                     // the way through must still be jumped
+      }
+      const lane = pick < .26 ? Math.floor(h(20) * 3) - 1 : open;
+      for (let k = 0; k < 4; k++) g.paws.push({ z: g.next - 8 + k * 2, lane, y: pick < .12 ? 1 + Math.sin(k / 3 * Math.PI) * 1.4 : .9, got: false });
+      g.next += Math.max(14.5, speed * .56) + h(7) * 6;
+    }
+    for (const p of g.paws) if (!p.got && Math.abs(p.z - g.z) < 1 && Math.abs(p.lane * LANE - g.x) < 1.2 && Math.abs(p.y - .9 - g.y) < 1.6) { p.got = true; if (g.dash <= 0) g.power = Math.min(8, g.power + 1); Sound.play('coin'); if (g.power === 8) miniShout('DASH READY', '#9dff8a'); }
+    for (const o of g.things) {
+      if (o.kind === 'boulder' && o.z - g.z < 40) o.x += o.v * dt;
+      if (o.hit || Math.abs(o.z - g.z) > .9) continue;
+      let hit;
+      if (o.kind === 'ravine') hit = g.y < .25;
+      else if (o.kind === 'branch') hit = g.duck <= 0;
+      else if (Math.abs(o.x - g.x) > 1.4) hit = false;
+      else hit = g.y < { log: .85, rock: 1.55, mound: 1.6, elephant: 9, boulder: 1.6 }[o.kind];
+      if (!hit) continue;
+      o.hit = true;
+      if (g.dash > 0) {
+        g.bonus += 25; miniPop('+25', W / 2, H * .5, '#ff8a2a'); Sound.play('break'); MINI.shake = .15;
+        if (o.kind !== 'ravine') { o.gone = true; for (let k = 0; k < 7; k++) g.bits.push({ x: o.x, z: o.z, vx: (hash2(k, 3) - .5) * 14, vy: 4 + hash2(k, 4) * 8, t: 0 }); }
+      } else if (miniHurt() && o.kind !== 'ravine' && o.kind !== 'branch') o.gone = true;
+    }
+    for (const b of g.bits) b.t += dt;
+    g.bits = g.bits.filter(b => b.t < .8);
+    g.things = g.things.filter(o => o.z > g.z - 8 && !o.gone); g.paws = g.paws.filter(p => !p.got && p.z > g.z - 4);
+  },
+  draw(g, t) {
+    const st = Math.max(0, g.stage), dust = st === 1;
+    const fog = dust ? '#d9a870' : st ? '#ff9a6a' : '#ffe2ae';
+    skyFill(dust ? '#a87850' : st ? '#3c2868' : '#4f8ed8', dust ? '#c49060' : st ? '#c4507a' : '#a8c8e8', fog);
+    if (!dust) { disc(ctx, W * .72, H * (st ? .2 : .1), st ? 34 : 22, st ? 34 : 22, st ? '#ffd070' : '#fff8d0'); ridge(H * .32, 22, st ? '#7a3c60' : '#c8a878', g.x * 2, 7); ridge(H * .34, 11, st ? '#5a2c4c' : '#b08a58', g.x * 5, 2); }
+    R3.begin({ x: g.x * .55 + 1.6, y: 5.3 + g.y * .25, z: -5.6, yaw: -.24, pitch: .36, f: 285, h: H * .43 }, fog, dust ? 22 : 45, dust ? 62 : 108);
+    const soil = st === 2 ? ['#c47a3c', '#b86f34'] : ['#dfaa48', '#d39d40'], path = st === 2 ? '#8e522c' : '#b8783a';
+    const gaps = g.things.filter(o => o.kind === 'ravine').map(o => o.z - g.z);
+    const off = g.z % 3;
+    for (let i = -3; i < 36; i++) {
+      const z0 = i * 3 - off, z1 = z0 + 3, k = Math.floor((g.z + z0) / 3 + .5);
+      R3.face([[-40, 0, z0], [40, 0, z0], [40, 0, z1], [-40, 0, z1]], soil[k & 1], { floor: true });
+      R3.face([[-4.2, .01, z0], [4.2, .01, z0], [4.2, .01, z1], [-4.2, .01, z1]], k & 1 ? path : hexShade(path, 8), { floor: true });
+      for (const x of [-LANE / 2, LANE / 2]) if (k & 1) R3.face([[x - .06, .02, z0], [x + .06, .02, z0], [x + .06, .02, z0 + 1.6], [x - .06, .02, z0 + 1.6]], '#e8c07a', { floor: true });
+    }
+    for (const z of gaps) {                                       // the ravine is painted over the ground
+      R3.face([[-40, .03, z - 1.1], [40, .03, z - 1.1], [40, .03, z + 1.1], [-40, .03, z + 1.1]], '#3a1c14', { floor: true });
+      R3.face([[-40, .04, z + .5], [40, .04, z + .5], [40, .04, z + 1.1], [-40, .04, z + 1.1]], '#7a4428', { floor: true });
+    }
+    for (let i = Math.floor(g.z / 6); i < g.z / 6 + 18; i++) for (const s of [-1, 1]) {
+      const z = i * 6 - g.z, x = s * (6.5 + hash2(i, s + 3) * 9), pick = hash2(i, s + 9);
+      if (pick > .72) treeModel(x, 0, z, 1 + hash2(i, 2) * .7, 'acacia', i * 3 + s);
+      else if (pick > .55) R3.lump(x, 0, z, .5 + hash2(i, 4) * .8, i * 5 + s, '#a8806a');
+      tuft3(s * (4.6 + hash2(i, s + 20) * 2.5), 0, z + 2, '#c88a2a', 1.3); tuft3(s * (8 + hash2(i, s + 21) * 6), 0, z + 4, '#e8b84a', 1.7);
+    }
+    for (const p of g.paws) { const z = p.z - g.z, x = p.lane * LANE, y = p.y + Math.sin(t * 5 + p.z) * .08; R3.ball(x, y, z, .26, '#ffd23f'); for (let k = -1; k <= 1; k++) R3.ball(x + k * .2, y + .3 - Math.abs(k) * .06, z, .09, '#fff0a0', { flat: true }); }
+    for (const o of g.things) {
+      const x = o.x, z = o.z - g.z;
+      if (o.kind === 'ravine') continue;
+      if (o.kind === 'branch') {
+        for (const s of [-1, 1]) R3.tube([[s * 4.8, 0, z, .34], [s * 4.6, 1.5, z, .24], [s * 4.3, 2.2, z, .2]], '#6e4628', { sides: 7 });
+        R3.tube([[-4.4, 2.0, z, .26], [-1.5, 1.72, z, .3], [1.4, 1.82, z, .28], [4.4, 2.0, z, .24]], '#7a5030', { sides: 7 });
+        for (let k = 0; k < 7; k++) R3.lump(-3.8 + k * 1.27, 1.85, z, .55, o.z + k, k % 2 ? '#6f9230' : '#86aa38', .6);
+        continue;
+      }
+      R3.spot(x, z, o.kind === 'elephant' ? 1.6 : 1.15, .3);
+      if (o.kind === 'log') { R3.tube([[x - 1.25, .46, z, .44], [x - .4, .5, z + .08, .48], [x + .5, .46, z - .05, .46], [x + 1.25, .46, z, .42]], (i, k) => k % 3 ? '#8a5a32' : '#6e4424', { sides: 9 }); for (const s of [-1, 1]) { R3.ball(x + s * 1.28, .46, z, .3, '#e0b076', { flat: true, bias: -.3 }); R3.ball(x + s * 1.3, .46, z, .13, '#a8743c', { flat: true, bias: -.4 }); } }
+      else if (o.kind === 'rock') { R3.lump(x, 0, z, 1.05, Math.floor(o.z) + o.lane, '#8f8696', 1); R3.lump(x + .7, 0, z - .5, .5, Math.floor(o.z), '#a59cae'); }
+      else if (o.kind === 'mound') { R3.tube([[x, 0, z, 1.0], [x + .1, .8, z, .6], [x - .05, 1.5, z, .34], [x + .05, 2.0, z, .08]], (i, k) => (i + k) % 3 ? '#b4633a' : '#c4744a', { sides: 9 }); R3.tube([[x - .6, 0, z - .2, .5], [x - .7, .9, z - .2, .08]], '#a85a34', { sides: 7 }); }
+      else if (o.kind === 'boulder') { const spin = o.x * .8; R3.egg(x, 1, z, 1, 1, 1, (i, k) => hash2(i, (k + Math.floor(spin * 2) + 90) % 9) > .6 ? '#6a5a5a' : '#8a7870'); R3.ball(x - Math.sign(o.v) * 1.3, .3, z, .4, '#e8c890', { flat: true, alpha: .7 }); }
+      else {                                                       // an elephant, side on
+        const grey = (i, k) => hash2(i, k) > .7 ? '#8a8a9c' : '#9696a8';
+        R3.egg(x, 1.75, z, .95, .95, 1.15, grey);
+        R3.egg(x, 2.35, z - 1.15, .62, .62, .55, grey);
+        R3.tube([[x, 2.2, z - 1.6, .24], [x, 1.45, z - 1.85, .18], [x + Math.sin(t * 3) * .2, .8, z - 1.9, .12], [x + Math.sin(t * 3) * .4, .65, z - 2.2, .08]], grey, { sides: 7 });
+        for (const s of [-1, 1]) {
+          R3.egg(x + s * .78, 2.4 + Math.sin(t * 4) * .04, z - 1.0, .1, .62, .48, '#a8849c');
+          R3.tube([[x + s * .26, 1.9, z - 1.6, .09], [x + s * .42, 1.45, z - 2.15, .02]], '#fdf4dc', { sides: 6 });
+          eye3(x + s * .3, 2.55, z - 1.65, .08);
+          for (const fb of [-.6, .65]) R3.tube([[x + s * .55, 1.3, z + fb, .3], [x + s * .58, 0, z + fb, .27]], '#85859a', { sides: 8 });
+        }
+      }
+    }
+    for (const b of g.bits) R3.lump(b.x + b.vx * b.t, Math.max(0, .8 + b.vy * b.t - 14 * b.t * b.t), b.z - g.z + 10 * b.t, .24, Math.floor(b.vx * 7), '#a8806a');
+    for (let i = 0; i < 3; i++) {                                  // the herd at your heels, closer as hearts run out
+      const x = (i - 1) * 3.6 + Math.sin(t * 2 + i * 3) * .4, z = -5.8 + (3 - MINI.hearts) * .75 - (i % 2) * .7, hop = Math.abs(Math.sin(t * 9 + i * 2)) * .28;
+      R3.egg(x, 1.0 + hop, z, .6, .62, .95, '#5e4438'); R3.egg(x, 1.45 + hop, z + .55, .5, .48, .42, '#4a342c'); R3.egg(x, 1.2 + hop, z + 1.0, .3, .32, .34, '#3a2a24');
+      for (const s of [-1, 1]) { R3.tube([[x + s * .25, 1.45 + hop, z + 1.0, .09], [x + s * .7, 1.55 + hop, z + 1.05, .07], [x + s * .72, 1.95 + hop, z + 1.1, .015]], '#f0e0c0', { sides: 5 }); R3.ball(x + s * .4, .1, z - .6, .28 + hop * .3, '#e8c890', { flat: true, alpha: .65 }); }
+    }
+    R3.spot(g.x, 0, .9, .32);
+    cheetahModel(g.x, g.y, 0, g.run, { air: g.y > .15, duck: g.duck > 0, gold: g.dash > 0 });
+    for (let k = 1; k < 5; k++) if (g.y <= 0) R3.ball(g.x + (hash2(k, Math.floor(t * 12)) - .5), .15 + k * .06, -1.6 - k * .5, .12 + k * .05, '#f0d098', { flat: true, alpha: .6 - k * .12 });
+    R3.end();
+    if (dust) for (let i = 0; i < 40; i++) { const x = ((hash2(i, 1) * W + t * (260 + i * 6)) % (W + 40)) - 20; ctx.fillStyle = 'rgba(255,225,170,' + (.25 + hash2(i, 2) * .3) + ')'; ctx.fillRect(x, hash2(i, 3) * H, 6 + hash2(i, 4) * 16, 1.5); }
+    speedLines(g.dash > 0 ? 1 : clamp((g.speed - 26) / 14, 0, .6), t);
+  }
+};
+
+/* ################ src/26-games-b.js ################ */
+/* =====================================================================
+   26b  THE FIVE GAMES (river, ice and desert)
+   ===================================================================== */
+
+/* ---------------- Forest: Salmon Run ---------------- */
+GAMES[2] = {
+  name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 60, goals: [80, 180, 300], unit: 'salmon',
+  how: 'Swipe fish out of the stream. Red salmon are worth 2, golden 3. Catch 8 in a row for a FEEDING FRENZY. Missed swipes and old boots break your streak; logs and pufferfish hurt.',
+  keys: 'Left and right to move, Space to swipe', touch: 'Drag to move, tap to swipe',
+  start() { return { x: 0, swipe: 0, cool: 0, stun: 0, fish: [], next: .4, n: 0, frenzy: 0, splash: [], stage: -1, flow: 0 }; },
+  meter: g => g.frenzy > 0 ? { label: 'FRENZY! x2', value: g.frenzy / 7, color: '#ff8a2a', full: true } : { label: 'Streak ' + MINI.combo + '/8', value: MINI.combo / 8, color: '#5ce8ff' },
+  update(g, dt) {
+    let ix = axis('left', 'right');
+    if (Finger.down) ix = clamp(((Finger.x - W / 2) / 34 - g.x) * 1.4, -1, 1);
+    g.stun = Math.max(0, g.stun - dt); g.cool = Math.max(0, g.cool - dt); g.swipe = Math.max(0, g.swipe - dt / .34); g.frenzy = Math.max(0, g.frenzy - dt);
+    if (g.stun <= 0) g.x = clamp(g.x + ix * 10.5 * dt, -5.6, 5.6);
+    const st = newStage(g, ['', 'WHITE WATER', 'MOONLIT RUN']);
+    g.flow += dt * (6.5 + st * 1.6);
+    g.next -= dt;
+    if (g.next <= 0) {
+      const i = g.n++, h = k => hash2(i, k), p = h(1);
+      let kind = p < .09 ? 'log' : p < .16 ? 'puff' : p < .23 ? 'boot' : p < .31 && i > 4 ? 'gold' : p < .54 ? 'red' : 'pink';
+      if (g.frenzy > 0 && (kind === 'log' || kind === 'puff' || kind === 'boot')) kind = 'red';
+      const leap = kind !== 'log' && kind !== 'boot' && h(4) < .28 + st * .08;
+      g.fish.push({ kind, z: 21, x: (h(2) - .5) * 10.4, base: (h(2) - .5) * 10.4, leap, seed: h(6) * TAU, v: (6.4 + st * 1.7 + h(3) * 1.8) * ({ gold: 1.5, log: .8, boot: .85 }[kind] || 1) });
+      g.next = (g.frenzy > 0 ? .36 : .72 - st * .11) * (.7 + h(5) * .6);
+    }
+    for (const f of g.fish) {
+      f.z -= f.v * dt;
+      if (f.kind === 'red') f.x = clamp(f.base + Math.sin(f.z * .55 + f.seed) * 1.8, -5.6, 5.6);
+      else if (f.kind === 'gold') f.x = clamp(f.base + Math.sin(f.z * .4 + f.seed) * 2.6, -5.6, 5.6);
+      else if (st === 1) f.x = clamp(f.base + Math.sin(f.z * .35 + f.seed) * .8, -5.6, 5.6);
+      f.y = f.leap && f.z < 11 && f.z > .5 ? Math.sin((11 - f.z) / 10.5 * Math.PI) * 2.6 : .12;
+    }
+    if (actionKey() || (Finger.tapped && g.tapWait <= 0) || Finger.extra) g.want = .18;
+    g.tapWait = Math.max(0, (g.tapWait || 0) - dt);
+    g.want = Math.max(0, (g.want || 0) - dt);
+    if (g.want > 0 && g.cool <= 0 && g.stun <= 0) {
+      g.want = 0; g.swipe = 1; g.cool = g.frenzy > 0 ? .2 : .42; g.live = .16; g.got = 0; Sound.play('jump');
+    }
+    if (g.live > 0) {                                            // the paw stays dangerous for a moment
+      g.live -= dt;
+      const reach = g.frenzy > 0 ? 2.1 : 1.3;
+      for (const f of g.fish) {
+        if (f.kind === 'log' || f.done || Math.abs(f.x - g.x) > reach || f.z > 4.1 || f.z < .2) continue;
+        f.done = true; g.got++;
+        g.splash.push({ x: f.x, z: f.z, t: 0, y: f.y });
+        if (f.kind === 'boot') { g.stun = .9; MINI.combo = 0; miniPop('Old boot!', W / 2, 150, '#c8a070'); Sound.play('deny'); continue; }
+        if (f.kind === 'puff') { miniHurt(); continue; }
+        MINI.combo++;
+        const n = ({ pink: 1, red: 2, gold: 3 }[f.kind] + (f.y > .8 ? 1 : 0)) * (g.frenzy > 0 ? 2 : 1);
+        miniScore(n, W / 2 + (f.x - g.x) * 30, 150 - f.y * 22, f.y > .8 ? '#9dff8a' : undefined);
+        if (MINI.combo >= 8 && g.frenzy <= 0) { g.frenzy = 5.5; MINI.combo = 0; miniShout('FEEDING FRENZY!', '#ff8a2a'); Sound.play('star'); }
+      }
+      if (g.live <= 0 && !g.got) MINI.combo = 0;
+    }
+    for (const f of g.fish) if (f.kind === 'log' && !f.done && f.z < 1.2 && f.z > -.2 && Math.abs(f.x - g.x) < 2.1) { f.done = true; miniHurt(); }
+    for (const s of g.splash) s.t += dt;
+    g.splash = g.splash.filter(s => s.t < .55);
+    g.fish = g.fish.filter(f => f.z > -5 && !(f.done && f.kind !== 'log'));
+  },
+  draw(g, t) {
+    const st = Math.max(0, g.stage), night = st === 2;
+    const fog = night ? '#2c3a66' : '#bfe4e0';
+    skyFill(night ? '#10163a' : '#62aee8', night ? '#223060' : '#a8d8ee', fog);
+    if (night) { disc(ctx, W * .2, 34, 13, 13, '#f4f4d8'); for (let i = 0; i < 40; i++) { ctx.fillStyle = 'rgba(255,255,255,' + (.3 + hash2(i, 9) * .6) + ')'; ctx.fillRect(hash2(i, 1) * W, hash2(i, 2) * 90, 1.5, 1.5); } }
+    ridge(H * .32, 40, night ? '#26345c' : '#8ab8c4', 0, 3); ridge(H * .34, 22, night ? '#1c3040' : '#5a9a88', 40, 6);
+    R3.begin({ x: g.x * .35, y: 7.6, z: -8.2, pitch: .5, f: 300, h: H * .38 }, fog, 26, 48);
+    const water = night ? ['#1f4670', '#23507c'] : st ? ['#3f9ab4', '#48a6be'] : ['#3fa6c4', '#4ab0cc'];
+    for (let i = -3; i < 22; i++) {
+      const z = i * 2.2, k = Math.floor(i + g.flow / 2.2), shift = g.flow % 2.2;
+      R3.face([[-6.8, 0, z - shift], [6.8, 0, z - shift], [6.8, 0, z + 2.2 - shift], [-6.8, 0, z + 2.2 - shift]], water[k & 1], { floor: true });
+      for (const s of [-1, 1]) {
+        R3.face([[s * 6.8, .05, z - shift], [s * 30, .5, z - shift], [s * 30, .5, z + 2.2 - shift], [s * 6.8, .05, z + 2.2 - shift]], night ? '#24483a' : k & 1 ? '#58a84a' : '#62b251', { floor: true });
+        R3.lump(s * (7 + hash2(k, s + 2) * .7), -.2, z - shift, .55 + hash2(k, s + 4) * .5, k * 3 + s, night ? '#4a5470' : '#96a09a', .7);
+        if (hash2(k, s + 7) > .45) treeModel(s * (9 + hash2(k, s + 11) * 5), .1, z - shift, 1 + hash2(k, 3) * .8, 'pine', k * 5 + s);
+        if (hash2(k, s + 17) > .6) tuft3(s * 7.8, .1, z - shift + 1, night ? '#3a6a50' : '#7ac860', 1.6);
+      }
+      for (let j = 0; j < 3; j++) { const x = (hash2(k, j + 20) - .5) * 12, len = st === 1 ? 1.5 : .8; R3.face([[x - .5, .02, z - shift + j * .7], [x + .5, .02, z - shift + j * .7], [x + .2, .02, z - shift + j * .7 + len * .3], [x - .2, .02, z - shift + j * .7 + len * .3]], night ? '#4a78a8' : '#c8f0f4', { floor: true }); }
+    }
+    if (st === 1) for (let i = 0; i < 4; i++) { const z = ((i * 11 - g.flow) % 44 + 44) % 44 - 2, x = (hash2(i, 77) > .5 ? 1 : -1) * 6.2; R3.lump(x, -.3, z, 1, i + 40, '#788488'); for (let k = 0; k < 5; k++) R3.ball(x + (hash2(k, i) - .5) * 2, .2, z - 1 - k * .2, .22, '#eefcff', { flat: true, alpha: .8 }); }
+    const reach = g.frenzy > 0 ? 2.1 : 1.3;
+    R3.face([[g.x - reach, .03, .4], [g.x + reach, .03, .4], [g.x + reach, .03, 4], [g.x - reach, .03, 4]], g.frenzy > 0 ? '#e8a860' : '#6ccce0', { floor: true, alpha: .4 });
+    for (const f of g.fish) {
+      if (f.y > .4) R3.spot(f.x, f.z, .7, .22, .04); else R3.spot(f.x, f.z, .9, .16, .04);
+      if (f.kind === 'log') { R3.tube([[f.x - 1.7, .25, f.z, .42], [f.x - .5, .3, f.z + .15, .46], [f.x + .7, .25, f.z - .1, .44], [f.x + 1.7, .25, f.z, .4]], (i, k) => k % 3 ? '#7a5030' : '#5c3a22', { sides: 9 }); R3.tube([[f.x + .3, .5, f.z, .14], [f.x + .6, 1.1, f.z, .05]], '#6a4428', { sides: 5 }); for (const s of [-1, 1]) R3.ball(f.x + s * 1.74, .25, f.z, .28, '#d8a870', { flat: true, bias: -.3 }); }
+      else if (f.kind === 'boot') { R3.tube([[f.x, .9, f.z + .1, .24], [f.x, .35, f.z + .1, .27], [f.x, .24, f.z - .25, .26], [f.x, .2, f.z - .65, .2]], '#7a5436', { sides: 8 }); R3.tube([[f.x, .95, f.z + .1, .28], [f.x, .82, f.z + .1, .28]], '#4a3020', { sides: 8 }); }
+      else {
+        const air = f.y > .4, size = f.y;
+        fishModel(f.x, size + (air ? 0 : .08), f.z, f.kind, t, air ? Math.cos((11 - f.z) / 10.5 * Math.PI) * .8 : 0);
+        if (!air) for (let k = 1; k < 4; k++) R3.face([[f.x - .2 - k * .22, .05, f.z + .5 + k * .5], [f.x - .1 - k * .2, .05, f.z + .45 + k * .5], [f.x, .05, f.z + .2 + k * .3]], '#d8f8fc', { floor: true });
+        if (f.kind === 'gold') for (let k = 0; k < 4; k++) { const a = t * 5 + k * 1.57; R3.ball(f.x + Math.cos(a) * .7, f.y + .3 + Math.sin(a * 1.7) * .3, f.z + Math.sin(a) * .7, .08, '#fff6b0', { flat: true }); }
+      }
+    }
+    for (const s of g.splash) for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; R3.ball(s.x + Math.cos(a) * s.t * 3.4, Math.max(0, s.y + s.t * 6 - s.t * s.t * 16) + Math.sin(a * 3) * .2, s.z + Math.sin(a) * s.t * 2, .15 * (1 - s.t), '#f0feff', { flat: true }); }
+    for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + t * 2; R3.ball(g.x + Math.cos(a) * 1.3, .06, -.1 + Math.sin(a) * .9, .17 + Math.sin(t * 6 + k) * .05, '#e0fafc', { flat: true, alpha: .65 }); }
+    bearModel(g.x, t, g.swipe, g.frenzy > 0);
+    if (g.stun > 0) for (let k = 0; k < 3; k++) R3.ball(g.x + Math.cos(t * 9 + k * 2.1) * .8, 2.7, Math.sin(t * 9 + k * 2.1) * .5, .13, '#ffe45c', { flat: true, bias: -2 });
+    if (night) for (let k = 0; k < 22; k++) R3.ball((hash2(k, 4) - .5) * 26 + Math.sin(t + k) * .6, 1 + hash2(k, 5) * 3, hash2(k, 6) * 26, .07, '#eaff7a', { flat: true, alpha: .5 + .5 * Math.sin(t * 4 + k) });
+    R3.end();
+    if (g.frenzy > 0) speedLines(.45, t);
+  }
+};
+
+/* ---------------- Antarctica: Ice Chute ---------------- */
+const chuteBend = z => Math.sin(z * .028) * 5 + Math.sin(z * .013 + 1) * 3.5;
+GAMES[3] = {
+  name: 'Ice Chute', animal: 'penguin', skin: 'tuxedo', time: 60, goals: [90, 200, 320], unit: 'fish',
+  how: 'Belly-slide down the chute. Arrows pads boost you and double your fish. Hop crevasses and snowballs, hit ramps and press again in the air to flip for bonus fish.',
+  keys: 'Left and right to steer, Space to hop, Space in the air to flip', touch: 'Drag to steer, tap to hop, tap in the air to flip',
+  start() { return { x: 0, y: 0, vx: 0, vy: 0, z: 0, next: 30, things: [], fish: [], boost: 0, flip: 0, flips: 0, air: false, stage: -1, n: 0 }; },
+  meter: g => g.boost > 0 ? { label: 'BOOST! fish x2', value: g.boost / 2.5, color: '#5ce8ff', full: true } : { label: 'Speed ' + Math.round((g.speed || 18) * 3) + ' km/h', value: ((g.speed || 18) - 16) / 24, color: '#ffd23f' },
+  update(g, dt) {
+    let ix = axis('left', 'right'), hop = actionKey();
+    if (Finger.down) ix = clamp(((Finger.x - W / 2) / 40 - g.x) * 1.2, -1, 1);
+    if (!Finger.down && g.touching && Math.hypot(Finger.x - Finger.sx, Finger.y - Finger.sy) < 14 && MINI.clock - g.downAt < .25) hop = true;
+    if (Finger.down && !g.touching) g.downAt = MINI.clock;
+    g.touching = Finger.down;
+    if (Finger.extra) hop = true;
+    const st = newStage(g, ['', 'THE BLUE CAVE', 'ORCA WATERS']);
+    g.vx += (ix * 12 - g.vx) * Math.min(1, dt * (g.air ? 2.5 : 6));
+    g.x = clamp(g.x + g.vx * dt, -4.6, 4.6);
+    g.boost = Math.max(0, g.boost - dt);
+    const speed = Math.min(31, 18 + MINI.clock * .22) * (g.boost > 0 ? 1.55 : 1); g.z += speed * dt; g.speed = speed;
+    if (hop) {
+      if (!g.air) { g.air = true; g.vy = 9.5; Sound.play('jump'); }
+      else if (g.flip <= 0 && g.y > .6) { g.flip = .001; Sound.play('possess'); }
+    }
+    if (g.flip > 0 && g.flip < 1) g.flip = Math.min(1, g.flip + dt / .5);
+    if (g.flip >= 1 && g.air) { g.flips++; g.flip = 0; }
+    if (g.air) {
+      g.vy -= 26 * dt; g.y += g.vy * dt;
+      if (g.y <= 0) {
+        g.y = 0; g.air = false;
+        if (g.flip > 0 && g.flip < .8) { g.flips = 0; miniHurt(); miniPop('Belly flop!', W / 2, 150, '#ff8a8a'); }
+        else { if (g.flip >= .8) g.flips++; if (g.flips) { miniScore(5 * g.flips * g.flips, W / 2, 130, '#9dff8a'); miniShout(g.flips > 1 ? 'DOUBLE FLIP!' : 'FLIP!', '#9dff8a'); } g.flips = 0; }
+        g.flip = 0;
+      }
+    }
+    while (g.next < g.z + 120) {
+      const i = g.n++, h = k => hash2(i, k), z = g.next, lane = (h(1) - .5) * 8, p = h(2), stage = Math.min(2, Math.floor(i / 22));
+      const add = (kind, x, dz, more) => g.things.push(Object.assign({ kind, x, z: z + (dz || 0), hit: false }, more));
+      if (i % 7 === 3) { add('ramp', lane * .5); for (let k = 0; k < 4; k++) g.fish.push({ x: lane * .5, z: z + 5 + k * 3.4, y: 2.2 + Math.sin((k + .5) / 4 * Math.PI) * 1.6, gold: k === 2 }); }
+      else {
+        if (i % 9 === 5) add('pad', lane * .6);
+        else if (i % 8 === 6 && i > 7) add('crevasse', 0);
+        else if (stage === 2 && i % 6 === 1) add('orca', p > .5 ? -1.8 : 1.8, 0, { go: 0 });
+        else if (p < .24 && i > 3) add('roller', lane, 0, { v: 6 + h(3) * 5 });
+        else if (p < .42 && i > 10) add('spinner', (h(4) - .5) * 3, 0, { spin: (h(5) > .5 ? 1 : -1) * (1.8 + stage * .5) });
+        else { const what = stage === 1 ? 'spike' : p < .7 ? 'snowman' : 'seal'; add(what, lane, 0); if (i > 4) add(what, lane > 0 ? lane - 4.4 - h(6) : lane + 4.4 + h(6), stage ? 0 : 6); }
+        const fx = (h(7) - .5) * 8;
+        for (let k = 0; k < 5; k++) g.fish.push({ x: clamp(fx + Math.sin(k * .8 + i) * 1.4, -4.3, 4.3), z: z + 4 + k * 1.9, y: .45, gold: h(8) > .86 && k === 4 });
+      }
+      g.next += Math.max(13, 18 - stage * 2) + h(9) * 5;
+    }
+    for (const f of g.fish) if (!f.got && Math.abs(f.z - g.z) < 1.2 && Math.abs(f.x - g.x) < 1.15 && Math.abs(f.y - .45 - g.y) < 1.3) { f.got = true; miniScore((f.gold ? 5 : 1) * (g.boost > 0 ? 2 : 1), W / 2 + (f.x - g.x) * 30, 150, f.gold ? '#ffd23f' : undefined); }
+    for (const o of g.things) {
+      const dz = o.z - g.z;
+      if (o.kind === 'roller' && dz < 45) o.z -= o.v * dt;
+      if (o.kind === 'orca' && dz < 26) o.go += dt * speed / 24;
+      if (o.hit) continue;
+      let hit = false;
+      if (o.kind === 'spinner') { if (Math.abs(dz) < 1.6) { const a = MINI.clock * o.spin, px = g.x - o.x; for (let u = -3.2; u <= 3.2; u += .4) if (Math.hypot(u * Math.cos(a) - px, u * Math.sin(a) - (g.z - o.z)) < .6) hit = g.y < .9; } }
+      else if (Math.abs(dz) < (o.kind === 'crevasse' ? 1.5 : 1)) {
+        const near = Math.abs(o.x - g.x);
+        if (o.kind === 'pad') { if (near < 1.5 && g.y < .3) { o.hit = true; g.boost = 2.5; miniShout('BOOST!', '#5ce8ff'); Sound.play('star'); } }
+        else if (o.kind === 'ramp') { if (near < 1.9 && g.y < .5) { o.hit = true; g.air = true; g.vy = 13.5; g.y = .5; Sound.play('jump'); } }
+        else if (o.kind === 'crevasse') hit = g.y < .3;
+        else if (o.kind === 'orca') hit = near < 2.2 && g.y < 3 && o.go > .25;
+        else hit = near < 1.0 && g.y < (o.kind === 'seal' ? .55 : 1.4);
+      }
+      if (hit) { o.hit = true; if (miniHurt()) g.boost = 0; }
+    }
+    g.things = g.things.filter(o => o.z > g.z - 8); g.fish = g.fish.filter(f => !f.got && f.z > g.z - 4);
+  },
+  draw(g, t) {
+    const st = Math.max(0, g.stage), cave = st === 1, dusk = st === 2;
+    const fog = cave ? '#173a68' : dusk ? '#e8b0c8' : '#dcf0ff';
+    skyFill(cave ? '#08142e' : dusk ? '#3a3478' : '#4a94e0', cave ? '#0e2448' : dusk ? '#9a70b0' : '#9cc8f4', fog);
+    if (!cave) { if (dusk) for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(120,255,190,.16)'; ctx.beginPath(); ctx.moveTo(-OX, 40 + i * 14); for (let x = -OX; x <= W + OX; x += 20) ctx.lineTo(x, 34 + i * 16 + Math.sin(x * .02 + t + i) * 12); for (let x = W + OX; x >= -OX; x -= 20) ctx.lineTo(x, 52 + i * 16 + Math.sin(x * .02 + t + i) * 12); ctx.fill(); } ridge(H * .43, 50, dusk ? '#c89ac8' : '#c4e0fa', g.z * .15, 2); ridge(H * .46, 28, dusk ? '#9a7ab8' : '#9cc4ec', g.z * .3, 9); }
+    const bend = z => chuteBend(g.z + z) - chuteBend(g.z), here = g.x;
+    R3.begin({ x: here * .7, y: 4.4 + g.y * .45, z: -6.8, pitch: .27, f: 285, h: H * .43 }, fog, 42, 100);
+    const off = g.z % 3;
+    for (let i = -3; i < 34; i++) {
+      const z0 = i * 3 - off, z1 = z0 + 3, k = Math.floor((g.z + z0) / 3 + .5), a = bend(z0), b = bend(z1);
+      const floor = cave ? ['#4a86c8', '#4280c0'] : ['#e6f6ff', '#d4ecfc'];
+      R3.face([[a - 5.4, 0, z0], [a + 5.4, 0, z0], [b + 5.4, 0, z1], [b - 5.4, 0, z1]], floor[k & 1], { floor: true });
+      for (const s of [-1, 1]) {
+        R3.face([[a + s * 5.4, 0, z0], [a + s * 7, 1.7, z0], [b + s * 7, 1.7, z1], [b + s * 5.4, 0, z1]], cave ? (k & 1 ? '#2a5490' : '#325e9c') : k & 1 ? '#a8d4f4' : '#bce0f8', { floor: false, bias: .6 });
+        R3.face([[a + s * 7, 1.7, z0], [a + s * 22, 1.2, z0], [b + s * 22, 1.2, z1], [b + s * 7, 1.7, z1]], cave ? '#16305c' : '#f4fbff', { bias: 3 });
+        if (hash2(k, s + 3) > .55) {
+          const x = a + s * (8 + hash2(k, s + 5) * 5);
+          if (cave) { R3.tube([[x, 1.4, z0, 1], [x, 3.5 + hash2(k, 6) * 3, z0, .05]], '#3a68a8', { sides: 6 }); R3.ball(a + s * 6.6, 2.2, z0, .2 + Math.sin(t * 3 + k) * .05, '#7af4ff', { flat: true }); }
+          else R3.lump(x, 1.2, z0, 1 + hash2(k, 8) * 1.4, k * 7 + s, dusk ? '#c8c0e8' : '#d0e8fc', 1.3);
+        }
+      }
+      if (cave && k % 7 === 0) for (let j = -3; j <= 3; j++) R3.tube([[a + j * 2, 9, z0, .5], [a + j * 2 + .1, 7 - hash2(k, j + 9) * 1.8, z0, .02]], '#4a7ab8', { sides: 5 });
+      if (k % 5 === 0) R3.face([[a - 5.4, .01, z0], [a + 5.4, .01, z0], [a + 5.4, .01, z0 + .2], [a - 5.4, .01, z0 + .2]], cave ? '#7ab4ec' : '#a8d8f8', { floor: true });
+    }
+    for (const f of g.fish) {
+      const z = f.z - g.z, x = f.x + bend(z), w = Math.sin(t * 8 + f.z) * .12, c = f.gold ? '#ffc422' : '#6a9ab8';
+      R3.egg(x, f.y, z, .15, .2, .36, (i, k) => k < 2 || k > 6 ? (f.gold ? '#fff0a0' : '#dceef8') : c);
+      R3.face([[x, f.y, z + .3], [x + w, f.y + .25, z + .62], [x + w, f.y - .25, z + .62]], c);
+      if (f.gold) R3.ball(x, f.y, z, .55, '#fff2a0', { flat: true, alpha: .35 });
+    }
+    for (const o of g.things) {
+      const z = o.z - g.z, x = o.x + bend(z);
+      if (z < -5) continue;
+      if (o.kind === 'pad') { for (let k = 0; k < 3; k++) { const zz = z - 1.4 + k * 1.1, lit = (Math.floor(t * 8) - k) % 3 === 0; R3.face([[x - 1.3, .03, zz], [x, .03, zz + 1], [x + 1.3, .03, zz], [x, .03, zz + .5]], lit ? '#e8ffff' : '#22c8f0', { floor: true }); } }
+      else if (o.kind === 'ramp') { R3.face([[x - 1.8, .02, z - 1.6], [x + 1.8, .02, z - 1.6], [x + 1.8, 1.1, z + .8], [x - 1.8, 1.1, z + .8]], '#8accf8', { bias: -.3 }); for (const s of [-1, 1]) R3.face([[x + s * 1.8, 0, z - 1.6], [x + s * 1.8, 1.1, z + .8], [x + s * 1.8, 0, z + .8]], '#4a90d0'); R3.face([[x - 1.8, .96, z + .5], [x + 1.8, .96, z + .5], [x + 1.8, 1.14, z + .85], [x - 1.8, 1.14, z + .85]], '#ff5c74', { bias: -.5 }); }
+      else if (o.kind === 'crevasse') {
+        const a = bend(z);
+        R3.face([[a - 7, .03, z - 1.3], [a + 7, .03, z - 1.3], [a + 7, .03, z + 1.3], [a - 7, .03, z + 1.3]], '#06204a', { floor: true });
+        R3.face([[a - 7, .04, z + .6], [a + 7, .04, z + .6], [a + 7, .04, z + 1.3], [a - 7, .04, z + 1.3]], '#2a68b0', { floor: true });
+        for (let j = -5; j <= 5; j += 2) R3.face([[a + j, .05, z - 1.3], [a + j + .5, .05, z - .7], [a + j + 1, .05, z - 1.3]], '#eefaff', { floor: true });
+        for (const s of [-1, 1]) { R3.tube([[a + s * 5, 0, z - 1.6, .1], [a + s * 5, 1.5, z - 1.6, .08]], '#6a4428', { sides: 5 }); R3.face([[a + s * 5, 1.5, z - 1.6], [a + s * 4, 1.25, z - 1.6], [a + s * 5, 1, z - 1.6]], '#ff4560'); }
+      }
+      else if (o.kind === 'snowman') { R3.spot(x, z, 1.1, .2); R3.egg(x, .55, z, .7, .62, .7, '#f6fbff'); R3.egg(x, 1.35, z, .5, .46, .5, '#f6fbff'); R3.egg(x, 1.95, z, .34, .32, .34, '#f6fbff'); R3.tube([[x, 1.95, z - .3, .08], [x, 1.93, z - .72, .006]], '#ff8a2a', { sides: 5 }); for (const s of [-1, 1]) { R3.ball(x + s * .12, 2.06, z - .32, .06, '#1a1420', { flat: true, bias: -.5 }); R3.tube([[x + s * .45, 1.4, z, .05], [x + s * 1.1, 1.9, z, .03]], '#6a4428', { sides: 4 }); } R3.tube([[x, 1.72, z, .42], [x, 1.62, z, .46]], '#e83a5a', { sides: 9 }); }
+      else if (o.kind === 'seal') { R3.spot(x, z, 1.3, .2); R3.tube([[x + 1.1, .15, z + .2, .08], [x + .6, .35, z, .36], [x - .2, .5, z, .5], [x - .65, .75, z - .1, .34]], '#8a94a8', { sides: 9 }); R3.egg(x - .8, 1.02, z - .2, .38, .36, .4, '#98a2b6'); R3.ball(x - .8, .94, z - .58, .14, '#c8ced8', { flat: true }); eye3(x - .95, 1.14, z - .52, .075); eye3(x - .65, 1.14, z - .52, .075); for (const s of [-1, 1]) R3.tube([[x - .3, .3, z + s * .4, .14, .06], [x - .6, .05, z + s * .85, .03, .02]], '#747e94', { sides: 5 }); }
+      else if (o.kind === 'spike') { R3.spot(x, z, 1.1, .25); for (const [dx, h, r] of [[0, 2.3, .6], [-.6, 1.3, .4], [.55, 1.6, .42]]) R3.tube([[x + dx, 0, z, r], [x + dx * 1.3, h, z, .02]], (i, k) => k % 2 ? '#7ac8f8' : '#b8ecff', { sides: 6 }); }
+      else if (o.kind === 'roller') { R3.spot(x, z, 1.1, .25); R3.egg(x, .9, z, .9, .9, .9, (i, k) => (i * 3 + k + Math.floor(t * 14)) % 5 === 0 ? '#b8d8f0' : '#f8fdff'); for (let k = 1; k < 4; k++) R3.ball(x + Math.sin(k * 9 + t * 20) * .5, .2, z + k * .8, .25 - k * .05, '#ffffff', { flat: true, alpha: .7 }); }
+      else if (o.kind === 'spinner') {
+        const a = MINI.clock * o.spin, c = Math.cos(a), s = Math.sin(a);
+        R3.tube([[x, 0, z, .42], [x, 1.1, z, .26]], '#5a6a8a', { sides: 8 });
+        R3.tube([[x - c * 3.2, .6, z - s * 3.2, .26], [x, .65, z, .3], [x + c * 3.2, .6, z + s * 3.2, .26]], (i, k) => k % 2 ? '#ff5c74' : '#fff2f4', { sides: 8 });
+        for (const e of [-1, 1]) R3.ball(x + c * 3.2 * e, .6, z + s * 3.2 * e, .42, '#7adcff');
+      } else {                                                     // an orca leaps across the chute
+        const a = bend(z);
+        if (o.go <= .25) { R3.spot(x, z, 2.2, .2 + .2 * Math.sin(t * 20), .04); R3.face([[x + Math.sin(t * 4) - .1, 0, z], [x + Math.sin(t * 4), 1.1, z + .5], [x + Math.sin(t * 4) + .1, 0, z + .8]], '#141c30'); }
+        else if (o.go < 1.6) {
+          const u = (o.go - .25) / .9, side = Math.sign(o.x), cx = x + side * (1 - u) * 3, cy = Math.sin(clamp(u, 0, 1) * Math.PI) * 2.3 - .3;
+          if (u <= 1.1) {
+            R3.tube([[cx + side * 2.2, cy - (1 - 2 * u) * 1.2, z, .12], [cx + side * 1.2, cy - (1 - 2 * u) * .4, z, .7], [cx, cy, z, .95], [cx - side * 1.1, cy + (1 - 2 * u) * .3, z, .75], [cx - side * 1.9, cy + (1 - 2 * u) * .5, z, .2]], (i, k) => k === 0 || k === 10 || k === 1 ? '#f4f8ff' : '#141c30', { sides: 11 });
+            R3.face([[cx - .3, cy + .8, z], [cx + side * .7, cy + 2, z], [cx + side * .6, cy + .7, z]], '#141c30');
+            R3.egg(cx - side * 1.1, cy + .25, z - .65, .34, .16, .08, '#ffffff'); R3.ball(cx - side * 1.45, cy + .1, z - .7, .08, '#ffffff', { flat: true, bias: -1 });
+          }
+          for (let k = 0; k < 8; k++) R3.ball(a + side * 4.5 + Math.cos(k) * u, Math.max(0, Math.sin(k * 2) + 1) * (1 - u) * 2, z + Math.sin(k) * u, .2, '#d8f4ff', { flat: true, alpha: Math.max(0, 1 - u) });
+        }
+      }
+    }
+    R3.spot(g.x, 0, .9 / (1 + g.y * .25), .28);
+    penguinModel(g.x, g.y, 0, g.vx * .022, t, g.air, g.flip * TAU);
+    if (!g.air) for (let k = 1; k < 7; k++) R3.ball(g.x - g.vx * k * .025 + (hash2(k, Math.floor(t * 15)) - .5) * .8, .12, -1 - k * .42, .1 + k * .025, '#ffffff', { flat: true, alpha: .8 - k * .11 });
+    R3.end();
+    if (!cave) for (let i = 0; i < 30; i++) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect((hash2(i, 1) * W + Math.sin(t + i) * 9) % W, (hash2(i, 2) * H + t * (30 + i)) % H, 1.5, 1.5); }
+    speedLines(g.boost > 0 ? 1 : clamp((g.speed - 25) / 14, 0, .55), t);
+  }
+};
+
+/* ---------------- Desert: Serpent Feast ---------------- */
+const PIT = 13;
+GAMES[4] = {
+  name: 'Serpent Feast', animal: 'snake', skin: 'serpent', time: 75, goals: [70, 180, 320], unit: 'points', dash: 'DASH',
+  how: 'Eat quickly to build a chain up to x5. Catch the golden scarab, and eat a red chili to smash cacti and hunt scorpions. Dodge your tail, rolling tumbleweeds and the sandworm.',
+  keys: 'Arrow keys to slither, Z to dash', touch: 'Drag to slither, DASH button to lunge',
+  start() {
+    const g = { x: 0, z: -4, dir: Math.PI / 2, want: Math.PI / 2, path: [], len: 9, items: [], cacti: [], scorps: [], weeds: [], worms: [], sand: [], chain: 0, chainT: 0, hot: 0, stam: 1, dashT: 0, stage: -1, n: 0, weedT: 9, wormT: 4, goldT: 8, chiliT: 12 };
+    for (let k = 0; k < 90; k++) g.path.push([0, -4 - k * .16]);
+    for (const [x, z] of [[-7, 4], [6, 6], [-6, -6], [8, -4], [0, 8]]) g.cacti.push({ x, z, r: .8 });
+    g.sand.push({ x: -5, z: 1, r: 2.3 }, { x: 6, z: -8, r: 2 });
+    for (let k = 0; k < 3; k++) GAMES[4].spawn(g, 'beetle');
+    return g;
+  },
+  spawn(g, kind) {
+    for (let tries = 0; tries < 30; tries++) {
+      const i = g.n++, x = (hash2(i, 1) - .5) * (PIT * 2 - 3), z = (hash2(i, 2) - .5) * (PIT * 2 - 3);
+      if (Math.hypot(x - g.x, z - g.z) < 5 || g.cacti.some(c => Math.hypot(c.x - x, c.z - z) < 1.8)) continue;
+      g.items.push({ kind, x, z, life: kind === 'gold' ? 7 : kind === 'chili' ? 9 : 99, a: hash2(i, 3) * TAU });
+      return;
+    }
+  },
+  meter: g => g.hot > 0 ? { label: 'ON FIRE!', value: g.hot / 6, color: '#ff5a2a', full: true } : { label: 'Chain x' + Math.max(1, g.chain) + (g.stam >= .45 ? '   dash ready' : ''), value: g.chain ? g.chainT / 4 : g.stam, color: g.chain ? '#ffd23f' : '#9dff8a' },
+  update(g, dt) {
+    const ax = axis('left', 'right'), az = axis('downk', 'up');
+    if (ax || az) g.want = Math.atan2(az, ax);
+    if (Finger.down && Math.hypot(Finger.sx - DASH_AT[0], Finger.sy - DASH_AT[1]) > 34) {
+      const dx = Finger.x - Finger.sx, dy = Finger.y - Finger.sy, d = Math.hypot(dx, dy);
+      if (d > 12) { g.want = Math.atan2(-dy, dx); if (d > 40) { Finger.sx = Finger.x - dx / d * 40; Finger.sy = Finger.y - dy / d * 40; } }
+    }
+    const st = newStage(g, ['', 'SCORPION DUSK', 'THE WORM WAKES']);
+    g.hot = Math.max(0, g.hot - dt); g.dashT = Math.max(0, g.dashT - dt); g.stam = Math.min(1, g.stam + dt * .22);
+    if (dashPressed() && g.stam >= .45) { g.stam -= .45; g.dashT = .5; Sound.play('jump'); }
+    const turn = Math.atan2(Math.sin(g.want - g.dir), Math.cos(g.want - g.dir)), rate = (g.dashT > 0 ? 3.4 : 5) * dt;
+    g.dir += clamp(turn, -rate, rate);
+    const slow = g.hot <= 0 && g.sand.some(s => Math.hypot(s.x - g.x, s.z - g.z) < s.r);
+    const speed = (6.4 + st * .9 + g.len * .03) * (g.dashT > 0 ? 2 : 1) * (g.hot > 0 ? 1.35 : 1) * (slow ? .55 : 1);
+    g.x += Math.cos(g.dir) * speed * dt; g.z += Math.sin(g.dir) * speed * dt;
+    if (Math.abs(g.x) > PIT || Math.abs(g.z) > PIT) {                // the wall: bounce back in
+      g.x = clamp(g.x, -PIT, PIT); g.z = clamp(g.z, -PIT, PIT);
+      miniHurt(); g.dir = g.want = Math.atan2(-g.z, -g.x);
+    }
+    const last = g.path[0];
+    if (Math.hypot(g.x - last[0], g.z - last[1]) >= .16) { g.path.unshift([g.x, g.z]); g.path.length = Math.min(g.path.length, 400); }
+    g.chainT = Math.max(0, g.chainT - dt); if (!g.chainT) g.chain = 0;
+    const eat = (n, color) => { g.chain = Math.min(5, g.chain + 1); g.chainT = 4; miniScore(n * g.chain, W / 2, 120, color); g.len = Math.min(34, g.len + 1.4); };
+    g.goldT -= dt; g.chiliT -= dt;
+    if (g.goldT <= 0) { g.goldT = 11; GAMES[4].spawn(g, 'gold'); miniShout('GOLDEN SCARAB!', '#ffd23f'); }
+    if (g.chiliT <= 0) { g.chiliT = 16; GAMES[4].spawn(g, 'chili'); }
+    for (const it of g.items) {
+      it.life -= dt;
+      if (it.kind !== 'chili') {
+        const near = Math.hypot(it.x - g.x, it.z - g.z), flee = it.kind === 'gold' ? near < 7 : near < 3 && st > 0;
+        if (flee) it.a = Math.atan2(it.z - g.z, it.x - g.x) + Math.sin(MINI.clock * 3 + it.x) * .6; else it.a += Math.sin(MINI.clock * 1.3 + it.z) * dt * 2;
+        const v = it.kind === 'gold' ? (flee ? 5.4 : 2) : flee ? 2.6 : 1.1;
+        it.x += Math.cos(it.a) * v * dt; it.z += Math.sin(it.a) * v * dt;
+        if (Math.abs(it.x) > PIT - 1) { it.x = clamp(it.x, 1 - PIT, PIT - 1); it.a = Math.PI - it.a; }
+        if (Math.abs(it.z) > PIT - 1) { it.z = clamp(it.z, 1 - PIT, PIT - 1); it.a = -it.a; }
+      }
+      if (Math.hypot(it.x - g.x, it.z - g.z) < 1) {
+        it.life = 0;
+        if (it.kind === 'chili') { g.hot = 6; miniShout('CHILI FIRE!', '#ff5a2a'); Sound.play('star'); }
+        else eat(it.kind === 'gold' ? 5 : 1, it.kind === 'gold' ? '#ffd23f' : undefined);
+      }
+    }
+    g.items = g.items.filter(it => it.life > 0);
+    while (g.items.filter(it => it.kind === 'beetle').length < 3) { const n = g.items.length; GAMES[4].spawn(g, 'beetle'); if (g.items.length === n) break; }
+    // scorpions march their rounds
+    const want = st === 0 ? 1 : st === 1 ? 3 : 4;
+    while (g.scorps.length < want) { const i = g.n++, side = g.x > 0 ? -1 : 1; g.scorps.push({ x: side * (PIT - 1), z: (hash2(i, 5) - .5) * 18, a: side > 0 ? Math.PI : 0 }); }
+    for (const s of g.scorps) {
+      const near = Math.hypot(s.x - g.x, s.z - g.z);
+      s.a += Math.sin(MINI.clock * .9 + s.z * .3) * dt;
+      if (st > 0 && near < 6 && g.hot <= 0) { const to = Math.atan2(g.z - s.z, g.x - s.x); s.a += clamp(Math.atan2(Math.sin(to - s.a), Math.cos(to - s.a)), -dt, dt); }
+      s.x += Math.cos(s.a) * 2 * dt; s.z += Math.sin(s.a) * 2 * dt;
+      if (Math.abs(s.x) > PIT - 1) { s.x = clamp(s.x, 1 - PIT, PIT - 1); s.a = Math.PI - s.a; }
+      if (Math.abs(s.z) > PIT - 1) { s.z = clamp(s.z, 1 - PIT, PIT - 1); s.a = -s.a; }
+      if (near < 1.15) { if (g.hot > 0) { s.dead = true; eat(4, '#ff8a2a'); Sound.play('break'); } else if (miniHurt()) s.dead = true; }
+    }
+    g.scorps = g.scorps.filter(s => !s.dead);
+    for (const c of g.cacti) {
+      if (c.gone > 0) { c.gone -= dt; continue; }
+      if (Math.hypot(c.x - g.x, c.z - g.z) < c.r + .3) {
+        if (g.hot > 0) { c.gone = 14; eat(2, '#9dff8a'); Sound.play('break'); MINI.shake = .15; }
+        else { miniHurt(); g.dir = g.want = Math.atan2(g.z - c.z, g.x - c.x); g.x = c.x + Math.cos(g.dir) * 1.4; g.z = c.z + Math.sin(g.dir) * 1.4; }
+      }
+    }
+    g.weedT -= dt;
+    if (g.weedT <= 0 && st > 0) { g.weedT = 3.5 - st * .6; const i = g.n++, s = hash2(i, 1) > .5 ? 1 : -1; g.weeds.push({ x: -s * (PIT + 2), z: clamp(g.z + (hash2(i, 2) - .5) * 9, -11, 11), v: s * (6 + hash2(i, 3) * 3) }); }
+    for (const w of g.weeds) { w.x += w.v * dt; if (Math.hypot(w.x - g.x, w.z - g.z) < 1.2 && g.hot <= 0) miniHurt(); }
+    g.weeds = g.weeds.filter(w => Math.abs(w.x) < PIT + 3);
+    g.wormT -= dt;
+    if (g.wormT <= 0 && st === 2) { g.wormT = 3.2; g.worms.push({ x: clamp(g.x + Math.cos(g.dir) * speed * .9, 1 - PIT, PIT - 1), z: clamp(g.z + Math.sin(g.dir) * speed * .9, 1 - PIT, PIT - 1), t: 0 }); }
+    for (const w of g.worms) { w.t += dt; if (w.t > 1.2 && w.t < 1.9 && Math.hypot(w.x - g.x, w.z - g.z) < 1.9) miniHurt(); if (w.t > 1.2 && !w.boom) { w.boom = true; MINI.shake = .3; Sound.play('break'); } }
+    g.worms = g.worms.filter(w => w.t < 2.2);
+    // biting your own tail
+    let gone = 0;
+    for (let k = 1; k < g.path.length && gone < g.len * .55; k++) {
+      gone += Math.hypot(g.path[k][0] - g.path[k - 1][0], g.path[k][1] - g.path[k - 1][1]);
+      if (gone > 2.6 && g.hot <= 0 && Math.hypot(g.path[k][0] - g.x, g.path[k][1] - g.z) < .5) { miniHurt(); break; }
+    }
+  },
+  draw(g, t) {
+    const st = Math.max(0, g.stage);
+    const fog = ['#f4dc9c', '#e89868', '#34406c'][st];
+    skyFill(fog, fog, fog);
+    R3.begin({ x: g.x * .45, y: 17, z: g.z * .5 - 13.5, pitch: .9, f: 330, h: H * .5 }, fog, 30, 62);
+    const sand = [['#e8bc62', '#e2b45a'], ['#cf8a50', '#c88248'], ['#52548a', '#4c4e82']][st];
+    R3.face([[-60, -.02, -60], [60, -.02, -60], [60, -.02, 60], [-60, -.02, 60]], hexShade(sand[0], -34), { floor: true });
+    const cell = PIT * 2 / 8;
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const x = -PIT + i * cell, z = -PIT + j * cell; R3.face([[x, 0, z], [x + cell, 0, z], [x + cell, 0, z + cell], [x, 0, z + cell]], sand[(i + j) & 1], { floor: true }); }
+    for (let i = 0; i < 50; i++) { const x = (hash2(i, 70) - .5) * PIT * 2, z = (hash2(i, 71) - .5) * PIT * 2; R3.face([[x - .8, .01, z], [x, .01, z + .2], [x + .8, .01, z], [x, .01, z + .06]], hexShade(sand[0], -22), { floor: true }); }
+    for (let k = 0; k < 40; k++) {                                  // the sandstone wall round the pit
+      const side = k % 4, u = -PIT + (Math.floor(k / 4) + .5) * PIT * 2 / 10, e = PIT + 1, x = side === 0 ? u : side === 1 ? u : side === 2 ? -e : e, z = side === 0 ? e : side === 1 ? -e : u;
+      R3.lump(x, -.2, z, 1.35, k + 3, ['#b4784a', '#a06844', '#6a5878'][st], side === 1 ? .28 : .7);
+      if (side !== 1 && k % 3 === 0) treeModel(x + Math.sign(x) * 2.5, 0, z + Math.sign(z) * 2.5, 1.2, 'cactus', k);
+    }
+    for (const s of g.sand) { for (const [r, c] of [[s.r, -30], [s.r * .66, -48], [s.r * .3, -66]]) { const pts = []; for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + t * .5 * (1 - r / 3); pts.push([s.x + Math.cos(a) * r, .02 + (s.r - r) * .002, s.z + Math.sin(a) * r]); } R3.face(pts, hexShade(sand[0], c), { floor: true }); } }
+    for (const c of g.cacti) { if (c.gone > 0) { R3.lump(c.x, 0, c.z, .35, 5, '#57ab5e', .4); continue; } treeModel(c.x, 0, c.z, .95, 'cactus', Math.floor(c.x * 7)); }
+    for (const it of g.items) {
+      const bob = Math.sin(t * 9 + it.x) * .05;
+      R3.spot(it.x, it.z, .6, .25);
+      if (it.kind === 'chili') { R3.tube([[it.x - .5, .5, it.z - .2, .03], [it.x - .2, .55, it.z, .26], [it.x + .25, .7, it.z + .05, .3], [it.x + .45, .9, it.z, .18]], '#e8262e', { sides: 8 }); R3.tube([[it.x + .45, .92, it.z, .12], [it.x + .6, 1.2, it.z, .04]], '#3f9a3a', { sides: 6 }); R3.ball(it.x, .7, it.z, .85 + Math.sin(t * 6) * .12, '#ff8a2a', { flat: true, alpha: .28 }); continue; }
+      const gold = it.kind === 'gold', fx = Math.cos(it.a), fz = Math.sin(it.a);
+      for (const s of [-1, 1]) for (let k = -1; k <= 1; k++) { const run = Math.sin(t * 20 + k * 2 + s) * .14; R3.tube([[it.x + fx * k * .2, .25, it.z + fz * k * .2, .05], [it.x - fz * s * .55 + fx * (k * .3 + run), .03, it.z + fx * s * .55 + fz * (k * .3 + run), .025]], '#3a2418', { sides: 4 }); }
+      R3.tube([[it.x - fx * .42, .28, it.z - fz * .42, .08, .06], [it.x - fx * .2, .34 + bob, it.z - fz * .2, .34, .24], [it.x + fx * .14, .34 + bob, it.z + fz * .14, .3, .22], [it.x + fx * .3, .3, it.z + fz * .3, .16, .12]], (i, k) => k === 4 ? (gold ? '#c88a08' : '#0e4a44') : gold ? '#ffd23f' : '#1f9a86', { sides: 9 });
+      R3.egg(it.x + fx * .45, .3, it.z + fz * .45, .15, .12, .15, gold ? '#e8a818' : '#14322e');
+      if (gold) { R3.ball(it.x, .4, it.z, .8, '#fff2a0', { flat: true, alpha: .3 + .15 * Math.sin(t * 8) }); }
+      if (gold && it.life < 2 && Math.floor(t * 8) % 2) R3.ball(it.x, 1.2, it.z, .15, '#ffffff', { flat: true });
+    }
+    for (const s of g.scorps) {
+      const fx = Math.cos(s.a), fz = Math.sin(s.a), p = (f, side, y) => [s.x + fx * f - fz * side, y, s.z + fz * f + fx * side], red = '#c23a2a', dk = '#7a2018';
+      R3.spot(s.x, s.z, 1, .25);
+      R3.tube([[...p(-.45, 0, .32), .22, .17], [...p(0, 0, .36), .42, .25], [...p(.4, 0, .34), .34, .21], [...p(.65, 0, .3), .16, .12]], (i, k) => i === 1 && k % 3 === 0 ? dk : red, { sides: 9 });
+      R3.tube([[...p(-.45, 0, .35), .17], [...p(-.95, 0, .55), .14], [...p(-1.15, 0, 1.05), .12], [...p(-.85, 0, 1.42), .11], [...p(-.4, 0, 1.35), .09]], (i) => i % 2 ? dk : red, { sides: 6 });
+      R3.tube([[...p(-.4, 0, 1.35), .15], [...p(.02, 0, 1.0), .008]], '#ffd23f', { sides: 6 });
+      for (const side of [-1, 1]) {
+        const snap = Math.sin(t * 7 + s.x) * .1;
+        R3.tube([[...p(.4, side * .25, .3), .1], [...p(.75, side * .75, .42), .09], [...p(1.1, side * .6, .36), .2, .14]], red, { sides: 6 });
+        for (const j of [-1, 1]) R3.tube([[...p(1.15, side * .6 + j * .11, .36), .08], [...p(1.6, side * .6 + j * (.06 + snap), .34), .01]], dk, { sides: 5 });
+        for (let k = 0; k < 3; k++) R3.tube([[...p(.2 - k * .28, side * .3, .3), .055], [...p(.25 - k * .42 + Math.sin(t * 14 + k * 2 + side) * .12, side * .9, .02), .025]], dk, { sides: 4 });
+        eye3(...p(.66, side * .12, .44), .065);
+      }
+    }
+    for (const w of g.weeds) { const spin = t * 9 * Math.sign(w.v); R3.spot(w.x, w.z, 1, .25); for (let k = 0; k < 7; k++) { const nodes = [], tilt = k * .9 + spin; for (let j = 0; j <= 8; j++) { const a = j / 8 * TAU; nodes.push([w.x + Math.cos(a + spin) * .95 * Math.cos(tilt * .3 + k), .95 + Math.sin(a + spin) * .95, w.z + Math.cos(a + spin) * .95 * Math.sin(tilt * .3 + k), .06]); } R3.tube(nodes, k % 2 ? '#8a6432' : '#b08a4a', { sides: 4, caps: false }); } }
+    for (const w of g.worms) {
+      if (w.t < 1.2) { const R = 1.9 * Math.min(1, w.t / .5), pts = []; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; pts.push([w.x + Math.cos(a) * R, .04, w.z + Math.sin(a) * R]); } R3.face(pts, Math.floor(w.t * 10) % 2 ? '#d84a2a' : '#8a3a20', { floor: true, alpha: .65 }); for (let k = 0; k < 6; k++) R3.lump(w.x + (hash2(k, 1) - .5) * 2.4, -.2, w.z + (hash2(k, 2) - .5) * 2.4, .25 + w.t * .15, k + Math.floor(t * 12), hexShade(sand[0], -40), .6); }
+      else {
+        const h = Math.sin((w.t - 1.2) / 1 * Math.PI) * 3.6;
+        R3.tube([[w.x, -.5, w.z, 1.35], [w.x, h * .35, w.z, 1.15], [w.x + .2, h * .7, w.z, 1.05], [w.x + .4, h, w.z - .2, 1.2]], (i, k) => k % 3 === 0 ? '#a85a6a' : i % 2 ? '#d87a7a' : '#c86a70', { sides: 11, caps: false });
+        const top = []; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU; top.push([w.x + .4 + Math.cos(a) * 1.0, h + .02, w.z - .2 + Math.sin(a) * 1.0]); }
+        R3.face(top, '#3a0c18', { bias: -.4 });
+        for (let k = 0; k < 11; k += 1) { const a = k / 11 * TAU; R3.tube([[w.x + .4 + Math.cos(a), h, w.z - .2 + Math.sin(a), .14], [w.x + .4 + Math.cos(a) * .55, h + .45, w.z - .2 + Math.sin(a) * .55, .01]], '#fff4dc', { sides: 4 }); }
+      }
+    }
+    // the snake: one smooth body laid along the path it has travelled
+    const nodes = [], step = .42; let acc = 0, at = [g.x, g.z];
+    nodes.push(at.slice());
+    for (let k = 0; k < g.path.length && nodes.length * step < g.len * .55 + 1; k++) {
+      const p = g.path[k]; let d = Math.hypot(p[0] - at[0], p[1] - at[1]);
+      while (acc + d >= step) { const u = (step - acc) / d; at = [at[0] + (p[0] - at[0]) * u, at[1] + (p[1] - at[1]) * u]; nodes.push(at.slice()); d = Math.hypot(p[0] - at[0], p[1] - at[1]); acc = 0; }
+      acc += d; at = p.slice();
+    }
+    const hot = g.hot > 0, skin = hot ? '#f0642a' : '#46a83c', mark = hot ? '#ffd23f' : '#e8d83c', dark = hot ? '#b03a14' : '#2a7a2c', n = nodes.length;
+    const spine = nodes.map((p, i) => { const r = .46 * Math.min(1, (n - i) / (n * .55) + .08); return [p[0], r + .02, p[1], r, r * .92]; });
+    if (n > 2) R3.tube(spine, (i, k) => k === 0 || k === 7 ? '#f4eaa8' : (k === 3 || k === 4) && i % 3 === 0 ? mark : (k === 2 || k === 5) && i % 3 === 0 ? dark : skin, { sides: 8 });
+    for (let i = 0; i < n; i += 2) R3.spot(nodes[i][0], nodes[i][1], .5, .2);
+    const fx = Math.cos(g.dir), fz = Math.sin(g.dir), hp = (f, side, y) => [g.x + fx * f - fz * side, y, g.z + fz * f + fx * side];
+    R3.tube([[...hp(-.15, 0, .52), .4, .36], [...hp(.3, 0, .6), .6, .42], [...hp(.75, 0, .56), .45, .3], [...hp(1.05, 0, .5), .2, .16]], (i, k) => k === 0 || k === 9 ? '#f4eaa8' : (k === 4 || k === 5) && i === 1 ? dark : skin, { sides: 10 });
+    for (const s of [-1, 1]) { const e = hp(.55, s * .34, .92); R3.ball(...e, .18, '#fff8d0', { flat: true, bias: -.6 }); R3.ball(e[0] + fx * .08, e[1] + .05, e[2] + fz * .08, .1, '#1a1008', { flat: true, bias: -.8 }); }
+    if (Math.floor(t * 5) % 3 === 0) { R3.tube([[...hp(1.05, 0, .46), .05], [...hp(1.5, 0, .42), .04]], '#e8305a', { sides: 4 }); for (const s of [-1, 1]) R3.tube([[...hp(1.5, 0, .42), .04], [...hp(1.82, s * .2, .42), .008]], '#e8305a', { sides: 4 }); }
+    if (hot || g.dashT > 0) for (let i = 1; i < n; i += 2) R3.ball(nodes[i][0] + Math.sin(t * 20 + i) * .3, .7 + Math.abs(Math.sin(t * 13 + i)) * .6, nodes[i][1], .2, hot ? (i % 4 === 1 ? '#ffd23f' : '#ff5a2a') : '#fff6d0', { flat: true, alpha: .7 });
+    R3.end();
+    if (st === 2) { ctx.fillStyle = 'rgba(20,20,70,.14)'; fillScreen(); }
+  }
+};
 
 /* ################ src/26-map-decor.js ################ */
 /* =====================================================================

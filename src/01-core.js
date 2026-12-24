@@ -508,7 +508,7 @@ function starsIn(b) {
 
 /* ---------- text helpers ---------- */
 /* ---------- one pixel grid for the whole level ---------- */
-let pixelText = null, pixelBuffer = null, backdrop = null, backdropHeld = false;
+let pixelText = null, pixelBuffer = null, backdrop = null, backdropHeld = false, pixelSize = 0;
 
 /* scenery stays sharp: set it aside, so only what is drawn after it gets pixelated */
 function sharpBackdrop() {
@@ -523,7 +523,7 @@ function sharpBackdrop() {
 
 function pixelate() {
   const queued = pixelText; pixelText = null;
-  const px = SCALE * zoomNow();
+  const px = pixelSize || SCALE * zoomNow();
   const w = Math.max(1, Math.round(canvas.width / px)), h = Math.max(1, Math.round(canvas.height / px));
   if (!pixelBuffer) pixelBuffer = document.createElement('canvas');
   if (pixelBuffer.width !== w || pixelBuffer.height !== h) { pixelBuffer.width = w; pixelBuffer.height = h; }
