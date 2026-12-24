@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Orion's Odyssey — TL Studios</title>
+<meta name="description" content="Orion's Odyssey: a pixel-art platformer about a young Spiritwalker who frees possessed animals. By TL Studios.">
+<meta name="theme-color" content="#06030f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23221050' stroke='%23ffbe3d' stroke-width='2'/%3E%3Cpath d='M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z' fill='%23fff2b8'/%3E%3C/svg%3E">
+<noscript><p style="color:#fff;font:16px sans-serif">Please enable JavaScript to play Orion's Odyssey.</p></noscript>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #06030f;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #game {
+    display: block;
+    image-rendering: auto;
+    touch-action: none;
+  }
+  body.mobile-play {
+    position: fixed; inset: 0; box-sizing: border-box; overscroll-behavior: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #touch-controls {
+    --u: clamp(52px, min(9vw, 17vh), 92px);
+    --gap: clamp(8px, 1.4vw, 14px);
+    display:none; position:fixed; inset:0; z-index:20; pointer-events:none;
+    font-family:system-ui,sans-serif;
+  }
+  #touch-controls.visible { display:block; }
+  #touch-controls .cluster {
+    position:absolute; bottom:max(14px, env(safe-area-inset-bottom)); pointer-events:none;
+  }
+  #touch-controls .left-cluster { left:max(14px, env(safe-area-inset-left)); display:flex; gap:var(--gap); }
+  #touch-controls .right-cluster {
+    right:max(14px, env(safe-area-inset-right)); display:grid; gap:var(--gap);
+    grid-template-areas:"up release possess" "down attack jump";
+    align-items:end; justify-items:center;
+  }
+  #touch-controls button {
+    --s: var(--u); --tint: 40,44,82; --edge: 190,200,255;
+    pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent;
+    width:var(--s); height:var(--s); padding:0; margin:0; border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    color:#fff; border:2px solid rgba(var(--edge),.85);
+    background:radial-gradient(circle at 50% 28%, rgba(255,255,255,.22), rgba(var(--tint),.68) 62%);
+    box-shadow:0 4px 0 rgba(8,6,24,.55), 0 6px 14px rgba(0,0,0,.35);
+    transition:transform .06s, box-shadow .06s;
+  }
+  #touch-controls button svg { width:52%; height:52%; pointer-events:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  #touch-controls button span {
+    font-size:calc(var(--s) * .15); line-height:1; font-weight:800; letter-spacing:.04em;
+    text-transform:uppercase; pointer-events:none; text-shadow:0 1px 2px #000;
+  }
+  #touch-controls button.pressed {
+    transform:translateY(3px) scale(.95); box-shadow:0 1px 0 rgba(8,6,24,.55), 0 0 18px rgba(var(--edge),.75);
+    background:rgba(var(--edge),.6);
+  }
+  #touch-controls .move svg { width:58%; height:58%; }
+  #touch-controls [data-key="up"]      { grid-area:up; }
+  #touch-controls [data-key="down"]    { grid-area:down; }
+  #touch-controls [data-key="jump"]    { grid-area:jump;    --s:calc(var(--u) * 1.18); --tint:33,122,96;  --edge:150,255,205; }
+  #touch-controls [data-key="attack"]  { grid-area:attack;  --tint:148,44,78;  --edge:255,160,185; }
+  #touch-controls [data-key="possess"] { grid-area:possess; --tint:138,104,20; --edge:255,222,110; animation:pulse 1.1s ease-in-out infinite; }
+  #touch-controls [data-key="release"] { grid-area:release; --s:calc(var(--u) * .86); --tint:40,70,150; --edge:150,200,255; }
+  #touch-controls button[hidden] { display:none; }
+  @keyframes pulse { 50% { filter:brightness(1.35); } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="touch-controls" aria-label="Touchscreen game controls">
+  <div class="cluster left-cluster">
+    <button class="move" data-key="left" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5 6 12l9.5 7.5z" fill="currentColor"/></svg></button>
+    <button class="move" data-key="right" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4.5 18 12l-9.5 7.5z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="cluster right-cluster">
+    <button class="move" data-key="up" aria-label="Climb or swim up" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5 12 6l7.5 9.5z" fill="currentColor"/></svg></button>
+    <button class="move" data-key="down" aria-label="Climb down, dive or drop" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8.5 12 18l7.5-9.5z" fill="currentColor"/></svg></button>
+    <button data-key="possess" aria-label="Possess" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L3 9.4l5.6-.7z" fill="currentColor"/><path d="M19.5 2.5v4M17.5 4.5h4" stroke-width="1.6"/></svg><span>Possess</span></button>
+    <button data-key="attack" aria-label="Animal ability" hidden></button>
+    <button data-key="release" aria-label="Return to Orion" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="7.5" r="4" fill="currentColor"/><path d="M7.5 21c0-4.4 2.9-7.5 6.5-7.5s6.5 3.1 6.5 7.5"/><path d="M7 4 3 8l4 4M3.5 8H7.5"/></svg><span>Orion</span></button>
+    <button data-key="jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 12 6l7 6.5M5 18l7-6.5 7 6.5" stroke-width="3"/><path d="M6 21.5h12" stroke-width="1.6"/></svg><span>Jump</span></button>
+  </div>
+</div>
+<script>
+/* @@GAME@@ */
+</script>
+</body>
+</html>

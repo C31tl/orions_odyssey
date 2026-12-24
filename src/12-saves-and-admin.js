@@ -1,0 +1,696 @@
+/* ---------------------------------------------------------------------
+   11  MAIN LOOP  -  fixed-timestep simulation, one draw per frame
+   --------------------------------------------------------------------- */
+
+/* =====================================================================
+   12  EXPANDED POLISH LAYER
+   Save slots, biome loading presentation, and improved onboarding.
+   ===================================================================== */
+const SLOT_KEY = 'orions-odyssey-save-slots-v2';
+
+let activeSaveSlot = 0;
+
+let saveSlots = [null, null, null];
+
+const _loadSaveSingle = loadSave;
+
+const _writeSaveSingle = writeSave;
+
+function readSaveSlots() {
+  try {
+    const raw = localStorage.getItem(SLOT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.slots)) saveSlots = [0, 1, 2].map(i => parsed.slots[i] || null);
+      activeSaveSlot = clamp(parsed.active | 0, 0, 2);
+    }
+  } catch (e) { saveSlots = [null, null, null]; activeSaveSlot = 0; }
+}
+
+function writeSaveSlots() {
+  try { localStorage.setItem(SLOT_KEY, JSON.stringify({ active: activeSaveSlot, slots: saveSlots })); } catch (e) {}
+}
+
+loadSave = function () {
+  _loadSaveSingle();
+  readSaveSlots();
+  if (saveSlots[activeSaveSlot]) {
+    const f = freshSave();
+    Save = Object.assign(f, saveSlots[activeSaveSlot]);
+    Save.settings = Object.assign(f.settings, saveSlots[activeSaveSlot].settings || {});
+    Save.items = Object.assign(f.items, saveSlots[activeSaveSlot].items || {});
+  } else {
+    saveSlots[activeSaveSlot] = JSON.parse(JSON.stringify(Save));
+    writeSaveSlots();
+  }
+};
+
+writeSave = function () {
+  _writeSaveSingle();
+  saveSlots[activeSaveSlot] = JSON.parse(JSON.stringify(Save));
+  writeSaveSlots();
+};
+
+function chooseSaveSlot(i, createFresh) {
+  activeSaveSlot = i;
+  if (createFresh || !saveSlots[i]) {
+    Save = freshSave();
+    saveSlots[i] = JSON.parse(JSON.stringify(Save));
+  } else {
+    const f = freshSave();
+    Save = Object.assign(f, JSON.parse(JSON.stringify(saveSlots[i])));
+    Save.settings = Object.assign(f.settings, Save.settings || {});
+    Save.items = Object.assign(f.items, Save.items || {});
+  }
+  writeSaveSlots();
+  _writeSaveSingle();
+  galleryBiome = 0;
+  go('title');
+}
+
+function deleteSaveSlot(i) {
+  saveSlots[i] = null;
+  if (activeSaveSlot === i) {
+    // switch to a surviving file so it is never overwritten by a blank one
+    const other = saveSlots.findIndex(d => d);
+    activeSaveSlot = other < 0 ? i : other;
+    const f = freshSave(), d = other < 0 ? {} : JSON.parse(JSON.stringify(saveSlots[other]));
+    Save = Object.assign(f, d);
+  }
+  writeSaveSlots();
+  _writeSaveSingle();
+}
+
+function exportSaveSlot(i) {
+  const data = saveSlots[i];
+  if (!data) return;
+  const payload = JSON.stringify({ game: 'orions-odyssey', version: 1, slot: i, save: data }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'orions-odyssey-slot-' + (i + 1) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importSaveFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      const data = parsed && parsed.game === 'orions-odyssey' ? parsed.save : parsed;
+      if (!data || typeof data !== 'object' || !Array.isArray(data.completed) || !Array.isArray(data.stars)) throw new Error('Invalid save');
+      const f = freshSave(), clean = Object.assign(f, data);
+      clean.settings = Object.assign(f.settings, data.settings || {});
+      clean.items = Object.assign(f.items, data.items || {});
+      if (clean.completed.length !== 5 || clean.stars.length !== 5 || !clean.completed.every(Array.isArray)) throw new Error('Invalid save');
+      Save = clean;
+      writeSave(); Sound.play('click');
+      showToast('Save imported into Slot ' + (activeSaveSlot + 1));
+    } catch (e) { Sound.play('deny'); showToast('That file is not a valid Orion save', '#ff9a9a'); }
+  };
+  reader.readAsText(file);
+}
+
+let deleteArmed = -1;
+
+function drawSaveSlots() {
+  drawBackground(BIOMES[0], G.time * 7, 0, G.time);
+  panel(36, 22, 408, 226, 'rgba(12,8,30,.94)');
+  text('ADVENTURE FILES', W / 2, 34, 19, '#ffcf4d', 'center');
+  text('Choose a journey to continue, or start a fresh one.', W / 2, 58, 8, '#d9d1ee', 'center');
+  for (let i = 0; i < 3; i++) {
+    const x = 52 + i * 126, y = 82, data = saveSlots[i];
+    const exists = !!data;
+    const done = exists ? data.completed.reduce((n, a) => n + a.filter(Boolean).length, 0) : 0;
+    panel(x, y, 116, 111, i === activeSaveSlot ? 'rgba(55,42,91,.95)' : 'rgba(28,22,50,.95)');
+    text('SLOT ' + (i + 1), x + 58, y + 9, 9, i === activeSaveSlot ? '#fff59a' : '#fff', 'center');
+    if (exists) {
+      text(done + ' / 35 levels', x + 58, y + 31, 8, '#c9f4d1', 'center');
+      text((data.coins || 0) + ' coins', x + 58, y + 45, 8, '#ffd45c', 'center');
+      const animals = Object.keys(data.possessed || {}).filter(k => data.possessed[k]).length;
+      text(animals + ' forms found', x + 58, y + 59, 7, '#d9d1ee', 'center');
+      UI.button(x + 9, y + 78, 98, 23, 'Continue', () => chooseSaveSlot(i, false), { color: '#2e9d72', size: 8 });
+      UI.button(x + 5, y + 113, 52, 16, 'Export', () => exportSaveSlot(i), { color: '#365d83', size: 7 });
+      UI.button(x + 59, y + 113, 52, 16, deleteArmed === i ? 'Sure?' : 'Delete', () => {
+        if (deleteArmed !== i) { deleteArmed = i; return; }
+        deleteArmed = -1;
+        deleteSaveSlot(i);
+      }, { color: deleteArmed === i ? '#c0283f' : '#65334b', size: 7 });
+    } else {
+      text('EMPTY SLOT', x + 58, y + 39, 8, '#aaa2bd', 'center');
+      UI.button(x + 9, y + 78, 98, 23, 'New Journey', () => chooseSaveSlot(i, true), { color: '#e0364f', size: 8 });
+    }
+  }
+  UI.button(112, 220, 112, 20, 'Import Save', () => {
+    let picker = document.getElementById('orion-save-import');
+    if (!picker) {
+      picker = document.createElement('input'); picker.id = 'orion-save-import'; picker.type = 'file';
+      picker.accept = '.json,application/json'; picker.style.display = 'none';
+      picker.addEventListener('change', () => { importSaveFile(picker.files && picker.files[0]); picker.value = ''; });
+      document.body.appendChild(picker);
+    }
+    picker.click();
+  }, { size: 8, color: '#365d83' });
+  UI.button(238, 220, 104, 20, 'Back', () => { deleteArmed = -1; go('title'); }, { size: 8 });
+  drawToast();
+}
+
+// Levels start immediately. The gameplay scene's existing fade transition is enough;
+// a full loading card before every stage only interrupts the flow.
+
+function startLevel__startLevelExpanded(previous, b, l) { previous(b, l); loadingState = null; }
+
+function startTutorial__startTutorialExpanded(previous) { previous(); loadingState = null; }
+
+function usePortal__usePortalExpanded(previous) { previous(); loadingState = null; }
+
+let loadingState = null;
+
+// Add the save-file entry to the title screen without changing the existing menu flow.
+
+function drawTitle__drawTitleExpanded(previous) {
+  previous();
+  const gx = W / 2 - 170;
+  UI.button(gx + 172, 141, 82, 23, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
+  UI.button(gx + 258, 141, 82, 23, 'Save Files', () => go('saves'), { size: 8 });
+}
+
+function frameDraw__saveSlots(previous, dt) {
+  if (G.screen === 'saves') {
+    beginFrame(); UI.begin(); drawSaveSlots(); UI.update(); Keys.clear(); Mouse.click = false; return true;
+  }
+  return previous(dt);
+}
+
+/* Puzzles have no form lock: any animal that can physically get past may. */
+
+function Player_update__orion(previous, dt) {
+  const wasGrounded = this.onGround;
+  previous.call(this, dt);
+  if (G.screen === 'play' && !wasGrounded && this.onGround && Math.abs(this.vx) > 35) {
+    burst(this.x + this.w / 2, this.y + this.h, this.form ? '#f5d7a0' : '#b8d7ff', Math.min(10, 4 + Math.floor(Math.abs(this.vx) / 55)), 85);
+    this.squash = Math.min(this.squash, -0.12);
+  }
+  if (G.screen === 'play' && this.onGround && Math.abs(this.vx) > 115) {
+    this._dustTimer = (this._dustTimer || 0) - dt;
+    if (this._dustTimer <= 0) {
+      this._dustTimer = 0.12;
+      burst(this.x + this.w / 2 - this.dir * 4, this.y + this.h, '#d8c39a', 2, 28);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------
+   12  POLISH / QA LAYER
+   ---------------------------------------------------------------------
+   Optional developer tools are intentionally local-only. F3 toggles the
+   overlay; F4 toggles invulnerability; F5 advances the current stage;
+   F6 grants test coins; F7 cycles through forms already defined in game.
+   This layer also adds a final arena safety net for guardian collision.
+*/
+const DevTools = {
+  enabled: false,
+  invincible: false,
+  notice: 0,
+  message: '',
+  say(message) {
+    this.message = message;
+    this.notice = 2.2;
+    floatText(G.player.x + G.player.w / 2, G.player.y - 24, message, '#9fffe9');
+  },
+  update(dt) {
+    this.notice = Math.max(0, this.notice - dt);
+    if (Keys.hit.F3) {
+      this.enabled = !this.enabled;
+      this.say(this.enabled ? 'DEVELOPER MODE ON' : 'DEVELOPER MODE OFF');
+      Keys.hit.F3 = false;
+    }
+    if (!this.enabled || G.screen !== 'play') return;
+    if (Keys.hit.F4) {
+      this.invincible = !this.invincible;
+      G.player.starTime = this.invincible ? 999999 : 0;
+      this.say(this.invincible ? 'INVULNERABILITY ENABLED' : 'INVULNERABILITY DISABLED');
+      Keys.hit.F4 = false;
+    }
+    if (Keys.hit.F5) {
+      Keys.hit.F5 = false;
+      if (G.stageIndex < 2) {
+        G.player.x = G.level.w * T - 90;
+        G.player.y = (SURFACE - 2) * T;
+        G.player.vx = G.player.vy = 0;
+        this.say('Moved to stage exit');
+      } else if (G.boss && !G.boss.gone) {
+        G.boss.hp = 1;
+        G.boss.state = 'dazed';
+        this.say('Guardian weakened for testing');
+      }
+    }
+    if (Keys.hit.F6) {
+      Keys.hit.F6 = false;
+      Save.coins += 100;
+      writeSave();
+      this.say('+100 test coins');
+    }
+    if (Keys.hit.F7) {
+      Keys.hit.F7 = false;
+      const forms = Object.keys(ANIMALS).filter(k => Save.seen[k] || Save.possessed[k]);
+      if (forms.length) {
+        const current = forms.indexOf(G.player.form);
+        const next = forms[(current + 1) % forms.length];
+        G.player.setForm(next, true);
+        this.say('Test form: ' + ANIMALS[next].name);
+      } else {
+        this.say('Encounter an animal first to test its form');
+      }
+    }
+  },
+  draw() {
+    if (!this.enabled || G.screen !== 'play') return;
+    ctx.save();
+    panel(8, 42, 205, 102, 'rgba(5,13,25,.94)', '#7fffe0');
+    text('DEVELOPER CONSOLE', 17, 51, 10, '#8dffe6');
+    text('F3  Toggle developer mode', 17, 68, 8, '#fff');
+    text('F4  Invulnerability', 17, 81, 8, '#fff');
+    text('F5  Stage / boss test', 17, 94, 8, '#fff');
+    text('F6  +100 test coins', 17, 107, 8, '#fff');
+    text('F7  Cycle discovered forms', 17, 120, 8, '#fff');
+    if (this.invincible) text('INVULNERABLE', 17, 132, 8, '#ffe18a');
+    ctx.restore();
+  }
+};
+
+/* Keep every guardian and biome king inside the final arena. The original
+   recovery only protected kings, so ordinary guardians could run or leap off
+   the arena edge. The arena is always the final 32-tile chunk. */
+
+function Boss_update__orion(previous, dt) {
+  if (this.gone) return;
+  previous.call(this, dt);
+  const arenaStart = Math.max(0, G.level.w - 32) * T;
+  const minX = arenaStart + 5 * T;
+  const maxX = G.level.w * T - this.w - 5 * T;
+  const oldX = this.x;
+  this.x = clamp(this.x, minX, maxX);
+  if (this.x !== oldX) {
+    this.vx = 0;
+    if (this.state === 'charge' || this.state === 'leap') this.rest(0.55);
+  }
+  const floorY = SURFACE * T - this.h;
+  if (this.y > floorY) {
+    this.y = floorY;
+    this.vy = 0;
+    this.onGround = true;
+    if (this.state === 'leap') this.rest(0.55);
+  }
+}
+
+/* The desert's twilight rhythm is a readable environmental feature.
+   Night silhouettes and lantern motes make the cycle visible without
+   hiding hazards or reducing contrast needed for platforming. */
+const DAY_CYCLE = 420;   // seconds for a full day and night
+
+function dayPhase() { return ((Save.dayClock || 0) / DAY_CYCLE + 0.1) % 1; }
+
+function isNight() {
+  if (G.tutorial || G.umbraFight) return false;
+  const c = dayPhase();
+  return c > 0.8 || c < 0.03;
+}
+
+function nightAmount() {
+  if (G.tutorial || G.umbraFight) return 0;
+  const c = dayPhase();
+  return c > 0.72 && c <= 0.82 ? (c - 0.72) / 0.1          // mostly daylight; night is the short part
+    : c > 0.82 || c <= 0.01 ? 1
+    : c < 0.07 ? (0.07 - c) / 0.06 : 0;
+}
+
+/* who wakes up in each world after dark */
+const NIGHT_POOL = {
+  grass: ['fox', 'hedgehog', 'bat'],
+  savanna: ['hyena', 'fox', 'bat'],
+  forest: ['bat', 'owl', 'hedgehog', 'wolf'],
+  ice: [],
+  desert: ['fox', 'bat', 'owl', 'hedgehog']
+};
+
+function endNightShift() {
+  const day = G.biome.animals;
+  let n = 0;
+  G.enemies = G.enemies.map(e => {
+    if (e.shrine || e.state !== 'active' || !ANIMALS[e.kind].night || Math.abs(e.x - G.cam.x - VW / ZOOM / 2) <= VW / ZOOM / 2 + 24) return e;
+    return new Enemy(day[n++ % day.length], e.x, e.y + e.h);
+  });
+}
+
+/* when night falls mid-level, animals still off screen swap shifts */
+function wakeNightAnimals() {
+  const pool = NIGHT_POOL[G.biome.key];
+  if (!pool.length) return;
+  let n = 0;
+  G.enemies = G.enemies.map(e => {
+    if (e.shrine || e.state !== 'active' || e.x < G.cam.x + VW / ZOOM + 24) return e;
+    if (n++ % 3 === 2) return e;
+    return new Enemy(pool[n % pool.length], e.x, e.y + e.h);
+  });
+}
+
+function drawDesertCycle() {
+  if (G.cine) return;
+  const dark = nightAmount();
+  if (dark <= 0) return;
+  const depth = { grass: 0.22, savanna: 0.2, forest: 0.1, ice: 0.11, desert: 0.16 }[G.biome.key] || 0.18;
+  ctx.fillStyle = 'rgba(20,24,66,' + depth * dark + ')';
+  fillScreen();
+  for (let i = 0; i < 22; i++) {
+    const x = (i * 137.3 + 23) % W;
+    const y = 34 + (i * 47.7) % 210;
+    ctx.globalAlpha = dark * (0.35 + Math.sin(G.time * 2.2 + i) * 0.3);
+    ctx.fillStyle = '#fff0b4';
+    ctx.fillRect(Math.round(x + Math.sin(G.time + i) * 4), Math.round(y), 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  const c = dayPhase();
+  if (isNight() || (c > 0.72 && c <= 0.8)) {
+    if (!G.nightLabelDone && !told('night-label')) G.nightLabelUntil = G.time + 4;
+    G.nightLabelDone = true;
+    if (G.time < (G.nightLabelUntil || 0)) {
+    panel(W - 150, 76, 138, 23, 'rgba(12,18,45,.78)', '#d4c9ff');
+    text(isNight() ? 'MOONLIT HOURS' : 'DUSK APPROACHES', W - 81, 82, 8, '#f4e6ff', 'center');
+    }
+  } else G.nightLabelDone = false;
+}
+
+/* Slightly more readable impact language: a clear bright ring is drawn
+   around recent player attack/possession activity using existing effects. */
+
+function drawPlay__orion(previous) {
+  previous();
+  if (pixelText) pixelate();
+  drawDesertCycle();
+  DevTools.draw();
+}
+
+function updatePlay__orion(previous, dt) {
+  DevTools.update(dt);
+  if (DevTools.invincible && G.screen === 'play' && G.player) {
+    G.player.starTime = Math.max(G.player.starTime || 0, 0.15);
+  }
+  previous(dt);
+}
+
+function frameUpdate(dt) {
+  setLayout();
+  G.time += dt;
+  G.screenTime += dt;
+  G.fade = Math.max(0, G.fade - dt * 2.5);
+  if (G.screen === 'play') updatePlay(dt);
+}
+
+function frameDraw(dt) {
+  ensureSkin();
+  beginFrame();
+  UI.begin();
+  const screenBefore = G.screen;
+  switch (G.screen) {
+    case 'logo': drawLogo(); break;
+    case 'story': drawStory(dt); break;
+    case 'title': drawTitle(); break;
+    case 'tutorialAsk': drawTutorialAsk(); break;
+    case 'gallery': drawGallery(); break;
+    case 'map': drawMap(); break;
+    case 'shop': drawShop(); break;
+    case 'wardrobe': drawWardrobe(); break;
+    case 'checklist': drawChecklist(); break;
+    case 'settings': drawSettings(); break;
+    case 'howto': drawHowTo(); break;
+    case 'play': drawPlay(); break;
+    case 'complete': drawComplete(); break;
+    case 'gameover': drawGameOver(); break;
+    case 'ending': drawEnding(dt); break;
+    case 'credits': drawCredits(); break;
+    case 'exit': drawExit(); break;
+  }
+  if (G.fade > 0) {
+    if (pixelText) pixelate();                    // the fade covers the lettering too
+    ctx.fillStyle = 'rgba(0,0,0,' + G.fade + ')';
+    fillScreen();
+  }
+  if (G.screen !== screenBefore) return false;
+  const inPlay = G.screen === 'play';
+  if (!inPlay || G.paused || G.confirmLeave) {
+    if (inPlay && G.paused && (Keys.pressed('pause') || Keys.pressed('back'))) {
+      G.paused = false;
+      UI.reset();
+    } else if (inPlay && G.confirmLeave && Keys.pressed('back')) {
+      G.confirmLeave = false;
+      UI.reset();
+    } else if (!inPlay && Keys.pressed('back') && !['logo', 'story', 'ending', 'title', 'complete', 'gameover', 'stats'].includes(G.screen)) {
+      resetArmed = false;
+      Sound.play('click');
+      back();
+    } else {
+      UI.update();
+    }
+  }
+  return true;
+}
+
+let lastFrame = performance.now();
+
+let acc = 0;
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  updateTouchAbilityIcon();
+  updateTouchControls();
+  let elapsed = (now - lastFrame) / 1000;
+  lastFrame = now;
+  if (elapsed > 0.1) elapsed = 0.1;
+  acc += elapsed;
+  let stepped = false;
+  const wasPlaying = G.screen === 'play' && !G.paused && !G.confirmLeave;
+  while (acc >= STEP) {
+    acc -= STEP;
+    frameUpdate(STEP);
+    if (!stepped && wasPlaying) {
+      /* one-shot inputs belong to the first simulation step only */
+      if (G.screen === 'play' && !G.paused && !G.confirmLeave) Keys.clear();
+    }
+    stepped = true;
+  }
+  frameDraw(elapsed);
+  if (stepped || !wasPlaying) {
+    Keys.clear();
+    Mouse.click = false;
+    Mouse.moved = false;
+  }
+  Sound.tickMusic();
+}
+
+/* Secret access: hidden title-screen animal sequence, then normal code entry. */
+const SecretAccess = { code: '', infinite: false, savedCoins: 0, biome: 0, level: 0 };
+
+const SecretAnimalSequence = { animal: null, count: 0, step: 0, startIndex: -1, awaitingStar: false };
+
+const SECRET_PARADE = ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'];
+
+const SECRET_COUNTS = [1, 2, 1];
+
+function secretAnimalAt(x, y, t) {
+  // Large, forgiving hit zones centered on the exact positions used by drawTitle.
+  // The parade moves slowly, and overlapping zones resolve to the nearest animal.
+  if (y < 196 || y > 270) return -1;
+  let best = -1, bestDist = Infinity;
+  for (let i = 0; i < SECRET_PARADE.length; i++) {
+    const ax = ((t * 34 + i * 82) % PARADE_LOOP) - 260;
+    const dx = x - ax;
+    const dy = y - 246;
+    if (Math.abs(dx) <= 58 && Math.abs(dy) <= 38) {
+      const d = dx * dx + dy * dy * 0.7;
+      if (d < bestDist) { bestDist = d; best = i; }
+    }
+  }
+  return best;
+}
+
+function resetSecretAnimalSequence() {
+  SecretAnimalSequence.animal = null;
+  SecretAnimalSequence.count = 0;
+  SecretAnimalSequence.step = 0;
+  SecretAnimalSequence.startIndex = -1;
+  SecretAnimalSequence.awaitingStar = false;
+}
+
+function secretAnimalClick(index) {
+  if (index < 0) return false;
+  const seq = SecretAnimalSequence;
+  if (seq.step === 0) {
+    // First animal: one click.
+    seq.startIndex = index;
+    seq.step = 1;
+    seq.animal = index;
+    seq.count = 1;
+  } else {
+    const expected = (seq.startIndex - (seq.step - 1) + SECRET_PARADE.length * 2) % SECRET_PARADE.length;
+    if (index !== expected) {
+      // A wrong animal restarts the pattern from that animal.
+      seq.startIndex = index;
+      seq.step = 1;
+      seq.animal = index;
+      seq.count = 1;
+    } else if (seq.animal === index) {
+      seq.count++;
+    } else {
+      seq.animal = index;
+      seq.count = 1;
+    }
+  }
+  if (seq.count >= SECRET_COUNTS[seq.step - 1]) {
+    if (seq.step === 3) {
+      seq.awaitingStar = true;
+      seq.animal = null;
+      seq.count = 0;
+    } else {
+      seq.step++;
+      seq.animal = null;
+      seq.count = 0;
+    }
+  }
+  return true;
+}
+
+function handleSecretAnimalPointer(e) {
+  if (G.screen !== 'title') return;
+  if (e.button !== undefined && e.button !== 0) return;
+  // After the animal pattern, the second decorative star is the final trigger.
+  if (SecretAnimalSequence.awaitingStar) {
+    const sx = W / 2 - 180 + 90;
+    const sy = 12 + Math.sin(G.time * 2 + 1) * 5;
+    if (Math.abs(Mouse.x - sx) <= 18 && Math.abs(Mouse.y - sy) <= 18) {
+      resetSecretAnimalSequence();
+      SecretAccess.code = '';
+      G.screen = 'secretCode';
+      G.screenTime = 0;
+      Mouse.click = false;
+      return;
+    }
+    // anything else behaves normally; using a button cancels the pattern
+    if (UI.list.some(b => inRect(Mouse, b))) resetSecretAnimalSequence();
+    return;
+  }
+  // A real button always wins over an animal walking behind it.
+  if (UI.list.some(b => inRect(Mouse, b))) return;
+  const index = secretAnimalAt(Mouse.x, Mouse.y, G.time);
+  if (index >= 0) {
+    // Prevent the normal title UI from also receiving this click.
+    Mouse.click = false;
+    secretAnimalClick(index);
+  }
+}
+
+const KEYPAD_ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+
+function typeSecret(ch) {
+  if (SecretAccess.code.length < 16) SecretAccess.code += ch;
+}
+
+function eraseSecret() {
+  SecretAccess.code = SecretAccess.code.slice(0, -1);
+}
+
+function submitSecret() {
+  if (SecretAccess.code.toLowerCase() === 'valens31') G.screen = 'secretMenu';
+  else Sound.play('deny');
+  SecretAccess.code = '';
+  UI.reset();
+}
+
+function leaveSecret() {
+  SecretAccess.code = '';
+  G.screen = 'title';
+  UI.reset();
+}
+
+function drawSecretCode() {
+  ctx.fillStyle = '#08051a'; fillScreen(); sceneStars(G.time);
+  const pad = DeviceInfo.mobile;   // touchscreens get an on-screen keypad
+  const boxY = pad ? 44 : 128;
+  if (pad) {
+    panel(16, 6, 448, 258);
+    text('SECRET ACCESS', W / 2, 18, 15, '#ffcf4d', 'center');
+  } else {
+    panel(75, 55, 330, 160);
+    text('SECRET ACCESS', W / 2, 82, 17, '#ffcf4d', 'center');
+    text('Enter your access code', W / 2, 112, 9, '#fff', 'center');
+  }
+  ctx.fillStyle = '#17112d'; ctx.fillRect(135, boxY, 210, 27);
+  ctx.strokeStyle = '#a88bdf'; ctx.lineWidth = 1; ctx.strokeRect(135, boxY, 210, 27);
+  if (SecretAccess.code) text('\u2022'.repeat(SecretAccess.code.length), W / 2, boxY + 7, 11, '#fff', 'center');
+  if (!pad) {
+    text('Type with your keyboard, then press ENTER', W / 2, 174, 7, '#bdb3d6', 'center');
+    UI.button(190, 185, 100, 20, 'Back', leaveSecret, { size: 8 });
+    return;
+  }
+  KEYPAD_ROWS.forEach((row, r) => {
+    const erase = r === KEYPAD_ROWS.length - 1;
+    const total = row.length * 43 - 3 + (erase ? 89 : 0);
+    const x0 = Math.floor((W - total) / 2), y = 80 + r * 35;
+    [...row].forEach((ch, i) => UI.button(x0 + i * 43, y, 40, 32, ch.toUpperCase(), () => typeSecret(ch), { size: 13 }));
+    if (erase) UI.button(x0 + row.length * 43, y, 86, 32, '\u232b Delete', eraseSecret, { size: 10, color: '#a02c45' });
+  });
+  UI.button(100, 226, 120, 30, 'Back', leaveSecret, { size: 11, color: '#3d3660' });
+  UI.button(260, 226, 120, 30, 'Enter', submitSecret, { size: 11, color: '#397e55' });
+}
+
+function drawSecretMenu() {
+  ctx.fillStyle = '#08051a'; fillScreen(); sceneStars(G.time);
+  panel(62, 4, 356, 262);
+  text('SECRET DEVELOPER MENU', W/2, 16, 15, '#ffcf4d', 'center');
+  // one extra entry after the five biomes: the final battle
+  const lyra = SecretAccess.biome === BIOMES.length;
+  const b = lyra ? { name: 'Umbra\u2019s Void', levels: ['Lyra fight'] } : BIOMES[SecretAccess.biome];
+  text('BIOME', 105, 44, 8, '#bdb3d6', 'center');
+  text(b.name, 240, 44, 11, '#fff', 'center');
+  UI.button(78, 54, 48, 20, '\u2190', () => { SecretAccess.biome = (SecretAccess.biome + BIOMES.length) % (BIOMES.length + 1); SecretAccess.level = 0; });
+  UI.button(354, 54, 48, 20, '\u2192', () => { SecretAccess.biome = (SecretAccess.biome + 1) % (BIOMES.length + 1); SecretAccess.level = 0; });
+  text('LEVEL', 105, 86, 8, '#bdb3d6', 'center');
+  text((SecretAccess.level + 1) + '. ' + b.levels[SecretAccess.level], 240, 86, 10, '#fff', 'center');
+  UI.button(78, 96, 48, 20, '\u2190', () => { SecretAccess.level = (SecretAccess.level + b.levels.length - 1) % b.levels.length; });
+  UI.button(354, 96, 48, 20, '\u2192', () => { SecretAccess.level = (SecretAccess.level + 1) % b.levels.length; });
+  UI.button(100, 126, 280, 26, 'START THIS LEVEL', () => lyra ? startUmbra() : startLevel(SecretAccess.biome, SecretAccess.level), { color: '#397e55', size: 10 });
+  UI.button(100, 160, 135, 22, SecretAccess.infinite ? 'Infinite Coins: ON' : 'Infinite Coins: OFF', () => {
+    if (!SecretAccess.infinite) { SecretAccess.savedCoins = Save.coins; Save.coinsBeforeCheat = Save.coins; SecretAccess.infinite = true; Save.coins = 999999999; }
+    else { SecretAccess.infinite = false; Save.coins = SecretAccess.savedCoins; delete Save.coinsBeforeCheat; }
+    writeSave();
+  }, { size: 8, color: SecretAccess.infinite ? '#397e55' : '#514078' });
+  UI.button(245, 160, 135, 22, SecretAccess.infiniteRelics ? 'Infinite Relics: ON' : 'Infinite Relics: OFF', () => {
+    SecretAccess.infiniteRelics = !SecretAccess.infiniteRelics;
+  }, { size: 8, color: SecretAccess.infiniteRelics ? '#397e55' : '#514078' });
+  UI.button(100, 188, 135, 22, 'Animal Tester', () => startTester(), { size: 8, color: '#2f6f86' });
+  UI.button(245, 188, 135, 22, 'Preview Stats Page', showStats, { size: 8, color: '#2f6f86' });
+  UI.button(172, 228, 136, 22, 'Return to Title', () => { G.screen = 'title'; }, { size: 8 });
+}
+
+const _secretWriteSave = writeSave;
+
+writeSave = function() { if (SecretAccess.infinite) Save.coins = 999999999; _secretWriteSave(); };
+
+function frameDraw__adminPanel(previous, dt) {
+  if (G.screen === 'secretCode' || G.screen === 'secretMenu') {
+    beginFrame(); UI.begin();
+    if (G.screen === 'secretCode') drawSecretCode(); else drawSecretMenu();
+    UI.update(); Keys.clear(); Mouse.click = false; return true;
+  }
+  return previous(dt);
+}
+
+window.addEventListener('keydown', e => {
+  if (G.screen !== 'secretCode') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.key === 'Backspace') eraseSecret();
+  else if (e.key === 'Enter') submitSecret();
+  else if (/^[a-z0-9]$/i.test(e.key)) typeSecret(e.key.toLowerCase());
+}, true);

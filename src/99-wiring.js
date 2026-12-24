@@ -1,0 +1,141 @@
+/* =====================================================================
+   WIRING  -  some functions are built up in layers. This is the one place
+   that says which layers each has, in the order they're added. A layer is
+   given the version before it as `previous`.
+   ===================================================================== */
+function layered(base, ...layers) {
+  return layers.reduce((previous, layer) => function (...args) { return layer.call(this, previous, ...args); }, base);
+}
+
+startLevel = layered(startLevel,
+  startLevel__startLevelExpanded,
+  startLevel__levelIdentity,
+  startLevel__saidOnce,
+  startLevel__mechanics,
+  startLevel__daylight);
+startTutorial = layered(startTutorial,
+  startTutorial__startTutorialExpanded,
+  startTutorial__levelIdentity);
+usePortal = layered(usePortal,
+  usePortal__usePortalExpanded);
+drawTitle = layered(drawTitle,
+  drawTitle__drawTitleExpanded,
+  drawTitle__download);
+frameDraw = layered(frameDraw,
+  frameDraw__saveSlots,
+  frameDraw__adminPanel,
+  frameDraw__download,
+  frameDraw__pixelLook,
+  frameDraw__statsPage,
+  frameDraw__tester);
+Player.prototype.update = layered(Player.prototype.update,
+  Player_update__orion,
+  Player_update__giraffeNeck);
+Boss.prototype.update = layered(Boss.prototype.update,
+  Boss_update__orion,
+  Boss_update__bossOpenings);
+drawPlay = layered(drawPlay,
+  drawPlay__orion);
+updatePlay = layered(updatePlay,
+  updatePlay__orion,
+  updatePlay__finale,
+  updatePlay__levelIdentity,
+  updatePlay__parleyReplies,
+  updatePlay__mechanics,
+  updatePlay__story,
+  updatePlay__fairness,
+  updatePlay__goldenSheep,
+  updatePlay__kingdomGuardians,
+  updatePlay__journeyClock,
+  updatePlay__tester);
+Umbra.prototype.draw = layered(Umbra.prototype.draw,
+  Umbra_draw__bossOpenings);
+drawBackground = layered(drawBackground,
+  drawBackground__finale,
+  drawBackground__scenery,
+  drawBackground__sharpScenery);
+Umbra.prototype.takeHit = layered(Umbra.prototype.takeHit,
+  Umbra_takeHit__umbraHits,
+  Umbra_takeHit__lastBattle);
+Umbra.prototype.possess = layered(Umbra.prototype.possess,
+  Umbra_possess__umbraHits);
+drawEffects = layered(drawEffects,
+  drawEffects__finale,
+  drawEffects__levelIdentity,
+  drawEffects__attackArt,
+  drawEffects__mechanics,
+  drawEffects__skyClouds,
+  drawEffects__kingdomGuardians);
+drawHUD = layered(drawHUD,
+  drawHUD__finale,
+  drawHUD__levelIdentity,
+  drawHUD__parleyReplies,
+  drawHUD__saidOnce,
+  drawHUD__mechanics,
+  drawHUD__tester);
+startUmbra = layered(startUmbra,
+  startUmbra__finale,
+  startUmbra__levelIdentity,
+  startUmbra__parley,
+  startUmbra__lastBattle);
+drawCredits = layered(drawCredits,
+  drawCredits__finale);
+drawComplete = layered(drawComplete,
+  drawComplete__levelIdentity);
+drawCheckpoints = layered(drawCheckpoints,
+  drawCheckpoints__clues,
+  drawCheckpoints__junipersTrail);
+Player.prototype.attack = layered(Player.prototype.attack,
+  Player_attack__giraffeNeck,
+  Player_attack__lastBattle);
+Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__giraffeNeck,
+  Player_draw__pixelLook,
+  Player_draw__rideHero);
+Boss.prototype.rest = layered(Boss.prototype.rest,
+  Boss_rest__bossOpenings);
+Boss.prototype.draw = layered(Boss.prototype.draw,
+  Boss_draw__bossOpenings);
+Shot.prototype.draw = layered(Shot.prototype.draw,
+  Shot_draw__attackArt,
+  Shot_draw__pixelLook);
+Shot.prototype.update = layered(Shot.prototype.update,
+  Shot_update__attackArt);
+STORY[1].draw = layered(STORY[1].draw,
+  STORY1_draw__memory);
+updateScene = layered(updateScene,
+  updateScene__parley,
+  updateScene__films);
+drawScene = layered(drawScene,
+  drawScene__parley,
+  drawScene__films);
+drawDesertCycle = layered(drawDesertCycle,
+  drawDesertCycle__scenery);
+drawDarkness = layered(drawDarkness,
+  drawDarkness__caveDark,
+  drawDarkness__mechanics,
+  drawDarkness__zoom);
+floatText = layered(floatText,
+  floatText__saidOnce);
+loadStage = layered(loadStage,
+  loadStage__saidOnce,
+  loadStage__mechanics,
+  loadStage__fighterState,
+  loadStage__lastBattle,
+  loadStage__goldenSheep);
+Plat.prototype.update = layered(Plat.prototype.update,
+  Plat_update__mechanics);
+drawMechanisms = layered(drawMechanisms,
+  drawMechanisms__mechanics);
+startEnding = layered(startEnding,
+  startEnding__films);
+useItem = layered(useItem,
+  useItem__fairness);
+drawStar = layered(drawStar,
+  drawStar__pixelLook);
+maxHealth = layered(maxHealth,
+  maxHealth__lastBattle);
+Shrine.prototype.update = layered(Shrine.prototype.update,
+  Shrine_update__lastBattle);
+Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
+  Player_tryPossess__goldenSheep);
