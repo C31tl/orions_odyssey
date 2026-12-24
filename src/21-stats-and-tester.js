@@ -63,7 +63,7 @@ function drawStats() {
     panel(x, y, 33, 40, got ? 'rgba(58,44,104,.95)' : 'rgba(18,14,34,.8)', ANIMALS[k].rare ? '#ffd23f' : got ? '#7f6fc0' : '#3a3258');
     drawAnimal(k, x + 16, y + 27, 1.25, false, t + i, got ? 'free' : 'shadow', got);
     const n = (Save.tally || {})[k];
-    if (got) text(n ? '\u00d7' + n : '\u2713', x + 16.5, y + 30, 7, '#fff59a', 'center');
+    if (got) text(n ? '\u00d7' + n : 'OK', x + 16.5, y + 30, 7, '#fff59a', 'center');
     else text('?', x + 16.5, y + 30, 7, '#8d86b0', 'center');
     ctx.restore();
   });
@@ -78,7 +78,7 @@ function drawStats() {
   ctx.restore();
   const counted = Object.values(Save.tally || {}).reduce((a, b) => a + b, 0);
   if (counted < freed) text('Counts and play time start from version 3.0.', 10, H - 12, 6, '#a9a0c8');
-  if (!statsFromChecklist) UI.button(W / 2 - 60, 238, 120, 24, 'Continue \u25b8', () => jumpTo('credits', ['title']), { size: 10, color: '#397e55' });
+  if (!statsFromChecklist) UI.button(W / 2 - 60, 238, 120, 24, 'Continue', () => jumpTo('credits', ['title']), { size: 10, color: '#397e55' });
   else {
     UI.button(W / 2 - 60, 238, 120, 24, '\u2190 Back', closeStats, { size: 10, color: '#3d3660' });
     if (Keys.pressed('back')) closeStats();
@@ -149,8 +149,8 @@ function leaveTester() {
 }
 
 const TESTER_BUTTONS = [
-  { x: 150, y: 30, w: 24, h: 20, label: '\u25c0', act: () => testerForm(-1) },
-  { x: 268, y: 30, w: 24, h: 20, label: '\u25b6', act: () => testerForm(1) },
+  { x: 150, y: 30, w: 24, h: 20, label: '<', act: () => testerForm(-1) },
+  { x: 268, y: 30, w: 24, h: 20, label: '>', act: () => testerForm(1) },
   { x: 295, y: 30, w: 40, h: 20, label: 'Reset', act: () => startTester() },
   { x: 338, y: 30, w: 34, h: 20, label: 'Exit', act: () => { leaveTester(); G.screen = 'secretMenu'; UI.reset(); } }
 ];

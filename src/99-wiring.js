@@ -12,10 +12,13 @@ startLevel = layered(startLevel,
   startLevel__levelIdentity,
   startLevel__saidOnce,
   startLevel__mechanics,
-  startLevel__daylight);
+  startLevel__daylight,
+  startLevel__iris);
 startTutorial = layered(startTutorial,
   startTutorial__startTutorialExpanded,
   startTutorial__levelIdentity);
+completeLevel = layered(completeLevel,
+  completeLevel__overworld);
 usePortal = layered(usePortal,
   usePortal__usePortalExpanded,
   usePortal__gateway);
@@ -99,7 +102,14 @@ Player.prototype.draw = layered(Player.prototype.draw,
   Player_draw__giraffeNeck,
   Player_draw__pixelLook,
   Player_draw__rideHero,
-  Player_draw__gateway);
+  Player_draw__gateway,
+  Player_draw__smooth);
+Player.prototype.setForm = layered(Player.prototype.setForm,
+  Player_setForm__smooth);
+Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
+  Player_tryPossess__smooth);
+respawnPlayer = layered(respawnPlayer,
+  respawnPlayer__iris);
 Boss.prototype.rest = layered(Boss.prototype.rest,
   Boss_rest__bossOpenings);
 Boss.prototype.draw = layered(Boss.prototype.draw,

@@ -52,7 +52,7 @@ class Boss {
       this.hp = 0;
       this.state = 'dazed';
       this.vx = 0;
-      floatText(this.x + this.w / 2, this.y - 20, DeviceInfo.mobile ? 'DAZED! Tap [★]' : 'DAZED! Press [E]', '#fff59a');
+      floatText(this.x + this.w / 2, this.y - 20, DeviceInfo.mobile ? 'DAZED! Tap Possess' : 'DAZED! Press [E]', '#fff59a');
       G.shots = G.shots.filter(s => s.friendly);
     }
   }
@@ -239,7 +239,7 @@ class Boss {
         const a = this.t * 3 + i * 1.57;
         drawStar(cx + Math.cos(a) * this.w * 0.6, this.y - 14 + Math.sin(a) * 6, 6, this.t);
       }
-      if (!(SD && SD.free)) text(DeviceInfo.mobile ? 'Tap [★]' : 'Press [E]', cx, this.y - 40, 10, '#fff59a', 'center');
+      if (!(SD && SD.free)) text(DeviceInfo.mobile ? 'Tap Possess' : 'Press [E]', cx, this.y - 40, 10, '#fff59a', 'center');
     }
   }
 }
@@ -308,7 +308,7 @@ class Umbra {
         this.hp = 0;
         this.state = 'dazed';
         G.shots = G.shots.filter(s => s.friendly);
-        floatText(this.x + this.w / 2, this.y - 20, DeviceInfo.mobile ? 'Now! Tap [★] to purify it' : 'Now! Press [E] to purify it', '#fff59a');
+        floatText(this.x + this.w / 2, this.y - 20, DeviceInfo.mobile ? 'Now! Tap Possess to purify it' : 'Now! Press [E] to purify it', '#fff59a');
       }
     }
   }

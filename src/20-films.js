@@ -280,9 +280,9 @@ function drawFilm(c) {
       panel(bx + 8, by - 9, 44, 13, info[0], info[0]); text(who, bx + 30, by - 7, 8, '#1a0e30', 'center', false);
     }
     wrapText(line.slice(0, c.chars), narr ? W / 2 : bx + 12, by + (narr ? 13 : 11), bw - 24, 10, '#fff', 14, narr ? 'center' : 'left');
-    if (c.chars >= line.length && Math.floor(c.T * 3) % 2) text('\u25bc', bx + bw - 14, by + 32, 8, info[0], 'center');
+    if (c.chars >= line.length && Math.floor(c.T * 3) % 2) poly(ctx, [[bx + bw - 18, by + 34], [bx + bw - 10, by + 34], [bx + bw - 14, by + 39]], info[0]);
   }
-  if (c.T > .3 && !c.out) { const r = skipRect(); panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.75)', '#8d86b0'); text('Skip \u25b8\u25b8', r.x + r.w / 2, r.y + 4, 8, '#e8e0ff', 'center'); }
+  if (c.T > .3 && !c.out) { const r = skipRect(); panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.75)', '#8d86b0'); text('Skip >>', r.x + r.w / 2, r.y + 4, 8, '#e8e0ff', 'center'); }
   /* iris in, iris out */
   const open = c.out ? 1 - easeInOut(clamp(c.out / .5, 0, 1)) : easeOut(clamp(c.T / .6, 0, 1));
   if (open < 1) { ctx.fillStyle = '#05020c'; ctx.beginPath(); ctx.rect(-OX, -OY, VW, VH); ctx.arc(W / 2, H / 2, Math.max(0, open * Math.hypot(VW, VH) / 2), 0, TAU, true); ctx.fill('evenodd'); }

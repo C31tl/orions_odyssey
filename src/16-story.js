@@ -145,7 +145,7 @@ function drawScene__parley(previous) {
   panel(30, 200, W - 60, 52, 'rgba(14,6,28,.92)', dark ? '#c04bff' : '#ffd86b');
   text(who, 44, 208, 9, dark ? '#e58bff' : '#ffd86b');
   text(line, W / 2, 226, 10, '#fff', 'center');
-  text((DeviceInfo.mobile ? 'Tap' : 'Space') + ' \u25b8', W - 44, 240, 7, '#bdb3d6', 'right');
+  text((DeviceInfo.mobile ? 'Tap' : 'Space') + ' >', W - 44, 240, 7, '#bdb3d6', 'right');
   ctx.restore();
 }
 

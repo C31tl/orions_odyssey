@@ -273,7 +273,7 @@ const TUTORIAL_ROWS = [
 const TUTORIAL_SIGNS = [
   { x: 1, text: DeviceInfo.mobile ? 'Use the left and right touchscreen buttons to move.' : 'Move with A / D or the Arrow Keys.' },
   { x: 12, text: DeviceInfo.mobile ? 'Tap the jump button. Hold it to jump higher.' : 'Press SPACE to jump. Hold it to jump higher.' },
-  { x: 30, text: DeviceInfo.mobile ? 'Jump ON the rabbit to daze it and earn 1 coin! Stand close and tap [★].' : 'Jump ON the rabbit to daze it and earn 1 coin! Stand close and press [E].' },
+  { x: 30, text: DeviceInfo.mobile ? 'Jump ON the rabbit to daze it and earn 1 coin! Stand close and tap Possess.' : 'Jump ON the rabbit to daze it and earn 1 coin! Stand close and press [E].' },
   { x: 50, text: DeviceInfo.mobile ? 'Possessing gives you its power. Tap the animal ability button to use it.' : 'Possessing frees the animal and lends you its power. Press [Z] to use its ability.' },
   { x: 68, text: DeviceInfo.mobile ? 'Tap the Orion button to change back. Tap the top-right icons for power-ups or pause.' : 'Press [Q] to return to Orion\u2019s own form. [P] opens the pause menu.' },
   { x: 77, text: 'Coins buy skins. Star relics buy power-ups and gear at the Shop.' },

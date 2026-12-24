@@ -576,8 +576,9 @@ class Player {
     } else {
       let pose = 'idle';
       if (!this.onGround && !this.inWater) pose = 'jump';
-      else if (moving) pose = Math.floor(this.t * 8) % 2 ? 'run1' : 'run2';
-      drawSprite(orionSprites[pose], cx + this.dir * 1, by, 1, this.dir < 0, sx, sy);
+      else if (moving) pose = ['run1', 'idle', 'run2', 'idle'][Math.floor(this.t * 13) % 4];
+      const bob = pose === 'run1' || pose === 'run2' ? 1 : !moving && this.onGround && Math.sin(this.t * 3) > .6 ? .5 : 0;
+      drawSprite(orionSprites[pose], cx + this.dir * 1, by - bob, 1, this.dir < 0, sx, sy);
     }
     if (this.shield) {
       ctx.strokeStyle = 'rgba(90,200,255,.85)';

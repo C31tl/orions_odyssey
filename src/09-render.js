@@ -321,7 +321,8 @@ function drawPlay() {
   for (const e of G.enemies) {
     if (e.state === 'dazed' && Math.hypot(e.x + 7 - p.x - p.w / 2, e.y + 7 - p.y - p.h / 2) < 46) {
       panel(e.x - 1, e.y - 32, 17, 15, '#2b1b4a');
-      text(DeviceInfo.mobile ? '★' : 'E', e.x + 7.5, e.y - 30, 10, '#fff59a', 'center');
+      if (DeviceInfo.mobile) drawStar(e.x + 7.5, e.y - 25, 5, 0, '#fff59a');
+      else text('E', e.x + 7.5, e.y - 30, 10, '#fff59a', 'center');
     }
   }
   ctx.restore();
@@ -481,7 +482,7 @@ function drawHUD() {
     } else {
       drawSprite(orionSprites.idle, 22, 95, 1, false);
       text('Orion', 42, 72, 9, '#ffcf4d');
-      text('Daze, then tap \u2605', 42, 85, 7, '#e8e0f5');
+      text('Daze, then Possess', 42, 85, 7, '#e8e0f5');
     }
   } else {
     controlsCard(p, t);

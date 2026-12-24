@@ -1,0 +1,385 @@
+/* =====================================================================
+   23  THE OVERWORLD
+   Each kingdom's level map: a scrolling island with a road Orion walks,
+   paths that open as levels are beaten, and the King's castle at the end.
+   ===================================================================== */
+const WORLD_W = 880;
+const STOPS = [[96, 156], [208, 112], [318, 164], [430, 116], [544, 168], [650, 110], [780, 146]];
+const MAP_HOME = [34, 176];                                       // where the road begins
+
+let galleryBiome_seen = -1, levelSel = 0, levelSeenAt = -9;
+const map = { s: 0, v: 0, cam: 0, face: 1, moving: false, enter: null, reveal: null, deco: [], dust: [] };
+const mapAt = {};                                             // where Orion last stood in each kingdom
+
+/* the road: a smooth curve through every stop, measured so he walks it at an even pace */
+const ROAD = (() => {
+  const P = [MAP_HOME, ...STOPS], segs = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], pts = [];
+    for (let k = 0; k <= 30; k++) {
+      const u = k / 30;
+      const at = j => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u);
+      pts.push([at(0), at(1)]);
+    }
+    let len = 0;
+    const acc = pts.map((p, k) => (len += k ? Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) : 0));
+    segs.push({ pts, acc, len });
+  }
+  return segs;                                                // segs[0] is home to stop 0; segs[i + 1] is stop i to i + 1
+})();
+
+function roadPoint(s) {                                       // s = 0 at stop 0, 6 at the castle
+  const i = clamp(Math.floor(s), 0, 5), u = clamp(s - i, 0, 1), g = ROAD[i + 1], want = u * g.len;
+  let k = 1;
+  while (k < 30 && g.acc[k] < want) k++;
+  const f = (want - g.acc[k - 1]) / (g.acc[k] - g.acc[k - 1] || 1);
+  return [lerp(g.pts[k - 1][0], g.pts[k][0], f), lerp(g.pts[k - 1][1], g.pts[k][1], f)];
+}
+
+const levelKind = (bi, l) => l === 6 ? bi.king : bi.animals[l % bi.animals.length];
+const openCount = b => [0, 1, 2, 3, 4, 5, 6].filter(l => levelUnlocked(b, l)).length;
+
+/* scenery is scattered once per kingdom, keeping clear of the road and the stops */
+function mapDecor(b) {
+  const out = [], road = ROAD.flatMap(g => g.pts);
+  for (let i = 0; i < 260 && out.length < 72; i++) {
+    const x = hash2(i, b + 21) * (WORLD_W + 80) - 40, y = 88 + hash2(i, b + 47) * 108;
+    if (road.some(p => Math.hypot((p[0] - x) * .8, p[1] - y) < 19)) continue;
+    if (STOPS.some(p => Math.abs(p[0] + 8 - x) < 34 && y > p[1] - 24 && y < p[1] + 30)) continue;
+    if (out.some(d => Math.hypot(d.x - x, (d.y - y) * 1.8) < 17)) continue;
+    const r = hash2(i, b + 83);
+    out.push({ x, y, s: .7 + hash2(i, 5) * .5, type: r < .42 ? 'tree' : r < .62 ? 'rock' : r < .86 ? 'tuft' : 'bush' });
+  }
+  return out;
+}
+
+function mapThing(b, d, t) {
+  const { x, y, s } = d, sway = Math.sin(t * 1.3 + x * .07) * 1.2 * s;
+  const shadow = r => disc(ctx, x + 3, y + 1, r * s, r * s * .36, 'rgba(0,0,0,.22)');
+  if (d.type === 'tree') {
+    shadow(11);
+    if (b === 0) { ctx.fillStyle = '#7a4a2a'; ctx.fillRect(x - 1.5, y - 10 * s, 3, 11 * s); const c = x % 3 > 1 ? ['#e8749f', '#ff9ec4', '#ffd1e2'] : ['#2f7d3a', '#43a04a', '#7ccb62']; disc(ctx, x + sway, y - 15 * s, 10 * s, 9 * s, c[0]); disc(ctx, x + sway - 1, y - 17 * s, 8 * s, 7 * s, c[1]); disc(ctx, x + sway - 3, y - 19 * s, 3.5 * s, 3 * s, c[2]); }
+    else if (b === 1) { ctx.fillStyle = '#6b4226'; ctx.fillRect(x - 1.5, y - 17 * s, 3, 18 * s); disc(ctx, x + sway, y - 19 * s, 15 * s, 5.5 * s, '#5e7f24'); disc(ctx, x + sway - 2, y - 21 * s, 11 * s, 4 * s, '#8aab39'); }
+    else if (b === 2) { ctx.fillStyle = '#4a2f1c'; ctx.fillRect(x - 1, y - 4, 2.5, 5); for (let k = 0; k < 3; k++) poly(ctx, [[x - (10 - k * 2.4) * s, y - (3 + k * 7) * s], [x + sway * (k / 2), y - (16 + k * 7) * s], [x + (10 - k * 2.4) * s, y - (3 + k * 7) * s]], ['#1f5232', '#2a6b3f', '#38854d'][k]); }
+    else if (b === 3) { ctx.fillStyle = '#4a3a33'; ctx.fillRect(x - 1, y - 4, 2.5, 5); for (let k = 0; k < 3; k++) { const w = (9 - k * 2.2) * s, by = y - (3 + k * 6.5) * s, ty = y - (15 + k * 6.5) * s; poly(ctx, [[x - w, by], [x + sway * (k / 3), ty], [x + w, by]], '#3d7a78'); poly(ctx, [[x - w * .45, by - (by - ty) * .55], [x + sway * (k / 3), ty], [x + w * .45, by - (by - ty) * .55]], '#f2fbff'); } }
+    else { ctx.fillStyle = '#3f8a4d'; ctx.fillRect(x - 2.5, y - 20 * s, 5, 21 * s); ctx.fillRect(x - 8 * s, y - 13 * s, 6 * s, 3); ctx.fillRect(x - 8 * s, y - 17 * s, 3, 5 * s); ctx.fillRect(x + 2, y - 9 * s, 6 * s, 3); ctx.fillRect(x + 6 * s, y - 14 * s, 3, 6 * s); ctx.fillStyle = '#6fbf6a'; ctx.fillRect(x - 1.5, y - 20 * s, 1.5, 20 * s); }
+  } else if (d.type === 'rock') {
+    shadow(8);
+    const c = [['#8d8a9a', '#c2bfd0'], ['#9a6b45', '#cf9a68'], ['#5f6b64', '#93a398'], ['#8fb6d6', '#e3f4ff'], ['#b0814a', '#e6bd7c']][b];
+    poly(ctx, [[x - 7 * s, y + 1], [x - 4 * s, y - 6 * s], [x + 2 * s, y - 8 * s], [x + 7 * s, y + 1]], c[0]);
+    poly(ctx, [[x - 4 * s, y - 6 * s], [x + 2 * s, y - 8 * s], [x + 1, y - 3 * s], [x - 5 * s, y - 2 * s]], c[1]);
+  } else if (d.type === 'bush') {
+    shadow(9);
+    const c = [['#3a8f45', '#63b955'], ['#8a8a2e', '#b7ad48'], ['#27603a', '#3f8a4f'], ['#cfe6f5', '#ffffff'], ['#8a7a3a', '#b8a65a']][b];
+    for (const [dx, r] of [[-5, 4.5], [5, 4.5], [0, 6]]) disc(ctx, x + dx * s, y - 3 * s, r * s, r * s * .8, c[0]);
+    disc(ctx, x - 1, y - 6 * s, 3.5 * s, 2.5 * s, c[1]);
+    if (b === 0 || b === 2) { ctx.fillStyle = b ? '#ffd23f' : '#ff5c74'; ctx.fillRect(x - 4, y - 5, 2, 2); ctx.fillRect(x + 3, y - 3, 2, 2); }
+  } else {
+    const c = ['#2f8a3c', '#a8862c', '#1f5c36', '#9cc4e2', '#a87c3c'][b];
+    for (const [dx, h] of [[-3, 5], [0, 7], [3, 4]]) poly(ctx, [[x + dx - 1.4, y], [x + dx + sway, y - h * s], [x + dx + 1.4, y]], c);
+    if (b === 0 && x % 2 > 1) { disc(ctx, x + 5, y - 4, 1.8, 1.8, '#fff'); disc(ctx, x + 5, y - 4, .8, .8, '#ffd23f'); }
+  }
+}
+
+function blob(cx, cy, rx, ry, seed, color) { mapIsland(cx, cy, rx, ry, seed, color, 0); }
+
+function drawLand(b, t) {
+  const bi = BIOMES[b];
+  const top = x => 92 + Math.sin(x * .017 + b) * 9 + Math.sin(x * .043 + b * 3) * 4;
+  const foot = x => 204 + Math.sin(x * .021 + b * 2) * 6;
+  const shore = (dy, color) => {
+    ctx.fillStyle = color; ctx.beginPath();
+    for (let x = -120; x <= WORLD_W + 120; x += 10) ctx[x === -120 ? 'moveTo' : 'lineTo'](x, top(x) + dy);
+    for (let x = WORLD_W + 120; x >= -120; x -= 10) ctx.lineTo(x, foot(x) + dy);
+    ctx.fill();
+  };
+  // the water (dunes, in the desert) below the island
+  const sea = [['#3f9fd8', '#2a77b8'], ['#4aa7b8', '#2f7f99'], ['#2f7d86', '#1f5c6b'], ['#2b5f9e', '#18396e'], ['#c98a45', '#9c6430']][b];
+  const g = ctx.createLinearGradient(0, 190, 0, 280); g.addColorStop(0, sea[0]); g.addColorStop(1, sea[1]);
+  ctx.fillStyle = g; ctx.fillRect(map.cam - OX - 10, 190, VW + 20, 120 + OY);
+  shore(22, 'rgba(255,255,255,' + (.35 + Math.sin(t * 2) * .12) + ')');      // surf
+  shore(18, sea[1]);
+  shore(14, bi.groundDark || bi.ground);                                     // cliff
+  shore(7, bi.ground);
+  shore(0, bi.top);
+  ctx.fillStyle = 'rgba(0,0,0,.14)';
+  for (let x = -100; x < WORLD_W + 100; x += 17) ctx.fillRect(x + hash2(x, 3) * 8, foot(x) + 5 + hash2(x, 4) * 6, 3, 3);
+  for (let i = 0; i < 38; i++) blob(hash2(i, b + 9) * WORLD_W, 108 + hash2(i, b + 10) * 82, 14 + hash2(i, 12) * 22, 5 + hash2(i, 13) * 7, i, i % 2 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.07)');
+  for (const i of [1, 3, 5]) {                                               // raised ground under the high stops
+    const [x, y] = STOPS[i];
+    blob(x + 6, y + 19, 58, 17, i + b, 'rgba(0,0,0,.2)');
+    blob(x, y + 13, 56, 17, i + b, bi.groundDark || bi.ground);
+    blob(x, y + 8, 56, 17, i + b, bi.ground);
+    blob(x, y + 2, 56, 17, i + b, bi.top);
+    blob(x - 8, y - 2, 34, 8, i + b + 4, 'rgba(255,255,255,.14)');
+  }
+  for (const [x, y] of [[264, 116], [600, 186]]) {                           // ponds
+    blob(x, y, 27, 10, 3 + b, bi.groundDark || bi.ground);
+    blob(x, y + 1.5, 23, 7.5, 3 + b, b === 3 ? '#cfeeff' : sea[0]);
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    for (let k = 0; k < 3; k++) ctx.fillRect(x - 14 + k * 11 + Math.sin(t * 2 + k) * 3, y + (k % 2) * 3, 5, 1);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 34; i++) {                                             // ripples
+    const x = (hash2(i, 31) * (WORLD_W + 200) + t * (4 + i % 3)) % (WORLD_W + 200) - 100, y = 232 + hash2(i, 32) * 36;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 4, y - 3, x + 8, y); ctx.stroke();
+  }
+}
+
+function strokeRoad(pts, width, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y + 3)); ctx.stroke();
+}
+
+function drawRoad(b, t) {
+  const open = openCount(b);
+  ROAD.forEach((g, i) => {                                     // segment i leads to stop i
+    let part = i < open ? 1 : 0;
+    if (map.reveal && map.reveal.b === b && i === map.reveal.seg) part = easeOut(clamp((map.reveal.t - .25) / 1.1, 0, 1));
+    if (part < 1) for (let k = 3; k < 30; k += 4) disc(ctx, g.pts[k][0], g.pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)');
+    if (part <= 0) return;
+    const pts = g.pts.slice(0, Math.max(2, Math.round(part * 30) + 1));
+    strokeRoad(pts, 13, 'rgba(70,42,20,.55)');
+    strokeRoad(pts, 10, b === 3 ? '#b9a58c' : '#c99a5c');
+    strokeRoad(pts, 7, b === 3 ? '#d9cbb2' : '#ecd29a');
+    for (let k = 3; k < pts.length - 1; k += 5) disc(ctx, pts[k][0] + (k % 2 ? 1.5 : -1.5), pts[k][1] + 3, 1.5, 1, 'rgba(120,80,40,.4)');
+    if (part < 1) { const [x, y] = pts[pts.length - 1]; softGlow(x, y + 3, 12, '#fff59a', 1); for (let k = 0; k < 5; k++) fourPoint(x + Math.cos(t * 8 + k * 1.3) * 10, y + Math.sin(t * 8 + k * 1.3) * 7, 2.5, '#fff'); }
+  });
+}
+
+function drawStopDot(b, l, t) {
+  const [x, y] = STOPS[l], open = levelUnlocked(b, l) && !(map.reveal && map.reveal.b === b && map.reveal.seg === l && map.reveal.t < 1.35), done = levelDone(b, l);
+  const [rim, face, shine] = done ? ['#1d5fa8', '#3da5ff', '#bfe6ff'] : open ? ['#8f1730', '#ff4560', '#ffc2cb'] : ['#44434f', '#8a8998', '#c4c3d0'];
+  if (open && !done) { const k = (t * .9) % 1; ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y + 3, 13 + k * 12, 8 + k * 7, 0, 0, TAU); ctx.stroke(); }
+  disc(ctx, x, y + 6, 15, 9, 'rgba(0,0,0,.3)');
+  disc(ctx, x, y + 4.5, 14, 8.5, rim);
+  disc(ctx, x, y + 2.5, 14, 8.5, '#fff');
+  disc(ctx, x, y + 2.5, 11.5, 6.8, rim);
+  disc(ctx, x, y + 1.8, 10.5, 6, face);
+  disc(ctx, x - 3.5, y, 3.5, 1.8, shine);
+  disc(ctx, x, y + 17, 7, 6, 'rgba(20,12,36,.85)');
+  text(String(l + 1), x, y + 13, 8, '#fff', 'center');
+  if (done) { const m = Save.stars[b][l] || 0; for (let i = 0; i < 3; i++) drawStar(x - 8 + i * 8, y + 28, 3.4, 0, m >> i & 1 ? '#ffe45c' : '#3b3556'); }
+}
+
+function drawCastle(b, t) {
+  const [x, y] = STOPS[6], cx = x + 26, base = y - 4, done = levelDone(b, 6);
+  const [stone, dark, roof] = [['#d9d4e8', '#a49fbb', '#e0556a'], ['#e8c48c', '#b88a55', '#b4532f'], ['#a9b8a0', '#71836c', '#6b4a8f'], ['#e3f3ff', '#9cc4e6', '#3d6fc4'], ['#f0d08c', '#c29a55', '#2f8f8a']][b];
+  disc(ctx, cx + 4, base + 3, 44, 9, 'rgba(0,0,0,.25)');
+  const tower = (tx, w, h) => {
+    ctx.fillStyle = stone; ctx.fillRect(tx - w / 2, base - h, w, h);
+    ctx.fillStyle = dark; ctx.fillRect(tx + w / 2 - 4, base - h, 4, h);
+    for (let i = 0; i < 3; i++) ctx.fillRect(tx - w / 2 + i * (w - 3) / 2, base - h - 4, 3, 4);
+    poly(ctx, [[tx - w / 2 - 2, base - h - 4], [tx, base - h - 4 - w], [tx + w / 2 + 2, base - h - 4]], roof);
+    ctx.fillStyle = '#3a2b4a'; ctx.fillRect(tx - 2, base - h + 9, 4, 7);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillRect(tx - 1, base - h + 11, 2, 3);
+    ctx.fillStyle = '#5a4a5a'; ctx.fillRect(tx - .5, base - h - 4 - w - 9, 1, 9);
+    poly(ctx, [[tx, base - h - 4 - w - 9], [tx + 9, base - h - 4 - w - 6.5 + Math.sin(t * 5 + tx) * 1.5], [tx, base - h - 4 - w - 4]], done ? '#ffd23f' : '#8b3fd0');
+  };
+  tower(cx - 26, 17, 40); tower(cx + 30, 17, 40); tower(cx + 2, 24, 52);
+  ctx.fillStyle = stone; ctx.fillRect(cx - 26, base - 24, 56, 24);
+  ctx.fillStyle = dark; ctx.fillRect(cx - 26, base - 24, 56, 3);
+  for (let i = 0; i < 6; i++) ctx.fillRect(cx - 24 + i * 9.5, base - 28, 5, 4);
+  ctx.fillStyle = '#4a2c1c'; ctx.beginPath(); ctx.arc(cx + 2, base - 9, 8, Math.PI, 0); ctx.fill(); ctx.fillRect(cx - 6, base - 9, 16, 9);
+  drawCrown(cx + 2, base - 37, 1.2, t);
+  if (!done) softGlow(cx + 2, base - 32, 46, '#9b30e0', .3 + Math.sin(t * 2) * .1);
+}
+
+function drawHome(t) {
+  const [x, y] = MAP_HOME;
+  disc(ctx, x + 2, y + 3, 20, 5, 'rgba(0,0,0,.25)');
+  ctx.fillStyle = '#f3e2bd'; ctx.fillRect(x - 24, y - 20, 24, 20);
+  poly(ctx, [[x - 28, y - 19], [x - 12, y - 34], [x + 4, y - 19]], '#c94f45');
+  ctx.fillStyle = '#6b4226'; ctx.fillRect(x - 15, y - 11, 7, 11);
+  ctx.fillStyle = '#7fd4ff'; ctx.fillRect(x - 22, y - 15, 5, 5);
+  for (let i = 0; i < 3; i++) { const k = (t * .35 + i / 3) % 1; disc(ctx, x - 4 + k * 8, y - 33 - k * 18, 2 + k * 3, 2 + k * 2, 'rgba(255,255,255,' + (.7 - k * .7) + ')'); }
+}
+
+/* ---------- walking, choosing, going in ---------- */
+function mapArrive(b) {
+  const best = openCount(b) - 1;
+  let s = mapAt[b];
+  if (s === undefined) { s = 0; for (let l = 0; l <= best; l++) { s = l; if (!levelDone(b, l)) break; } }
+  map.s = clamp(s, 0, Math.max(0, best)); map.v = 0; map.enter = null; map.dust = [];
+  levelSel = map.s;
+  if (map.reveal && map.reveal.b === b) { levelSel = map.reveal.seg; map.reveal.t = 0; }
+  map.deco = mapDecor(b);
+  map.cam = clamp(roadPoint(map.s)[0] - BASE_W / 2, 0, WORLD_W - BASE_W);
+  G.fade = .8;
+}
+
+function switchKingdom(b, at) {
+  galleryBiome = b; mapAt[b] = at; Sound.play('portal');
+}
+
+function mapChoose(b, l) {
+  if (map.enter) return;
+  if (!levelUnlocked(b, l)) { Sound.play('deny'); floatLock = { l, t: 1.2 }; return; }
+  if (levelSel === l && Math.abs(map.s - l) < .02) mapEnter(b, l);
+  else { levelSel = l; Sound.play('tick'); }
+}
+
+function mapEnter(b, l) {
+  if (map.enter || !levelUnlocked(b, l)) return;
+  levelSel = l; map.enter = { t: 0, b, l }; Sound.play('jump');
+}
+
+let floatLock = null;
+
+function mapStep(b, dt) {
+  if (map.reveal && map.reveal.b === b) {                      // a new road unrolls, then Orion walks it
+    const before = map.reveal.t; map.reveal.t += dt;
+    if (before < .25 && map.reveal.t >= .25) Sound.play('star');
+    if (map.reveal.t >= 1.5) { levelSel = map.reveal.seg; map.reveal = null; }
+  }
+  if (floatLock && (floatLock.t -= dt) <= 0) floatLock = null;
+  if (!map.enter && !map.reveal) {
+    const step = (Keys.pressed('right') || Keys.pressed('downk') ? 1 : 0) - (Keys.pressed('left') || Keys.pressed('up') ? 1 : 0);
+    if (step > 0) {
+      if (levelSel < 6 && levelUnlocked(b, levelSel + 1)) { levelSel++; Sound.play('tick'); }
+      else if (levelSel === 6 && b < 4 && biomeUnlocked(b + 1)) switchKingdom(b + 1, 0);
+      else Sound.play('deny');
+    } else if (step < 0) {
+      if (levelSel > 0) { levelSel--; Sound.play('tick'); }
+      else if (b > 0) switchKingdom(b - 1, 6);
+    }
+  }
+  const gap = levelSel - map.s, dist = Math.abs(gap);
+  if (dist > .002 && !map.reveal) {
+    const want = Math.min(dist > 1 ? 3.6 : 2.2, dist * 7 + .3);
+    map.v = approach(map.v, want, dt * 9);
+    const move = Math.min(dist, map.v * dt), before = roadPoint(map.s)[0];
+    map.s += Math.sign(gap) * move;
+    const now = roadPoint(map.s)[0];
+    if (Math.abs(now - before) > .05) map.face = now > before ? 1 : -1;
+    map.moving = true;
+    if (Math.random() < dt * 16) { const [x, y] = roadPoint(map.s); map.dust.push({ x: x - map.face * 4, y: y + 3, t: 0 }); }
+  } else { map.s = dist <= .002 ? levelSel : map.s; map.v = 0; map.moving = false; }
+  mapAt[b] = levelSel;
+  for (const d of map.dust) d.t += dt;
+  map.dust = map.dust.filter(d => d.t < .45);
+  const lead = map.reveal ? STOPS[map.reveal.seg][0] : roadPoint(map.s)[0] + map.face * 30;
+  map.cam = lerp(map.cam, clamp(lead - BASE_W / 2, 0, WORLD_W - BASE_W), 1 - Math.pow(.02, dt));
+  if (map.enter && (map.enter.t += dt) > .85) {
+    const { l } = map.enter;
+    map.enter = null;
+    startLevel(b, l);
+    return true;
+  }
+  return false;
+}
+
+function drawMapOrion(t) {
+  let [x, y] = roadPoint(map.s), lift = 0, spin = 0, size = 1;
+  if (map.enter) {
+    const k = clamp(map.enter.t / .6, 0, 1);
+    lift = Math.sin(k * Math.PI) * 34 - (k > .5 ? (k - .5) * 8 : 0); spin = k * TAU; size = 1 - clamp((k - .7) / .3, 0, 1) * .8;
+  }
+  const walking = map.moving && !map.enter;
+  const pose = map.enter ? 'jump' : walking ? ['run1', 'idle', 'run2', 'idle'][Math.floor(t * 12) % 4] : 'idle';
+  const bob = walking ? Math.abs(Math.sin(t * 19)) * 2 : Math.sin(t * 3) * .5 + .5;
+  disc(ctx, x, y + 3, 8 - lift * .1, 3, 'rgba(0,0,0,.35)');
+  ctx.save();
+  ctx.translate(x, y + 3 - lift - bob - 14);
+  ctx.scale(size * Math.cos(spin), size);
+  drawSprite(orionSprites[pose], 0, 14, 1.45, map.face < 0);
+  ctx.restore();
+}
+
+function drawLevelDetails(b, l) {
+  const bi = BIOMES[b], done = levelDone(b, l), x = 92, y = 222, w = 296, h = 44;
+  panel(x, y, w, h, 'rgba(20,14,38,.93)', done ? '#3da5ff' : '#ff4560');
+  disc(ctx, x + 24, y + h / 2, 17, 17, '#fff'); disc(ctx, x + 24, y + h / 2, 15, 15, done ? '#3da5ff' : '#ff4560');
+  text((b + 1) + '-' + (l + 1), x + 24, y + h / 2 - 5, 10, '#fff', 'center');
+  text(bi.levels[l], x + 48, y + 6, 12, '#ffcf4d');
+  text(l === 6 ? bi.kingName + '\u2019s castle' : ANIMALS[levelKind(bi, l)].name + ' guardian', x + 48, y + 21, 8, '#fff');
+  const m = Save.stars[b][l] || 0;
+  for (let i = 0; i < 3; i++) drawStar(x + 53 + i * 11, y + 36, 4, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
+  text('Best', x + 90, y + 32, 7, '#c8bfe6');
+  for (let st = 0; st < 3; st++) {
+    const best = (Save.best || {})[b + '-' + l + '-' + st];
+    if (best) drawMedal(x + 115 + st * 11, y + 36, best.m, 4);
+    else disc(ctx, x + 115 + st * 11, y + 36, 3.2, 3.2, '#37314f');
+  }
+}
+
+function drawGallery() {
+  let b = galleryBiome;
+  const t = G.time, dt = clamp(t - levelSeenAt, 0, .05);
+  Sound.music('title');
+  if (t - levelSeenAt > .25 || galleryBiome_seen !== b) mapArrive(b);
+  levelSeenAt = t; galleryBiome_seen = b;
+  if (mapStep(b, dt)) return;
+  b = galleryBiome;
+  const bi = BIOMES[b];
+  if (b !== galleryBiome_seen) { mapArrive(b); galleryBiome_seen = b; }
+
+  drawBackground(bi, map.cam * .8, 0, t);
+  ctx.save(); ctx.translate(-Math.round(map.cam), 0);
+  drawLand(b, t);
+  mapScenery(b, 160, 190, t); mapScenery(b, 372, 98, t); mapScenery(b, 590, 96, t);
+  drawRoad(b, t);
+  for (let l = 0; l < 7; l++) drawStopDot(b, l, t);
+
+  // everything that stands up is drawn back to front
+  const things = map.deco.filter(d => d.x > map.cam - OX - 30 && d.x < map.cam + W + OX + 30).map(d => ({ y: d.y, draw: () => mapThing(b, d, t) }));
+  things.push({ y: STOPS[6][1] - 6, draw: () => drawCastle(b, t) });
+  things.push({ y: MAP_HOME[1] - 4, draw: () => drawHome(t) });
+  for (let l = 0; l < 7; l++) {                                // each guardian paces beside its stop
+    const [x, y] = STOPS[l], open = levelUnlocked(b, l), done = levelDone(b, l), king = l === 6;
+    const roam = Math.sin(t * .8 + l * 2), ax = x + (king ? 34 : 24) + roam * 4, ay = y - (king ? 1 : 5);
+    things.push({ y: ay, draw: () => {
+      disc(ctx, ax, ay, king ? 14 : 9, 3, 'rgba(0,0,0,.25)');
+      drawAnimal(levelKind(bi, l), ax, ay + 1, king ? 2 : 1.35, Math.cos(t * .8 + l * 2) < 0, t + l, open ? (done ? 'free' : 'evil') : 'shadow', open && Math.abs(Math.cos(t * .8 + l * 2)) > .5);
+      if (king && done) drawCrown(ax, ay - 34, 1.1, t);
+    } });
+  }
+  things.push({ y: roadPoint(map.s)[1] + 4, draw: () => {
+    for (const d of map.dust) disc(ctx, d.x, d.y - d.t * 8, 2 + d.t * 6, 1.5 + d.t * 4, 'rgba(255,245,220,' + (.6 - d.t * 1.3) + ')');
+    drawMapOrion(t);
+  } });
+  things.sort((p, q) => p.y - q.y).forEach(p => p.draw());
+  for (let l = 0; l < 7; l++) if (!levelUnlocked(b, l)) drawLock(STOPS[l][0], STOPS[l][1] - 10);
+  if (floatLock) text('Locked', STOPS[floatLock.l][0], STOPS[floatLock.l][1] - 32, 9, '#ffb3b3', 'center');
+  for (let i = 0; i < 6; i++) {                                // cloud shadows and a few low clouds drift by
+    const x = (hash2(i, b + 61) * (WORLD_W + 300) + t * (7 + i)) % (WORLD_W + 300) - 150;
+    disc(ctx, x, 120 + hash2(i, 62) * 70, 34, 11, 'rgba(10,20,50,.08)');
+    if (i < 3) mapCloud(x + 40, 68 + i * 9, 1.3, .7);
+  }
+  ctx.restore();
+
+  // buttons: Play comes first so that Enter or jump always means "go in"
+  const over = UI.prev.findIndex(u => Mouse.x >= u.x && Mouse.x <= u.x + u.w && Mouse.y >= u.y && Mouse.y <= u.y + u.h);
+  UI.focus = over >= 0 ? over : 0;
+  drawLevelDetails(b, levelSel);
+  UI.button(318, 229, 62, 30, 'Play', () => mapEnter(b, levelSel), { size: 13, color: '#e0364f' });
+  panel(154, 3, 172, 34, 'rgba(20,14,38,.88)', '#f5d67b');
+  text(bi.name, W / 2, 5, 16, '#ffcf4d', 'center');
+  text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics', W / 2, 25, 7, '#fff', 'center');
+  if (b > 0) UI.button(126, 8, 24, 24, '<', () => switchKingdom(b - 1, 6), { color: '#3d3660' });
+  if (b < 4 && biomeUnlocked(b + 1)) UI.button(330, 8, 24, 24, '>', () => switchKingdom(b + 1, 0), { color: '#3d3660' });
+  UI.button(6, 6, 56, 18, 'Back', back, { color: '#3d3660' });
+  UI.button(W - 74, 6, 68, 18, 'World Map', () => go('map'), { color: '#2f7a57' });
+  UI.button(W - 74, 28, 68, 18, 'Shop', () => { shopBiome = b; shopMsg = ''; go('shop'); }, { color: '#b77900' });
+  UI.button(6, 28, 56, 18, 'Tutorial', () => startTutorial(), { color: '#3d3660' });
+  panel(W - 74, 50, 68, 15, 'rgba(20,14,38,.85)', '#8d86b0');
+  drawCoin(W - 65, 57.5, t); text(String(Save.coins), W - 12, 53, 8, '#ffe45c', 'right');
+
+  if (Mouse.click) for (let l = 0; l < 7; l++) {               // tap a stop to walk there, again to go in
+    const [x, y] = STOPS[l];
+    if (Math.abs(Mouse.x + map.cam - x) < 24 && Mouse.y > y - 30 && Mouse.y < y + 24 && Mouse.y < 220) { Mouse.click = false; mapChoose(b, l); }
+  }
+  if (map.enter) {                                             // the iris closes on him
+    const k = 1 - clamp((map.enter.t - .4) / .45, 0, 1), [x, y] = roadPoint(map.s);
+    if (k < 1) { ctx.fillStyle = '#0a0620'; ctx.beginPath(); ctx.rect(-OX - 2, -OY - 2, VW + 4, VH + 4); ctx.arc(x - map.cam, y - 8, Math.max(0, k * 520), 0, TAU, true); ctx.fill(); }
+  }
+}
+
+/* beating a level for the first time opens the road to the next */
+function completeLevel__overworld(previous) {
+  if (G.finishTimer > 0) return previous();
+  const b = G.biomeIndex, l = G.levelIndex, first = !levelDone(b, l);
+  previous();
+  mapAt[b] = l;
+  if (first && l < 6) map.reveal = { b, seg: l + 1, t: 0 };
+}

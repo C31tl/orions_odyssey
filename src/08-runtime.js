@@ -248,7 +248,7 @@ function loadStage(s, form, hp) {
     G.bannerSub = KING_MOVES[G.boss.kind].title;
   } else if (G.boss) {
     G.bannerText = G.boss.name;
-    G.bannerSub = DeviceInfo.mobile ? 'Daze it, then tap [★] to possess it' : 'Daze it, then press [E] to possess it';
+    G.bannerSub = DeviceInfo.mobile ? 'Daze it, then tap Possess' : 'Daze it, then press [E] to possess it';
   } else {
     G.bannerText = (G.levelIndex + 1) + '. ' + G.biome.levels[G.levelIndex];
     G.bannerSub = G.biome.name + '  \u2022  Stage ' + (s + 1) + ' of 3';

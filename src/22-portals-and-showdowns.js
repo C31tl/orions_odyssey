@@ -73,7 +73,7 @@ function drawPortal(p, t) {
     ctx.fillStyle = 'rgba(' + (i % 3 ? '190,245,255,' : '255,240,160,') + (1 - k) * glow + ')';
     ctx.fillRect(cx + Math.cos(a) * k * 40, cy + Math.sin(a) * k * 36, 2, 2);
   }
-  if (near > .35 && !G.warp && !G.tutorial) text('Stage ' + (G.stageIndex + 2) + ' \u25B6', cx, top - 11 + Math.sin(t * 4) * 1.5, 8, '#dffaff', 'center');
+  if (near > .35 && !G.warp && !G.tutorial) text('Stage ' + (G.stageIndex + 2), cx, top - 11 + Math.sin(t * 4) * 1.5, 8, '#dffaff', 'center');
 }
 
 /* ---------- the trip through: Orion is drawn in, the iris closes, and it opens on the next stage ---------- */
@@ -112,10 +112,11 @@ function updatePlay__gateway(previous, dt) {
 
 function Player_draw__gateway(previous) {
   const w = G.warp;
-  if (!w || this !== G.player || w.phase !== 'in') { previous.call(this); return; }
-  const k = clamp(w.t / WARP_IN, 0, 1), s = Math.max(.06, 1 - k * k);
+  if (!w || this !== G.player) { previous.call(this); return; }
+  const out = w.phase === 'out';                      // spun into the gate, and spun back out of it
+  const k = out ? 1 - easeOut(clamp(w.t / (WARP_OUT * .8), 0, 1)) : clamp(w.t / WARP_IN, 0, 1), s = Math.max(.06, 1 - k * k);
   const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * k * 9 * (this.dir < 0 ? -1 : 1)); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * k * (out ? -5 : 9) * (this.dir < 0 ? -1 : 1)); ctx.scale(s, s); ctx.translate(-cx, -cy);
   previous.call(this);
   ctx.restore();
 }
@@ -129,10 +130,11 @@ function drawPlay__gateway(previous) {
     previous();
     G.cam.x = home;
   } else previous();
-  const w = G.warp;
+  const w = G.warp || (G.finishTimer > 0 && G.finishTimer < .55 ? { phase: 'done' } : null);
   if (!w || !G.player) return;
   let k;                                           // 1 = fully open
-  if (w.phase === 'in') k = 1 - clamp((w.t - WARP_IN * .55) / (WARP_IN * .45), 0, 1);
+  if (w.phase === 'done') k = clamp((G.finishTimer - .08) / .47, 0, 1);
+  else if (w.phase === 'in') k = 1 - clamp((w.t - WARP_IN * .55) / (WARP_IN * .45), 0, 1);
   else k = easeOut(clamp((w.t - .06) / (WARP_OUT - .06), 0, 1));
   if (k >= 1) return;
   const z = zoomNow(), p = G.player;
@@ -392,3 +394,53 @@ function showBand(t, dur, big, small, color, over) {
   text(small, W / 2 - slide * .5, over ? 103 : 99, 9, '#fff', 'center');
   ctx.restore();
 }
+
+/* ---------- one shape flows into the next ---------- */
+function Player_setForm__smooth(previous, form, silent) {
+  const was = this.form, ok = previous.call(this, form, silent);
+  if (ok && was && !form && !silent) this.ghost = { kind: was, x: this.x + this.w / 2, y: this.y + this.h, dir: this.dir, at: this.t };
+  return ok;
+}
+
+function Player_tryPossess__smooth(previous) {
+  const e = this.possessTarget(), was = this.form;
+  const from = e && e !== G.boss ? [e.x + e.w / 2, e.y + e.h] : null;
+  previous.call(this);
+  if (from && e.dead) this.glide = { dx: from[0] - this.x - this.w / 2, dy: from[1] - this.y - this.h, at: this.t };
+}
+
+function Player_draw__smooth(previous) {
+  if (this !== G.player) { previous.call(this); return; }
+  const cx = this.x + this.w / 2, by = this.y + this.h;
+  if (this.seenDir !== this.dir) { if (this.seenDir !== undefined) this.turnedAt = this.t; this.seenDir = this.dir; }
+  const turn = clamp((this.t - (this.turnedAt === undefined ? -9 : this.turnedAt)) / .12, 0, 1);
+  const tilt = this.onGround || this.inWater || this.climbing || G.warp ? 0 : clamp(this.vx * .0007, -.14, .14);
+  this.lean = lerp(this.lean || 0, tilt, .25);
+  let ox = 0, oy = 0, size = 1;
+  const g = this.glide, gk = g ? (this.t - g.at) / .24 : 1;
+  if (gk >= 0 && gk < 1) {                              // the animal glides to where Orion stood
+    const left = 1 - easeOut(gk);
+    ox = g.dx * left; oy = g.dy * left;
+    for (let i = 1; i <= 3; i++) fourPoint(cx + g.dx * clamp(left + i * .12, 0, 1), by - 10 + g.dy * clamp(left + i * .12, 0, 1), 4 - i, '#9ff6ff');
+  }
+  if (this.morph > 0 && !G.warp) { const k = 1 - this.morph / .5; size = 1 - (1 - clamp(k * 2.2, 0, 1)) * .4 + Math.sin(clamp(k * 1.6, 0, 1) * Math.PI) * .12; }
+  const h = this.ghost, hk = h ? (this.t - h.at) / .4 : 1;
+  if (hk >= 0 && hk < 1) {                              // the freed shape slips away behind him as he hops out
+    ctx.globalAlpha = (1 - hk) * .65;
+    drawAnimal(h.kind, h.x - h.dir * hk * 18, h.y - hk * 6, 1.25 * (1 - hk * .25), h.dir < 0, this.t, 'free', true);
+    ctx.globalAlpha = 1;
+    oy -= Math.sin(hk * Math.PI) * 9;
+  }
+  if (G.finishTimer > 0) oy -= Math.abs(Math.sin(G.finishTimer * 8)) * 7;      // a little victory hop
+  ctx.save();
+  ctx.translate(cx + ox, by + oy);
+  ctx.rotate(this.lean);
+  ctx.scale(size * (.6 + .4 * turn), size);
+  ctx.translate(-cx, -by);
+  previous.call(this);
+  ctx.restore();
+}
+
+/* every way into a stage opens with the same iris */
+function startLevel__iris(previous, b, l) { previous(b, l); if (G.screen === 'play') G.warp = { phase: 'out', t: 0 }; }
+function respawnPlayer__iris(previous) { previous(); if (G.screen === 'play') G.warp = { phase: 'out', t: 0 }; }

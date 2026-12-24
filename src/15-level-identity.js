@@ -281,7 +281,7 @@ function drawHUD__levelIdentity(previous) {
     if (TW.kind === 'gust') {
       const f = gustForce(), soon = G.time % 7 > 3.6 && G.time % 7 <= 4.4;
       if (f) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; for (let i = 0; i < 16; i++) { const x = W - ((G.time * 420 + hash2(i, 8) * W) % (W + 60)), y = 60 + hash2(i, 9) * (H - 90); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 26, y); ctx.stroke(); } }
-      if (soon && firstSight('gust', G.level)) text('\u25C0 Gust coming', W - 8, H / 2, 10, '#fff', 'right');
+      if (soon && firstSight('gust', G.level)) text('<< Gust coming', W - 8, H / 2, 10, '#fff', 'right');
     }
   }
   previous();

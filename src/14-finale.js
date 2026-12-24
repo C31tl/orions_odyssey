@@ -137,7 +137,7 @@ Umbra.prototype.draw = function() {
   ctx.restore();
   if (dz) {
     for (let i = 0; i < 10; i++) { const k = (t * .5 + i * .1) % 1; fourPoint(cx + Math.sin(i * 2.4 + t) * 40, gy - k * 90, 3 * (1 - k) + 1, '#fff3b0'); }
-    text(DeviceInfo.mobile ? 'Tap [★]' : 'Press [E]', cx, this.y - 44, 11, '#fff59a', 'center');
+    text(DeviceInfo.mobile ? 'Tap Possess' : 'Press [E]', cx, this.y - 44, 11, '#fff59a', 'center');
   }
 };
 

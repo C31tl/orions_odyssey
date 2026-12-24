@@ -107,142 +107,6 @@ function drawTutorialAsk() {
   backButton();
 }
 
-/* ---------- the level map: one winding trail through the kingdom ---------- */
-const TRAIL = [[40, 152], [104, 112], [168, 158], [232, 106], [296, 154], [360, 108], [434, 134]];
-let levelSel = 0, levelSeen = { at: -9, b: -1 };
-
-function hitArea(x, y, w, h, fn) {                 // a button that draws itself
-  const hot = UI.list.length === UI.focus;
-  UI.list.push({ x, y, w, h, fn, disabled: false });
-  return hot;
-}
-
-function trailPoint(i, u) {                        // a point between two stops, bowed like a footpath
-  const [x0, y0] = TRAIL[i], [x1, y1] = TRAIL[i + 1], mx = (x0 + x1) / 2 + (i % 2 ? -10 : 10), my = (y0 + y1) / 2 + (i % 2 ? -12 : 12);
-  return [(1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * mx + u * u * x1, (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * my + u * u * y1];
-}
-
-const levelKind = (bi, l) => l === 6 ? bi.king : bi.animals[l % bi.animals.length];
-
-function tryLevel(b, l) {
-  if (levelUnlocked(b, l)) startLevel(b, l);
-  else Sound.play('deny');
-}
-
-function drawTrailStop(b, l, sel, t) {
-  const bi = BIOMES[b], [x, y] = TRAIL[l], open = levelUnlocked(b, l), done = levelDone(b, l), king = l === 6;
-  const r = king ? 27 : 20, lift = sel ? Math.sin(t * 4) * 1.5 - 1.5 : 0;
-  disc(ctx, x, y + 9, r + 3, 8, 'rgba(0,0,0,.34)');
-  if (sel) softGlow(x, y - 6, r + 20, '#fff59a', .55);
-  disc(ctx, x, y + 5 + lift, r, 9, done ? '#8a6a1f' : open ? '#5a2f6e' : '#34343f');
-  disc(ctx, x, y + 1 + lift, r, 9, done ? '#ffd23f' : open ? '#c05cff' : '#6c6c7d');
-  disc(ctx, x, y + lift, r - 4, 6.5, done ? bi.top : open ? '#3a1c50' : '#4a4a58');
-  if (king) for (const s of [-1, 1]) {                    // the King's gate
-    const px = x + s * 27;
-    ctx.fillStyle = '#3b2f52'; ctx.fillRect(px - 4, y - 34, 8, 40);
-    poly(ctx, [[px - 6, y - 33], [px, y - 44], [px + 6, y - 33]], done ? '#ffd23f' : '#8b3fd0');
-    ctx.fillStyle = '#ffe9a8'; ctx.fillRect(px - 1, y - 25, 2, 4);
-  }
-  drawAnimal(levelKind(bi, l), x, y + 2 + lift, king ? 2.6 : 1.7, false, t + l, open ? (done ? 'free' : 'evil') : 'shadow', sel && open);
-  if (king) drawCrown(x + 9, y - 38 + lift, 1.4, t);
-  if (!open) drawLock(x, y - 8);
-  disc(ctx, x - r + 2, y + 9, 7, 7, '#140d26'); disc(ctx, x - r + 2, y + 9, 5.6, 5.6, done ? '#2f8f4e' : open ? '#e0364f' : '#55556a');
-  text(String(l + 1), x - r + 2, y + 5, 8, '#fff', 'center');
-  const m = Save.stars[b][l] || 0;
-  for (let i = 0; i < 3; i++) drawStar(x - 9 + i * 9, y + 19, 3.6, 0, m >> i & 1 ? '#ffe45c' : '#2d2845');
-  if (sel) {
-    const top = y - (king ? 58 : 36) + Math.sin(t * 5) * 2;
-    poly(ctx, [[x - 6, top - 6], [x + 6, top - 6], [x, top + 2]], '#fff');
-    poly(ctx, [[x - 3.5, top - 4.5], [x + 3.5, top - 4.5], [x, top]], '#e0364f');
-  }
-}
-
-function drawLevelDetails(b, l) {
-  const bi = BIOMES[b], open = levelUnlocked(b, l), done = levelDone(b, l), x = 74, y = 186, w = 332, h = 57;
-  panel(x, y, w, h, 'rgba(20,14,38,.92)', done ? '#ffd23f' : open ? '#e58bff' : '#6c6c7d');
-  ctx.save(); ctx.beginPath(); ctx.rect(x + 5, y + 5, 52, h - 10); ctx.clip();      // a little window on the level
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, bi.sky[0]); g.addColorStop(1, bi.sky[1]);
-  ctx.fillStyle = g; ctx.fillRect(x + 5, y + 5, 52, h - 10);
-  ctx.fillStyle = bi.ground; ctx.fillRect(x + 5, y + h - 14, 52, 12);
-  ctx.fillStyle = bi.top; ctx.fillRect(x + 5, y + h - 14, 52, 3);
-  drawAnimal(levelKind(bi, l), x + 31, y + h - 13, l === 6 ? 2.2 : 1.8, false, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
-  ctx.restore();
-  text('LEVEL ' + (l + 1) + (done ? '  \u2022  CLEARED' : open ? '' : '  \u2022  LOCKED'), x + 64, y + 7, 7, done ? '#9dff8a' : '#c8bfe6');
-  text(bi.levels[l], x + 64, y + 17, 12, open ? '#ffcf4d' : '#a5a1b8');
-  text(!open ? 'Finish level ' + l + ' to open this path' : l === 6 ? bi.kingName + ' waits here' : ANIMALS[levelKind(bi, l)].name + ' guardian', x + 64, y + 33, 8, '#fff');
-  const m = Save.stars[b][l] || 0;
-  for (let i = 0; i < 3; i++) drawStar(x + 69 + i * 11, y + 49, 4.2, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
-  text('Best', x + 105, y + 45, 7, '#c8bfe6');
-  for (let st = 0; st < 3; st++) {                        // best-time medal for each stage
-    const best = (Save.best || {})[b + '-' + l + '-' + st];
-    if (best) drawMedal(x + 130 + st * 11, y + 48, best.m, 4.2);
-    else disc(ctx, x + 130 + st * 11, y + 48, 3.5, 3.5, '#37314f');
-  }
-}
-
-function drawGallery() {
-  const b = galleryBiome, bi = BIOMES[b], t = G.time;
-  Sound.music('title');
-  if (t - levelSeen.at > .25 || levelSeen.b !== b) {        // just arrived: stand on the furthest open level
-    let at = 0;
-    for (let l = 0; l < 7; l++) if (levelUnlocked(b, l)) { at = l; if (!levelDone(b, l)) break; }
-    levelSel = UI.focus = at;
-  } else if (UI.focus < 7) levelSel = UI.focus;
-  levelSeen = { at: t, b };
-
-  drawBackground(bi, 60 + Math.sin(t * .15) * 30, 0, t);
-  ctx.fillStyle = 'rgba(10,6,24,.22)';
-  fillScreen();
-  // the land the trail crosses
-  const hill = x => 116 + Math.sin(x * .021 + b) * 11 + Math.sin(x * .057 + b * 2) * 5;
-  ctx.fillStyle = bi.top; ctx.beginPath(); ctx.moveTo(-OX, H + OY);
-  for (let x = -OX; x <= W + OX + 8; x += 8) ctx.lineTo(x, hill(x));
-  ctx.lineTo(W + OX, H + OY); ctx.fill();
-  ctx.fillStyle = bi.ground; ctx.beginPath(); ctx.moveTo(-OX, H + OY);
-  for (let x = -OX; x <= W + OX + 8; x += 8) ctx.lineTo(x, hill(x) + 6);
-  ctx.lineTo(W + OX, H + OY); ctx.fill();
-  for (let i = 0; i < 90; i++) {                           // tufts and pebbles
-    const x = hash2(i, 11) * W, y = hill(x) + 10 + hash2(i, 12) * (H - hill(x) - 14);
-    disc(ctx, x, y, 1.5 + hash2(i, 13) * 2, 1.2, i % 3 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.14)');
-  }
-  for (const x of [56, 168, 298, 420]) mapScenery(b, x, hill(x) + 5, t);       // standing along the ridge
-
-  for (let i = 0; i < 6; i++) {                            // the path itself: gold where you have walked
-    const walked = levelDone(b, i);
-    for (let k = 0; k <= 12; k++) { const [px, py] = trailPoint(i, k / 12); disc(ctx, px, py + 6, 6.5, 4.2, 'rgba(60,35,20,.55)'); }
-    for (let k = 1; k < 12; k += 2) {
-      const [px, py] = trailPoint(i, k / 12), glint = walked && Math.floor(t * 8) % 12 === k;
-      disc(ctx, px, py + 5, glint ? 3.6 : 2.6, glint ? 2.6 : 1.8, glint ? '#ffffff' : walked ? '#ffd76a' : '#b59a78');
-    }
-  }
-  for (let l = 0; l < 7; l++) {
-    const [x, y] = TRAIL[l], r = l === 6 ? 30 : 23;
-    hitArea(x - r, y - (l === 6 ? 44 : 28), r * 2, l === 6 ? 68 : 52, () => { if (levelSel === l) tryLevel(b, l); else { levelSel = l; Sound.play('click'); } });
-    drawTrailStop(b, l, levelSel === l, t);
-  }
-  // Orion waits beside the level he is looking at
-  const [ox, oy] = TRAIL[levelSel];
-  drawSprite(orionSprites.idle, ox + (levelSel === 6 ? -42 : 27), oy + 14 - Math.abs(Math.sin(t * 3)) * 3, 1.3, levelSel === 6 ? false : true);
-
-  panel(120, 3, 240, 36, 'rgba(20,14,38,.86)', '#f5d67b');
-  text(bi.name, W / 2, 6, 17, '#ffcf4d', 'center');
-  text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics   \u2022   ' + Save.coins + ' coins', W / 2, 27, 7, '#fff', 'center');
-
-  drawLevelDetails(b, levelSel);
-  UI.button(W - 68, 199, 62, 30, levelUnlocked(b, levelSel) ? 'Play \u25B6' : 'Locked', () => tryLevel(b, levelSel), { size: 13, color: '#e0364f', disabled: !levelUnlocked(b, levelSel) });
-  if (b > 0) UI.button(90, 9, 24, 24, '\u25C0', () => { galleryBiome = b - 1; }, { color: '#3d3660' });
-  if (b < 4 && biomeUnlocked(b + 1)) UI.button(366, 9, 24, 24, '\u25B6', () => { galleryBiome = b + 1; }, { color: '#3d3660' });
-  backButton();
-  UI.button(100, H - 19, 62, 15, 'Tutorial', () => startTutorial(), { size: 8, color: '#3d3660' });
-  UI.button(W - 140, H - 19, 62, 15, 'Shop', () => {
-    shopBiome = b;
-    shopMsg = '';
-    go('shop');
-  }, { size: 8, color: '#b77900' });
-  UI.button(W - 72, H - 19, 66, 15, 'World Map', () => go('map'), { size: 8, color: '#2f7a57' });
-}
-
 /* ---------- world map ---------- */
 const MAP_SPOTS = [[62, 172], [146, 100], [236, 178], [320, 100], [412, 176]];
 
@@ -552,7 +416,7 @@ function drawChecklist() {
       text('Golden Sheep', x + w / 2, y + 9, 10, '#ffd23f', 'center');
       text(got ? 'Befriended' : seen ? 'Encountered' : 'Rare and coveted', x + w / 2, y + 23, 7, '#d8d0ee', 'center');
     }
-    if (got) text('\u2713', x + w - 11, y + 22, 12, '#9dff8a');
+    if (got) { ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w - 15, y + 29); ctx.lineTo(x + w - 12, y + 32); ctx.lineTo(x + w - 6, y + 25); ctx.stroke(); }
     if (!seen) text('?', x + 22, y + 8, 16, '#fff', 'center');
   });
   UI.button(74, H - 26, 82, 20, 'View Stats', viewStats, { size: 9, color: '#397e55' });
@@ -656,8 +520,8 @@ function drawSettings() {
 /* ---------- how to play ---------- */
 const HOW_PAGES = [
   { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms / dive', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
-  { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap [★].' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
-  { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap [★] to possess it and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each level hides 3 star relics, one per stage.'] },
+  { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap Possess.' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
+  { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each level hides 3 star relics, one per stage.'] },
   { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.'] },
   { title: 'Hazards', lines: ['Savanna: stampedes and sandstorms. Watch for the warning.', 'Forest: falling boulders, tall cliffs and vines to climb.', 'Antarctica: slick ice and cold. Warm up at campfires.', 'Desert: quicksand is bottomless; jump clear quickly or use the camel.', 'Lanterns are checkpoints. Night brings out different animals.', 'Traps, icicles and pits cost a heart. Orbs relaunch you in midair.', 'Cracked blocks break under a strong animal\u2019s attack.', 'Red switches open gates when hit by an attack or projectile.'] }
 ];
@@ -676,7 +540,7 @@ function drawHowTo() {
     [
       '[←] [→]  Move left / right',
       '[JUMP]  Jump (hold for height)',
-      '[★]  Possess / interact',
+      'Possess button: possess / interact',
       '[ABILITY]  Attack / animal ability',
       '[ORION]  Return to Orion',
       '[↑] [↓]  Climb / drop when shown',
