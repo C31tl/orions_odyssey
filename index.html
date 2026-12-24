@@ -6245,20 +6245,26 @@ function drawChecklist() {
   const gotN = ANIMAL_ORDER.filter(k => Save.possessed[k]).length;
   text('Animal Checklist', 12, 7, 17, '#ffcf4d');
   text('Encountered ' + seenN + '/' + ANIMAL_ORDER.length + '    Possessed ' + gotN + '/' + ANIMAL_ORDER.length, W - 12, 13, 8, '#fff', 'right');
+  // everyday animals fill a 6 x 4 block; the rare one gets a long bar of its own underneath
   ANIMAL_ORDER.forEach((k, i) => {
-    const x = 12 + (i % 6) * 48, y = 34 + Math.floor(i / 6) * 40;
-    const seen = Save.seen[k], got = Save.possessed[k];
-    UI.button(x, y, 45, 37, '', () => {
+    const rare = ANIMALS[k].rare;
+    const x = rare ? 12 : 12 + (i % 6) * 48, y = rare ? 194 : 34 + Math.floor(i / 6) * 40;
+    const w = rare ? 285 : 45, seen = Save.seen[k], got = Save.possessed[k];
+    UI.button(x, y, w, 37, '', () => {
       checkSel = k;
     }, { color: checkSel === k ? '#7a4fd0' : '#2b2347' });
-    drawAnimal(k, x + 22, y + 30, 1.5, false, G.time, seen ? 'free' : 'shadow', checkSel === k);
-    if (got) text('\u2713', x + 34, y + 22, 12, '#9dff8a');
-    if (ANIMALS[k].rare) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, 42, 34); }
+    drawAnimal(k, x + 22, y + (k === 'owl' ? 32 : 30), k === 'owl' || k === 'bat' ? 1.25 : 1.5, false, G.time, seen ? 'free' : 'shadow', checkSel === k);   // owl and bat are big art
+    if (rare) {
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, 34);
+      text('Golden Sheep', x + w / 2, y + 9, 10, '#ffd23f', 'center');
+      text(got ? 'Befriended' : seen ? 'Encountered' : 'Rare and coveted', x + w / 2, y + 23, 7, '#d8d0ee', 'center');
+    }
+    if (got) text('\u2713', x + w - 11, y + 22, 12, '#9dff8a');
     if (!seen) text('?', x + 22, y + 8, 16, '#fff', 'center');
   });
   const a = ANIMALS[checkSel];
-  const x = 306, y = 36, w = 164;
-  panel(x, y, w, 196);
+  const x = 306, y = 34, w = 164;
+  panel(x, y, w, 197);          // same top and bottom as the grid
   const seen = Save.seen[checkSel];
   drawAnimal(checkSel, x + w / 2, y + 82, 4.6, false, G.time, seen ? 'free' : 'shadow', true);
   if (seen) {
