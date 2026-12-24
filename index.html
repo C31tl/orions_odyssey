@@ -12520,9 +12520,11 @@ function respawnPlayer__iris(previous) { previous(); if (G.screen === 'play') G.
    Each kingdom's level map: a scrolling island with a road Orion walks,
    paths that open as levels are beaten, and the King's castle at the end.
    ===================================================================== */
-const WORLD_W = 880;
+const WORLD_W = 960;
 const STOPS = [[96, 156], [208, 112], [318, 164], [430, 116], [544, 168], [650, 110], [780, 146]];
-const MAP_HOME = [34, 176];                                       // where the road begins
+const MAP_HOME = [14, 184];                                    // the road comes in from here
+const MAP_EXIT = [928, 172];                                   // and leaves from here, past the castle
+const GATE_IN = -.55, GATE_OUT = 6.8;                          // where the two gateways stand along it
 
 let galleryBiome_seen = -1, levelSel = 0, levelSeenAt = -9;
 const map = { s: 0, v: 0, cam: 0, face: 1, moving: false, enter: null, reveal: null, deco: [], dust: [] };
@@ -12530,7 +12532,7 @@ const mapAt = {};                                             // where Orion las
 
 /* the road: a smooth curve through every stop, measured so he walks it at an even pace */
 const ROAD = (() => {
-  const P = [MAP_HOME, ...STOPS], segs = [];
+  const P = [MAP_HOME, ...STOPS, MAP_EXIT], segs = [];
   for (let i = 0; i < P.length - 1; i++) {
     const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], pts = [];
     for (let k = 0; k <= 30; k++) {
@@ -12542,11 +12544,11 @@ const ROAD = (() => {
     const acc = pts.map((p, k) => (len += k ? Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) : 0));
     segs.push({ pts, acc, len });
   }
-  return segs;                                                // segs[0] is home to stop 0; segs[i + 1] is stop i to i + 1
+  return segs;                                                // segs[i + 1] runs from stop i to stop i + 1
 })();
 
 function roadPoint(s) {                                       // s = 0 at stop 0, 6 at the castle
-  const i = clamp(Math.floor(s), 0, 5), u = clamp(s - i, 0, 1), g = ROAD[i + 1], want = u * g.len;
+  const i = clamp(Math.floor(s), -1, 6), u = clamp(s - i, 0, 1), g = ROAD[i + 1], want = u * g.len;
   let k = 1;
   while (k < 30 && g.acc[k] < want) k++;
   const f = (want - g.acc[k - 1]) / (g.acc[k] - g.acc[k - 1] || 1);
@@ -12562,6 +12564,7 @@ function mapDecor(b) {
   for (let i = 0; i < 260 && out.length < 72; i++) {
     const x = hash2(i, b + 21) * (WORLD_W + 80) - 40, y = 88 + hash2(i, b + 47) * 108;
     if (road.some(p => Math.hypot((p[0] - x) * .8, p[1] - y) < 19)) continue;
+    if (x > MAP_EXIT[0] - 26 && x < MAP_EXIT[0] + 14 && y > 140) continue;
     if (STOPS.some(p => Math.abs(p[0] + 8 - x) < 34 && y > p[1] - 24 && y < p[1] + 30)) continue;
     if (out.some(d => Math.hypot(d.x - x, (d.y - y) * 1.8) < 17)) continue;
     const r = hash2(i, b + 83);
@@ -12651,9 +12654,9 @@ function strokeRoad(pts, width, color) {
 function drawRoad(b, t) {
   const open = openCount(b);
   ROAD.forEach((g, i) => {                                     // segment i leads to stop i
-    let part = i < open ? 1 : 0;
+    let part = i < open || (i === 7 && b < 4 && biomeUnlocked(b + 1)) ? 1 : 0;
     if (map.reveal && map.reveal.b === b && i === map.reveal.seg) part = easeOut(clamp((map.reveal.t - .25) / 1.1, 0, 1));
-    if (part < 1) for (let k = 3; k < 30; k += 4) disc(ctx, g.pts[k][0], g.pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)');
+    if (part < 1 && i < 7) for (let k = 3; k < 30; k += 4) disc(ctx, g.pts[k][0], g.pts[k][1] + 3, 1.8, 1.4, 'rgba(60,40,30,.35)');
     if (part <= 0) return;
     const pts = g.pts.slice(0, Math.max(2, Math.round(part * 30) + 1));
     strokeRoad(pts, 13, 'rgba(70,42,20,.55)');
@@ -12702,24 +12705,54 @@ function drawCastle(b, t) {
   if (!done) softGlow(cx + 2, base - 32, 46, '#9b30e0', .3 + Math.sin(t * 2) * .1);
 }
 
-function drawStartGate(b, t) {                                // a small gateway, the same stone as the stage portals
-  const [x, y] = MAP_HOME, [dark, mid, light, moss] = GATE_STONE[b], cx = x - 4, top = y - 24;
-  disc(ctx, cx, y + 4, 21, 6, 'rgba(0,0,0,.25)');
-  softGlow(cx, y - 12, 24 + Math.sin(t * 3) * 2, '#7fe8ff', .45);
-  disc(ctx, cx, y - 14, 10, 12, '#140a38');
-  ctx.fillStyle = '#140a38'; ctx.fillRect(cx - 10, y - 14, 20, 16);
-  for (let i = 4; i >= 1; i--) { const a = t * 1.6 + i; disc(ctx, cx + Math.cos(a), y - 11 + Math.sin(a), i * 2.1, i * 2.8, 'hsla(' + (262 - i * 14) + ',85%,' + (70 - i * 7) + '%,.9)'); }
-  for (const side of [-1, 1]) {
-    const px = cx + side * 12 - 3.5;
-    ctx.fillStyle = dark; ctx.fillRect(px - 1, top + 8, 9, y + 3 - top - 8);
-    for (let k = 0; k < 3; k++) { ctx.fillStyle = mid; ctx.fillRect(px, y - 5 - k * 6, 7, 5); ctx.fillStyle = light; ctx.fillRect(px, y - 5 - k * 6, 7, 1.5); }
+/* a gateway stands across the road: one pillar behind the path, one in front, so Orion walks through it */
+function gateShape(at) {
+  const [x, y] = roadPoint(at), y0 = y + 3;                    // middle of the road
+  return { x, y: y0, back: [x - 10, y0 - 9], front: [x + 9, y0 + 8] };
+}
+
+function gatePillar(b, x, foot, h, shade) {
+  const [dark, mid, light] = GATE_STONE[b];
+  disc(ctx, x + 2, foot + 1, 8, 3, 'rgba(0,0,0,.28)');
+  ctx.fillStyle = dark; ctx.fillRect(x - 4, foot - h - 1, 9, h + 2);
+  for (let k = 0; k < 4; k++) {
+    const yy = foot - (k + 1) * h / 4;
+    ctx.fillStyle = shade ? dark : mid; ctx.fillRect(x - 3, yy + 1, 5, h / 4 - 1);
+    ctx.fillStyle = shade ? mid : light; ctx.fillRect(x - 3, yy + 1, 5, 1.5);
+    ctx.fillStyle = dark; ctx.fillRect(x + 2, yy + 1, 2, h / 4 - 1);          // the side turned away
   }
-  for (let i = 0; i <= 6; i++) {
-    const a = Math.PI + i * Math.PI / 6, sx = cx + Math.cos(a) * 13, sy = y - 16 + Math.sin(a) * 13;
-    disc(ctx, sx, sy, 4.2, 4.2, dark); disc(ctx, sx, sy, 3.1, 3.1, mid);
-    if (i % 3 === 1) disc(ctx, sx, sy - 3, 2.6, 1.3, moss);
+}
+
+function gateArch(g, u, h) {                                   // a point on the arch, from the back pillar to the front one
+  return [lerp(g.back[0], g.front[0], u) + Math.sin(u * Math.PI) * 1, lerp(g.back[1], g.front[1], u) - h - Math.sin(u * Math.PI) * 11];
+}
+
+function drawGateBack(b, at, t) {
+  const g = gateShape(at), h = 22;
+  disc(ctx, g.x + 3, g.y, 17, 8, 'rgba(127,232,255,' + (.2 + Math.sin(t * 3) * .06) + ')');
+  const veil = [g.back];                                       // the shimmering doorway, narrow because it is seen at a slant
+  for (let k = 0; k <= 10; k++) veil.push(gateArch(g, k / 10, h));
+  veil.push(g.front);
+  poly(ctx, veil, 'rgba(92,64,210,.72)');
+  for (let k = 0; k < 9; k++) {
+    const u = (k * .137 + .08) % 1, v = (t * .5 + k * .31) % 1;
+    const x = lerp(g.back[0], g.front[0], u), y = lerp(g.back[1], g.front[1], u) - v * (h + Math.sin(u * Math.PI) * 9);
+    ctx.fillStyle = 'rgba(200,248,255,' + (1 - v) + ')'; ctx.fillRect(x, y, 1.5, 3);
   }
-  poly(ctx, [[cx, y - 33], [cx + 3.5, y - 29], [cx, y - 25], [cx - 3.5, y - 29]], '#7fe8ff');
+  gatePillar(b, g.back[0], g.back[1], h, true);
+}
+
+function drawGateFront(b, at, t) {
+  const g = gateShape(at), h = 22, [dark, mid, light, moss] = GATE_STONE[b];
+  gatePillar(b, g.front[0], g.front[1], h, false);
+  for (let k = 0; k <= 8; k++) {
+    const [x, y] = gateArch(g, k / 8, h);
+    disc(ctx, x + 1.5, y + .5, 4.4, 4.4, dark); disc(ctx, x, y, 3.4, 3.4, k < 4 ? dark : mid); disc(ctx, x - .8, y - 1.2, 1.8, 1.3, k < 4 ? mid : light);
+    if (k === 2 || k === 6) disc(ctx, x, y - 3.4, 2.8, 1.3, moss);
+  }
+  const [kx, ky] = gateArch(g, .5, h);
+  poly(ctx, [[kx, ky - 9], [kx + 3, ky - 5.5], [kx, ky - 2], [kx - 3, ky - 5.5]], '#7fe8ff');
+  softGlow(kx, ky - 5.5, 8 + Math.sin(t * 4) * 1.5, '#bff6ff', .8);
 }
 
 /* ---------- walking, choosing, going in ---------- */
@@ -12735,19 +12768,62 @@ function mapArrive(b) {
   G.fade = .8;
 }
 
-function switchKingdom(b, at) {
-  galleryBiome = b; mapAt[b] = at; Sound.play('portal');
+/* to another kingdom: Orion walks into the gateway, the old map slides away, and he steps out of the next one */
+let mapSnap = null;
+const SLIDE = .6;
+
+function switchKingdom(to, dir, walk) {
+  if (map.travel || map.enter || map.reveal) return;
+  map.travel = { to, dir, walk, t: 0 };
+  Sound.play(walk ? 'tick' : 'portal');
+}
+
+/* drawn over the land but under the top bar and dock, so only the world slides */
+function mapSlide() {
+  const tr = map.travel;
+  if (!tr || (!tr.sliding && tr.walk && !tr.there)) return;
+  const pixels = !!pixelText;
+  if (pixels) pixelate();                                      // finish the land (sky, pixels, numbers) before moving it
+  slideStep(tr);
+  if (pixels) { sharpBackdrop(); pixelText = []; }             // set it aside so the bars are drawn cleanly on top
+}
+
+function slideStep(tr) {
+  if (tr.sliding) {
+    if (!mapSnap) return;
+    const k = clamp(tr.t / SLIDE, 0, 1), e = k * k * (3 - 2 * k);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const x = Math.round(-tr.dir * e * canvas.width);
+    ctx.drawImage(mapSnap, x, 0);
+    ctx.fillStyle = 'rgba(10,6,32,.55)';                       // the seam between the two lands
+    ctx.fillRect(tr.dir > 0 ? x + canvas.width : x - 10, 0, 10, canvas.height);
+    ctx.restore();
+    return;
+  }
+  mapSnap = mapSnap || document.createElement('canvas');       // photograph this land, then move to the next
+  mapSnap.width = canvas.width; mapSnap.height = canvas.height;
+  mapSnap.getContext('2d').drawImage(canvas, 0, 0);
+  const best = openCount(tr.to) - 1;
+  mapAt[tr.to] = tr.dir > 0 ? 0 : best;
+  galleryBiome = galleryBiome_seen = tr.to;
+  mapArrive(tr.to);
+  map.s = tr.dir > 0 ? GATE_IN : best === 6 && tr.to < 4 ? GATE_OUT : best;
+  map.cam = clamp(roadPoint(map.s)[0] - BASE_W / 2, 0, WORLD_W - BASE_W);
+  map.face = tr.dir;
+  G.fade = 0;
+  tr.sliding = true; tr.t = 0;
+  Sound.play('portal');
 }
 
 function mapChoose(b, l) {
-  if (map.enter) return;
+  if (map.enter || map.travel) return;
   if (!levelUnlocked(b, l)) { Sound.play('deny'); floatLock = { l, t: 1.2 }; return; }
   if (levelSel === l && Math.abs(map.s - l) < .02) mapEnter(b, l);
   else { levelSel = l; Sound.play('tick'); }
 }
 
 function mapEnter(b, l) {
-  if (map.enter || !levelUnlocked(b, l)) return;
+  if (map.enter || map.travel || !levelUnlocked(b, l)) return;
   levelSel = l; map.enter = { t: 0, b, l }; Sound.play('jump');
 }
 
@@ -12760,18 +12836,24 @@ function mapStep(b, dt) {
     if (map.reveal.t >= 1.5) { levelSel = map.reveal.seg; map.reveal = null; }
   }
   if (floatLock && (floatLock.t -= dt) <= 0) floatLock = null;
-  if (!map.enter && !map.reveal) {
+  if (map.travel) {
+    const tr = map.travel;
+    if (tr.sliding && (tr.t += dt) >= SLIDE) map.travel = null;
+    if (tr.walk && !tr.sliding && Math.abs(map.s - (tr.dir > 0 ? GATE_OUT : GATE_IN)) < .03) tr.there = true;
+  }
+  if (!map.enter && !map.reveal && !map.travel) {
     const step = (Keys.pressed('right') || Keys.pressed('downk') ? 1 : 0) - (Keys.pressed('left') || Keys.pressed('up') ? 1 : 0);
     if (step > 0) {
       if (levelSel < 6 && levelUnlocked(b, levelSel + 1)) { levelSel++; Sound.play('tick'); }
-      else if (levelSel === 6 && b < 4 && biomeUnlocked(b + 1)) switchKingdom(b + 1, 0);
+      else if (levelSel === 6 && b < 4 && biomeUnlocked(b + 1)) switchKingdom(b + 1, 1, true);
       else Sound.play('deny');
     } else if (step < 0) {
       if (levelSel > 0) { levelSel--; Sound.play('tick'); }
-      else if (b > 0) switchKingdom(b - 1, 6);
+      else if (b > 0) switchKingdom(b - 1, -1, true);
     }
   }
-  const gap = levelSel - map.s, dist = Math.abs(gap);
+  const tr = map.travel, goal = tr && tr.walk && !tr.sliding ? (tr.dir > 0 ? GATE_OUT : GATE_IN) : levelSel;
+  const gap = goal - map.s, dist = Math.abs(gap);
   if (dist > .002 && !map.reveal) {
     const want = Math.min(dist > 1 ? 3.6 : 2.2, dist * 7 + .3);
     map.v = approach(map.v, want, dt * 9);
@@ -12781,7 +12863,7 @@ function mapStep(b, dt) {
     if (Math.abs(now - before) > .05) map.face = now > before ? 1 : -1;
     map.moving = true;
     if (Math.random() < dt * 16) { const [x, y] = roadPoint(map.s); map.dust.push({ x: x - map.face * 4, y: y + 3, t: 0 }); }
-  } else { map.s = dist <= .002 ? levelSel : map.s; map.v = 0; map.moving = false; }
+  } else { map.s = dist <= .002 ? goal : map.s; map.v = 0; map.moving = false; }
   mapAt[b] = levelSel;
   for (const d of map.dust) d.t += dt;
   map.dust = map.dust.filter(d => d.t < .45);
@@ -12813,21 +12895,34 @@ function drawMapOrion(t) {
   ctx.restore();
 }
 
+const DOCK_Y = 222;
+let cardShown = '', cardAt = 0;
+
 function drawLevelDetails(b, l) {
-  const bi = BIOMES[b], done = levelDone(b, l), x = 92, y = 222, w = 296, h = 44;
-  panel(x, y, w, h, 'rgba(20,14,38,.93)', done ? '#3da5ff' : '#ff4560');
-  disc(ctx, x + 24, y + h / 2, 17, 17, '#fff'); disc(ctx, x + 24, y + h / 2, 15, 15, done ? '#3da5ff' : '#ff4560');
-  text((b + 1) + '-' + (l + 1), x + 24, y + h / 2 - 5, 10, '#fff', 'center');
-  text(bi.levels[l], x + 48, y + 6, 12, '#ffcf4d');
-  text(l === 6 ? bi.kingName + '\u2019s castle' : ANIMALS[levelKind(bi, l)].name + ' guardian', x + 48, y + 21, 8, '#fff');
+  const bi = BIOMES[b], done = levelDone(b, l), y = DOCK_Y;
+  if (cardShown !== b + ':' + l) { cardShown = b + ':' + l; cardAt = G.time; }
+  const k = easeOut(clamp((G.time - cardAt) / .28, 0, 1));
+  panel(6, y, 468, 44, 'rgba(20,14,38,.94)', done ? '#3da5ff' : '#ff4560');
+  ctx.save();
+  ctx.beginPath(); ctx.rect(8, y + 2, 288, 40); ctx.clip();
+  ctx.globalAlpha = k;
+  ctx.translate(0, (1 - k) * 12);
+  disc(ctx, 30, y + 22, 17, 17, '#fff'); disc(ctx, 30, y + 22, 15, 15, done ? '#3da5ff' : '#ff4560');
+  text((b + 1) + '-' + (l + 1), 30, y + 17, 10, '#fff', 'center');
+  text(bi.levels[l], 55, y + 6, 12, '#ffcf4d');
+  text(l === 6 ? bi.kingName + '\u2019s castle' : ANIMALS[levelKind(bi, l)].name + ' guardian', 55, y + 24, 8, '#fff');
   const m = Save.stars[b][l] || 0;
-  for (let i = 0; i < 3; i++) drawStar(x + 53 + i * 11, y + 36, 4, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
-  text('Best', x + 90, y + 32, 7, '#c8bfe6');
+  text('Relics', 196, y + 8, 7, '#c8bfe6');
+  for (let i = 0; i < 3; i++) drawStar(234 + i * 12, y + 12, 4.2, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
+  text('Best', 196, y + 26, 7, '#c8bfe6');
   for (let st = 0; st < 3; st++) {
     const best = (Save.best || {})[b + '-' + l + '-' + st];
-    if (best) drawMedal(x + 115 + st * 11, y + 36, best.m, 4);
-    else disc(ctx, x + 115 + st * 11, y + 36, 3.2, 3.2, '#37314f');
+    if (best) drawMedal(234 + st * 12, y + 30, best.m, 4.2);
+    else disc(ctx, 234 + st * 12, y + 30, 3.4, 3.4, '#37314f');
   }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.14)';
+  ctx.fillRect(296, y + 7, 1, 30); ctx.fillRect(388, y + 7, 1, 30);
 }
 
 function drawGallery() {
@@ -12851,7 +12946,10 @@ function drawGallery() {
   // everything that stands up is drawn back to front
   const things = map.deco.filter(d => d.x > map.cam - OX - 30 && d.x < map.cam + W + OX + 30).map(d => ({ y: d.y, draw: () => mapThing(b, d, t) }));
   things.push({ y: STOPS[6][1] - 6, draw: () => drawCastle(b, t) });
-  things.push({ y: MAP_HOME[1] - 4, draw: () => drawStartGate(b, t) });
+  for (const at of b < 4 && biomeUnlocked(b + 1) ? [GATE_IN, GATE_OUT] : [GATE_IN]) {
+    const g = gateShape(at);
+    things.push({ y: g.back[1], draw: () => drawGateBack(b, at, t) }, { y: g.front[1], draw: () => drawGateFront(b, at, t) });
+  }
   for (let l = 0; l < 7; l++) {                                // each guardian paces beside its stop
     const [x, y] = STOPS[l], open = levelUnlocked(b, l), done = levelDone(b, l), king = l === 6;
     const roam = Math.sin(t * .8 + l * 2), ax = x + (king ? 34 : 24) + roam * 4, ay = y - (king ? 1 : 5);
@@ -12878,23 +12976,27 @@ function drawGallery() {
   // buttons: Play comes first so that Enter or jump always means "go in"
   const over = UI.prev.findIndex(u => Mouse.x >= u.x && Mouse.x <= u.x + u.w && Mouse.y >= u.y && Mouse.y <= u.y + u.h);
   UI.focus = over >= 0 ? over : 0;
+  mapSlide();
   drawLevelDetails(b, levelSel);
-  UI.button(318, 229, 62, 30, 'Play', () => mapEnter(b, levelSel), { size: 13, color: '#e0364f' });
-  panel(154, 3, 172, 34, 'rgba(20,14,38,.88)', '#f5d67b');
+  UI.button(304, DOCK_Y + 7, 76, 30, 'Play', () => mapEnter(b, levelSel), { size: 14, color: '#e0364f' });
+  UI.button(394, DOCK_Y + 5, 74, 16, 'World Map', () => go('map'), { color: '#2f7a57' });
+  UI.button(394, DOCK_Y + 23, 74, 16, 'Shop', () => { shopBiome = b; shopMsg = ''; go('shop'); }, { color: '#b77900' });
+
+  // top bar: ways out on the left, the kingdom in the middle, the purse on the right
+  UI.button(6, 7, 48, 22, 'Back', back, { color: '#3d3660' });
+  UI.button(58, 7, 60, 22, 'Tutorial', () => startTutorial(), { color: '#3d3660' });
+  panel(150, 3, 180, 34, 'rgba(20,14,38,.9)', '#f5d67b');
   text(bi.name, W / 2, 5, 16, '#ffcf4d', 'center');
   text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics', W / 2, 25, 7, '#fff', 'center');
-  if (b > 0) UI.button(126, 8, 24, 24, '<', () => switchKingdom(b - 1, 6), { color: '#3d3660' });
-  if (b < 4 && biomeUnlocked(b + 1)) UI.button(330, 8, 24, 24, '>', () => switchKingdom(b + 1, 0), { color: '#3d3660' });
-  UI.button(6, 6, 56, 18, 'Back', back, { color: '#3d3660' });
-  UI.button(W - 74, 6, 68, 18, 'World Map', () => go('map'), { color: '#2f7a57' });
-  UI.button(W - 74, 28, 68, 18, 'Shop', () => { shopBiome = b; shopMsg = ''; go('shop'); }, { color: '#b77900' });
-  UI.button(6, 28, 56, 18, 'Tutorial', () => startTutorial(), { color: '#3d3660' });
-  panel(W - 74, 50, 68, 15, 'rgba(20,14,38,.85)', '#8d86b0');
-  drawCoin(W - 65, 57.5, t); text(String(Save.coins), W - 12, 53, 8, '#ffe45c', 'right');
+  if (b > 0) UI.button(124, 8, 22, 24, '<', () => switchKingdom(b - 1, -1), { color: '#3d3660' });
+  if (b < 4 && biomeUnlocked(b + 1)) UI.button(334, 8, 22, 24, '>', () => switchKingdom(b + 1, 1), { color: '#3d3660' });
+  panel(402, 7, 72, 22, 'rgba(20,14,38,.9)', '#f5d67b');
+  drawCoin(415, 18, t);
+  text(String(Save.coins), 466, 13, 10, '#ffe45c', 'right');
 
   if (Mouse.click) for (let l = 0; l < 7; l++) {               // tap a stop to walk there, again to go in
     const [x, y] = STOPS[l];
-    if (Math.abs(Mouse.x + map.cam - x) < 24 && Mouse.y > y - 30 && Mouse.y < y + 24 && Mouse.y < 220) { Mouse.click = false; mapChoose(b, l); }
+    if (Math.abs(Mouse.x + map.cam - x) < 24 && Mouse.y > y - 30 && Mouse.y < y + 24 && Mouse.y < DOCK_Y - 2) { Mouse.click = false; mapChoose(b, l); }
   }
   if (map.enter) {                                             // the iris closes on him
     const k = 1 - clamp((map.enter.t - .4) / .45, 0, 1), [x, y] = roadPoint(map.s);
