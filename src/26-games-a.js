@@ -67,7 +67,7 @@ GAMES[0] = {
     const st = Math.max(0, g.stage), storm = st === 2;
     const fog = storm ? '#6a6f92' : st ? '#ffd8b0' : '#cfe9ff';
     skyFill(storm ? '#1d2040' : st ? '#6a6fc8' : '#3f86dc', storm ? '#414770' : st ? '#d89ac0' : '#7fbaf0', fog);
-    if (!storm) { disc(ctx, W * .8, 46, 20, 20, st ? '#ffe0a0' : '#fffbe0'); ridge(H * .56, 46, st ? '#a98ac0' : '#9cc4e8', g.x * 3, 1); ridge(H * .58, 26, st ? '#8a7aa8' : '#7fb0c8', g.x * 6, 4); }
+    if (!storm) { disc(ctx, W * .8, 46, 20, 20, st ? '#ffe0a0' : '#fffbe0'); miniRidge(H * .56, 46, st ? '#a98ac0' : '#9cc4e8', g.x * 3, 1); miniRidge(H * .58, 26, st ? '#8a7aa8' : '#7fb0c8', g.x * 6, 4); }
     if (storm && Math.sin(t * 3.1) * Math.sin(t * 7.7) > .72) { ctx.fillStyle = 'rgba(220,225,255,.28)'; fillScreen(); }
     R3.begin({ x: g.x * .7, y: g.y * .65 + 2.5, z: g.z - 7, pitch: .09, f: 285, h: H * .5 }, fog, 40, 105);
     const base = Math.floor(g.z / 7);
@@ -194,7 +194,7 @@ GAMES[1] = {
     const st = Math.max(0, g.stage), dust = st === 1;
     const fog = dust ? '#d9a870' : st ? '#ff9a6a' : '#ffe2ae';
     skyFill(dust ? '#a87850' : st ? '#3c2868' : '#4f8ed8', dust ? '#c49060' : st ? '#c4507a' : '#a8c8e8', fog);
-    if (!dust) { disc(ctx, W * .72, H * (st ? .2 : .1), st ? 34 : 22, st ? 34 : 22, st ? '#ffd070' : '#fff8d0'); ridge(H * .32, 22, st ? '#7a3c60' : '#c8a878', g.x * 2, 7); ridge(H * .34, 11, st ? '#5a2c4c' : '#b08a58', g.x * 5, 2); }
+    if (!dust) { disc(ctx, W * .72, H * (st ? .2 : .1), st ? 34 : 22, st ? 34 : 22, st ? '#ffd070' : '#fff8d0'); miniRidge(H * .32, 22, st ? '#7a3c60' : '#c8a878', g.x * 2, 7); miniRidge(H * .34, 11, st ? '#5a2c4c' : '#b08a58', g.x * 5, 2); }
     R3.begin({ x: g.x * .55 + 1.6, y: 5.3 + g.y * .25, z: -5.6, yaw: -.24, pitch: .36, f: 285, h: H * .43 }, fog, dust ? 22 : 45, dust ? 62 : 108);
     const soil = st === 2 ? ['#c47a3c', '#b86f34'] : ['#dfaa48', '#d39d40'], path = st === 2 ? '#8e522c' : '#b8783a';
     const gaps = g.things.filter(o => o.kind === 'ravine').map(o => o.z - g.z);

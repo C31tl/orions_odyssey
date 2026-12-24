@@ -27,7 +27,7 @@ function skyFill(top, mid, low) {
   const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, top); g.addColorStop(.55, mid); g.addColorStop(1, low);
   ctx.fillStyle = g; fillScreen();
 }
-function ridge(y, amp, color, scroll, seed) {                  // a painted mountain line on the horizon
+function miniRidge(y, amp, color, scroll, seed) {                  // a painted mountain line on the horizon
   ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-OX, H);
   for (let x = -OX; x <= W + OX + 8; x += 8) { const u = (x + scroll) * .021 + seed; ctx.lineTo(x, y - Math.abs(Math.sin(u) * .65 + Math.sin(u * 2.3 + 1) * .35) * amp); }
   ctx.lineTo(W + OX, H); ctx.fill();

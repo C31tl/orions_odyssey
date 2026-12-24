@@ -64,7 +64,7 @@ GAMES[2] = {
     const fog = night ? '#2c3a66' : '#bfe4e0';
     skyFill(night ? '#10163a' : '#62aee8', night ? '#223060' : '#a8d8ee', fog);
     if (night) { disc(ctx, W * .2, 34, 13, 13, '#f4f4d8'); for (let i = 0; i < 40; i++) { ctx.fillStyle = 'rgba(255,255,255,' + (.3 + hash2(i, 9) * .6) + ')'; ctx.fillRect(hash2(i, 1) * W, hash2(i, 2) * 90, 1.5, 1.5); } }
-    ridge(H * .32, 40, night ? '#26345c' : '#8ab8c4', 0, 3); ridge(H * .34, 22, night ? '#1c3040' : '#5a9a88', 40, 6);
+    miniRidge(H * .32, 40, night ? '#26345c' : '#8ab8c4', 0, 3); miniRidge(H * .34, 22, night ? '#1c3040' : '#5a9a88', 40, 6);
     R3.begin({ x: g.x * .35, y: 7.6, z: -8.2, pitch: .5, f: 300, h: H * .38 }, fog, 26, 48);
     const water = night ? ['#1f4670', '#23507c'] : st ? ['#3f9ab4', '#48a6be'] : ['#3fa6c4', '#4ab0cc'];
     for (let i = -3; i < 22; i++) {
@@ -177,7 +177,7 @@ GAMES[3] = {
     const st = Math.max(0, g.stage), cave = st === 1, dusk = st === 2;
     const fog = cave ? '#173a68' : dusk ? '#e8b0c8' : '#dcf0ff';
     skyFill(cave ? '#08142e' : dusk ? '#3a3478' : '#4a94e0', cave ? '#0e2448' : dusk ? '#9a70b0' : '#9cc8f4', fog);
-    if (!cave) { if (dusk) for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(120,255,190,.16)'; ctx.beginPath(); ctx.moveTo(-OX, 40 + i * 14); for (let x = -OX; x <= W + OX; x += 20) ctx.lineTo(x, 34 + i * 16 + Math.sin(x * .02 + t + i) * 12); for (let x = W + OX; x >= -OX; x -= 20) ctx.lineTo(x, 52 + i * 16 + Math.sin(x * .02 + t + i) * 12); ctx.fill(); } ridge(H * .43, 50, dusk ? '#c89ac8' : '#c4e0fa', g.z * .15, 2); ridge(H * .46, 28, dusk ? '#9a7ab8' : '#9cc4ec', g.z * .3, 9); }
+    if (!cave) { if (dusk) for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(120,255,190,.16)'; ctx.beginPath(); ctx.moveTo(-OX, 40 + i * 14); for (let x = -OX; x <= W + OX; x += 20) ctx.lineTo(x, 34 + i * 16 + Math.sin(x * .02 + t + i) * 12); for (let x = W + OX; x >= -OX; x -= 20) ctx.lineTo(x, 52 + i * 16 + Math.sin(x * .02 + t + i) * 12); ctx.fill(); } miniRidge(H * .43, 50, dusk ? '#c89ac8' : '#c4e0fa', g.z * .15, 2); miniRidge(H * .46, 28, dusk ? '#9a7ab8' : '#9cc4ec', g.z * .3, 9); }
     const bend = z => chuteBend(g.z + z) - chuteBend(g.z), here = g.x;
     R3.begin({ x: here * .7, y: 4.4 + g.y * .45, z: -6.8, pitch: .27, f: 285, h: H * .43 }, fog, 42, 100);
     const off = g.z % 3;
