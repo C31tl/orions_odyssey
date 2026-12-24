@@ -861,6 +861,9 @@ const LEGS_NONE = [
 ];
 
 const ART = {
+  goldsheep: { legs: LEGS_QUAD, pal: ['#ffd23f', '#b87a10', '#fff3b0', '#4a2e08'], body: [
+    '................', '................', '..........bbb...', '...cc.cc.bdddb..', '..caacaacbddaaa.', '.caaaaaaaacaaeaa', '.aaaacaaaaaaaaad',
+    'caaaaaaaacaaaa..', 'aacaaaaaaaaaa...', '.aaaaacaaaaaa...', '.caaaaaaaacaa...', '..aacaacaaac....', '...ccaaccaa.....'] },
   fox: { legs: LEGS_QUAD, pal: ['#e8742a', '#a3461a', '#fff1dc', '#3a1c12'], body: [
     '................',
     '................',
@@ -1294,7 +1297,10 @@ const MASKS = [
     rows: { 0: '....1......1....', 1: '....11....11....', 2: '....121111121...', 4: '...11111111111..', 5: '...11131111311..', 6: '...11141111411..', 7: '....222222222...', 8: '.......22244....' } },
   { id: 'bunny', name: 'Bunny Ears', price: 400,
     colors: { '1': '#f4f0fa', '2': '#f29db4' },
-    rows: { 0: '....121..121....', 1: '....121..121....', 2: '....121111121...', 3: '...1111111111...' } }
+    rows: { 0: '....121..121....', 1: '....121..121....', 2: '....121111121...', 3: '...1111111111...' } },
+  { id: 'sheep', name: 'Golden Sheep', price: null, how: 'Coveted: join the rare Golden Sheep.',
+    colors: { '1': '#ffd23f', '2': '#fff3b0', '3': '#b87a10', r: '#fff3b0', t: '#ffc21a', g: '#ffffff', p: '#b87a10', k: '#4a2e08', o: '#fff3b0' },
+    rows: { 0: '....12.21.21....', 1: '..331111111133..', 2: '.3221111111122..', 3: '.3.121212121.3..', 4: '..321......123..', 5: '...1............', 9: '...111111111....' } }
 ];
 const SKIN_POSES = ['idle', 'run1', 'run2', 'jump'];
 function makeOrion(pose, outfit, mask) {
@@ -1357,7 +1363,7 @@ function drawWardrobe() {
   text('Outfits', 118, 27, 8, '#d8d0ee');
   OUTFITS.forEach((it, i) => card('outfit', it, 118 + (i % 6) * 59, 37 + Math.floor(i / 6) * 61, 56));
   text('Masks', 118, 161, 8, '#d8d0ee');
-  MASKS.forEach((it, i) => card('mask', it, 118 + i * 89, 171, 86));
+  MASKS.forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));
   text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
   backButton();
 }
@@ -1541,8 +1547,9 @@ function drawItemIcon(kind, x, y, t) {
 
 /* Every possessable animal: stats used both as an enemy and as a form. */
 const ANIMALS = {
+  goldsheep: { name: 'Golden Sheep', rare: true, biome: 0, ai: 'hopper', speed: 170, jump: 440, attack: 'melee', reach: 36, breaker: true, heavy: true, flaps: 3, glide: true, swim: true, climb: true, warm: true, ability: 'Everything: triple air jump, glide, swim, climb, smash, golden fleece shield', z: 'Golden headbutt', lore: 'Coveted by every traveler. Most only ever hear the bell.' },
   rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'Springy high hops', z: 'Back-kick', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
-  bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 4, ability: 'Flap 4 times in the air', z: 'Peck dive (in air)', lore: 'Their morning song is said to keep nightmares away.' },
+  bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps', z: 'Peck dive (in air)', lore: 'Their morning song is said to keep nightmares away.' },
   squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Acorns hit enemies and switches', z: 'Throw acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
   lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump', z: 'Claw swipe', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
   cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Air dash over huge gaps', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
@@ -1566,7 +1573,7 @@ const ANIMALS = {
   bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide', z: 'Swoop (in air)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
   hyena:     { name: 'Hyena',      biome: 1, night: true, ai: 'walker',  speed: 150, jump: 380, attack: 'roar',  ability: 'Sturdy night runner', z: 'Laugh (stuns nearby foes)', lore: 'Nobody has ever heard the joke. It must be very good.' }
 };
-const ANIMAL_ORDER = Object.keys(ANIMALS).sort((a, b) => !!ANIMALS[a].night - !!ANIMALS[b].night);
+const ANIMAL_ORDER = Object.keys(ANIMALS).sort((a, b) => !!ANIMALS[a].rare - !!ANIMALS[b].rare || !!ANIMALS[a].night - !!ANIMALS[b].night);   // the golden sheep comes last
 
 const BIOMES = [
   { key: 'grass', name: 'Grasslands', music: 'grass', king: 'rabbit', kingName: 'King Thistlefoot',
@@ -2602,10 +2609,12 @@ function hitSwitch(tx, ty) {
   const L = G.level;
   if (L.grid[ty][tx] !== 'S') return;
   const requiredForm = L.switchRequirements && L.switchRequirements[tx + ',' + ty];
-  if (requiredForm && (!G.player || G.player.form !== requiredForm)) {
+  // any animal that throws things can work a switch meant for a thrower
+  const thrower = G.player && G.player.form && ANIMALS[G.player.form].attack === 'shot';
+  if (requiredForm && !(ANIMALS[requiredForm].attack === 'shot' ? thrower : G.player && G.player.form === requiredForm)) {
     if (!G.switchHintAt || G.time - G.switchHintAt > 1.1) {
       G.switchHintAt = G.time;
-      floatText(tx * T + 8, ty * T - 12, ANIMALS[requiredForm].name + ' required!', '#9ff7ff');
+      floatText(tx * T + 8, ty * T - 12, ANIMALS[requiredForm].attack === 'shot' ? 'Hit it with a thrown shot!' : 'A different animal can do this!', '#9ff7ff');
       Sound.play('deny');
     }
     return;
@@ -2801,6 +2810,7 @@ class Enemy {
           if (this.cool <= 0) {
             const d = SHOTS[this.a.shot];
             G.shots.push(new Shot(this.a.shot, this.x + 7 + this.dir * 10, this.y + 4, this.dir * d.speed * 0.55, -70, false));
+            enemyFX(this, 'impact', this.x + 7 + this.dir * 12, this.y + 7, this.dir, '#ffe5a1');
             Sound.play('shoot');
             this.cool = Save.settings.easy ? 3.2 : isHard() ? 1.7 : 2.3;
           }
@@ -2811,6 +2821,11 @@ class Enemy {
         this.patrol();
     }
 
+    // a charging animal leaves the same rush trail Orion does in that form
+    if ((this.a.ai === 'charger' || this.a.ai === 'slider') && see && this.onGround && Math.abs(this.vx) > 60 && (this.rushFx = (this.rushFx || 0) - dt) <= 0) {
+      this.rushFx = .55;
+      enemyFX(this, 'dash', this.x + this.w / 2, this.y + this.h * .55, this.dir, '#ffcf66');
+    }
     const oldX = this.x;
     if (this.rest > 0) { this.rest -= dt; if (this.onGround) this.vx = 0; }
     this.vy = Math.min(this.vy + GRAV * dt, 500);
@@ -2984,7 +2999,7 @@ class Player {
   dims(form, sliding) {
     if (!form) return [10, 21];
     if (ANIMALS[form].small || sliding) return [14, 10];
-    return [13, 15];
+    return [13, 17];                             // taller than one tile: only the small or sliding fit low gaps
   }
   resize(w, h) {
     const bottom = this.y + this.h;
@@ -4505,6 +4520,8 @@ function updatePlay(dt) {
       } else if (p.starTime > 0 || p.dashTime > 0 || p.sliding) {
         if (e.hittable()) e.takeHit('attack', p.dir);
       } else if (e.inv <= 0) {
+        const move = e.a && { melee: 'slash', kick: 'slash', roar: 'roar' }[e.a.attack];
+        if (p.inv <= 0 && move) enemyFX(e, move, e.x + e.w / 2 + e.dir * e.w / 2, e.y + e.h * .5, e.dir, '#171126', e.a.reach || 24);
         p.hurt(e.x);
       }
     }
@@ -5559,14 +5576,15 @@ function drawChecklist() {
   text('Animal Checklist', 12, 7, 17, '#ffcf4d');
   text('Encountered ' + seenN + '/' + ANIMAL_ORDER.length + '    Possessed ' + gotN + '/' + ANIMAL_ORDER.length, W - 12, 13, 8, '#fff', 'right');
   ANIMAL_ORDER.forEach((k, i) => {
-    const x = 12 + (i % 6) * 48, y = 36 + Math.floor(i / 6) * 49;
+    const x = 12 + (i % 6) * 48, y = 34 + Math.floor(i / 6) * 40;
     const seen = Save.seen[k], got = Save.possessed[k];
-    UI.button(x, y, 45, 45, '', () => {
+    UI.button(x, y, 45, 37, '', () => {
       checkSel = k;
     }, { color: checkSel === k ? '#7a4fd0' : '#2b2347' });
-    drawAnimal(k, x + 22, y + 34, 1.7, false, G.time, seen ? 'free' : 'shadow', checkSel === k);
-    if (got) text('\u2713', x + 34, y + 29, 12, '#9dff8a');
-    if (!seen) text('?', x + 22, y + 10, 16, '#fff', 'center');
+    drawAnimal(k, x + 22, y + 30, 1.5, false, G.time, seen ? 'free' : 'shadow', checkSel === k);
+    if (got) text('\u2713', x + 34, y + 22, 12, '#9dff8a');
+    if (ANIMALS[k].rare) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, 42, 34); }
+    if (!seen) text('?', x + 22, y + 8, 16, '#fff', 'center');
   });
   const a = ANIMALS[checkSel];
   const x = 306, y = 36, w = 164;
@@ -5575,7 +5593,7 @@ function drawChecklist() {
   drawAnimal(checkSel, x + w / 2, y + 82, 4.6, false, G.time, seen ? 'free' : 'shadow', true);
   if (seen) {
     text(a.name, x + w / 2, y + 90, 13, '#ffcf4d', 'center');
-    text(a.night ? 'Night animal' : BIOMES[a.biome].name, x + w / 2, y + 107, 8, '#bfe9ff', 'center');
+    text(a.rare ? 'Rare and coveted' : a.night ? 'Night animal' : BIOMES[a.biome].name, x + w / 2, y + 107, 8, '#bfe9ff', 'center');
     if (Save.possessed[checkSel]) {
       let yy = wrapText(a.ability, x + w / 2, y + 122, w - 16, 8, '#9dff8a', 10, 'center');
       yy = wrapText('Z: ' + a.z, x + w / 2, yy + 2, w - 16, 8, '#3df5ff', 10, 'center');
@@ -5584,8 +5602,8 @@ function drawChecklist() {
       wrapText('Encountered. Possess this animal to learn its abilities.', x + w / 2, y + 126, w - 20, 8, '#d8d0ee', 11, 'center');
     }
   } else {
-    text('???', x + w / 2, y + 94, 15, '#8d899c', 'center');
-    wrapText(a.night ? 'Not yet encountered. It only comes out at night. Look for it in the ' + nightHomes(checkSel) + '.' : 'Not yet encountered. Look for it in the ' + BIOMES[a.biome].name + '.', x + w / 2, y + 126, w - 20, 8, '#d8d0ee', 11, 'center');
+    text(a.rare ? 'Golden Sheep' : '???', x + w / 2, y + 94, a.rare ? 12 : 15, a.rare ? '#ffd23f' : '#8d899c', 'center');
+    wrapText(a.rare ? 'Rare and coveted. A traveler is lucky to come across one, in any land.' : a.night ? 'Not yet encountered. It only comes out at night. Look for it in the ' + nightHomes(checkSel) + '.' : 'Not yet encountered. Look for it in the ' + BIOMES[a.biome].name + '.', x + w / 2, y + 126, w - 20, 8, '#d8d0ee', 11, 'center');
   }
   backButton();
 }
@@ -6094,8 +6112,9 @@ const CREDITS = [
   ['ORION\u2019S ODYSSEY', 22, '#ffcf4d'], ['', 10], ['A TL Studios Game', 12, '#fff'], ['', 26],
   ['Starring', 10, '#8fd6f5'], ['Orion, the Spiritwalker', 12, '#fff'], ['Juniper, a very good lynx', 12, '#fff'], ['', 22],
   ['The Kings', 10, '#8fd6f5'], ['King Thistlefoot', 11, '#fff'], ['King Aurelion', 11, '#fff'], ['King Oakenpaw', 11, '#fff'], ['Emperor Waddleton', 11, '#fff'], ['King Sandsting', 11, '#fff'], ['', 22],
-  ['The Animals', 10, '#8fd6f5'], ['Rabbit, Songbird, Squirrel, Lynx', 10, '#fff'], ['Cheetah, Lion, Elephant, Giraffe', 10, '#fff'], ['Wolf, Owl, Bear, Monkey, Gorilla, Hawk', 10, '#fff'], ['Penguin, Seal, Polar Bear', 10, '#fff'], ['Camel, Scorpion, Snake', 10, '#fff'], ['', 22],
-  ['And Lyra', 10, '#8fd6f5'], ['who is not alone anymore', 11, '#fff'], ['', 30],
+  ['The Animals', 10, '#8fd6f5'], ['Rabbit, Songbird, Squirrel, Lynx', 10, '#fff'], ['Cheetah, Lion, Elephant, Giraffe', 10, '#fff'], ['Wolf, Owl, Bear, Monkey, Gorilla, Hawk', 10, '#fff'], ['Penguin, Seal, Polar Bear', 10, '#fff'], ['Camel, Scorpion, Snake', 10, '#fff'], ['Fox, Hedgehog, Bat, Hyena', 10, '#fff'], ['and the coveted Golden Sheep', 10, '#ffd23f'], ['', 22],
+  ['And Lyra', 10, '#8fd6f5'], ['who is not alone anymore', 11, '#fff'], ['', 26],
+  ['Game Testing and Review Feedback', 10, '#8fd6f5'], ['AL', 12, '#fff'], ['', 30],
   ['Thank you for playing', 16, '#9dff8a'], ['', 20], ['THE END', 20, '#ffcf4d']
 ];
 function drawCredits() {
@@ -6110,7 +6129,6 @@ function drawCredits() {
     if (str && y > -30 && y < H) text(str, W / 2, y, size, color, 'center');
     y += size + 7;
   }
-  backButton();
   if (Keys.is('jump')) G.screenTime += STEP * 3;
 }
 
@@ -6890,7 +6908,7 @@ const PAINTERS = {
   },
   savanna: {
     sky: [[0, '#3b2a6b'], [.3, '#a04a78'], [.55, '#f2784b'], [.72, '#ffc65c'], [1, '#ffe39a']],
-    orb: { x: .68, y: 120, r: 44, color: '#fff0b0', glow: '255,170,80', bands: true },
+    orb: { x: .68, y: 120, r: 44, color: '#fff0b0', glow: '255,170,80' },
     cloud: ['rgba(255,176,120,.75)', 'rgba(146,60,110,.7)'], flatCloud: true,
     layers: [
       [.05, g => {
@@ -7031,8 +7049,6 @@ const PAINTERS = {
         for (const [x, w, h] of [[170, 105, 100], [286, 68, 64], [690, 82, 78]]) wrapped(x, px => {
           poly(g, [[px - w, 195], [px, 195 - h], [px + w, 195]], '#c9736e');
           poly(g, [[px, 195 - h], [px + w, 195], [px + w * .2, 195]], '#9c5169');
-          g.strokeStyle = 'rgba(255,220,180,.2)'; g.lineWidth = 1;
-          for (let k = 1; k < 8; k++) { const y = 195 - h * k / 8, hw = w * (1 - k / 8); g.beginPath(); g.moveTo(px - hw, y); g.lineTo(px + hw, y); g.stroke(); }
         });
         ridge(g, x => wave(x, 186, [[9, 3], [4, 7, 1]]), '#d98a6c', '#c4735c', 172);
       }],
@@ -8443,11 +8459,11 @@ drawCredits = function() {
   _finaleCredits();
   if (pixelText) pixelate();
   const t = G.screenTime;
-  ctx.fillStyle = '#0d1a22'; ctx.fillRect(90, H - 30, W - 90 + OX, 30 + OY);
   ANIMAL_ORDER.forEach((k, i) => {              // everyone walks home beneath the credits
     const x = W + 30 + i * 46 - t * 34;
-    if (x > 96 && x < W + 30) drawAnimal(k, x, H - 3, 1.5, true, t + i, 'free', true);
+    if (x > -OX - 30 && x < W + OX + 30) drawAnimal(k, x, H - 3, 1.5, true, t + i, 'free', true);
   });
+  backButton();                                  // on top, so the parade never hides it
 };
 /* =====================================================================
    LEVEL IDENTITY - every level has its own set piece, sky and twist
@@ -8675,7 +8691,6 @@ function drawSky(t) {
     for (let x = 0; x <= W + 24; x += 24) { const y = 40 + j * 13 + Math.sin(x * .018 + t * .6 + j * 2) * 14; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.stroke();
   }
-  if (k === 'heat') { ctx.fillStyle = 'rgba(255,230,160,.07)'; for (let i = 0; i < 7; i++) ctx.fillRect(0, H - 90 + i * 11 + Math.sin(t * 3 + i) * 3, W, 2); }
   if (k === 'storm' || k === 'rain' || k === 'blizzard') { ctx.fillStyle = k === 'blizzard' ? 'rgba(200,225,255,.12)' : 'rgba(20,30,70,.18)'; fillScreen(); }
 }
 let darkCanvas = null;
@@ -9091,12 +9106,15 @@ function fxLife(who, move) {
   if (move === 'dash') return who === 'penguin' ? .9 : who === 'cheetah' || who === 'hedgehog' ? .45 : .5;
   return { lion: .7, hyena: .75, elephant: .6, gorilla: .55, guard: .35 }[move === 'guard' ? 'guard' : who] || .42;
 }
+let fxOwner = null;
+function enemyFX(e, kind, x, y, dir, color, reach) { fxOwner = e; abilityFX(kind, x, y, dir, color, reach); fxOwner = null; }
 abilityFX = function(kind, x, y, dir, color, reach) {
   if (!G.fx) G.fx = [];
-  const who = kind === 'ring' || kind === 'guard' ? null : G.player && G.player.form;
+  const owner = fxOwner || G.player;           // computer animals strike with the same art as yours
+  const who = kind === 'ring' || kind === 'guard' ? null : fxOwner ? fxOwner.kind : G.player && G.player.form;
   const f = { kind: 'art', move: kind, who, x, y, dir: dir || 1, color: color || '#fff59a', reach: reach || 24, age: 0, seed: Math.random() * 99 };
   f.life = who || kind === 'guard' ? fxLife(who, kind) : .36;
-  if (who && kind === 'dash') { const p = G.player; f.ox = x - (p.x + p.w / 2); f.oy = y - (p.y + p.h / 2); f.trail = []; }
+  if (who && kind === 'dash') { const p = owner; f.owner = fxOwner; f.ox = x - (p.x + p.w / 2); f.oy = y - (p.y + p.h / 2); f.trail = []; }
   G.fx.push(f);
   if (G.fx.length > 90) G.fx.splice(0, G.fx.length - 90);
 };
@@ -9223,7 +9241,7 @@ function bubble(x, y, r) {
 /* ---- rushes: drawn along the path Orion actually travels ---- */
 const RUSH = { cheetah: ['#ffb02e', '#fff0b0'], wolf: ['#6f9bff', '#e8f1ff'], fox: ['#ff5a1f', '#ffd23f'], hedgehog: ['#8a6a48', '#f3e6cf'], penguin: ['#62c8ff', '#f4fdff'], bird: ['#2f86e8', '#bfe3ff'], hawk: ['#c4561f', '#ffd08a'], bat: ['#7a3fd0', '#e2c4ff'] };
 function drawRush(f, q) {
-  const [a, b] = RUSH[f.who] || ['#62eaff', '#ffffff'], tr = f.trail, p = G.player, fade = 1 - q;
+  const [a, b] = RUSH[f.who] || ['#62eaff', '#ffffff'], tr = f.trail, p = f.owner || G.player, fade = 1 - q;
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2, d = f.dir;
   for (let pass = 0; pass < 2; pass++) {          // ribbon
     for (let i = 1; i < tr.length; i++) {
@@ -9278,8 +9296,8 @@ function drawAttackArt() {
     ctx.save();
     ctx.globalAlpha = 1 - q * q;
     if (f.trail) {
-      const p = G.player;
-      if (p && p.form === f.who && f.age < f.life * .7) { f.trail.push([p.x + p.w / 2 - p.dir * 6, p.y + p.h / 2]); if (f.trail.length > 14) f.trail.shift(); }
+      const p = f.owner || G.player;
+      if (p && (f.owner ? !p.dead && p.state !== 'dazed' : p.form === f.who) && f.age < f.life * .7) { f.trail.push([p.x + p.w / 2 - p.dir * 6, p.y + p.h / 2]); if (f.trail.length > 14) f.trail.shift(); }
       if (p) drawRush(f, q);
     } else {
       ctx.translate(f.x, f.y);
@@ -9301,7 +9319,7 @@ drawEffects = function() { _artEffects(); drawAttackArt(); };
 /* thrown things look like what they are, and leave their own trail and splash */
 const _artShotDraw = Shot.prototype.draw;
 Shot.prototype.draw = function() {
-  if (!this.friendly || !['acorn', 'banana', 'bubble', 'spit', 'sting'].includes(this.kind)) return _artShotDraw.call(this);
+  if (!['acorn', 'banana', 'bubble', 'spit', 'sting'].includes(this.kind)) return _artShotDraw.call(this);
   const x = this.x + this.w / 2, y = this.y + this.h / 2, t = this.t, ang = Math.atan2(this.vy, this.vx), d = this.vx < 0 ? -1 : 1;
   const back = k => [x - this.vx * k, y - this.vy * k + this.d.grav * k * k / 2];
   ctx.save();
@@ -9333,7 +9351,7 @@ const SPLASH = { acorn: ['#c98a45', '#f2c14e'], banana: ['#ffe135', '#fff3a0'], 
 const _artShotUpdate = Shot.prototype.update;
 Shot.prototype.update = function(dt) {
   _artShotUpdate.call(this, dt);
-  if (this.dead && this.friendly && SPLASH[this.kind] && this.life > 0) {
+  if (this.dead && SPLASH[this.kind] && this.life > 0) {
     const [a, b] = SPLASH[this.kind], x = this.x + this.w / 2, y = this.y + this.h / 2;
     abilityFX('ring', x, y, 1, a);
     burst(x, y, b, 7, 90);
@@ -9860,7 +9878,7 @@ const MARKS = {
   icepalace: [210, (i) => { for (const [x, w, h] of [[-58, 24, 92], [-26, 52, 70], [0, 28, 146], [52, 24, 104]]) { ctx.fillStyle = '#c4d4fa'; ctx.fillRect(x - w / 2, -h, w, h); poly(ctx, [[x - w / 2 - 3, -h], [x, -h - 34], [x + w / 2 + 3, -h]], '#e8a8e0'); ctx.fillStyle = '#6a7cc8'; ctx.fillRect(x - 3, -h + 14, 6, 12); } }],
   dunes: [240, (i) => { disc(ctx, 0, 16, 150, 64 + i % 2 * 24, '#e4b468'); disc(ctx, 34, 24, 100, 52, '#d39c50'); }],
   oases: [260, (i) => { disc(ctx, 0, -2, 70, 9, '#5fc0d8'); for (const [x, h, lean] of [[-30, 86, -10], [14, 108, 12], [40, 66, 18]]) { ctx.strokeStyle = '#8a6034'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.quadraticCurveTo(x, -h * .6, x + lean, -h); ctx.stroke(); for (let k = 0; k < 5; k++) { const a = -2.9 + k * .7; ctx.strokeStyle = '#3f8a4c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + lean, -h); ctx.quadraticCurveTo(x + lean + Math.cos(a) * 20, -h + Math.sin(a) * 22, x + lean + Math.cos(a) * 34, -h + Math.sin(a) * 10 + 10); ctx.stroke(); } } }],
-  pyramids: [250, (i) => { const h = 96 + i % 2 * 44; poly(ctx, [[-h, 0], [0, -h], [h, 0]], '#cf9450'); poly(ctx, [[0, -h], [h, 0], [h * .3, 0]], '#a86e34'); ctx.strokeStyle = 'rgba(110,70,30,.35)'; ctx.lineWidth = 1; for (let y = 14; y < h; y += 14) { ctx.beginPath(); ctx.moveTo(-h + y, -y); ctx.lineTo(h - y, -y); ctx.stroke(); } }],
+  pyramids: [250, (i) => { const h = 96 + i % 2 * 44; poly(ctx, [[-h, 0], [0, -h], [h, 0]], '#cf9450'); poly(ctx, [[0, -h], [h, 0], [h * .3, 0]], '#a86e34'); ctx.fillStyle = 'rgba(110,70,30,.3)'; for (let y = 14; y < h - 12; y += 14) for (let x = -h + y + 8 + (y % 28); x < h - y - 14; x += 34) ctx.fillRect(x, -y, 9, 2); }],
   obelisks: [140, (i) => { const h = 80 + hash2(i, 9) * 70, broken = i % 3 === 1; poly(ctx, broken ? [[-13, 0], [-9, -h * .55], [-2, -h * .48], [3, -h * .62], [9, -h * .5], [13, 0]] : [[-13, 0], [-8, -h], [0, -h - 17], [8, -h], [13, 0]], '#8a5a66'); ctx.fillStyle = '#ffd08a'; for (let y = 16; y < h * .5; y += 13) ctx.fillRect(-3, -y, 6, 4); }],
   caravan: [330, (i) => { disc(ctx, 0, 30, 210, 66, '#b98c50'); for (let k = 0; k < 3; k++) { const x = -60 + k * 54, y = -36 + Math.abs(k - 1) * 4; disc(ctx, x, y - 20, 17, 9, '#5c3c24'); disc(ctx, x - 3, y - 29, 8, 7, '#5c3c24'); ctx.fillStyle = '#5c3c24'; ctx.fillRect(x + 12, y - 38, 5, 18); ctx.fillRect(x + 12, y - 40, 11, 6); for (const d of [-13, -6, 5, 11]) ctx.fillRect(x + d, y - 14, 3, 16); ctx.fillStyle = '#b8442c'; ctx.fillRect(x - 10, y - 30, 14, 6); } }]
 };
@@ -9986,7 +10004,7 @@ function firstSight(key, owner) {                 // stays true for as long as i
   if (!(key in owner._told)) owner._told[key] = !told(key);
   return owner._told[key];
 }
-const ONCE_TEXT = /required!$|^Gate opened!|^Not enough room|freed!$|^Shield broke|^Possess an animal|^No effect|^Now! |^None left|^Speed boost|^Shield up|^Invincible!|^Sandstorm|^Freezing|^Moon bridge|^Checkpoint|^Guarded/;
+const ONCE_TEXT = /required!$|thrown shot!$|different animal|^Gate opened!|^Not enough room|freed!$|^Shield broke|^Possess an animal|^No effect|^Now! |^None left|^Speed boost|^Shield up|^Invincible!|^Sandstorm|^Freezing|^Moon bridge|^Checkpoint|^Guarded/;
 const _onceFloat = floatText;
 floatText = function(x, y, str, color) {
   if (/^DAZED! (Press|Tap)/.test(str)) { if (told('possess-prompt')) str = 'DAZED!'; }
@@ -10723,14 +10741,204 @@ const MECH = [
 const MECH_BY = {};
 MECH.forEach(r => r.forEach(m => MECH_BY[m.key] = m));
 
+/* ================= SET PIECES - rides and chases shared by every world ================= */
+const setLit = (o, r) => Math.hypot(mid(G.player) - o.x, G.player.y + G.player.h / 2 - o.y) < r;
+const SETS = [
+{ key: 'cannon', name: 'Barrel Blast', line: 'Hop into a barrel, then press Jump to fire yourself across.', mk: '3', w: 40,
+  make(g, k) {
+    g.pit(6, 28); g.put(5, 2, '3'); g.put(15, pick(k, [5, 4, 6]), '3'); g.put(26, pick(k, [4, 6, 3]), '3');
+    g.coins(9, 5, 4); g.coins(19, 6, 4); g.coins(29, 4, 3); g.put(37, 1, 'e');
+  },
+  at(s, i) { const o = s.o[i]; return { x: o.x, y: o.y + 8 + (i ? Math.sin(G.time * 1.6 + i) * 10 : 0) }; },
+  aim(s, i) { const a = this.at(s, i), n = i + 1 < s.o.length ? this.at(s, i + 1) : { x: s.x1 - 40, y: GY - 60 }; return Math.atan2(n.y - a.y, n.x - a.x); },
+  start(s) { s.o.sort((a, b) => a.x - b.x); s.in = null; s.shot = 0; s.cool = 0; },
+  update(s, dt, p) {
+    s.cool -= dt;
+    if (s.in !== null) {
+      const a = this.at(s, s.in);
+      p.x = a.x - p.w / 2; p.y = a.y - p.h / 2; p.vx = p.vy = 0;
+      if (Keys.pressed('jump') || Keys.pressed('jumpAlt')) { const g = this.aim(s, s.in); s.vx = Math.cos(g) * 270; s.vy = Math.sin(g) * 270; s.shot = .75; s.cool = .2; s.from = s.in; s.in = null; Sound.play('slam'); shake(5); burst(a.x, a.y, '#ffd23f', 14, 130); }
+      return;
+    }
+    if (s.shot > 0) { s.shot -= dt; if (p.onGround) s.shot = 0; else { p.vx = s.vx; p.vy = s.vy - GRAV * dt; } p.inv = Math.max(p.inv, .05); }
+    s.o.forEach((o, i) => { if (s.in !== null || (i === s.from && s.cool > -.3)) return; const a = this.at(s, i); if (setLit(a, 20)) { s.in = i; s.shot = 0; Sound.play('possess'); } });
+  },
+  draw(s, t) {
+    s.o.forEach((o, i) => {
+      const a = this.at(s, i), g = this.aim(s, i);
+      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(g);
+      ctx.fillStyle = '#7a4a21'; ctx.fillRect(-13, -11, 26, 22); ctx.fillStyle = '#a8743c'; ctx.fillRect(-13, -8, 26, 5); ctx.fillRect(-13, 3, 26, 5);
+      ctx.fillStyle = '#3a3848'; ctx.fillRect(-9, -12, 4, 24); ctx.fillRect(5, -12, 4, 24); ctx.fillStyle = '#1a0c10'; ctx.fillRect(11, -7, 4, 14);
+      ctx.restore();
+      ctx.fillStyle = s.in === i ? '#fff59a' : 'rgba(255,245,160,.45)';
+      for (let n = 1; n < 6; n++) { const d = 18 + n * 11 + (t * 30) % 11; ctx.fillRect(a.x + Math.cos(g) * d - 1, a.y + Math.sin(g) * d - 1, 2, 2); }
+    });
+    if (s.in !== null) text('JUMP!', this.at(s, s.in).x, this.at(s, s.in).y - 28, 8, '#fff59a', 'center');
+  } },
+{ key: 'zip', name: 'Zipline Canyon', line: 'Grab a cable and ride it down. Jump to leap off.', mk: '34', w: 40,
+  make(g, k) {
+    g.pit(6, 28);
+    for (const [x, h, x2, h2] of pick(k, [[[5, 4, 14, 2], [17, 5, 25, 2], [28, 5, 35, 2]], [[5, 5, 16, 2], [19, 4, 24, 2], [27, 5, 35, 2]], [[5, 4, 12, 3], [15, 5, 24, 1], [27, 4, 35, 2]]])) { g.put(x, h, '3'); g.put(x2, h2, '4'); g.coins(x + 2, h, 3, 2); }
+    g.put(37, 1, 'e');
+  },
+  start(s) {
+    const a = s.o.filter(o => o.c === '3').sort((p, q) => p.x - q.x), b = s.o.filter(o => o.c === '4').sort((p, q) => p.x - q.x);
+    s.cables = a.map((o, i) => [o.x, o.y + 4, b[i].x, b[i].y + 4]); s.on = null; s.cool = 0;
+  },
+  update(s, dt, p) {
+    s.cool -= dt;
+    if (s.on) {
+      const [x, y, x2, y2] = s.cables[s.on.i], len = Math.hypot(x2 - x, y2 - y);
+      s.on.v = Math.min(210, s.on.v + 150 * dt); s.on.u += s.on.v * dt / len;
+      const u = Math.min(1, s.on.u);
+      p.x = x + (x2 - x) * u - p.w / 2; p.y = y + (y2 - y) * u; p.vx = 0; p.vy = 0;
+      const jump = Keys.pressed('jump') || Keys.pressed('jumpAlt');
+      if (jump || s.on.u >= 1) { p.vx = 200; p.vy = jump ? -350 : -180; p.springing = true; s.fly = 200; s.last = s.on.i; s.on = null; s.cool = .3; Sound.play('jump'); }
+      return;
+    }
+    if (s.fly) { if (p.onGround) s.fly = 0; else p.vx = approach(p.vx, s.fly, 900 * dt); }
+    s.cables.forEach(([x, y, x2, y2], i) => {
+      if (s.on || (i === s.last && s.cool > -.4) || s.cool > 0 || p.onGround && mid(p) > x + 24) return;
+      const u = (mid(p) - x) / (x2 - x);
+      if (u < -.05 || u > .85) return;
+      const cy = y + (y2 - y) * Math.max(0, u);
+      if (cy > p.y - 14 && cy < p.y + p.h - 2) { s.on = { i, u: Math.max(0, u), v: 90 }; s.fly = 0; Sound.play('whoosh'); }
+    });
+  },
+  draw(s) {
+    for (const [x, y, x2, y2] of s.cables) {
+      ctx.fillStyle = '#5a4a3a'; ctx.fillRect(x - 3, y - 6, 4, 14); ctx.fillRect(x2 - 1, y2 - 6, 4, 14);
+      ctx.strokeStyle = '#e8d8b0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+      const on = s.on && s.cables[s.on.i][0] === x, u = on ? Math.min(1, s.on.u) : 0;
+      const hx = x + (x2 - x) * u, hy = y + (y2 - y) * u;
+      ctx.fillStyle = '#e0364f'; ctx.fillRect(hx - 5, hy - 2, 10, 5); ctx.fillStyle = '#ffd23f'; ctx.fillRect(hx - 2, hy + 3, 4, 4);
+    }
+  } },
+{ key: 'wheel', name: 'The Great Wheels', line: 'Ride the turning wheels across. Step off at the far side.', mk: '34', w: 40,
+  make(g, k) { g.pit(6, 28); g.put(12, 4, '3'); g.put(26, pick(k, [4, 4, 5]), '4'); g.coins(11, 9, 3); g.coins(25, 9, 3); g.coins(19, 4, 2); g.put(37, 1, 'e'); },
+  start(s) { for (const o of s.o) for (let i = 0; i < 4; i++) addPlat({ cx: o.x, cy: o.y + 8, a: i * TAU / 4, dir: o.c === '3' ? 1 : -1, w: 40, x: o.x, y: o.y }); },
+  plat(m) { const a = m.a + G.time * m.dir * (Save.settings.easy ? .65 : isHard() ? 1.05 : .85); m.x = m.cx + Math.cos(a) * 62 - m.w / 2; m.y = m.cy + Math.sin(a) * 58; },
+  look(m) {
+    ctx.strokeStyle = 'rgba(150,110,60,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(m.cx, m.cy); ctx.lineTo(m.x + m.w / 2, m.y + 3); ctx.stroke();
+    ctx.fillStyle = '#a8743c'; ctx.fillRect(m.x, m.y, m.w, 6); ctx.fillStyle = '#ffd98a'; ctx.fillRect(m.x, m.y, m.w, 2); disc(ctx, m.cx, m.cy, 6, 6, '#7a4a21');
+  } },
+{ key: 'boulder', name: 'The Big Roll', line: 'Run! A boulder is loose. Leap everything in your way.', mk: '', w: 46,
+  make(g, k) {
+    for (const [x, t] of pick(k, [[[11, 'h'], [18, 's'], [25, 'h'], [31, 's']], [[12, 's'], [19, 'h'], [24, 'h'], [31, 's']], [[11, 'h'], [16, 'h'], [24, 's'], [31, 'h']]])) {
+      if (t === 'h') { g.hill(x, 2, 1); g.coins(x, 4, 2); } else { g.run(x, 1, 2, '^'); g.coins(x, 4, 2); }
+    }
+    g.pit(37, 3); g.coins(37, 4, 3); g.put(43, 1, 'e');
+  },
+  start(s) { s.rock = null; s.done = false; },
+  update(s, dt, p) {
+    const end = s.x0 + 38.5 * T;
+    if (mid(p) > end + 40) { s.done = true; }
+    if (!s.rock && !s.done && mid(p) > s.x0 + 6 * T) { s.rock = { x: s.x0 - 10, v: 60, y: GY - 20, fall: 0, a: 0 }; Sound.play('warn'); shake(8); floatText(p.x + 20, p.y - 16, 'RUN!', '#ff9aa9'); }
+    const r = s.rock;
+    if (!r) return;
+    r.v = Math.min(Save.settings.easy ? 82 : isHard() ? 112 : 98, r.v + 45 * dt); r.x += r.v * dt; r.a += r.v * dt / 20;
+    if (r.x > end) { r.fall += 500 * dt; r.y += r.fall * dt; if (r.y > GY + 90) { s.rock = null; s.done = true; shake(10); Sound.play('slam'); } return; }
+    if (mid(p) < s.x0 - 60) { s.rock = null; return; }
+    if (mid(p) < r.x - 80) { r.x = mid(p) - 150; r.v = 50; }      // put back after a fall: give a head start again
+    if (Math.hypot(mid(p) - r.x, p.y + p.h / 2 - r.y) < 26) { p.hurt(r.x); r.x -= 90; r.v = 50; }
+    if (Math.random() < dt * 14) burst(r.x - 16, GY - 2, '#c9a878', 3, 50);
+  },
+  front(s) {
+    const r = s.rock; if (!r) return;
+    disc(ctx, r.x, r.y, 21, 21, '#4a3a30'); disc(ctx, r.x, r.y, 19, 19, '#8a7260'); disc(ctx, r.x - 5, r.y - 6, 8, 6, '#a89078');
+    for (let i = 0; i < 4; i++) { const a = r.a + i * 1.7; ctx.fillStyle = '#5a4838'; ctx.fillRect(r.x + Math.cos(a) * 12 - 3, r.y + Math.sin(a) * 12 - 3, 6, 6); }
+  } },
+{ key: 'cart', name: 'Rail Rider', line: 'Jump into the mine cart. Press Jump to hop rocks and broken track.', mk: '345', w: 44,
+  make(g, k) {
+    g.pit(6, 32); g.put(5, 1, '3');
+    for (const [x, c] of pick(k, [[[14, '4'], [23, '5'], [31, '4']], [[13, '5'], [22, '4'], [30, '5']], [[15, '4'], [22, '4'], [31, '5']]])) { g.put(x, 1, c); g.coins(x - 1, 5, 3); }
+    g.coins(9, 3, 3); g.put(41, 1, 'e');
+  },
+  start(s) {
+    s.x0c = s.o.find(o => o.c === '3').x; s.rocks = s.o.filter(o => o.c === '4').map(o => o.x); s.gaps = s.o.filter(o => o.c === '5').map(o => o.x);
+    s.cart = { x: s.x0c, y: 0, vy: 0, on: false }; s.end = s.x1 - 6 * T;
+  },
+  reset(s) { s.cart = { x: s.x0c, y: 0, vy: 0, on: false }; },
+  update(s, dt, p) {
+    const c = s.cart, rail = GY - 4;
+    if (!c.on) {
+      if (c.x !== s.x0c) this.reset(s);
+      else if (Math.abs(mid(p) - c.x) < 14 && p.y + p.h > rail - 30) { c.on = true; Sound.play('possess'); }
+      return;
+    }
+    c.x += (Save.settings.easy ? 105 : isHard() ? 150 : 128) * dt;
+    if (c.y === 0 && (Keys.pressed('jump') || Keys.pressed('jumpAlt'))) { c.vy = -290; Sound.play('jump'); }
+    const hole = s.gaps.some(x => Math.abs(c.x - x) < 17);
+    if (c.y < 0 || c.vy || hole) { c.vy += 850 * dt; c.y += c.vy * dt; if (c.y >= 0 && !hole && c.y < 12) c.y = c.vy = 0; }
+    p.x = c.x - p.w / 2; p.y = rail + c.y - 8 - p.h; p.vx = 0; p.vy = 0;
+    const hit = s.rocks.some(x => Math.abs(c.x - x) < 13 && c.y > -16) || c.y > 26;
+    if (hit) { this.reset(s); p.inv = 0; p.x = s.x0c - 4 * T; p.y = GY - p.h - 1; p.hurt(p.x + 30); p.vx = 0; shake(8); return; }
+    if (c.x >= s.end) { c.on = false; p.x = c.x + 10; p.y = GY - p.h - 24; p.vx = 170; p.vy = -300; c.x = s.end; this.reset(s); Sound.play('whoosh'); }
+  },
+  draw(s, t) {
+    const rail = GY - 4;
+    ctx.fillStyle = '#9aa0b0';
+    for (let x = s.x0c - 8; x < s.end + 8; x += 4) if (!s.gaps.some(g => Math.abs(x - g) < 17)) { ctx.fillRect(x, rail + 4, 4, 2); if ((x | 0) % 16 < 4) { ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x, rail + 6, 3, 40); ctx.fillStyle = '#9aa0b0'; } }
+    for (const x of s.rocks) { disc(ctx, x, rail - 3, 8, 8, '#6a5a50'); disc(ctx, x - 2, rail - 5, 3, 3, '#a89078'); }
+  },
+  front(s) {
+    const c = s.cart, y = GY - 4 + c.y;
+    ctx.fillStyle = '#3a3848'; ctx.fillRect(c.x - 13, y - 11, 26, 12); ctx.fillStyle = '#a8743c'; ctx.fillRect(c.x - 15, y - 13, 30, 4);
+    disc(ctx, c.x - 8, y + 2, 4, 4, '#1a1a24'); disc(ctx, c.x + 8, y + 2, 4, 4, '#1a1a24');
+  } },
+{ key: 'balloon', name: 'Balloon Drift', line: 'Catch the balloon. Hold Jump to rise, steer clear of the thorn balls.', mk: '34', w: 42,
+  make(g, k) {
+    g.pit(6, 30); g.put(5, 2, '3');
+    for (const [x, h] of pick(k, [[[12, 2], [18, 7], [25, 3], [31, 7]], [[12, 7], [18, 2], [25, 8], [31, 3]], [[13, 4], [20, 8], [20, 1], [29, 5]]])) { g.put(x, h, '4'); g.coins(x, h + (h > 5 ? -3 : 3), 2); }
+    g.put(39, 1, 'e');
+  },
+  start(s) { s.home = s.o.find(o => o.c === '3'); s.b = null; s.wait = 0; },
+  update(s, dt, p) {
+    s.wait -= dt;
+    if (!s.b) { if (s.wait <= 0 && setLit({ x: s.home.x, y: s.home.y + 8 }, 20)) { s.b = { vy: -20 }; Sound.play('flap'); } return; }
+    const hold = Keys.down.Space || Keys.is('jump') || Keys.is('up');
+    s.b.vy = approach(s.b.vy, hold ? -65 : 48, 220 * dt);
+    let x = p.x + (Keys.is('left') ? -40 : Keys.is('right') ? 105 : 55) * dt, y = p.y + s.b.vy * dt;
+    y = clamp(y, GY - 165, GY - p.h - 3);
+    p.x = x; p.y = y; p.vx = 0; p.vy = 0;
+    const thorn = s.o.some(o => o.c === '4' && (Math.hypot(mid(p) - o.x, y + 8 - (o.y + 8)) < 15 || Math.hypot(mid(p) - o.x, y - 22 - (o.y + 8)) < 16));
+    if (thorn || Keys.is('downk')) { s.b = null; s.wait = 1; if (thorn) { Sound.play('break'); burst(mid(p), y - 20, '#ff6a8a', 16, 110); } return; }
+    if (x > s.x1 - 6 * T) { s.b = null; s.wait = 1; p.vy = -120; p.vx = 100; }
+  },
+  draw(s, t) {
+    const p = G.player;
+    const at = s.b ? { x: mid(p), y: p.y - 22 } : s.wait <= 0 ? { x: s.home.x, y: s.home.y - 14 + Math.sin(t * 2) * 2 } : null;
+    if (at) {
+      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(at.x, at.y + 11); ctx.lineTo(at.x, at.y + 24); ctx.stroke();
+      disc(ctx, at.x, at.y, 11, 13, '#e0364f'); disc(ctx, at.x - 4, at.y - 5, 3, 4, '#ff9aa9');
+    }
+    for (const o of s.o) if (o.c === '4') {
+      const y = o.y + 8;
+      ctx.fillStyle = '#e8e0d0';
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + t; ctx.fillRect(o.x + Math.cos(a) * 10 - 1.5, y + Math.sin(a) * 10 - 1.5, 3, 3); }
+      disc(ctx, o.x, y, 8, 8, '#5a2a48');
+    }
+  } }
+];
+SETS.forEach(m => MECH_BY[m.key] = m);
+/* three different rides across a level's three stages */
+const setPieceFor = (b, l, s) => b === 0 && l === 0 ? null : SETS[(l * 3 + s + b) % SETS.length];
+/* tall-wall gates are kept to one stage a level; the other stages use a different kind of gate */
+const isCliff = type => type === 'wall' || type === 'climb';
+function gateFor(biome, plan, l, s) {
+  const [type] = biome.gates[plan];
+  if (!isCliff(type) || s === l % 3) return biome.gates[plan];
+  return biome.gates.find(g => !isCliff(g[0])) || biome.gates[plan];
+}
+
 /* ---------- stages: platforming, gates, one signature twist, and old friends ---------- */
 /* classic ground for each world, six different stretches to a level */
 const CLASSIC = [
-  ['rolling', 'springs', 'stumps', 'hurdles', 'canopy', 'ferries', 'fork', 'vines', 'islands', 'valley', 'mesa', 'tunnel'],
-  ['mesa', 'rolling', 'canopy', 'hurdles', 'ruins', 'crumble', 'vents', 'stumps', 'fork', 'pyramid', 'valley', 'islands'],
-  ['vines', 'canopy', 'stones', 'tower', 'tunnel', 'crumble', 'fork', 'stumps', 'ruins', 'springs', 'valley', 'hurdles'],
-  ['glacier', 'islands', 'stones', 'belts', 'beat', 'tower', 'icefall', 'ferries', 'hurdles', 'mesa', 'valley', 'stumps'],
-  ['pyramid', 'mirage', 'timers', 'valley', 'sands', 'hurdles', 'crumble', 'ruins', 'rolling', 'tower', 'vents', 'fork']
+  ['rolling', 'stumps', 'canopy', 'ferries', 'fork', 'islands', 'valley', 'tunnel', 'crumble', 'hurdles'],
+  ['rolling', 'canopy', 'ruins', 'crumble', 'vents', 'stumps', 'fork', 'valley', 'islands', 'hurdles'],
+  ['canopy', 'stones', 'tunnel', 'crumble', 'fork', 'beat', 'valley', 'ferries', 'stumps', 'hurdles'],
+  ['glacier', 'islands', 'stones', 'belts', 'beat', 'icefall', 'ferries', 'valley', 'stumps', 'hurdles'],
+  ['mirage', 'timers', 'valley', 'sands', 'crumble', 'rolling', 'vents', 'fork', 'belts', 'hurdles']
 ];
 const OPENING = ['rolling', 'stumps', 'hurdles', 'fork', 'mesa', 'springs'];   // the very first level stays gentle
 function classicKind(b, l, s, j) { return b === 0 && l === 0 ? OPENING[s * 2 + j] : CLASSIC[b][(l * 5 + s * 2 + j) % CLASSIC[b].length]; }
@@ -10761,7 +10969,7 @@ buildStage = function (b, l, s) {
   const hard = isHard() ? 2 : Save.settings.easy ? 0 : 1;
   const gates = gatePlan(b, l)[s];
   const gate = i => {
-    const [type, animal] = biome.gates[gates[i]];
+    const [type, animal] = i ? gateFor(biome, gates[i], l, -1) : gateFor(biome, gates[i], l, s);
     const c = gateChunk(type, shapeNumber(b, l, s, i), animal, hard);
     const from = st.w;
     appendChunk(st, c.rows, gateHint(type, animal), c.ceiling, c.depth);
@@ -10780,14 +10988,15 @@ buildStage = function (b, l, s) {
   const twist = () => section(m, s ? s * 2 + l % 2 : 0);
   const guest = guestFor(b, l, s);
   const secondGate = () => { if (gates.length > 1) gate(1); };
+  const ride = () => { const m2 = setPieceFor(b, l, s); if (m2) section(m2, s + l); else classic(1); };
   const moon = () => { if (b === 2 && l === 3 && s === 1) { appendChunk(st, MOON_CHUNK.rows, MOON_CHUNK.hint); st.shrines.push(MOON_CHUNK.shrine); } };
   appendChunk(st, leadRows(b));
   if (s === 0) {                                        // learn the ground, then meet the twist
-    classic(0); if (gates.length) gate(0); twist(); appendChunk(st, CHECKPOINT_CHUNK); classic(1); secondGate();
+    classic(0); if (gates.length) gate(0); twist(); appendChunk(st, CHECKPOINT_CHUNK); ride(); secondGate();
   } else if (s === 1) {                                 // an old friend first, the twist after the flag
-    classic(0); if (gates.length) gate(0); if (guest) section(guest, (l + 1) % 6); appendChunk(st, CHECKPOINT_CHUNK); moon(); twist(); classic(1); secondGate();
+    classic(0); if (gates.length) gate(0); if (guest) section(guest, (l + 1) % 6); appendChunk(st, CHECKPOINT_CHUNK); moon(); twist(); ride(); secondGate();
   } else {                                              // open on the twist
-    twist(); classic(0); if (gates.length) gate(0); appendChunk(st, CHECKPOINT_CHUNK); classic(1); if (guest) section(guest, (l + 3) % 6); secondGate();
+    twist(); classic(0); if (gates.length) gate(0); appendChunk(st, CHECKPOINT_CHUNK); ride(); if (guest) section(guest, (l + 3) % 6); secondGate();
   }
   if (s === 2) { appendChunk(st, CHECKPOINT_CHUNK); appendChunk(st, sigArena(b, l)); st.guardian = true; }
   else appendChunk(st, CHUNK_END);
@@ -11583,7 +11792,7 @@ drawCheckpoints = function (t) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '2.7';
+const GAME_VERSION = '2.8';
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 const BUILDS = [
   { os: 'Windows', file: 'Orions-Odyssey-Windows.zip', need: 'Windows 10 or 11', first: 'Unzip, then open Orions Odyssey.exe.', warn: 'If Windows warns you: More info, then Run anyway.' },
@@ -11881,6 +12090,120 @@ Player.prototype.attack = function () {
     this.dir = dx < 0 ? -1 : 1;
   }
 };
+
+/* ---------- 5. the coveted golden sheep ---------- */
+const SHEEP_CHANCE = .012;                          // about one stage in eighty
+const _sheepLoad = loadStage;
+loadStage = function (s, form, hp) {
+  _sheepLoad(s, form, hp);
+  if (G.tutorial || G.umbraFight || Math.random() >= SHEEP_CHANCE) return;
+  spawnSheep();
+};
+function spawnSheep() {
+  const list = G.enemies.filter(e => !e.shrine && e.x > 20 * T);
+  if (!list.length) return false;
+  const old = list[Math.floor(Math.random() * list.length)];
+  G.enemies[G.enemies.indexOf(old)] = new Enemy('goldsheep', old.x, old.y + old.h);
+  return true;
+}
+const _sheepPlay = updatePlay;
+updatePlay = function (dt) {
+  _sheepPlay(dt);
+  const p = G.player;
+  if (G.screen !== 'play' || !p) return;
+  for (const e of G.enemies) if (e.kind === 'goldsheep' && Math.abs(e.x - p.x) < 260) {
+    if (Math.random() < dt * 12) burst(e.x + Math.random() * e.w, e.y + Math.random() * e.h, '#fff3a0', 1, 25);
+    if (!e.announced) { e.announced = true; Sound.play('magic'); floatText(e.x, e.y - 20, 'A Golden Sheep!', '#ffd23f'); }
+  }
+  if (p.form === 'goldsheep' && !p.shield && (p.fleece = (p.fleece || 0) + dt) > 8) { p.shield = true; p.fleece = 0; }
+};
+const _sheepTake = Player.prototype.tryPossess;
+Player.prototype.tryPossess = function () {
+  _sheepTake.call(this);
+  if (this.form !== 'goldsheep' || Save.skins.sheep) return;
+  Save.skins.sheep = true; this.shield = true; writeSave();
+  floatText(this.x, this.y - 30, 'Golden Sheep skin unlocked!', '#ffd23f');
+};
+
+/* ---------- 6. every kingdom's guardian fights its own way ---------- */
+const KINGDOM = [
+  { name: 'SEED STORM', col: '#c98f4a' }, { name: 'DUST DEVIL', col: '#e8c57a' }, { name: 'ROOT SNARE', col: '#7ac45a' },
+  { name: 'ICEFALL', col: '#bfe9ff' }, { name: 'SAND SPOUTS', col: '#e8a84a' }
+];
+let BH = { list: [], wait: 3.5, boss: null };
+function kingdomAttack(b, boss, p) {
+  const x0 = (G.level.w - 30) * T, x1 = (G.level.w - 2) * T, floor = SURFACE * T, L = [];
+  if (b === 0) { const d = boss.x > p.x ? -1 : 1; for (let i = 0; i < 3; i++) L.push({ t: 'seed', x: boss.x + boss.w / 2 - d * i * 56, y: floor - 7, vx: d * 92, wait: .6, life: 5 }); }
+  if (b === 1) { const d = p.x > (x0 + x1) / 2 ? 1 : -1; L.push({ t: 'devil', x: d > 0 ? x0 : x1, y: floor, vx: d * 85, wait: .9, life: (x1 - x0) / 85 }); }
+  if (b === 2) for (let i = 0; i < 3; i++) L.push({ t: 'root', x: null, y: floor, wait: .2 + i * .85, mark: .7, life: .55 });
+  if (b === 3) for (let i = 0; i < 6; i++) L.push({ t: 'ice', x: clamp(p.x + (i - 2.5) * 46 + rand(-10, 10), x0, x1), y: floor - 170, vy: 0, wait: .7 + (i % 3) * .28, life: 3 });
+  if (b === 4) { const d = boss.x > p.x ? -1 : 1, from = p.x + p.w / 2 - d * 4 * 52; for (let i = 0; i < 9; i++) L.push({ t: 'spout', x: clamp(from + d * i * 52, x0, x1), y: floor, wait: .7 + i * .22, life: .45 }); }
+  return L;
+}
+const _kingPlay = updatePlay;
+updatePlay = function (dt) {
+  _kingPlay(dt);
+  const boss = G.boss, p = G.player;
+  if (G.screen !== 'play' || G.cine || G.paused || G.tutorial || G.umbraFight || !boss || boss.gone || boss.state === 'dazed' || p.x < (G.level.w - 30) * T) { BH.list = []; BH.wait = 3; return; }
+  if (BH.boss !== boss) BH = { list: [], wait: 3, boss };
+  const b = G.biomeIndex, slow = Save.settings.easy ? 1.4 : isHard() ? .8 : 1;
+  if (!BH.list.length && (BH.wait -= dt) <= 0) {
+    BH.list = kingdomAttack(b, boss, p);
+    BH.wait = (boss.king ? 3.4 : 5) * slow * (boss.hp < boss.maxHp / 2 ? .75 : 1);
+    floatText(boss.x + boss.w / 2, boss.y - 30, KINGDOM[b].name + '!', KINGDOM[b].col); Sound.play('warn');
+  }
+  for (const h of BH.list) {
+    if (h.wait > 0) { h.wait -= dt; if (h.t === 'root' && h.x === null && h.wait <= h.mark) h.x = p.x + p.w / 2; continue; }
+    h.life -= dt;
+    let box = null;
+    if (h.t === 'seed') { h.x += h.vx * dt; box = { x: h.x - 6, y: h.y - 6, w: 12, h: 12 }; }
+    if (h.t === 'devil') { h.x += h.vx * dt; box = { x: h.x - 9, y: h.y - 40, w: 18, h: 40 }; }
+    if (h.t === 'root') box = { x: h.x - 9, y: h.y - 44, w: 18, h: 44 };
+    if (h.t === 'ice') { h.vy += 620 * dt; h.y += h.vy * dt; box = { x: h.x - 4, y: h.y, w: 8, h: 14 }; if (h.y > SURFACE * T - 14) { h.life = 0; burst(h.x, SURFACE * T - 4, '#dff4ff', 8, 80); } }
+    if (h.t === 'spout') box = { x: h.x - 10, y: h.y - 52, w: 20, h: 52 };
+    if (box && overlap(box, p)) {
+      p.hurt(h.x);
+      if (h.t === 'devil') { p.vy = -430; p.springing = true; }
+    }
+  }
+  BH.list = BH.list.filter(h => h.wait > 0 || h.life > 0);
+};
+const _kingFx = drawEffects;
+drawEffects = function () {
+  _kingFx();
+  if (!BH.list.length || !G.boss) return;
+  const floor = SURFACE * T, t = G.time;
+  for (const h of BH.list) {
+    if (h.x === null) continue;
+    const warn = h.wait > 0;
+    if (warn && h.t !== 'seed') { if (h.wait < .8) { ctx.fillStyle = Math.floor(t * 12) % 2 ? '#ff5c74' : '#fff59a'; ctx.fillRect(h.x - 10, floor - 3, 20, 3); text('!', h.x, floor - 18, 9, '#ff5c74', 'center'); } continue; }
+    if (h.t === 'seed') { disc(ctx, h.x, h.y, 7, 7, '#7a4a21'); disc(ctx, h.x, h.y - 3, 6, 3, '#c98f4a'); ctx.fillStyle = '#fff3c4'; ctx.fillRect(h.x + Math.cos(t * 14) * 3, h.y + Math.sin(t * 14) * 3, 2, 2); }
+    if (h.t === 'devil') for (let i = 0; i < 6; i++) disc(ctx, h.x + Math.sin(t * 16 + i) * (3 + i), h.y - 4 - i * 7, 4 + i * 1.6, 3, i % 2 ? 'rgba(232,197,122,.85)' : 'rgba(180,140,80,.7)');
+    if (h.t === 'root') for (const d of [-6, 0, 6]) poly(ctx, [[h.x + d - 4, floor], [h.x + d * 1.3, floor - 44 + Math.abs(d) * 2], [h.x + d + 4, floor]], d ? '#4a3018' : '#6b4a2c');
+    if (h.t === 'ice') poly(ctx, [[h.x - 5, h.y], [h.x + 5, h.y], [h.x, h.y + 15]], '#dff4ff');
+    if (h.t === 'spout') { ctx.fillStyle = 'rgba(232,168,74,.85)'; ctx.fillRect(h.x - 8, floor - 52, 16, 52); for (let i = 0; i < 6; i++) disc(ctx, h.x + Math.sin(t * 20 + i) * 6, floor - 52 + i * 3, 4, 3, '#ffd98a'); }
+  }
+};
+
+/* ---------- 7. phones held upright are asked to turn ---------- */
+(function () {
+  const div = document.createElement('div');
+  div.id = 'rotate';
+  div.innerHTML = '<div class="ph"></div><p>Turn your device sideways</p><small>Orion\u2019s Odyssey plays in landscape</small>';
+  const css = document.createElement('style');
+  css.textContent = '#rotate{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;background:#120a26;color:#ffcf4d;font:bold 20px "Trebuchet MS",sans-serif;text-align:center;padding:24px;touch-action:none}'
+    + '#rotate small{color:#d8d0ee;font-size:13px}#rotate .ph{width:54px;height:96px;border:5px solid #ffcf4d;border-radius:10px;margin-bottom:26px;animation:turn 2s ease-in-out infinite}'
+    + '@keyframes turn{0%,20%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}';
+  document.head.appendChild(css); document.body.appendChild(div);
+  const check = () => {
+    const tall = DeviceInfo.mobile && window.innerHeight > window.innerWidth;
+    div.style.display = tall ? 'flex' : 'none';
+    if (tall && G.screen === 'play' && !G.cine) G.paused = true;
+  };
+  window.addEventListener('resize', check);
+  window.addEventListener('orientationchange', () => setTimeout(check, 260));
+  setInterval(check, 500);
+})();
 /* <<END FIXES>> */
 </script>
 </body>
