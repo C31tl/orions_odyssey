@@ -680,9 +680,9 @@ function bossFight() {
 }
 
 function useItem__fairness(previous, kind) {
-  if (kind === 'star' && bossFight()) {          // refused, so the pack is not spent
+  if ((kind === 'star' || kind === 'shield') && bossFight()) {   // refused, so the pack is not spent
     Sound.play('deny');
-    floatText(G.player.x, G.player.y - 14, 'No Comet Dust in a boss fight', '#ff9aa9');
+    floatText(G.player.x, G.player.y - 14, 'No ' + (kind === 'star' ? 'Comet Dust' : 'shields') + ' in a boss fight', '#ff9aa9');
     return;
   }
   previous(kind);
@@ -693,6 +693,10 @@ function updatePlay__fairness(previous, dt) {
   if (G.screen === 'play' && p && p.starTime > 0 && !DevTools.invincible && bossFight()) {
     p.starTime = 0;
     floatText(p.x, p.y - 14, 'The Comet Dust fades near the shadow', '#ff9aa9');
+  }
+  if (G.screen === 'play' && p && p.shield && bossFight()) {
+    p.shield = false;
+    floatText(p.x, p.y - 24, 'Your shield fades near the shadow', '#ff9aa9');
   }
   previous(dt);
 }
@@ -726,7 +730,7 @@ function updatePlay__goldenSheep(previous, dt) {
     if (Math.random() < dt * 12) burst(e.x + Math.random() * e.w, e.y + Math.random() * e.h, '#fff3a0', 1, 25);
     if (!e.announced) { e.announced = true; Sound.play('magic'); floatText(e.x, e.y - 20, 'A Golden Sheep!', '#ffd23f'); }
   }
-  if (p.form === 'goldsheep' && !p.shield && (p.fleece = (p.fleece || 0) + dt) > 8) { p.shield = true; p.fleece = 0; }
+  if (p.form === 'goldsheep' && !p.shield && !bossFight() && (p.fleece = (p.fleece || 0) + dt) > 8) { p.shield = true; p.fleece = 0; }
 }
 
 function Player_tryPossess__goldenSheep(previous) {

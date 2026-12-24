@@ -20,7 +20,10 @@ function playTimeText(sec) {
 }
 
 /* ---------- the congratulations page, shown after the ending ---------- */
-function showStats() { jumpTo('stats', ['title']); }
+let statsFromChecklist = false;                    // same page, looked at part-way through
+function showStats() { statsFromChecklist = false; jumpTo('stats', ['title']); }
+function viewStats() { statsFromChecklist = true; jumpTo('stats', ['title', 'gallery']); }
+function closeStats() { jumpTo('checklist', ['title', 'gallery']); }
 
 function drawStats() {
   const t = G.screenTime, up = (delay, dur) => easeOut(clamp((t - delay) / (dur || .6), 0, 1));
@@ -33,11 +36,11 @@ function drawStats() {
   }
   ctx.globalAlpha = 1;
   drawCrest(30, 27, .24, .7, t); drawCrest(W - 30, 27, .24, .7, t);
-  text('CONGRATULATIONS!', W / 2, 9, 21, '#ffcf4d', 'center');
+  text(statsFromChecklist ? 'YOUR JOURNEY SO FAR' : 'CONGRATULATIONS!', W / 2, 9, statsFromChecklist ? 18 : 21, '#ffcf4d', 'center');
   const kinds = ANIMAL_ORDER.filter(k => Save.possessed[k]), freed = Save.freed.reduce((a, b) => a + b, 0);
   const relics = [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0);
   const all = kinds.length === ANIMAL_ORDER.length;
-  text(all ? 'You befriended every animal in the world.' : 'Your odyssey is complete. Thank you for bringing them home.', W / 2, 34, 8, '#e8e0ff', 'center');
+  text(all ? 'You befriended every animal in the world.' : statsFromChecklist ? 'Every animal you free is counted here.' : 'Your odyssey is complete. Thank you for bringing them home.', W / 2, 34, 8, '#e8e0ff', 'center');
 
   [['Animals saved', String(Math.round(freed * up(.3, 1.4))), '#9dff8a'],
    ['Different kinds', Math.round(kinds.length * up(.5, 1.2)) + ' / ' + ANIMAL_ORDER.length, '#8fd6f5'],
@@ -75,7 +78,11 @@ function drawStats() {
   ctx.restore();
   const counted = Object.values(Save.tally || {}).reduce((a, b) => a + b, 0);
   if (counted < freed) text('Counts and play time start from version 3.0.', 10, H - 12, 6, '#a9a0c8');
-  UI.button(W / 2 - 60, 238, 120, 24, 'Continue \u25b8', () => jumpTo('credits', ['title']), { size: 10, color: '#397e55' });
+  if (!statsFromChecklist) UI.button(W / 2 - 60, 238, 120, 24, 'Continue \u25b8', () => jumpTo('credits', ['title']), { size: 10, color: '#397e55' });
+  else {
+    UI.button(W / 2 - 60, 238, 120, 24, '\u2190 Back', closeStats, { size: 10, color: '#3d3660' });
+    if (Keys.pressed('back')) closeStats();
+  }
 }
 
 function frameDraw__statsPage(previous, dt) {

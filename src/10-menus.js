@@ -277,7 +277,7 @@ function shopStock(b) {
       sold: !!Save.upgrades.daze, buy: () => { Save.upgrades.daze = true; } },
     { icon: 'speed', name: 'Speed Berry  (have ' + Save.items.speed + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 2, relic: true,
       buy: () => { Save.items.speed += 2; } },
-    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'absorbs the next hit. Pack of 2.', price: 2, relic: true,
+    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 2, relic: true,
       buy: () => { Save.items.shield += 2; } },
     { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. 2x', price: 3, relic: true,
       buy: () => { Save.items.star += 2; } }
@@ -438,6 +438,7 @@ function drawChecklist() {
     if (got) text('\u2713', x + w - 11, y + 22, 12, '#9dff8a');
     if (!seen) text('?', x + 22, y + 8, 16, '#fff', 'center');
   });
+  UI.button(74, H - 26, 82, 20, 'View Stats', viewStats, { size: 9, color: '#397e55' });
   const a = ANIMALS[checkSel];
   const x = 306, y = 34, w = 164;
   panel(x, y, w, 197);          // same top and bottom as the grid
@@ -445,6 +446,8 @@ function drawChecklist() {
   drawAnimal(checkSel, x + w / 2, y + 82, 4.6, false, G.time, seen ? 'free' : 'shadow', true);
   if (seen) {
     text(a.name, x + w / 2, y + 90, 13, '#ffcf4d', 'center');
+    const saved = (Save.tally || {})[checkSel];
+    if (saved) text('Saved \u00d7' + saved, x + w - 7, y + 7, 7, '#fff59a', 'right');
     text(a.rare ? 'Rare and coveted' : a.night ? 'Night animal' : BIOMES[a.biome].name, x + w / 2, y + 107, 8, '#bfe9ff', 'center');
     if (Save.possessed[checkSel]) {
       let yy = wrapText(a.ability, x + w / 2, y + 122, w - 16, 8, '#9dff8a', 10, 'center');

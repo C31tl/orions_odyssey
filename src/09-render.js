@@ -396,9 +396,30 @@ function drawRelicPointer() {
   ctx.restore();
 }
 
-/* bottom-left card on keyboard: who you are and which keys do what */
+/* what each animal's Z actually does */
+const Z_EFFECT = {
+  rabbit: 'kicks whatever is behind you', bird: 'dives beak-first', squirrel: 'hits foes and switches',
+  lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
+  elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
+  owl: 'dazes foes, wakes moon bridges', bear: 'breaks cracked stone', monkey: 'hits foes and switches',
+  gorilla: 'smashes obstacles', hawk: 'dives from the air', penguin: 'slides under low gaps',
+  seal: 'hits foes and switches', polarbear: 'smashes ice', camel: 'hits foes and switches',
+  scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps forward at a foe',
+  hedgehog: 'rolls forward fast', bat: 'swoops down from the air', hyena: 'stuns nearby foes'
+};
+
+/* bottom-left card on keyboard: animals show one line about Z, all the time.
+   Orion and the Golden Sheep have their own fuller card. */
 function controlsCard(p, t) {
   const a = p.form && ANIMALS[p.form];
+  if (a && Z_EFFECT[p.form]) {
+    const line = p.form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : '[Z] ' + a.z.split(' (')[0] + ': ' + Z_EFFECT[p.form];
+    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText(line).width) + 36; ctx.restore();
+    panel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
+    drawAnimal(p.form, 16, H - 7, .8, false, t, 'orion', false);
+    text(line, 31, H - 17, 7, '#cfeff5');
+    return;
+  }
   const key = (p.form || 'orion') + ':' + G.biomeIndex + '.' + G.levelIndex + '.' + G.stageIndex;
   if (p.cardKey !== key) { p.cardKey = key; p.cardAt = G.time; }
   const full = G.tutorial || G.time - p.cardAt < 4;
