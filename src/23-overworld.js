@@ -565,7 +565,7 @@ function drawDetourDetails(b) {
   const game = GAMES[b], y = DOCK_Y, save = miniSave(b);
   panel(6, y, 468, 44, 'rgba(20,14,38,.94)', '#8a5cff');
   disc(ctx, 30, y + 22, 17, 17, '#fff'); disc(ctx, 30, y + 22, 15, 15, '#8a5cff');
-  text('3D', 30, y + 17, 10, '#fff', 'center');
+  drawStar(30, y + 22, 9, 0, '#ffe45c');
   text(game.name, 55, y + 6, 12, '#ffcf4d');
   text('Optional side game' + (save.best ? '   \u2022   best ' + save.best : ''), 55, y + 24, 8, '#fff');
   text('Relics', 196, y + 8, 7, '#c8bfe6');

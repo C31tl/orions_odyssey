@@ -233,7 +233,7 @@ let shownAbility = null;
 
 function updateTouchAbilityIcon() {
   const b = touchRoot.querySelector('[data-key="attack"]');
-  const form = (typeof G !== 'undefined' && G.player && G.player.form) || '';
+  const form = typeof G === 'undefined' ? '' : G.screen === 'mini' ? GAMES[MINI.b].animal : (G.player && G.player.form) || '';
   if (!b || form === shownAbility) return; // only rebuild when the form changes
   shownAbility = form;
   const kind = attackIconKind(form);
@@ -244,7 +244,17 @@ function updateTouchAbilityIcon() {
 
 function updateTouchControls() {
   const inLevel = DeviceInfo.mobile && G.screen === 'play' && !G.paused && !G.confirmLeave && !G.cine;
-  touchRoot.classList.toggle('visible', inLevel);
+  const inMini = DeviceInfo.mobile && G.screen === 'mini' && !MINI.paused && (MINI.phase === 'ready' || MINI.phase === 'go');
+  touchRoot.classList.toggle('visible', inLevel || inMini);
+  if (inMini) {                                   // a detour shows just the buttons it uses
+    for (const button of touchRoot.querySelectorAll('button[data-key]')) {
+      const name = button.dataset.key, show = GAMES[MINI.b].pad.includes(name);
+      if (button.hidden === !show) continue;
+      button.hidden = !show;
+      if (!show) releaseTouchButton(name);
+    }
+    return;
+  }
   if (!inLevel) {
     for (const name of Object.keys(TouchKeys.active)) releaseTouchButton(name);
     return;

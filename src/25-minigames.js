@@ -1,5 +1,5 @@
 /* =====================================================================
-   25  SIDE DETOURS: one 3D minigame per kingdom
+   25  SIDE DETOURS: one side-view minigame per kingdom
    Optional. Reaching a goal earns relics; the last goal earns a costume.
    ===================================================================== */
 const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: null, last: 0, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0 };
@@ -7,9 +7,6 @@ const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: nul
 const miniSave = b => (Save.mini || {})[b] || { best: 0, tier: 0 };
 const miniUnlocked = b => levelUnlocked(b, 2);                 // the path opens once two levels are done
 const miniRelics = () => [0, 1, 2, 3, 4].reduce((n, b) => n + miniSave(b).tier, 0);
-const axis = (neg, pos) => (Keys.is(pos) ? 1 : 0) - (Keys.is(neg) ? 1 : 0);
-const actionKey = () => Keys.pressed('jump') || Keys.pressed('attack') || Keys.pressed('ok') || Keys.pressed('up');
-
 function miniPop(s, x, y, color) { MINI.pops.push({ s, x, y, t: 0, c: color || '#fff' }); }
 function miniScore(n, x, y, color) { MINI.score += n; miniPop('+' + n, x, y, color || (n > 1 ? '#ffd23f' : '#fff')); Sound.play(n > 2 ? 'star' : 'coin'); }
 function miniShout(s, c) { MINI.banner = { s, c: c || '#ffd23f', t: 0 }; }
@@ -18,32 +15,14 @@ function miniHurt() {
   MINI.hearts--; MINI.hurtT = 1.4; MINI.combo = 0; MINI.shake = .35; Sound.play('hurt');
   return true;
 }
-/* dash and power buttons: keys, or a tap on the round button */
-const DASH_AT = [440, 232, 26];
-const dashPressed = () => Keys.pressed('attack') || Keys.pressed('possess') || (DeviceInfo.mobile && ((Finger.tapped && Math.hypot(Finger.x - DASH_AT[0], Finger.y - DASH_AT[1]) < 34) || (Finger.extra && Math.hypot(Finger.extra[0] - DASH_AT[0], Finger.extra[1] - DASH_AT[1]) < 34)));
-
-/* ---------- shared painting ---------- */
-function skyFill(top, mid, low) {
-  const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, top); g.addColorStop(.55, mid); g.addColorStop(1, low);
-  ctx.fillStyle = g; fillScreen();
-}
-function miniRidge(y, amp, color, scroll, seed) {                  // a painted mountain line on the horizon
-  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-OX, H);
-  for (let x = -OX; x <= W + OX + 8; x += 8) { const u = (x + scroll) * .021 + seed; ctx.lineTo(x, y - Math.abs(Math.sin(u) * .65 + Math.sin(u * 2.3 + 1) * .35) * amp); }
-  ctx.lineTo(W + OX, H); ctx.fill();
-}
-function speedLines(k, t) {
-  if (k <= 0) return;
-  ctx.strokeStyle = 'rgba(255,255,255,' + (.55 * k) + ')'; ctx.lineWidth = 1.5;
-  for (let i = 0; i < 22; i++) { const a = hash2(i, 3) * TAU, r = 90 + (t * 420 + hash2(i, 7) * 200) % 200; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * .7); ctx.lineTo(W / 2 + Math.cos(a) * (r + 34), H / 2 + Math.sin(a) * (r + 34) * .7); ctx.stroke(); }
-}
 const stage3 = (g, time) => Math.min(2, Math.floor(MINI.clock / (time / 3)));
 function newStage(g, names) { const s = stage3(g, GAMES[MINI.b].time); if (g.stage !== s) { g.stage = s; if (names[s]) miniShout(names[s], '#bfe9ff'); } return s; }
 
 /* ---------- running a game ---------- */
 function startMini(b, dev) {                                  // dev: a test run from the developer menu
-  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(), last: G.time });
-  Keys.clear(); Finger.tapped = false; Finger.extra = null;
+  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(miniView()), last: G.time });
+  miniBits = [];
+  Keys.clear();
   go('mini');
   Sound.music(BIOMES[b].music);
 }
@@ -72,7 +51,8 @@ function stepMini(dt) {
   if (MINI.banner && (MINI.banner.t += dt) > 1.6) MINI.banner = null;
   if (MINI.phase === 'ready' && MINI.t >= 2) { MINI.phase = 'go'; MINI.t = 0; }
   else if (MINI.phase === 'go') {
-    game.update(MINI.g, dt);
+    game.update(MINI.g, dt, miniView());
+    stepBits(dt);
     MINI.clock += dt;
     if (MINI.hearts <= 0 || MINI.clock >= game.time) finishMini();
   }
@@ -100,17 +80,13 @@ function miniHud(game, g) {
   ctx.fillStyle = '#fff'; for (const n of game.goals) ctx.fillRect(5 + 116 * n / game.goals[2], 41, 2, 6);
   panel(210, 6, 60, 22, 'rgba(20,14,38,.85)', '#f5d67b');
   text(String(Math.max(0, Math.ceil(game.time - MINI.clock))) + 's', W / 2, 11, 11, '#fff', 'center');
-  for (let i = 0; i < 3; i++) drawMiniHeart(W - 58 + i * 18, 14, i < MINI.hearts);
+  for (let i = 0; i < 3; i++) drawHeart(W - 66 + i * 18, 8, i < MINI.hearts);
   const m = game.meter && game.meter(g);                       // the game's own gauge
   if (m) {
     panel(W - 112, 26, 106, 24, 'rgba(20,14,38,.85)', m.full ? '#9dff8a' : '#f5d67b');
     text(m.label, W - 59, 29, 7, m.full ? '#9dff8a' : '#fff', 'center');
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(W - 106, 40, 94, 5);
     ctx.fillStyle = m.color; ctx.fillRect(W - 106, 40, 94 * clamp(m.value, 0, 1), 5);
-  }
-  if (game.dash && DeviceInfo.mobile) {
-    disc(ctx, DASH_AT[0], DASH_AT[1], 26, 26, 'rgba(20,14,38,.7)'); disc(ctx, DASH_AT[0], DASH_AT[1], 21, 21, '#e0364f');
-    text(game.dash, DASH_AT[0], DASH_AT[1] - 5, 9, '#fff', 'center');
   }
   if (MINI.banner) {
     const k = MINI.banner.t, s = 16 + Math.max(0, .2 - k) * 40;
@@ -129,15 +105,18 @@ function drawMini() {
   if (!MINI.paused) {
     let left = dt;
     while (left > 0 && G.screen === 'mini') {
-      const step = Math.min(left, STEP); stepMini(step); left -= step; Finger.tapped = false; Finger.extra = null;
+      const step = Math.min(left, STEP); stepMini(step); left -= step;
       if (MINI.phase === 'go' || MINI.phase === 'ready') Keys.hit = {};               // menus still need their key presses
     }
   }
 
-  pixelText = []; backdropHeld = false; pixelSize = SCALE / 2;          // pixels half the size of the levels', for finer models
+  pixelText = []; backdropHeld = false; pixelSize = SCALE * ZOOM;        // one world pixel, exactly as in a level
+  const view = miniView();
+  drawBackground(BIOMES[b], MINI.g.camX || 0, ROWS * T - view.h, t);
   ctx.save();
+  ctx.translate(-OX, -OY); ctx.scale(ZOOM, ZOOM);
   if (MINI.shake > 0) ctx.translate(rand(-1, 1) * MINI.shake * 9, rand(-1, 1) * MINI.shake * 9);
-  game.draw(MINI.g, t);
+  game.draw(MINI.g, t, view);
   ctx.restore();
   if (MINI.hurtT > 1.1) { ctx.fillStyle = 'rgba(255,40,60,' + (MINI.hurtT - 1.1) + ')'; fillScreen(); }
   pixelate(); pixelSize = 0;
@@ -156,7 +135,7 @@ function drawMini() {
     text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, 92, 8, '#bfe9ff', 'center');
     prizeRow(b, 112, miniSave(b).tier);
     if (miniSave(b).best) text('Your best: ' + miniSave(b).best, W / 2, 176, 8, '#ffe45c', 'center');
-    UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); Finger.tapped = false; }, { size: 14, color: '#e0364f' });
+    UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); }, { size: 14, color: '#e0364f' });
     UI.button(8, H - 28, 66, 20, '\u2190 Back', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'ready') {
     text(MINI.t < 1.4 ? 'Ready' : 'Go!', W / 2, 96, 30, '#ffcf4d', 'center');
@@ -175,12 +154,6 @@ function drawMini() {
       UI.button(W / 2 + 6, 190, 124, 28, MINI.dev ? 'Developer menu' : 'Back to map', leaveMini, { size: 13, color: '#3d3660' });
     }
   }
-}
-
-function drawMiniHeart(x, y, full) {
-  const c = full ? '#ff4560' : '#4a4060';
-  disc(ctx, x - 3, y - 2, 4, 4, c); disc(ctx, x + 3, y - 2, 4, 4, c);
-  poly(ctx, [[x - 7, y - 1], [x + 7, y - 1], [x, y + 8]], c);
 }
 
 function leaveMini() {

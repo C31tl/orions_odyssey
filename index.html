@@ -332,7 +332,7 @@ let shownAbility = null;
 
 function updateTouchAbilityIcon() {
   const b = touchRoot.querySelector('[data-key="attack"]');
-  const form = (typeof G !== 'undefined' && G.player && G.player.form) || '';
+  const form = typeof G === 'undefined' ? '' : G.screen === 'mini' ? GAMES[MINI.b].animal : (G.player && G.player.form) || '';
   if (!b || form === shownAbility) return; // only rebuild when the form changes
   shownAbility = form;
   const kind = attackIconKind(form);
@@ -343,7 +343,17 @@ function updateTouchAbilityIcon() {
 
 function updateTouchControls() {
   const inLevel = DeviceInfo.mobile && G.screen === 'play' && !G.paused && !G.confirmLeave && !G.cine;
-  touchRoot.classList.toggle('visible', inLevel);
+  const inMini = DeviceInfo.mobile && G.screen === 'mini' && !MINI.paused && (MINI.phase === 'ready' || MINI.phase === 'go');
+  touchRoot.classList.toggle('visible', inLevel || inMini);
+  if (inMini) {                                   // a detour shows just the buttons it uses
+    for (const button of touchRoot.querySelectorAll('button[data-key]')) {
+      const name = button.dataset.key, show = GAMES[MINI.b].pad.includes(name);
+      if (button.hidden === !show) continue;
+      button.hidden = !show;
+      if (!show) releaseTouchButton(name);
+    }
+    return;
+  }
   if (!inLevel) {
     for (const name of Object.keys(TouchKeys.active)) releaseTouchButton(name);
     return;
@@ -13110,7 +13120,7 @@ function drawDetourDetails(b) {
   const game = GAMES[b], y = DOCK_Y, save = miniSave(b);
   panel(6, y, 468, 44, 'rgba(20,14,38,.94)', '#8a5cff');
   disc(ctx, 30, y + 22, 17, 17, '#fff'); disc(ctx, 30, y + 22, 15, 15, '#8a5cff');
-  text('3D', 30, y + 17, 10, '#fff', 'center');
+  drawStar(30, y + 22, 9, 0, '#ffe45c');
   text(game.name, 55, y + 6, 12, '#ffcf4d');
   text('Optional side game' + (save.best ? '   \u2022   best ' + save.best : ''), 55, y + 24, 8, '#fff');
   text('Relics', 196, y + 8, 7, '#c8bfe6');
@@ -13131,398 +13141,123 @@ function completeLevel__overworld(previous) {
   if (first && l < 6) map.reveal = { b, seg: l + 1, t: 0 };
 }
 
-/* ################ src/24-mini3d.js ################ */
+/* ################ src/24-mini2d.js ################ */
 /* =====================================================================
-   24  A SMALL 3D DRAWER
-   Flat-shaded low-poly shapes on the 2D canvas, drawn far to near.
-   x is right, y is up, z is away from the viewer.
+   24  MINIGAME KIT: side-view pieces shared by the five side detours.
+   They use the levels' zoom, sprites, gravity and jump feel, so a detour
+   plays like the rest of the game. Hit shapes are built from what is drawn.
    ===================================================================== */
-const R3 = (() => {
-  const NEAR = .4, LIGHT = [-.45, .8, -.4];
-  let cam = null, cos = 1, sin = 0, cyaw = 1, syaw = 0, fog = null, under = [], items = [];
-  const rgb = {};
-  const parse = c => rgb[c] || (rgb[c] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+const miniView = () => ({ w: VW / ZOOM, h: VH / ZOOM, gy: VH / ZOOM - 40 });   // gy: where the ground sits
 
-  function tint(color, k, z) {
-    const c = parse(color), f = clamp((z - fog.near) / (fog.far - fog.near), 0, 1), to = parse(fog.color);
-    return 'rgb(' + c.map((v, i) => Math.round(lerp(clamp(v * k, 0, 255), to[i], f))).join(',') + ')';
+/* ---------- controls: the same keys and on-screen buttons as the levels ---------- */
+const padJump = () => Keys.pressed('jump') || Keys.pressed('jumpAlt');
+const padHold = () => Keys.is('jump') || Keys.is('jumpAlt');
+const padZ = () => Keys.pressed('attack');
+const padX = () => (Keys.is('right') ? 1 : 0) - (Keys.is('left') ? 1 : 0);
+
+/* ---------- movement, as in a level ---------- */
+function miniBody(x, y) { return { x, y, vx: 0, vy: 0, dir: 1, onGround: false, coyote: 0, buffer: 0, flaps: 0, squash: 0, drop: 0 }; }
+/* a: the animal. o.floor(x) is the ground height (Infinity over a pit), o.ledges are one-way platforms. */
+function stepBody(p, dt, a, o) {
+  const dir = o.dir === undefined ? padX() : o.dir, max = a.speed * (o.pace || 1);
+  if (dir) p.dir = dir;
+  p.vx = approach(p.vx, dir * max, (p.onGround ? (dir ? 820 : 1450) : (dir ? 620 : 520)) * dt);
+  p.x += p.vx * dt;
+  p.coyote = p.onGround ? .1 : p.coyote - dt;
+  p.buffer = padJump() ? .12 : p.buffer - dt;
+  if (p.buffer > 0 && !o.noJump) {
+    if (p.coyote > 0) { p.vy = -a.jump; p.coyote = p.buffer = 0; p.squash = -.25; p.onGround = false; Sound.play('jump'); }
+    else if (padJump() && a.flaps && p.flaps < a.flaps) { p.flaps++; p.vy = -265; p.buffer = 0; Sound.play('flap'); burst2(p.x, p.y, '#fff', 5, 50); }
   }
-
-  const toView = p => {
-    const dx = p[0] - cam.x, dy = p[1] - cam.y, dz = p[2] - cam.z;
-    const x = dx * cyaw - dz * syaw, z0 = dx * syaw + dz * cyaw;
-    return [x, dy * cos + z0 * sin, z0 * cos - dy * sin];
-  };
-  const toScreen = v => [W / 2 + cam.f * v[0] / v[2], cam.h - cam.f * v[1] / v[2]];
-
-  function clipNear(vs) {
-    const out = [];
-    for (let i = 0; i < vs.length; i++) {
-      const a = vs[i], b = vs[(i + 1) % vs.length], ina = a[2] >= NEAR, inb = b[2] >= NEAR;
-      if (ina) out.push(a);
-      if (ina !== inb) { const u = (NEAR - a[2]) / (b[2] - a[2]); out.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u), NEAR]); }
-    }
-    return out;
-  }
-
-  function begin(camera, fogColor, near, far) {
-    cam = Object.assign({ yaw: 0, pitch: 0, f: 300, h: H / 2 }, camera);
-    cos = Math.cos(cam.pitch); sin = Math.sin(cam.pitch); cyaw = Math.cos(cam.yaw); syaw = Math.sin(cam.yaw);
-    fog = { color: fogColor, near, far }; under = []; items = [];
-  }
-
-  /* a flat face; floor faces are always painted before anything standing on them */
-  function face(pts, color, opt) {
-    opt = opt || {};
-    const vs = clipNear(pts.map(toView));
-    if (vs.length < 3) return;
-    const z = vs.reduce((n, v) => n + v[2], 0) / vs.length;
-    if (z > fog.far * 1.15) return;
-    (opt.floor ? under : items).push({ z: z + (opt.bias || 0), s: vs.map(toScreen), c: tint(color, opt.k === undefined ? 1 : opt.k, z), a: opt.alpha });
-  }
-
-  /* a box, turned by yaw about its own upright axis */
-  function box(x, y, z, w, h, d, color, yaw, opt) {
-    const c = Math.cos(yaw || 0), s = Math.sin(yaw || 0), p = [];
-    for (let i = 0; i < 8; i++) {
-      const lx = (i & 1 ? w : -w) / 2, ly = (i & 2 ? h : -h) / 2, lz = (i & 4 ? d : -d) / 2;
-      p.push([x + lx * c + lz * s, y + ly, z - lx * s + lz * c]);
-    }
-    const faces = [[0, 1, 3, 2, 0, 0, -1], [5, 4, 6, 7, 0, 0, 1], [4, 0, 2, 6, -1, 0, 0], [1, 5, 7, 3, 1, 0, 0], [2, 3, 7, 6, 0, 1, 0], [4, 5, 1, 0, 0, -1, 0]];
-    for (const [a, b, e, f, nx, ny, nz] of faces) {
-      const n = [nx * c + nz * s, ny, -nx * s + nz * c], q = p[a];
-      if ((cam.x - q[0]) * n[0] + (cam.y - q[1]) * n[1] + (cam.z - q[2]) * n[2] <= 0) continue;   // facing away
-      const lit = .72 + .42 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
-      face([p[a], p[b], p[e], p[f]], color, Object.assign({}, opt, { k: lit }));
-    }
-  }
-
-  /* a rounded lump: a disc with its own light and shade */
-  function ball(x, y, z, r, color, opt) {
-    opt = opt || {};
-    const v = toView([x, y, z]);
-    if (v[2] < NEAR || v[2] > fog.far * 1.1) return;
-    const [sx, sy] = toScreen(v), sr = cam.f * r / v[2];
-    items.push({ z: v[2] + (opt.bias || 0), ball: [sx, sy, sr, sr * (opt.tall || 1)], c: tint(color, 1, v[2]), lit: tint(color, 1.25, v[2]), dark: tint(color, .72, v[2]), a: opt.alpha, flat: opt.flat });
-  }
-
-  /* a soft shadow or marking on the floor */
-  function spot(x, z, r, alpha, y) {
-    const pts = [];
-    for (let i = 0; i < 10; i++) pts.push([x + Math.cos(i / 10 * TAU) * r, y || .02, z + Math.sin(i / 10 * TAU) * r]);
-    face(pts, '#101828', { alpha, bias: 0, floor: true });
-  }
-
-  function project(p) {
-    const v = toView(p);
-    return v[2] < NEAR ? null : [...toScreen(v), cam.f / v[2]];
-  }
-
-  function paint(q) {
-    ctx.globalAlpha = q.a === undefined ? 1 : q.a;
-    if (q.ball) {
-      const [x, y, rx, ry] = q.ball;
-      disc(ctx, x, y, rx, ry, q.flat ? q.c : q.dark);
-      if (!q.flat) { disc(ctx, x - rx * .08, y - ry * .1, rx * .9, ry * .88, q.c); disc(ctx, x - rx * .32, y - ry * .38, rx * .36, ry * .3, q.lit); }
-    } else {
-      ctx.beginPath();
-      q.s.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
-      ctx.closePath();
-      ctx.fillStyle = q.c; ctx.fill();
-      if (q.a === undefined) { ctx.strokeStyle = q.c; ctx.lineWidth = .6; ctx.stroke(); }   // hide seams
-    }
-  }
-
-  function end() {
-    for (const list of [under, items]) { list.sort((a, b) => b.z - a.z); list.forEach(paint); }
-    ctx.globalAlpha = 1;
-  }
-
-  const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const unit = a => { const d = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / d, a[1] / d, a[2] / d]; };
-
-  /* a smooth skin stretched over rings: nodes are [x, y, z, rx, ry]; paint(i, k) gives each patch its colour */
-  /* extra rings along a gentle curve, so a body bends instead of kinking */
-  function curve(nodes, steps) {
-    const out = [], at = i => nodes[Math.max(0, Math.min(nodes.length - 1, i))];
-    for (let i = 0; i < nodes.length - 1; i++) for (let s = 0; s < steps; s++) {
-      const u = s / steps, p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-      const q = [0, 1, 2, 3, 4].map(k => { const a = p0[k] ?? p0[3], b = p1[k] ?? p1[3], c = p2[k] ?? p2[3], d = p3[k] ?? p3[3];
-        return .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); });
-      q[3] = Math.max(.005, q[3]); q[4] = Math.max(.005, q[4]); q.seg = i;
-      out.push(q);
-    }
-    const last = nodes[nodes.length - 1].slice(); last[4] = last[4] ?? last[3]; last.seg = nodes.length - 2;
-    out.push(last);
-    return out;
-  }
-
-  function tube(nodes, paint, opt) {
-    opt = opt || {};
-    if (opt.smooth) nodes = curve(nodes, opt.smooth);
-    const n = opt.sides || 9, rings = [];
-    let side = [1, 0, 0];
-    for (let i = 0; i < nodes.length; i++) {
-      const t = unit(sub3(nodes[Math.min(nodes.length - 1, i + 1)], nodes[Math.max(0, i - 1)]));
-      let s0 = cross([0, 1, 0], t);
-      if (Math.hypot(...s0) < .25) s0 = cross(t, cross(side, t));      // nearly upright: keep the last side
-      side = unit(s0);
-      const up = unit(cross(t, side)), [x, y, z, rx, ry] = nodes[i], ring = [];
-      for (let k = 0; k < n; k++) {
-        const a = k / n * TAU - Math.PI / 2, c = Math.cos(a) * rx, d = Math.sin(a) * (ry === undefined ? rx : ry);
-        ring.push([x + side[0] * c + up[0] * d, y + side[1] * c + up[1] * d, z + side[2] * c + up[2] * d]);
-      }
-      rings.push(ring);
-    }
-    const color = typeof paint === 'string' ? () => paint : paint;
-    for (let i = 0; i < rings.length - 1; i++) {
-      const mid = [0, 1, 2].map(j => (nodes[i][j] + nodes[i + 1][j]) / 2);
-      for (let k = 0; k < n; k++) {
-        const q = [rings[i][k], rings[i][(k + 1) % n], rings[i + 1][(k + 1) % n], rings[i + 1][k]];
-        const c = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j] + q[3][j]) / 4);
-        let nm = unit(cross(sub3(q[2], q[0]), sub3(q[3], q[1])));
-        const out = sub3(c, mid);
-        if (nm[0] * out[0] + nm[1] * out[1] + nm[2] * out[2] < 0) nm = [-nm[0], -nm[1], -nm[2]];
-        if ((cam.x - c[0]) * nm[0] + (cam.y - c[1]) * nm[1] + (cam.z - c[2]) * nm[2] <= 0) continue;
-        const toLight = nm[0] * LIGHT[0] + nm[1] * LIGHT[1] + nm[2] * LIGHT[2];
-        const lit = opt.smooth ? .9 + .24 * toLight : .68 + .5 * Math.max(0, toLight);   // fur and feathers shade softly
-        face(q, color(nodes[i].seg ?? i, k), { k: lit * (opt.k || 1), alpha: opt.alpha, bias: opt.bias, floor: opt.floor });
-      }
-    }
-    if (opt.caps !== false) for (const i of [0, rings.length - 1]) if (nodes[i][3] > .03) face(rings[i], color(nodes[i].seg ?? Math.max(0, i - 1), 0), { k: .85 * (opt.k || 1), alpha: opt.alpha, bias: opt.bias });
-  }
-
-  /* an egg shape, long along z */
-  function egg(x, y, z, rx, ry, rz, paint, opt) {
-    const nodes = [];
-    for (let i = 0; i <= 6; i++) {
-      const a = -Math.PI / 2 + i / 6 * Math.PI, r = Math.max(.04, Math.cos(a));
-      nodes.push([x, y, z + Math.sin(a) * rz, rx * r, ry * r]);
-    }
-    tube(nodes, paint, opt && opt.smooth ? Object.assign({}, opt, { smooth: 2 }) : opt);
-  }
-
-  /* a lumpy stone or bush, never quite the same twice */
-  function lump(x, y, z, r, seed, color, tall) {
-    const nodes = [], h = r * (tall || 1);
-    for (let i = 0; i <= 4; i++) {
-      const u = i / 4, w = r * [1, 1.12, .95, .66, .08][i] * (.82 + hash2(seed, i) * .36);
-      nodes.push([x + (hash2(seed, i + 9) - .5) * r * .35, y + u * h * 1.5, z + (hash2(seed, i + 17) - .5) * r * .35, w, w]);
-    }
-    tube(nodes, (i, k) => (hash2(seed + i, k) > .7 ? hexShade(color, 18) : color), { sides: 7, caps: false });
-  }
-
-  /* a marking on a skin: drawn only where that side faces the camera */
-  function dot(p, n, r, color) {
-    if ((cam.x - p[0]) * n[0] + (cam.y - p[1]) * n[1] + (cam.z - p[2]) * n[2] <= 0) return;
-    ball(p[0], p[1], p[2], r, color, { flat: true, bias: -.32 });
-  }
-
-  return { begin, face, box, ball, spot, project, end, tube, egg, lump, dot };
-})();
-
-/* ---------- a finger or mouse held on the screen ---------- */
-const Finger = { down: false, x: 0, y: 0, sx: 0, sy: 0, id: null, tapped: false, extra: null };
-
-function fingerAt(e) {
-  const r = canvas.getBoundingClientRect();
-  return [(e.clientX - r.left) / r.width * VW - (VW - BASE_W) / 2, (e.clientY - r.top) / r.height * VH - (VH - BASE_H) / 2];
-}
-canvas.addEventListener('pointerdown', e => {
-  if (Finger.down) { Finger.extra = fingerAt(e); return; }
-  [Finger.x, Finger.y] = fingerAt(e);
-  Finger.sx = Finger.x; Finger.sy = Finger.y; Finger.down = true; Finger.tapped = true; Finger.id = e.pointerId;
-});
-canvas.addEventListener('pointermove', e => { if (Finger.down && e.pointerId === Finger.id) [Finger.x, Finger.y] = fingerAt(e); });
-for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, e => { if (e.pointerId === Finger.id) Finger.down = false; });
-window.addEventListener('blur', () => { Finger.down = false; });
-
-/* ################ src/25-mini-models.js ################ */
-/* =====================================================================
-   25a  MINIGAME MODELS
-   Every creature and prop, built from smooth skins and rounded lumps.
-   ===================================================================== */
-function hexShade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
-  return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => clamp(Math.round(v + amt), 0, 255).toString(16).padStart(2, '0')).join('');
-}
-/* a small dark eye with one glint; only for creatures that face the camera */
-const eye3 = (x, y, z, r) => { R3.ball(x, y, z, r * .82, '#1c1210', { flat: true, bias: -.6 }); R3.ball(x - r * .24, y + r * .26, z - r * .6, r * .2, '#f4efe4', { flat: true, bias: -.7 }); };
-
-const mixHex = (a, b, u) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.round((p >> s & 255) + ((q >> s & 255) - (p >> s & 255)) * u).toString(16).padStart(2, '0')).join(''); };
-/* countershading, as on a real animal: dark along the spine, pale underneath, blended round the sides */
-const coatPaint = (sides, back, flank, belly) => {
-  const row = [];
-  for (let k = 0; k < sides; k++) { const up = -Math.cos((k + .5) / sides * TAU); row.push(up > 0 ? mixHex(flank, back, up) : mixHex(flank, belly, clamp(-up * 1.5 - .25, 0, 1))); }
-  return (i, k) => row[k % sides];
-};
-const skinOpt = (sides, more) => Object.assign({ sides, smooth: 3, caps: false }, more);
-
-/* a cheetah at full gallop, facing away (+z). air: 0 running, 1 leaping. duck flattens it */
-function cheetahModel(x, y, z, run, o) {
-  o = o || {};
-  const duck = o.duck ? .58 : 1, coat = o.gold ? '#ffd84a' : '#e2a23c', back = o.gold ? '#f4c02c' : '#c98828', belly = '#f6e6c4', spot = '#3c230e';
-  const flex = o.air ? .7 : Math.sin(run), bob = o.air ? 0 : Math.cos(run * 2) * .045;
-  const by = y + (1.0 + bob + Math.max(0, flex) * .07) * duck, st = flex * .14;          // the spine arches and stretches
-  const body = [[x, by + .02, z - 1.02 - st, .13, .14], [x, by + .04, z - .82 - st, .34, .34], [x, by - .02 + flex * .05, z - .45 - st * .5, .34, .36],
-    [x, by - .03 + Math.max(0, flex) * .09, z - .05, .28, .3], [x, by - .04, z + .4 + st * .5, .35, .44], [x, by + .06, z + .74 + st, .32, .38], [x, by + .16, z + .92 + st, .2, .22]];
-  R3.tube(body, coatPaint(14, back, coat, belly), skinOpt(14, { caps: true }));
-  const scatter = (nodes, n, seed, size) => {                     // spots lie on the skin, on whichever side you can see
-    for (let j = 0; j < n; j++) {
-      const u = hash2(j, seed) * (nodes.length - 1.001), i = Math.floor(u), f = u - i, a = -.35 + hash2(j, seed + 1) * 3.85;
-      const at = k => nodes[i][k] + (nodes[i + 1][k] - nodes[i][k]) * f, c = Math.cos(a), d = Math.sin(a);
-      R3.dot([at(0) + c * at(3), at(1) + d * at(4), at(2)], [c, d, 0], size * (.7 + hash2(j, seed + 2) * .7), spot);
-    }
-  };
-  scatter(body.slice(1, 6), 70, 91, .032);
-  const hy = by + .34 * duck, hz = z + 1.34 + st;
-  R3.tube([[x, by + .08, z + .72 + st, .24, .26], [x, by + .2 * duck, z + 1.02 + st, .17, .19], [x, hy - .02, hz - .1, .17, .17]], coatPaint(12, back, coat, belly), skinOpt(12));
-  R3.tube([[x, hy, hz - .2, .14, .14], [x, hy + .02, hz - .02, .25, .22], [x, hy - .01, hz + .16, .21, .18], [x, hy - .06, hz + .3, .11, .1], [x, hy - .07, hz + .42, .06, .06]], coatPaint(12, coat, coat, belly), skinOpt(12, { caps: true }));
-  for (const s of [-1, 1]) {
-    R3.tube([[x + s * .13, hy + .14, hz - .03, .085, .055], [x + s * .18, hy + .25, hz - .05, .07, .04], [x + s * .2, hy + .31, hz - .06, .02, .015]], coat, skinOpt(8));
-    R3.dot([x + s * .18, hy + .23, hz - .1], [0, 0, -1], .048, spot);           // the black backs of the ears
-  }
-  // rotary gallop: each paw lands in turn. [side, front, phase]
-  for (const [s, front, ph] of [[-1, 0, 0], [1, 0, .8], [1, 1, 3.0], [-1, 1, 3.8]]) {
-    const p = run + ph, reach = o.air ? (front ? .72 : -.78) : Math.sin(p) * (front ? .55 : .6), lift = o.air ? .4 : Math.max(0, Math.cos(p)) * .38;
-    const top = [x + s * .22, by - .02, z + (front ? .56 + st : -.7 - st)];
-    const paw = [x + s * .25, y + .08 + lift * duck, top[2] + reach + (front ? .06 : -.02)];
-    const mid = front ? [x + s * .25, (top[1] + paw[1]) / 2 + .02, (top[2] + paw[2]) / 2 - .09 - lift * .1] : [x + s * .28, top[1] - (top[1] - paw[1]) * .36, (top[2] + paw[2]) / 2 + .2];
-    const hock = front ? [x + s * .25, paw[1] + .2, paw[2] - .05] : [x + s * .26, paw[1] + (top[1] - paw[1]) * .28, paw[2] - .2];
-    const leg = [[...top, front ? .13 : .2, front ? .18 : .28], [...mid, front ? .085 : .12, front ? .1 : .16], [...hock, .058, .064], [...paw, .055, .06]];
-    R3.tube(leg, coatPaint(10, coat, coat, belly), skinOpt(10));
-    if (!front) scatter(leg.slice(0, 2), 9, 37 + s, .026);
-    R3.egg(paw[0], paw[1] - .02, paw[2] + .06, .085, .055, .12, coat, { smooth: true, sides: 9 });
-  }
-  const wag = Math.sin(run * .5) * .24;
-  const tail = [[x, by + .1, z - .96 - st, .11, .11], [x + wag * .2, by + .06, z - 1.36 - st, .072, .072], [x + wag * .55, by + .08 + flex * .1, z - 1.74 - st, .068, .068], [x + wag, by + .3 + flex * .16, z - 2.02 - st, .072, .072], [x + wag * 1.25, by + .54 + flex * .18, z - 2.14 - st, .05, .05]];
-  R3.tube(tail, (i) => i === 3 ? '#f8ecd0' : i === 2 ? spot : coat, skinOpt(10, { caps: true }));
-  scatter(tail.slice(0, 3), 10, 53, .03);
+  p.vy += GRAV * dt;
+  if (!padHold() && p.vy < -120) p.vy += GRAV * .9 * dt;              // letting go early gives a short hop
+  p.vy = Math.min(p.vy, 520);
+  const was = p.y; p.y += p.vy * dt;
+  p.drop = Math.max(0, p.drop - dt);
+  let land = Infinity;
+  const f = o.floor ? o.floor(p.x) : Infinity;
+  if (p.vy >= 0 && was <= f + 8 && p.y >= f) land = f;
+  for (const l of o.ledges || []) if (p.vy >= 0 && p.drop <= 0 && p.x > l.x - 5 && p.x < l.x + l.w + 5 && was <= l.y + 1 && p.y >= l.y) land = Math.min(land, l.y);
+  if (land < Infinity) { if (!p.onGround && p.vy > 200) p.squash = .25; p.y = land; p.vy = 0; p.onGround = true; p.flaps = 0; }
+  else p.onGround = false;
+  p.squash = approach(p.squash, 0, dt * 1.6);
 }
 
-/* a fish of any kind, nose toward -z, so it swims at the bear */
-const FISH_LOOKS = {
-  pink: ['#e8788a', '#f8d0cc', '#8a3a58'], red: ['#d83a34', '#f08a68', '#2f6a48'], gold: ['#ffc422', '#fff0a8', '#c07c08'], puff: ['#c8b04a', '#f4ecc0', '#6a5420']
-};
-function fishModel(x, y, z, look, t, pitch) {
-  const [back, belly, fin] = FISH_LOOKS[look], wag = Math.sin(t * 13 + x * 2) * .17, p = pitch || 0;
-  const pt = (dz, rx, ry, dx) => [x + (dx || 0), y - dz * p, z + dz, rx, ry];
-  if (look === 'puff') {
-    R3.egg(x, y, z, .46, .44, .46, (i, k) => k < 2 || k > 6 ? belly : back);
-    for (let i = 0; i < 14; i++) { const a = i * 2.4, b = (i % 5 - 2) * .5, v = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; R3.tube([[x + v[0] * .4, y + v[1] * .4, z + v[2] * .4, .05, .05], [x + v[0] * .66, y + v[1] * .66, z + v[2] * .66, .005, .005]], fin, { sides: 4, caps: false }); }
-    eye3(x - .2, y + .15, z - .42, .11); eye3(x + .2, y + .15, z - .42, .11);
-    return;
+/* ---------- little particles in the game's own world ---------- */
+let miniBits = [];
+function burst2(x, y, color, n, power) {
+  for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(.3, 1) * (power || 90); miniBits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: rand(.3, .8), color, size: rand(1.5, 3.5) }); }
+}
+function stepBits(dt, scroll) {
+  for (const b of miniBits) { b.life -= dt; b.vy += 260 * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
+  miniBits = miniBits.filter(b => b.life > 0).slice(-300);
+}
+function drawBits(camX) { for (const b of miniBits) { ctx.fillStyle = b.color; ctx.fillRect(b.x - (camX || 0), b.y, b.size, b.size); } }
+
+/* ---------- hit shapes: {x,y,w,h} boxes and {x,y,r} circles ---------- */
+const box = (x, y, w, h) => ({ x, y, w, h });
+const dot = (x, y, r) => ({ x, y, r });
+function touches(a, list) {                                    // a is a box
+  for (const s of list) {
+    if (s.r !== undefined) { if (Math.hypot(s.x - clamp(s.x, a.x, a.x + a.w), s.y - clamp(s.y, a.y, a.y + a.h)) < s.r) return true; }
+    else if (overlap(a, s)) return true;
   }
-  const skin = coatPaint(12, mixHex(back, '#20242c', .28), back, belly);
-  R3.tube([pt(-.68, .03, .04), pt(-.52, .13, .17), pt(-.18, .21, .3, wag * .1), pt(.22, .17, .26, wag * .3), pt(.55, .07, .11, wag * .7), pt(.68, .035, .08, wag)],
-    (i, k) => (i === 2 || i === 3) && (k === 4 || k === 7) && hash2(i, k) > .4 ? fin : skin(i, k), skinOpt(12, { caps: true }));
-  const tx = x + wag, ty = y - .68 * p, tz = z + .66;
-  R3.face([[tx, ty, tz], [tx + wag * .8, ty + .34, tz + .34], [tx + wag * .5, ty + .02, tz + .2]], fin);
-  R3.face([[tx, ty, tz], [tx + wag * .5, ty + .02, tz + .2], [tx + wag * .8, ty - .3, tz + .34]], fin, { k: .8 });
-  R3.face([[x, y + .29, z - .14], [x + wag * .3, y + .55, z + .2], [x + wag * .2, y + .24, z + .3]], fin);
-  for (const s of [-1, 1]) { R3.face([[x + s * .2, y - .08, z - .25], [x + s * .46, y - .22, z + .04], [x + s * .2, y - .14, z]], fin); eye3(x + s * .12, y + .06, z - .52, .05); }
+  return false;
+}
+const spriteEdges = new WeakMap();
+function edgesOf(spr) {                                        // the painted part of a sprite, ignoring its empty border
+  let e = spriteEdges.get(spr);
+  if (e) return e;
+  const d = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data;
+  let x0 = spr.width, y0 = spr.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < spr.height; y++) for (let x = 0; x < spr.width; x++) if (d[(y * spr.width + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+  spriteEdges.set(spr, e = { x0, y0, x1, y1 });
+  return e;
+}
+/* the box of an animal standing at (x, feet); trim shaves tails, ears and wingtips off each side */
+function beastBox(kind, x, y, scale, flip, trim, mode) {
+  const spr = animalSprite(kind, 0, mode || 'orion'), e = edgesOf(spr), t = trim === undefined ? 2 : trim;
+  const left = flip ? spr.width - e.x1 : e.x0, right = flip ? spr.width - e.x0 : e.x1;
+  return box(x + (left + t - spr.width / 2) * scale, y - (spr.height - e.y0 - t) * scale, (right - left - t * 2) * scale, (e.y1 - e.y0 - t) * scale);
 }
 
-function bearModel(x, t, swipe, frenzy) {
-  const fur = frenzy ? '#a86230' : '#7c4e2c', top = mixHex(fur, '#2a1608', .28), low = mixHex(fur, '#c49a68', .2), dark = mixHex(fur, '#1c0e06', .34), tan = '#c29465';
-  const breathe = Math.sin(t * 2.4) * .025, sway = Math.sin(t * 1.3) * .06, sw = swipe > 0 ? Math.sin((1 - swipe) * Math.PI) : 0;
-  const cx = x + sway, coat = coatPaint(16, top, fur, low), limb = coatPaint(12, fur, fur, low);
-  // broad rump, waist, then heavy shoulders
-  R3.tube([[x, .2, -1.02, .2, .2], [x, .34, -.82, .76, .56], [x, .5, -.42, .86, .68], [cx, .72 + breathe, -.02, .74, .66], [cx, 1.02 + breathe, .3, .8, .7], [cx, 1.2 + breathe, .62, .5, .5], [cx, 1.3, .84, .3, .3]], coat, skinOpt(16, { caps: true }));
-  const hx = cx + sway * .8 + sw * .06, hy = 1.82 + breathe, hz = 1.04;
-  R3.tube([[hx, hy - .1, hz - .34, .3, .3], [hx, hy + .03, hz - .08, .43, .4], [hx, hy, hz + .18, .36, .32], [hx, hy - .1, hz + .4, .2, .18], [hx, hy - .12, hz + .6, .13, .12]], (i, k) => i >= 3 ? tan : coat(i, k), skinOpt(14, { caps: true }));
-  R3.dot([hx, hy - .06, hz + .62], [0, .4, 1], .075, '#20100a');
-  for (const s of [-1, 1]) {
-    R3.egg(hx + s * .32, hy + .37, hz - .14, .15, .16, .08, dark, { smooth: true, sides: 10 });
-    R3.egg(hx + s * .31, hy + .36, hz - .2, .075, .08, .04, tan, { smooth: true, sides: 8 });
-    const lift = sw * (frenzy || s > 0 ? 1.15 : .9);
-    const shoulder = [cx + s * .5, 1.02 + breathe, .34], elbow = [x + s * (1.3 - sw * .3), .46 + lift * .8, .52 + sw * .6], paw = [x + s * (1.26 - sw * .95), .1 + lift * 1.35, 1.16 + sw * 1.3];
-    R3.tube([[...shoulder, .34, .36], [...elbow, .24, .24], [...paw, .17, .15]], limb, skinOpt(12));
-    R3.egg(paw[0], paw[1] - .02, paw[2] + .1, .23, .15, .27, dark, { smooth: true, sides: 10 });
-    for (let c = -1; c <= 1; c++) R3.tube([[paw[0] + c * .1, paw[1] - .04, paw[2] + .32, .026, .026], [paw[0] + c * .12, paw[1] - .12, paw[2] + .44, .005, .005]], '#d9ccae', { sides: 4, caps: false });
-    R3.tube([[x + s * .52, .42, -.66, .34, .4], [x + s * .68, .1, -.42, .26, .24], [x + s * .7, -.1, -.1, .18, .14]], limb, skinOpt(12));   // haunches
-  }
-  R3.egg(x, .5, -1.04, .16, .16, .14, fur, { smooth: true, sides: 10 });
+/* Orion in his borrowed animal, with the same star overhead as in a level */
+function drawHero(kind, p, camX, t, moving, sy) {
+  const x = p.x - (camX || 0), blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;
+  if (!blink) drawAnimal(kind, x, p.y, 1.25, p.dir < 0, t, 'orion', moving, 1 + p.squash * .5, (1 - p.squash * .5) * (sy || 1));
+  drawStar(x, p.y - 27 * (sy || 1), 3.5, t, '#ffcf4d');
 }
 
-/* a penguin on its belly, seen from behind: black back, white showing along the flanks */
-function penguinModel(x, y, z, lean, t, air, spin) {
-  const flip = spin || 0, c = Math.cos(flip), s0 = Math.sin(flip), turn = (dy, dz) => [y + .2 + (dy - .2) * c + dz * s0, z + dz * c - (dy - .2) * s0];
-  const roll = air ? 0 : Math.sin(t * 7) * .035;
-  const pt = (dy, dz, rx, ry, dx) => { const [a, b] = turn(dy, dz); return [x + (dx || 0), a, b, rx, ry]; };
-  const skin = coatPaint(16, '#151c34', '#2a3558', '#f7f5ee'), white = (i, k) => k <= 2 || k >= 13 ? '#f7f5ee' : skin(i, k);
-  R3.tube([pt(.08, -.96, .05, .04), pt(.13, -.7, .3, .24), pt(.22, -.28, .52, .43), pt(.25, .14, .54, .46, roll), pt(.27, .5, .4, .38, roll + lean * .3), pt(.34, .76, .24, .24, lean * .6), pt(.42, .92, .25, .24, lean), pt(.42, 1.12, .19, .18, lean), pt(.4, 1.24, .1, .09, lean)],
-    (i, k) => i >= 5 ? (i === 5 && (k === 4 || k === 11) ? '#f2b72e' : skin(i, k === 0 || k === 15 ? 3 : k)) : white(i, k), skinOpt(16, { caps: true }));
-  const [hy, hz] = turn(.4, 1.2);
-  R3.tube([[x + lean, hy, hz, .085, .06], [x + lean, hy - .04, hz + .2, .045, .03], [x + lean, hy - .07, hz + .34, .008, .008]], '#e8862a', skinOpt(8));
-  for (const s of [-1, 1]) {                                       // flippers sweep back, and spread in the air
-    const beat = air ? Math.sin(t * 18) * .08 : Math.sin(t * 8 + (s > 0 ? 0 : .8)) * .05;
-    const [ey, ez] = turn(.22 + (air ? .18 : 0) + beat + s * lean * .4, -.06), [ty, tz] = turn(.14 + (air ? .34 : 0) + beat * 2 + s * lean * .8, -.5);
-    R3.tube([pt(.3, .34, .08, .13, s * .42), [x + s * (air ? .9 : .76), ey, ez, .035, .15], [x + s * (air ? 1.32 : .98), ty, tz, .012, .04]], coatPaint(10, '#141a30', '#222c4a', '#e8e6de'), skinOpt(10));
-    const [ly, lz] = turn(.02, -.98 + Math.sin(t * 9 + s) * .05);
-    R3.egg(x + s * .2, ly, lz, .11, .045, .2, '#e8862a', { smooth: true, sides: 9 });
-    for (let k = -1; k <= 1; k++) R3.tube([[x + s * .2 + k * .06, ly, lz - .14, .03, .02], [x + s * .2 + k * .11, ly - .01, lz - .3, .008, .008]], '#d8741e', { sides: 4, caps: false });
-  }
-  R3.tube([pt(.1, -.86, .14, .05), pt(.08, -1.18, .02, .015)], '#141a30', skinOpt(8));
-}
-
-/* a bluebird from behind. it beats its wings in bursts and glides between them */
-function birdModel(x, y, z, t, bank, gold) {
-  const blue = gold ? '#ffcf3a' : '#4a9ae0', deep = gold ? '#c98a12' : '#2e68a4', edge = gold ? '#8a5c0a' : '#213f66', rust = gold ? '#fff2b0' : '#d8854a';
-  const burst = clamp(Math.sin(t * 1.9) * 2 + .9, 0, 1), flap = Math.sin(t * 16) * burst + (1 - burst) * .22, late = Math.sin(t * 16 - .9) * burst + (1 - burst) * .1;
-  const skin = coatPaint(14, deep, blue, rust);
-  R3.tube([[x, y + .02, z - .52, .07, .06], [x, y, z - .28, .17, .18], [x, y + .01, z + .06, .25, .27], [x, y + .08, z + .34, .2, .21], [x, y + .17, z + .52, .17, .16], [x, y + .18, z + .7, .12, .11], [x, y + .17, z + .8, .05, .05]], skin, skinOpt(14, { caps: true }));
-  R3.tube([[x, y + .17, z + .8, .045, .035], [x, y + .15, z + .98, .006, .006]], '#3a3438', { sides: 6, caps: false });
-  for (const s of [-1, 1]) {
-    const roll = s * bank;
-    // shoulder, wrist and tip: the outer wing follows the inner a beat behind
-    const P = (span, lead, chord, h) => [[x + s * span, y + h + span * .13 + .012, z + lead], [x + s * span, y + h + span * .13 - chord * .42, z + lead - chord * 1.4]];
-    const spine = [P(.14, .34, .52, .1), P(.5, .34, .54, .1 + flap * .2 - roll * .25), P(.86, .3, .5, .1 + flap * .36 - roll * .5),
-      P(1.22, .14, .4, .09 + flap * .36 + late * .2 - roll * .72), P(1.54, -.06, .28, .06 + flap * .36 + late * .36 - roll * .9), P(1.8, -.34, .1, .04 + flap * .36 + late * .46 - roll)];
-    const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-    for (let i = 0; i < spine.length - 1; i++) {
-      const [f0, r0] = spine[i], [f1, r1] = spine[i + 1];
-      R3.face([f0, f1, lerp(f1, r1, .38), lerp(f0, r0, .38)], mixHex(blue, deep, i * .12), { k: 1.14 });          // coverts
-      R3.face([lerp(f0, r0, .38), lerp(f1, r1, .38), r1, r0], mixHex(deep, edge, i * .18), { k: 1.04 });          // flight feathers
-      const tip = lerp(r0, r1, .75); tip[2] -= .1 + i * .012;
-      R3.face([r0, r1, tip], edge);
+/* ---------- ground and ledges in the level's tile style ---------- */
+function miniGround(b, camX, y, w, bottom, gaps) {
+  const first = Math.floor(camX / T), last = first + Math.ceil(w / T) + 1;
+  for (let tx = first; tx <= last; tx++) {
+    if (gaps && gaps.some(g => tx * T + T > g.x && tx * T < g.x + g.w)) continue;
+    const x = tx * T - camX, r = hash2(tx, 21);
+    for (let ty = 0; y + ty * T < bottom; ty++) {
+      const yy = y + ty * T, q = hash2(tx, ty + 3);
+      ctx.fillStyle = b.ground; ctx.fillRect(x, yy, T + .5, T + .5);
+      ctx.fillStyle = b.groundDark; ctx.fillRect(x + q * 10, yy + 8 + q * 4, 4, 3); ctx.fillRect(x + (1 - q) * 11, yy + 3 + q * 3, 3, 2);
+      if (ty > 1) { ctx.fillStyle = 'rgba(10,6,20,' + Math.min(.45, (ty - 1) * .15) + ')'; ctx.fillRect(x, yy, T + .5, T + .5); }
+    }
+    ctx.fillStyle = b.top; ctx.fillRect(x, y, T + .5, 5);
+    ctx.fillStyle = b.topDark; ctx.fillRect(x, y + 5, T + .5, 2); ctx.fillRect(x + r * 12, y + 7, 3, 3);
+    if (b.key === 'grass' || b.key === 'forest') {
+      const sw = Math.sin(G.time * 2 + tx) * 1.2;
+      ctx.fillStyle = b.top; ctx.fillRect(x + 3 + sw, y - 3, 2, 3); ctx.fillRect(x + 10 + sw, y - 5, 2, 5);
+      if (r > .86) { ctx.fillStyle = '#2f7a28'; ctx.fillRect(x + 7, y - 7, 1.5, 7); ctx.fillStyle = r > .93 ? '#ff6f91' : '#ffe45c'; ctx.fillRect(x + 5 + sw, y - 11, 6, 5); }
     }
   }
-  for (let f = -3; f <= 3; f++) {                                   // a fanned tail
-    const spread = f * (.07 + Math.abs(bank) * .03);
-    R3.face([[x + f * .022, y + .02, z - .44], [x + spread - .05, y + .03 - Math.abs(f) * .006, z - 1.0 + Math.abs(f) * .045], [x + spread + .05, y + .03 - Math.abs(f) * .006, z - 1.0 + Math.abs(f) * .045]], Math.abs(f) % 2 ? deep : edge);
-  }
 }
-
-/* ---------- scenery ---------- */
-function treeModel(x, y, z, s, kind, seed) {
-  R3.spot(x, z, .9 * s, .24, y + .02);
-  if (kind === 'cactus') {
-    const green = (i, k) => k % 2 ? '#3f9150' : '#57ab5e';
-    R3.tube([[x, y, z, .27 * s], [x, y + 1.3 * s, z, .3 * s], [x, y + 2.3 * s, z, .24 * s], [x, y + 2.55 * s, z, .06 * s]], green, { sides: 8 });
-    for (const side of hash2(seed, 2) > .3 ? [-1, 1] : [1]) { const h = (.8 + hash2(seed, side + 4) * .5) * s; R3.tube([[x, y + h, z, .17 * s], [x + side * .6 * s, y + h + .08 * s, z, .18 * s], [x + side * .7 * s, y + h + .8 * s, z, .15 * s], [x + side * .7 * s, y + h + .95 * s, z, .03]], green, { sides: 7 }); }
-    R3.ball(x, y + 2.6 * s, z, .11 * s, '#ff6a9a', { flat: true });
-    return;
-  }
-  const lean = (hash2(seed, 1) - .5) * .5 * s;
-  if (kind === 'pine') {
-    R3.tube([[x, y, z, .2 * s], [x, y + 1.1 * s, z, .14 * s]], '#5a3a26', { sides: 6, caps: false });
-    for (let i = 0; i < 3; i++) R3.tube([[x, y + (.8 + i * .75) * s, z, (1.15 - i * .28) * s], [x + lean * i * .2, y + (1.9 + i * .75) * s, z, .03]], (a, k) => ['#1f5a38', '#27683f', '#2f7a47'][(k + i) % 3], { sides: 8 });
-    return;
-  }
-  const trunk = kind === 'acacia' ? 2.3 : 1.5;
-  R3.tube([[x, y, z, .2 * s], [x + lean, y + trunk * .6 * s, z, .14 * s], [x + lean * 1.4, y + trunk * s, z, .1 * s]], '#6e4628', { sides: 6, caps: false });
-  if (kind === 'acacia') { for (const [dx, dy, r] of [[0, 0, 1.3], [-.9, -.25, .7], [.95, -.15, .8]]) R3.lump(x + lean + dx * s, y + (trunk + dy) * s, z, r * s, seed + r * 10, dy ? '#6f9230' : '#86aa38', .32); return; }
-  const [a, b] = kind === 'blossom' ? ['#f284b0', '#ffabc8'] : hash2(seed, 6) > .5 ? ['#3f9a46', '#58b54c'] : ['#2f8a50', '#43a35c'];
-  R3.lump(x + lean, y + 1.25 * s, z, .9 * s, seed, a, .95); R3.lump(x + lean + .55 * s, y + 1.15 * s, z - .2, .55 * s, seed + 3, b); R3.lump(x + lean - .45 * s, y + 1.85 * s, z - .1, .6 * s, seed + 5, b);
+function miniLedge(b, x, y, w) {
+  for (let i = 0; i < w; i += T) { ctx.fillStyle = '#6e4a22'; ctx.fillRect(x + i, y, T, 6); ctx.fillStyle = b.top; ctx.fillRect(x + i, y, T, 3); ctx.fillStyle = '#4b3015'; ctx.fillRect(x + i + 7, y + 6, 2, 3); }
 }
-function tuft3(x, y, z, c, s) { for (const [dx, h] of [[-.18, .4], [0, .62], [.2, .36]]) R3.face([[x + dx * s - .06, y, z], [x + dx * s * 1.7, y + h * s, z], [x + dx * s + .06, y, z]], c); }
-function cloud3(x, y, z, s, c) { for (const [dx, dy, r] of [[-1.3, 0, 1], [0, .4, 1.4], [1.4, 0, 1.1], [.5, -.15, 1]]) R3.ball(x + dx * s, y + dy * s, z + dx * .1, r * s, c || '#ffffff', { tall: .72, alpha: .93 }); }
+function darken(color, v) { ctx.fillStyle = color; ctx.fillRect(-4, -4, v.w + 8, v.h + 8); }
+function outlineCircle(x, y, r, fill, line) { disc(ctx, x, y, r + 1, r + 1, line || '#2b1b30'); disc(ctx, x, y, r, r, fill); }
 
 /* ################ src/25-minigames.js ################ */
 /* =====================================================================
-   25  SIDE DETOURS: one 3D minigame per kingdom
+   25  SIDE DETOURS: one side-view minigame per kingdom
    Optional. Reaching a goal earns relics; the last goal earns a costume.
    ===================================================================== */
 const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: null, last: 0, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0 };
@@ -13530,9 +13265,6 @@ const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: nul
 const miniSave = b => (Save.mini || {})[b] || { best: 0, tier: 0 };
 const miniUnlocked = b => levelUnlocked(b, 2);                 // the path opens once two levels are done
 const miniRelics = () => [0, 1, 2, 3, 4].reduce((n, b) => n + miniSave(b).tier, 0);
-const axis = (neg, pos) => (Keys.is(pos) ? 1 : 0) - (Keys.is(neg) ? 1 : 0);
-const actionKey = () => Keys.pressed('jump') || Keys.pressed('attack') || Keys.pressed('ok') || Keys.pressed('up');
-
 function miniPop(s, x, y, color) { MINI.pops.push({ s, x, y, t: 0, c: color || '#fff' }); }
 function miniScore(n, x, y, color) { MINI.score += n; miniPop('+' + n, x, y, color || (n > 1 ? '#ffd23f' : '#fff')); Sound.play(n > 2 ? 'star' : 'coin'); }
 function miniShout(s, c) { MINI.banner = { s, c: c || '#ffd23f', t: 0 }; }
@@ -13541,32 +13273,14 @@ function miniHurt() {
   MINI.hearts--; MINI.hurtT = 1.4; MINI.combo = 0; MINI.shake = .35; Sound.play('hurt');
   return true;
 }
-/* dash and power buttons: keys, or a tap on the round button */
-const DASH_AT = [440, 232, 26];
-const dashPressed = () => Keys.pressed('attack') || Keys.pressed('possess') || (DeviceInfo.mobile && ((Finger.tapped && Math.hypot(Finger.x - DASH_AT[0], Finger.y - DASH_AT[1]) < 34) || (Finger.extra && Math.hypot(Finger.extra[0] - DASH_AT[0], Finger.extra[1] - DASH_AT[1]) < 34)));
-
-/* ---------- shared painting ---------- */
-function skyFill(top, mid, low) {
-  const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, top); g.addColorStop(.55, mid); g.addColorStop(1, low);
-  ctx.fillStyle = g; fillScreen();
-}
-function miniRidge(y, amp, color, scroll, seed) {                  // a painted mountain line on the horizon
-  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-OX, H);
-  for (let x = -OX; x <= W + OX + 8; x += 8) { const u = (x + scroll) * .021 + seed; ctx.lineTo(x, y - Math.abs(Math.sin(u) * .65 + Math.sin(u * 2.3 + 1) * .35) * amp); }
-  ctx.lineTo(W + OX, H); ctx.fill();
-}
-function speedLines(k, t) {
-  if (k <= 0) return;
-  ctx.strokeStyle = 'rgba(255,255,255,' + (.55 * k) + ')'; ctx.lineWidth = 1.5;
-  for (let i = 0; i < 22; i++) { const a = hash2(i, 3) * TAU, r = 90 + (t * 420 + hash2(i, 7) * 200) % 200; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r * .7); ctx.lineTo(W / 2 + Math.cos(a) * (r + 34), H / 2 + Math.sin(a) * (r + 34) * .7); ctx.stroke(); }
-}
 const stage3 = (g, time) => Math.min(2, Math.floor(MINI.clock / (time / 3)));
 function newStage(g, names) { const s = stage3(g, GAMES[MINI.b].time); if (g.stage !== s) { g.stage = s; if (names[s]) miniShout(names[s], '#bfe9ff'); } return s; }
 
 /* ---------- running a game ---------- */
 function startMini(b, dev) {                                  // dev: a test run from the developer menu
-  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(), last: G.time });
-  Keys.clear(); Finger.tapped = false; Finger.extra = null;
+  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(miniView()), last: G.time });
+  miniBits = [];
+  Keys.clear();
   go('mini');
   Sound.music(BIOMES[b].music);
 }
@@ -13595,7 +13309,8 @@ function stepMini(dt) {
   if (MINI.banner && (MINI.banner.t += dt) > 1.6) MINI.banner = null;
   if (MINI.phase === 'ready' && MINI.t >= 2) { MINI.phase = 'go'; MINI.t = 0; }
   else if (MINI.phase === 'go') {
-    game.update(MINI.g, dt);
+    game.update(MINI.g, dt, miniView());
+    stepBits(dt);
     MINI.clock += dt;
     if (MINI.hearts <= 0 || MINI.clock >= game.time) finishMini();
   }
@@ -13623,17 +13338,13 @@ function miniHud(game, g) {
   ctx.fillStyle = '#fff'; for (const n of game.goals) ctx.fillRect(5 + 116 * n / game.goals[2], 41, 2, 6);
   panel(210, 6, 60, 22, 'rgba(20,14,38,.85)', '#f5d67b');
   text(String(Math.max(0, Math.ceil(game.time - MINI.clock))) + 's', W / 2, 11, 11, '#fff', 'center');
-  for (let i = 0; i < 3; i++) drawMiniHeart(W - 58 + i * 18, 14, i < MINI.hearts);
+  for (let i = 0; i < 3; i++) drawHeart(W - 66 + i * 18, 8, i < MINI.hearts);
   const m = game.meter && game.meter(g);                       // the game's own gauge
   if (m) {
     panel(W - 112, 26, 106, 24, 'rgba(20,14,38,.85)', m.full ? '#9dff8a' : '#f5d67b');
     text(m.label, W - 59, 29, 7, m.full ? '#9dff8a' : '#fff', 'center');
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(W - 106, 40, 94, 5);
     ctx.fillStyle = m.color; ctx.fillRect(W - 106, 40, 94 * clamp(m.value, 0, 1), 5);
-  }
-  if (game.dash && DeviceInfo.mobile) {
-    disc(ctx, DASH_AT[0], DASH_AT[1], 26, 26, 'rgba(20,14,38,.7)'); disc(ctx, DASH_AT[0], DASH_AT[1], 21, 21, '#e0364f');
-    text(game.dash, DASH_AT[0], DASH_AT[1] - 5, 9, '#fff', 'center');
   }
   if (MINI.banner) {
     const k = MINI.banner.t, s = 16 + Math.max(0, .2 - k) * 40;
@@ -13652,15 +13363,18 @@ function drawMini() {
   if (!MINI.paused) {
     let left = dt;
     while (left > 0 && G.screen === 'mini') {
-      const step = Math.min(left, STEP); stepMini(step); left -= step; Finger.tapped = false; Finger.extra = null;
+      const step = Math.min(left, STEP); stepMini(step); left -= step;
       if (MINI.phase === 'go' || MINI.phase === 'ready') Keys.hit = {};               // menus still need their key presses
     }
   }
 
-  pixelText = []; backdropHeld = false; pixelSize = SCALE / 2;          // pixels half the size of the levels', for finer models
+  pixelText = []; backdropHeld = false; pixelSize = SCALE * ZOOM;        // one world pixel, exactly as in a level
+  const view = miniView();
+  drawBackground(BIOMES[b], MINI.g.camX || 0, ROWS * T - view.h, t);
   ctx.save();
+  ctx.translate(-OX, -OY); ctx.scale(ZOOM, ZOOM);
   if (MINI.shake > 0) ctx.translate(rand(-1, 1) * MINI.shake * 9, rand(-1, 1) * MINI.shake * 9);
-  game.draw(MINI.g, t);
+  game.draw(MINI.g, t, view);
   ctx.restore();
   if (MINI.hurtT > 1.1) { ctx.fillStyle = 'rgba(255,40,60,' + (MINI.hurtT - 1.1) + ')'; fillScreen(); }
   pixelate(); pixelSize = 0;
@@ -13679,7 +13393,7 @@ function drawMini() {
     text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, 92, 8, '#bfe9ff', 'center');
     prizeRow(b, 112, miniSave(b).tier);
     if (miniSave(b).best) text('Your best: ' + miniSave(b).best, W / 2, 176, 8, '#ffe45c', 'center');
-    UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); Finger.tapped = false; }, { size: 14, color: '#e0364f' });
+    UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); }, { size: 14, color: '#e0364f' });
     UI.button(8, H - 28, 66, 20, '\u2190 Back', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'ready') {
     text(MINI.t < 1.4 ? 'Ready' : 'Go!', W / 2, 96, 30, '#ffcf4d', 'center');
@@ -13700,12 +13414,6 @@ function drawMini() {
   }
 }
 
-function drawMiniHeart(x, y, full) {
-  const c = full ? '#ff4560' : '#4a4060';
-  disc(ctx, x - 3, y - 2, 4, 4, c); disc(ctx, x + 3, y - 2, 4, 4, c);
-  poly(ctx, [[x - 7, y - 1], [x + 7, y - 1], [x, y + 8]], c);
-}
-
 function leaveMini() {
   G.screen = MINI.dev ? 'secretMenu' : 'gallery'; G.screenTime = 0; G.fade = .6; UI.reset();
   G.history = G.history.filter(s => s !== 'mini');
@@ -13715,720 +13423,547 @@ function leaveMini() {
 document.addEventListener('visibilitychange', () => { if (document.hidden && typeof G !== 'undefined' && G.screen === 'mini' && MINI.phase === 'go') MINI.paused = true; });
 window.addEventListener('blur', () => { if (typeof G !== 'undefined' && G.screen === 'mini' && MINI.phase === 'go') MINI.paused = true; });
 
-/* ################ src/26-games-a.js ################ */
+/* ################ src/26-games-2d.js ################ */
 /* =====================================================================
-   26  THE FIVE GAMES (sky and savanna)
+   26  THE FIVE SIDE DETOURS, seen from the side like the levels
    ===================================================================== */
 const GAMES = [];
 
-/* ---------------- Grasslands: Sky Rings ---------------- */
-/* hit shapes follow the drawn shapes; only the bird's body counts, so a wingtip can brush past */
-const BIRD_R = .24;
-function sailHit(o, x, y) {                                     // one windmill's sails and spars, seen head on
-  for (let k = 0; k < 4; k++) {
-    const a = o.turn + k * Math.PI / 2, dx = x - o.x, dy = y - o.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
-    const near = (u0, u1, v0, v1) => Math.hypot(u - clamp(u, u0, u1), v - clamp(v, v0, v1)) < BIRD_R;
-    if (near(.2, 3.5, -.08, .08) || near(.9, 3.39, .08, .7)) return true;
-  }
-  return Math.hypot(x - o.x, y - o.y) < .32 + BIRD_R;          // the hub
+/* ---------------- Grasslands: Sky Rings (songbird) ---------------- */
+function ringHalf(x, y, rx, ry, front, color) {
+  ctx.lineWidth = 6; ctx.strokeStyle = '#2b1b30';
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); ctx.stroke();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = color; ctx.stroke();
 }
-function skyHit(o, x, y, z) {
-  const dz = o.z - z, dx = x - o.x;
-  if (o.kind === 'mill') {
-    if (Math.abs(dz - .1) < .32 && sailHit(o, x, y)) return true;
-    const h = y - (o.y + .5);                                   // the tower and its roof, a little further on
-    const w = h <= 0 ? (y < 1.5 ? 1.3 - (y + 2) * .1 : .95 - (y - 1.5) * .094) : .85 * (1 - h);
-    return Math.abs(dz + .7) < .5 && h < 1 && Math.abs(dx) < w + BIRD_R * .6;
-  }
+function skyShapes(o, clock) {                                  // world-space hit shapes, matching the drawings
+  if (o.kind === 'balloon') return [dot(o.x, o.y, 12), box(o.x - 5, o.y + 17, 10, 8)];
+  if (o.kind === 'crow') return [box(o.x - 8, o.y - 4, 16, 8)];
+  if (o.kind === 'bolt') return o.warn > .9 ? [box(o.x - 4, 0, 8, o.ground)] : [];
+  const list = [box(o.x - 6, o.y, 12, o.ground - o.y), dot(o.x, o.y, 5)];          // windmill: tower, hub, four sails
+  for (let k = 0; k < 4; k++) { const a = o.turn + k * Math.PI / 2; for (let r = 10; r <= o.len; r += 6) list.push(dot(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 3.5)); }
+  return list;
+}
+function drawSkyThing(o, camX, t, v) {
+  const x = o.x - camX, y = o.y;
   if (o.kind === 'balloon') {
-    const h = y - o.y, shape = [[-.9, .12], [-.45, .72], [.2, .98], [.8, .74], [1.08, .1]];
-    if (Math.abs(dz) < .6) for (let i = 0; i < 4; i++) {
-      const [y0, r0] = shape[i], [y1, r1] = shape[i + 1];
-      if (h >= y0 - BIRD_R && h <= y1 + BIRD_R && Math.abs(dx) < r0 + (r1 - r0) * clamp((h - y0) / (y1 - y0), 0, 1) + BIRD_R * .6) return true;
+    ctx.strokeStyle = '#4a3420'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 7, y + 9); ctx.lineTo(x - 4, y + 18); ctx.moveTo(x + 7, y + 9); ctx.lineTo(x + 4, y + 18); ctx.stroke();
+    outlineCircle(x, y, 12, o.c);
+    disc(ctx, x, y, 5, 12, '#fff4e0'); disc(ctx, x - 5, y - 5, 2, 3, 'rgba(255,255,255,.7)');
+    ctx.fillStyle = '#2b1b30'; ctx.fillRect(x - 6, y + 16, 12, 10); ctx.fillStyle = '#a8743c'; ctx.fillRect(x - 5, y + 17, 10, 8);
+  } else if (o.kind === 'crow') {
+    const d = Math.sign(o.v), f = Math.floor(t * 9) % 2;
+    ctx.fillStyle = '#241c34'; ctx.fillRect(x - 8, y - 3, 14, 7); ctx.fillRect(x + d * 5 - 3, y - 6, 7, 6);
+    poly(ctx, [[x + d * 8, y - 4], [x + d * 13, y - 2], [x + d * 8, y - 1]], '#ffb02a');
+    poly(ctx, [[x - 5, y - 2], [x + 3, y - 2], [x - d * 6, f ? y - 11 : y + 9]], '#3d3458');
+    ctx.fillStyle = '#ff5c74'; ctx.fillRect(x + d * 5 - 1, y - 4, 2, 2);
+  } else if (o.kind === 'bolt') {
+    disc(ctx, x, 16, 30, 11, '#3a3c5e'); disc(ctx, x - 16, 20, 17, 8, '#3a3c5e'); disc(ctx, x + 18, 20, 18, 9, '#3a3c5e');
+    if (o.warn > 0 && o.warn <= .9 && Math.floor(t * 10) % 2) { ctx.fillStyle = '#fff59a'; for (let yy = 34; yy < o.ground; yy += 18) ctx.fillRect(x - 1.5, yy, 3, 7); }
+    if (o.warn > .9) { let px = x; for (let yy = 24; yy < o.ground; yy += 14) { const nx = x + (hash2(yy, Math.floor(t * 20)) - .5) * 7; ctx.strokeStyle = '#fff59a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(nx, Math.min(o.ground, yy + 14)); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); px = nx; } }
+  } else {
+    poly(ctx, [[x - 13, o.ground], [x - 6, y], [x + 6, y], [x + 13, o.ground]], '#d8c49c');
+    poly(ctx, [[x - 8, y + 2], [x, y - 12], [x + 8, y + 2]], '#b4483a');
+    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(x - 3, o.ground - 11, 6, 11);
+    for (let k = 0; k < 4; k++) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(o.turn + k * Math.PI / 2);
+      ctx.fillStyle = '#2b1b30'; ctx.fillRect(4, -4, o.len - 1, 8);
+      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(4, -1, o.len - 4, 2);
+      for (let r = 9; r < o.len; r += 8) { ctx.fillStyle = (r / 8 | 0) % 2 ? '#fff4dc' : '#e86a5a'; ctx.fillRect(r, -3, 6, 6); }
+      ctx.restore();
     }
-    return Math.abs(dz) < .5 && Math.abs(dx) < .28 + BIRD_R && Math.abs(h + 1.65) < .21 + BIRD_R;   // the basket
+    outlineCircle(x, y, 4, '#c8a060');
   }
-  if (o.kind === 'crow') return Math.abs(dz) < .5 && Math.hypot((dx - Math.sign(o.v) * .25) / (.7 + BIRD_R), (y - o.y - .06) / (.26 + BIRD_R)) < 1;
-  return o.warn > .9 && Math.abs(dz) < .8 && Math.abs(dx) < .45 + BIRD_R;                          // lightning
 }
 GAMES[0] = {
-  name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [30, 70, 130], unit: 'points',
-  how: 'Chain rings to multiply your score. Blue rings give a speed boost that smashes through anything. Watch for balloons, windmill blades, crows and lightning.',
-  keys: 'Arrow keys to steer', touch: 'Drag to steer',
-  start() { return { x: 0, y: 4, vx: 0, vy: 0, z: 0, next: 2, rings: [], foes: [], boost: 0, stage: -1, feathers: [] }; },
+  name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [20, 50, 100], unit: 'points', pad: ['left', 'right', 'jump', 'attack'],
+  how: 'Flap through the rings and chain them to multiply your score. Blue rings give a speed boost that smashes through anything. Z dives at crows and balloons to pop them.',
+  keys: 'Space flaps (hold to glide), Left and Right move, Z dives', touch: 'Tap Jump to flap (hold to glide), arrows move, Dive pops things',
+  start(v) { return { camX: 0, p: miniBody(90, v.gy - 90), dive: 0, boost: 0, rings: [], foes: [], next: 1, stage: -1 }; },
   meter: g => g.boost > 0 ? { label: 'BOOST!', value: g.boost / 2.6, color: '#5ce8ff', full: true } : { label: 'Chain ' + MINI.combo + '   x' + Math.min(4, 1 + Math.floor(MINI.combo / 4)), value: (MINI.combo % 4) / 4 + (MINI.combo >= 12 ? 1 : 0), color: '#ffd23f' },
-  update(g, dt) {
-    let ix = axis('left', 'right'), iy = axis('downk', 'up');
-    if (Finger.down) { ix = clamp(((Finger.x - W / 2) / 110 * 6.5 - g.x) * .9, -1, 1); iy = clamp((4 - (Finger.y - H / 2) / 55 * 3.4 - g.y) * .9, -1, 1); }
-    g.vx += (ix * 11 - g.vx) * Math.min(1, dt * 8); g.vy += (iy * 9 - g.vy) * Math.min(1, dt * 8);
-    const st = newStage(g, ['', 'WINDMILL VALLEY', 'INTO THE STORM']);
-    const gust = st === 1 ? Math.sin(MINI.clock * 1.7) * 2.4 : 0;
-    g.x = clamp(g.x + (g.vx + gust) * dt, -7, 7); g.y = clamp(g.y + g.vy * dt, 1, 8.4); g.gust = gust;
-    g.boost = Math.max(0, g.boost - dt);
-    const speed = (19 + MINI.clock * .16) * (g.boost > 0 ? 1.65 : 1); g.z += speed * dt; g.speed = speed;
-    while (g.next * 15 < g.z + 130) {
-      const i = g.next++, z = i * 15, at = Math.min(2, Math.floor(z / 420)), h = k => hash2(i, k);
+  ringY: (i, v) => v.gy - 92 + Math.sin(i * .83 + 2) * 46 + (hash2(i, 3) - .5) * 24,
+  update(g, dt, v) {
+    const p = g.p, st = newStage(g, ['', 'WINDMILL VALLEY', 'INTO THE STORM']);
+    g.boost = Math.max(0, g.boost - dt); g.dive = Math.max(0, g.dive - dt);
+    const speed = (88 + MINI.clock * .8) * (g.boost > 0 ? 1.7 : 1); g.camX += speed * dt; g.speed = speed;
+    if (padJump()) { p.vy = -205; g.dive = 0; Sound.play('flap'); burst2(p.x, p.y, '#fff', 3, 40); }
+    if (padZ() && g.dive <= 0) { g.dive = .38; p.vy = 300; Sound.play('jump'); }
+    p.vy += 560 * dt;
+    if (padHold() && g.dive <= 0 && p.vy > 55) p.vy = 55;                  // glide
+    p.vy = Math.min(p.vy, 330);
+    g.push = approach(g.push || 0, padX() * 105, 700 * dt);
+    let sx = p.x - (g.camX - speed * dt) + g.push * dt;
+    sx = clamp(sx, 40, v.w * .55); p.x = g.camX + sx; p.y += p.vy * dt;
+    if (p.y > v.gy) { p.y = v.gy; p.vy = -150; burst2(p.x, p.y, '#8ad860', 5, 50); }
+    if (p.y < v.gy - 186) { p.y = v.gy - 186; p.vy = Math.max(0, p.vy); }
+    while (g.next * 118 < g.camX + v.w + 140) {
+      const i = g.next++, x = 120 + i * 118, at = st, h = k => hash2(i, k);
       const type = i % 11 === 6 ? 'boost' : i % 7 === 3 ? 'gold' : 'ring';
-      g.rings.push({ z, x: Math.sin(i * 1.05) * 4.2 * (.6 + h(3) * .55), y: 4.3 + Math.sin(i * .77 + 2) * 2.4, type, sway: at > 0 && i % 3 === 0 ? 1.8 + h(4) : 0, phase: h(5) * TAU, done: 0 });
-      if (i < 4) continue;
-      const fz = z + 7.5, pick = h(9);
-      if (at === 0) { if (pick > .45) g.foes.push({ kind: 'balloon', z: fz, x: (h(11) - .5) * 10, y: 2 + h(12) * 5, c: ['#ff5c74', '#ffd23f', '#8a5cff', '#3fc98a'][i % 4] }); else if (pick > .2) g.foes.push({ kind: 'crow', z: fz, x: -9, y: 2.5 + h(12) * 4.5, v: 5 + h(13) * 3 }); }
-      else if (at === 1) { if (i % 4 === 1) g.foes.push({ kind: 'mill', z: fz, x: (h(11) - .5) * 4, y: 4.2, spin: 1.5 + h(12), turn: h(13) * TAU }); else if (pick > .4) g.foes.push({ kind: 'balloon', z: fz, x: (h(11) - .5) * 10, y: 2 + h(12) * 5, c: '#ff8a3a', drift: 2.5 }); else g.foes.push({ kind: 'crow', z: fz, x: 9, y: 2.5 + h(12) * 4.5, v: -7 }); }
-      else { g.foes.push({ kind: 'bolt', z: fz, x: (h(11) - .5) * 9, warn: 0 }); if (pick > .5) g.foes.push({ kind: 'crow', z: fz + 4, x: h(14) > .5 ? 10 : -10, y: 2.5 + h(12) * 4.5, v: h(14) > .5 ? -8 : 8 }); }
+      const high = n => n % 3 === 0 ? v.gy - 55 : v.gy - 122 - hash2(n, 3) * 26;
+      const ry = at === 1 ? high(i) : this.ringY(i, v);
+      g.rings.push({ x, y: ry, type, sway: at > 0 && i % 3 === 0 ? 18 : 0, phase: h(5) * TAU, done: 0 });
+      if (i < 3) continue;
+      const fx = x + 59, between = (ry + (at === 1 ? high(i + 1) : this.ringY(i + 1, v))) / 2;
+      const off = between > v.gy - 92 ? -62 - h(8) * 20 : 58 + h(8) * 18;                        // away from the line between rings
+      const fy = clamp(between + off, v.gy - 172, v.gy - 26);
+      if (at === 0) { if (h(9) > .5) g.foes.push({ kind: 'balloon', x: fx, y: fy, c: ['#ff5c74', '#ffd23f', '#8a5cff', '#3fc98a'][i % 4] }); else if (h(9) > .15) g.foes.push({ kind: 'crow', x: fx + 60, y: fy, v: -34 }); }
+      else if (at === 1) { if (i % 3 === 1) g.foes.push({ kind: 'mill', x: fx, y: v.gy - 46, len: 34, spin: (h(12) > .5 ? 1 : -1) * 1.6, turn: h(13) * TAU, ground: v.gy }); else g.foes.push({ kind: h(9) > .5 ? 'balloon' : 'crow', x: fx, y: fy, c: '#ff8a3a', v: -46, bob: 22 }); }
+      else { g.foes.push({ kind: 'bolt', x: fx, warn: 0, ground: v.gy }); if (h(9) > .5) g.foes.push({ kind: 'crow', x: fx + 90, y: fy, v: -60 }); }
     }
+    const me = beastBox('bird', p.x, p.y, 1.25, false, 3), cx = me.x + me.w / 2, cy = me.y + me.h / 2;
     const mult = () => Math.min(4, 1 + Math.floor(MINI.combo / 4));
     for (const r of g.rings) {
-      r.px = r.x + Math.sin(MINI.clock * 2 + r.phase) * r.sway;
-      if (r.done || r.z > g.z) continue;
-      const hit = Math.hypot(r.px - g.x, r.y - g.y) < (r.type === 'gold' ? 1.45 : 1.75);   // anywhere inside the hoop
+      r.py = r.y + Math.sin(MINI.clock * 2.2 + r.phase) * r.sway;
+      if (r.done || r.x > cx) continue;
+      const hit = Math.abs(cy - r.py) < (r.type === 'gold' ? 22 : 27);                    // inside the hoop
       r.done = hit ? 1 : -1;
       if (!hit) { MINI.combo = 0; continue; }
       MINI.combo++;
-      miniScore((r.type === 'gold' ? 3 : 1) * mult(), W / 2, H / 2 - 40, r.type === 'boost' ? '#5ce8ff' : undefined);
-      if (r.type === 'boost') { g.boost = 2.6; miniShout('BOOST!', '#5ce8ff'); Sound.play('jump'); }
+      miniScore((r.type === 'gold' ? 3 : 1) * mult(), (p.x - g.camX) * ZOOM, p.y * ZOOM - 40, r.type === 'boost' ? '#5ce8ff' : undefined);
+      burst2(r.x, cy, r.type === 'gold' ? '#ffd23f' : '#fff', 8, 70);
+      if (r.type === 'boost') { g.boost = 2.6; miniShout('BOOST!', '#5ce8ff'); }
       if (MINI.combo % 4 === 0 && MINI.combo <= 12) miniShout('x' + mult() + ' CHAIN', '#ffd23f');
-      for (let k = 0; k < 8; k++) g.feathers.push({ x: g.x, y: g.y, z: g.z, a: k / 8 * TAU, t: 0 });
     }
     for (const o of g.foes) {
-      const dz = o.z - g.z;
-      if (o.kind === 'crow' && dz < 40) o.x += o.v * dt;
-      if (o.drift && dz < 45) o.x += Math.sin(MINI.clock * 1.5 + o.z) * o.drift * dt;
+      if (o.kind === 'crow' && o.x - g.camX < v.w + 30) o.x += o.v * dt;
+      if (o.bob) o.y = clamp(o.y + Math.cos(MINI.clock * 2.4 + o.x) * o.bob * dt, 20, v.gy - 16);
       if (o.kind === 'mill') o.turn += o.spin * dt;
-      if (o.kind === 'bolt' && dz < 34) o.warn += dt;
-      if (o.hit || g.boost > 0 || Math.abs(dz) > 2) continue;
-      const hit = skyHit(o, g.x, g.y, g.z);
-      if (hit) { o.hit = true; miniHurt(); }
+      if (o.kind === 'bolt' && o.x - g.camX < v.w - 20) o.warn += dt;
+      if (o.gone || o.hit || !touches(me, skyShapes(o))) continue;
+      if ((g.boost > 0 || g.dive > 0) && (o.kind === 'crow' || o.kind === 'balloon')) {
+        o.gone = true; p.vy = -190; g.dive = 0; burst2(o.x, o.y, o.c || '#3d3458', 14, 100); miniScore(2, (o.x - g.camX) * ZOOM, o.y * ZOOM - 20, '#9dff8a'); Sound.play('break');
+      } else if (g.boost <= 0) { o.hit = true; miniHurt(); }
     }
-    for (const f of g.feathers) f.t += dt;
-    g.feathers = g.feathers.filter(f => f.t < .5);
-    g.rings = g.rings.filter(r => r.z > g.z - 4); g.foes = g.foes.filter(o => o.z > g.z - 4);
+    g.rings = g.rings.filter(r => r.x > g.camX - 30); g.foes = g.foes.filter(o => !o.gone && o.x > g.camX - 60 && !(o.kind === 'bolt' && o.warn > 1.5));
   },
-  draw(g, t) {
-    const st = Math.max(0, g.stage), storm = st === 2;
-    const fog = storm ? '#6a6f92' : st ? '#ffd8b0' : '#cfe9ff';
-    skyFill(storm ? '#1d2040' : st ? '#6a6fc8' : '#3f86dc', storm ? '#414770' : st ? '#d89ac0' : '#7fbaf0', fog);
-    if (!storm) { disc(ctx, W * .8, 46, 20, 20, st ? '#ffe0a0' : '#fffbe0'); miniRidge(H * .56, 46, st ? '#a98ac0' : '#9cc4e8', g.x * 3, 1); miniRidge(H * .58, 26, st ? '#8a7aa8' : '#7fb0c8', g.x * 6, 4); }
-    if (storm && Math.sin(t * 3.1) * Math.sin(t * 7.7) > .72) { ctx.fillStyle = 'rgba(220,225,255,.28)'; fillScreen(); }
-    R3.begin({ x: g.x * .7, y: g.y * .65 + 2.5, z: g.z - 7, pitch: .09, f: 285, h: H * .5 }, fog, 40, 105);
-    const base = Math.floor(g.z / 7);
-    for (let i = base - 2; i < base + 17; i++) {
-      const z = i * 7, greens = storm ? ['#355a48', '#2f5042'] : st ? ['#8ab848', '#7aa83c'] : ['#62c24c', '#55b443'];
-      R3.face([[-60, -2, z], [60, -2, z], [60, -2, z + 7], [-60, -2, z + 7]], greens[i & 1], { floor: true });
-      const river = k => Math.sin(k * .42) * 6;
-      R3.face([[river(i) - 3, -1.95, z], [river(i) + 2, -1.95, z], [river(i + 1) + 2, -1.95, z + 7], [river(i + 1) - 3, -1.95, z + 7]], storm ? '#3a6a92' : '#5cb8ec', { floor: true });
-      for (const side of [-1, 1]) {
-        const x = side * (10 + hash2(i, side + 8) * 9);
-        if (hash2(i, side + 5) > .25) treeModel(x, -2, z + hash2(i, side + 2) * 6, 1.2 + hash2(i, 4) * .9, st === 0 && i % 3 === 0 ? 'blossom' : storm ? 'pine' : 'round', i * 7 + side);
-        if (hash2(i, side + 30) > .5) R3.lump(side * (5 + hash2(i, 31) * 4), -2, z + 3, .5 + hash2(i, 32) * .5, i + side, storm ? '#5a6070' : '#9aa39c');
-      }
-      if (i % 3 === 0) { tuft3((hash2(i, 41) - .5) * 14, -2, z + 2, storm ? '#4a7a5a' : '#3f9a3a', 1.6); }
-      if (i % 4 === 0) cloud3((hash2(i, 61) - .5) * 44, 11 + hash2(i, 62) * 5, z, storm ? 2.6 : 1.7, storm ? '#4a4e70' : undefined);
-    }
-    for (const r of g.rings) {
-      if (r.z < g.z - .6) continue;
-      const col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : r.type === 'gold' ? '#ffd23f' : r.type === 'boost' ? '#4ce4ff' : '#ff5c8a', R = r.type === 'gold' ? 1.35 : 1.65;
-      const nodes = [];
-      for (let k = 0; k <= 16; k++) { const a = k / 16 * TAU; nodes.push([r.px + Math.cos(a) * R, r.y + Math.sin(a) * R, r.z, .17, .17]); }
-      R3.tube(nodes, (i) => (i + Math.floor(t * 9)) % 4 === 0 ? hexShade(col, 60) : col, { sides: 5, caps: false, k: 1.15 });
-      if (r.type === 'boost' && !r.done) for (let k = 0; k < 2; k++) R3.face([[r.px - .7, r.y - .5 + k * .6, r.z], [r.px, r.y + .1 + k * .6, r.z], [r.px + .7, r.y - .5 + k * .6, r.z], [r.px, r.y - .2 + k * .6, r.z]], '#e8fdff');
-      if (r.type === 'gold' && !r.done) R3.ball(r.px, r.y, r.z, .3 + Math.sin(t * 6) * .05, '#fff3b0');
-    }
-    for (const o of g.foes) {
-      if (o.kind === 'balloon') {
-        R3.tube([[o.x, o.y - .9, o.z, .12], [o.x, o.y - .45, o.z, .72], [o.x, o.y + .2, o.z, .98], [o.x, o.y + .8, o.z, .74], [o.x, o.y + 1.08, o.z, .1]], (i, k) => k % 2 ? o.c : '#fff6e0', { sides: 10 });
-        for (const s of [-1, 1]) R3.face([[o.x + s * .25, o.y - .85, o.z], [o.x + s * .22, o.y - 1.45, o.z], [o.x + s * .19, o.y - 1.45, o.z], [o.x + s * .21, o.y - .85, o.z]], '#4a3420');
-        R3.box(o.x, o.y - 1.65, o.z, .55, .42, .55, '#a8743c', .5);
-      } else if (o.kind === 'crow') {
-        const d = Math.sign(o.v), f = Math.sin(t * 16 + o.z) * .5;
-        R3.egg(o.x, o.y, o.z, .42, .26, .26, '#2a2438'); R3.egg(o.x + d * .48, o.y + .16, o.z, .22, .2, .2, '#2a2438');
-        R3.tube([[o.x + d * .68, o.y + .14, o.z, .08], [o.x + d * .98, o.y + .08, o.z, .008]], '#e8a020', { sides: 5 });
-        for (const s of [-1, 1]) R3.face([[o.x - .25, o.y + .1, o.z + s * .1], [o.x + .25, o.y + .1, o.z + s * .1], [o.x - d * .35, o.y + .2 + f, o.z + s * 1.05]], '#3a3050', { k: 1.1 });
-      } else if (o.kind === 'mill') {
-        R3.tube([[o.x, -2, o.z + .7, 1.3], [o.x, 1.5, o.z + .7, .95], [o.x, o.y + .5, o.z + .7, .65]], (i, k) => (i + k) % 2 ? '#e8d8b4' : '#dccaa0', { sides: 9 });
-        R3.tube([[o.x, o.y + .5, o.z + .7, .85], [o.x, o.y + 1.5, o.z + .7, .03]], '#b4483a', { sides: 9 });
-        for (let k = 0; k < 4; k++) {
-          const a = o.turn + k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), p = (u, v) => [o.x + c * u - s * v, o.y + s * u + c * v, o.z - .1];
-          R3.face([p(.2, -.08), p(3.5, -.08), p(3.5, .08), p(.2, .08)], '#6e4a2c', { bias: -.2 });
-          for (let j = 0; j < 3; j++) R3.face([p(.9 + j * .87, .08), p(1.65 + j * .87, .08), p(1.65 + j * .87, .7), p(.9 + j * .87, .7)], j % 2 ? '#fff4dc' : '#e86a5a');
-        }
-        R3.ball(o.x, o.y, o.z - .2, .32, '#4a3424', { bias: -.4 });
-      } else {
-        cloud3(o.x, 10.5, o.z, .9, '#2c2f4e');
-        if (o.warn > 0 && o.warn <= .9) for (let k = 0; k < 9; k += 2) R3.ball(o.x, -1 + k * 1.2, o.z, .14 + Math.sin(t * 30) * .05, '#fff59a', { flat: true });
-        if (o.warn > .9) { let px = o.x; for (let k = 0; k < 7; k++) { const ny = 10 - (k + 1) * 1.7, nx = o.x + (hash2(k, Math.floor(t * 20)) - .5) * 1.4; R3.face([[px - .2, 10 - k * 1.7, o.z], [px + .2, 10 - k * 1.7, o.z], [nx + .2, ny, o.z], [nx - .2, ny, o.z]], k % 2 ? '#ffffff' : '#fff59a', { k: 1.3 }); px = nx; } }
-      }
-    }
-    for (const f of g.feathers) R3.ball(f.x + Math.cos(f.a) * f.t * 5, f.y + Math.sin(f.a) * f.t * 5, f.z + 1, .13 * (1 - f.t * 2), '#fff3b0', { flat: true });
-    birdModel(g.x, g.y, g.z, t, g.vx * .045, g.boost > 0);
-    if (g.boost > 0) for (let k = 1; k < 6; k++) R3.ball(g.x - g.vx * k * .03, g.y - g.vy * k * .03, g.z - k * .5, .24 - k * .03, '#8ff4ff', { flat: true, alpha: .7 - k * .11 });
-    R3.spot(g.x, g.z, .8, .2, -1.9);
-    R3.end();
-    if (Math.abs(g.gust || 0) > .6) for (let i = 0; i < 9; i++) { const y = 60 + hash2(i, 5) * 160, x = ((t * 220 * Math.sign(g.gust) + hash2(i, 6) * W) % W + W) % W; ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(x, y, 22, 1); }
-    speedLines(g.boost > 0 ? 1 : 0, t);
+  draw(g, t, v) {
+    const b = BIOMES[0], st = Math.max(0, g.stage), c = g.camX;
+    if (st === 1) darken('rgba(255,150,90,.18)', v);
+    if (st === 2) { darken('rgba(20,20,60,.46)', v); if (Math.sin(t * 3.1) * Math.sin(t * 7.7) > .72) darken('rgba(220,225,255,.25)', v); ctx.fillStyle = 'rgba(190,210,255,.4)'; for (let i = 0; i < 50; i++) ctx.fillRect(((hash2(i, 1) * v.w - t * 80) % v.w + v.w) % v.w, (hash2(i, 2) * v.h + t * 260) % v.h, 1, 6); }
+    for (let i = Math.floor((c * .5) / 170); i < (c * .5 + v.w) / 170 + 1; i++) { const x = i * 170 - c * .5 + hash2(i, 4) * 60, y = 26 + hash2(i, 5) * 60; disc(ctx, x, y, 22, 8, 'rgba(255,255,255,.75)'); disc(ctx, x + 12, y - 5, 13, 9, 'rgba(255,255,255,.75)'); }
+    miniGround(b, c, v.gy + 8, v.w, v.h);
+    const ring = (r, front) => {
+      const gold = r.type === 'gold', col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : gold ? '#ffd23f' : r.type === 'boost' ? '#4ce4ff' : '#ff5c8a';
+      ringHalf(r.x - c, r.py === undefined ? r.y : r.py, gold ? 8 : 10, gold ? 24 : 29, front, col);
+    };
+    for (const r of g.rings) { ring(r, false); if (r.type === 'boost' && !r.done) for (let k = 0; k < 2; k++) poly(ctx, [[r.x - c - 3, r.py - 9 + k * 10], [r.x - c + 4, r.py - 4 + k * 10], [r.x - c - 3, r.py + 1 + k * 10]], '#e8fdff'); }
+    for (const o of g.foes) drawSkyThing(o, c, t, v);
+    const p = g.p;
+    if (g.boost > 0) for (let k = 1; k < 5; k++) { ctx.globalAlpha = .5 - k * .1; drawAnimal('bird', p.x - c - k * 9, p.y - p.vy * k * .01, 1.25, false, t, 'orion', true); } ctx.globalAlpha = 1;
+    if (g.dive > 0) { ctx.save(); ctx.translate(p.x - c, p.y - 9); ctx.rotate(.6); drawAnimal('bird', 0, 9, 1.25, false, t, 'orion', false); ctx.restore(); }
+    else drawHero('bird', p, c, t, true);
+    for (const r of g.rings) ring(r, true);
+    drawBits(c);
   }
 };
 
-/* ---------------- Savanna: Stampede Sprint ---------------- */
-const LANE = 2.7;
+/* ---------------- Savanna: Stampede Sprint (cheetah) ---------------- */
+function runShapes(o) {
+  if (o.kind === 'thorns') return [box(o.x + 2, o.y - 9, o.w - 4, 9)];
+  if (o.kind === 'rock') return [box(o.x + 2, o.y - 17, o.w - 4, 17)];
+  if (o.kind === 'branch') return [box(o.x, o.y - 120, o.w, 106)];                // only a slide fits underneath
+  if (o.kind === 'elephant') return [beastBox('elephant', o.x, o.y, 2.1, true, 2, 'evil')];
+  if (o.kind === 'boulder') return [dot(o.x, o.y - 11, 10)];
+  return [];
+}
 GAMES[1] = {
-  name: 'Stampede Sprint', animal: 'cheetah', skin: 'cheetahcoat', time: 60, goals: [800, 1600, 2500], unit: 'metres', dash: 'DASH',
-  how: 'Leap logs and ravines, slide under branches, dodge rocks, elephants and rolling boulders. Collect paw tokens to charge a DASH that smashes through everything.',
-  keys: 'Left and right change lane, Space jumps, Down slides, Z dashes', touch: 'Swipe to change lane or slide, tap to leap, DASH button when charged',
-  start() { return { lane: 0, x: 0, y: 0, vy: 0, z: 0, next: 40, things: [], paws: [], power: 0, dash: 0, duck: 0, swiped: false, bits: [], stage: -1, bonus: 0, run: 0 }; },
-  meter: g => g.dash > 0 ? { label: 'DASHING!', value: g.dash / 3.2, color: '#ff8a2a', full: true } : { label: g.power >= 8 ? (DeviceInfo.mobile ? 'DASH READY!' : 'DASH READY: Z') : 'Paw tokens ' + g.power + '/8', value: g.power / 8, color: '#ffd23f', full: g.power >= 8 },
-  update(g, dt) {
-    let move = (Keys.pressed('right') ? 1 : 0) - (Keys.pressed('left') ? 1 : 0), jump = actionKey() && !Keys.pressed('attack'), slide = Keys.pressed('downk');
-    if (Finger.down && !g.swiped) {
-      const dx = Finger.x - Finger.sx, dy = Finger.y - Finger.sy;
-      if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) { move = Math.sign(dx); g.swiped = true; }
-      else if (dy > 26) { slide = true; g.swiped = true; }
-      else if (dy < -26) { jump = true; g.swiped = true; }
+  name: 'Stampede Sprint', animal: 'cheetah', skin: 'cheetahcoat', time: 60, goals: [350, 800, 1400], unit: 'metres', pad: ['left', 'right', 'down', 'jump', 'attack'],
+  how: 'Outrun the herd. Jump ravines, rocks and elephants, and slide under fallen branches. Z is your air dash. Eight paw tokens start a STAMPEDE DASH that smashes everything.',
+  keys: 'Space jumps, Down slides, Z dashes in the air, Left and Right move', touch: 'Jump, Down to slide, Dash in mid-air',
+  start(v) { return { camX: 0, p: miniBody(110, v.gy), next: 420, things: [], gaps: [], paws: [], power: 0, rush: 0, air: 0, used: false, slide: 0, bonus: 0, stage: -1, sx: 110 }; },
+  meter: g => g.rush > 0 ? { label: 'STAMPEDE DASH!', value: g.rush / 3.5, color: '#ff8a2a', full: true } : { label: 'Paw tokens ' + g.power + '/8', value: g.power / 8, color: '#ffd23f' },
+  update(g, dt, v) {
+    const p = g.p, a = ANIMALS.cheetah, st = newStage(g, ['', 'DUST STORM', 'SUNSET STAMPEDE']);
+    g.rush = Math.max(0, g.rush - dt); g.air = Math.max(0, g.air - dt);
+    const speed = Math.min(235, 135 + MINI.clock * 1.8) * (g.rush > 0 ? 1.6 : 1); g.speed = speed; g.camX += speed * dt;
+    g.sx = clamp(g.sx + padX() * 90 * dt, 60, 190);
+    if (Keys.is('downk') && p.onGround) g.slide = .2; else g.slide = Math.max(0, g.slide - dt);
+    if (Keys.is('downk') && !p.onGround) p.vy = Math.max(p.vy, 320);
+    if (padZ() && !p.onGround && !g.used) { g.used = true; g.air = .24; Sound.play('jump'); burst2(p.x, p.y - 8, '#ffd23f', 8, 60); }
+    p.vx = 0;
+    stepBody(p, dt, a, { dir: 0, floor: x => g.gaps.some(q => x > q.x + 3 && x < q.x + q.w - 3) ? Infinity : v.gy, noJump: g.slide > 0 && !padJump() });
+    if (p.onGround) g.used = false;
+    if (g.air > 0) p.vy = 0;                                               // the cheetah's dash holds its height
+    p.x = g.camX + g.sx + (g.air > 0 ? (.24 - g.air) * 140 : 0); p.dir = 1;
+    if (g.rush > 0 && p.y > v.gy - 4 && g.gaps.some(q => p.x > q.x - 8 && p.x < q.x + q.w + 8)) { p.y = v.gy; p.vy = 0; p.onGround = true; }
+    if (p.y > v.gy + 46) { miniHurt(); p.y = v.gy - 70; p.vy = -120; g.used = false; }
+    MINI.score = Math.floor((g.camX + g.bonus) / 8);
+    while (g.next < g.camX + v.w + 200) {
+      const x = g.next, i = Math.floor(x / 97), h = k => hash2(i, k), pick = h(2), s = speed / 170;
+      const add = (kind, dx, w, more) => g.things.push(Object.assign({ kind, x: x + dx, y: v.gy, w }, more));
+      const paws = (from, len, height) => { for (let k = 0; k < 4; k++) g.paws.push({ x: from + len * k / 3, y: v.gy - 10 - Math.sin(k / 3 * Math.PI) * height, got: false }); };
+      let used = 40;
+      if (pick < .2 && x > 700) { const w = st > 0 && h(3) > .65 ? 140 * s : (48 + h(4) * 30) * s; g.gaps.push({ x, w }); paws(x - 12, w + 24, 46); used = w; }
+      else if (pick < .36 && x > 600) { add('branch', 0, 46); paws(x + 4, 40, 0); used = 46; }
+      else if (pick < .52) { const w = 24 + Math.floor(h(5) * 2) * 16; add('thorns', 0, w); paws(x - 26, w + 52, 50); used = w; }
+      else if (pick < .68) { add('rock', 0, 20); paws(x - 30, 80, 52); used = 20; }
+      else if (pick < .82 && st > 0) { add('boulder', 30, 22, { v: 46 }); used = 40; }
+      else if (x > 900) { add('elephant', 16, 34); paws(x - 30, 100, 66); used = 40; }
+      else { add('rock', 0, 20); used = 20; }
+      g.next += used + speed * .72 + h(7) * 70;
     }
-    if (!Finger.down) { if (g.touching && !g.swiped && Math.hypot(Finger.sx - DASH_AT[0], Finger.sy - DASH_AT[1]) > 34) jump = true; g.swiped = false; }
-    g.touching = Finger.down;
-    if (dashPressed() && g.power >= 8 && g.dash <= 0) { g.power = 0; g.dash = 3.2; miniShout('DASH!', '#ff8a2a'); Sound.play('star'); }
-    if (move) { g.lane = clamp(g.lane + move, -1, 1); Sound.play('tick'); }
-    if (jump && g.y <= 0) { g.vy = 11; g.duck = 0; Sound.play('jump'); }
-    if (slide) { g.duck = .65; if (g.y > 0) g.vy = -16; }
-    g.duck = Math.max(0, g.duck - dt); g.dash = Math.max(0, g.dash - dt);
-    g.vy -= 30 * dt; g.y = Math.max(0, g.y + g.vy * dt); if (g.y === 0) g.vy = Math.max(0, g.vy);
-    g.x += (g.lane * LANE - g.x) * Math.min(1, dt * 14);
-    const st = newStage(g, ['', 'DUST STORM', 'SUNSET STAMPEDE']);
-    const speed = Math.min(33, 19 + MINI.clock * .27) * (g.dash > 0 ? 1.7 : 1); g.z += speed * dt; g.speed = speed; g.run += dt * (13 + speed * .25);
-    MINI.score = Math.floor(g.z + g.bonus);
-    while (g.next < g.z + 120) {
-      const i = Math.floor(g.next), h = k => hash2(i, k), open = Math.floor(h(5) * 3) - 1, pick = h(2);
-      const add = (lane, kind, dz) => g.things.push({ z: g.next + (dz || 0), lane, x: lane * LANE, kind, hit: false });
-      if (pick < .12 && i > 120) add(0, 'ravine');
-      else if (pick < .26 && i > 80) add(0, 'branch');
-      else if (pick < .4 && st > 0) { const from = h(6) > .5 ? 1 : -1; g.things.push({ z: g.next, lane: 0, x: from * 9, kind: 'boulder', v: -from * (5 + h(7) * 3), hit: false }); }
-      else {
-        for (const lane of [-1, 0, 1]) if (lane !== open) add(lane, ['rock', 'log', 'mound', 'elephant'][Math.floor(h(lane + 13) * (i > 200 ? 4 : 3))]);
-        if (h(8) > .6) add(open, 'log', 0);                     // the way through must still be jumped
-      }
-      const lane = pick < .26 ? Math.floor(h(20) * 3) - 1 : open;
-      for (let k = 0; k < 4; k++) g.paws.push({ z: g.next - 8 + k * 2, lane, y: pick < .12 ? 1 + Math.sin(k / 3 * Math.PI) * 1.4 : .9, got: false });
-      g.next += Math.max(14.5, speed * .56) + h(7) * 6;
+    const tall = g.slide > 0 ? .55 : 1;
+    const whole = beastBox('cheetah', p.x, p.y, 1.25, false, 2), me = box(whole.x + 2, p.y - whole.h * tall, whole.w - 4, whole.h * tall);
+    for (const q of g.paws) if (!q.got && touches(box(me.x - 4, me.y - 4, me.w + 8, me.h + 8), [dot(q.x, q.y, 5)])) {
+      q.got = true; Sound.play('coin');
+      if (g.rush <= 0 && ++g.power >= 8) { g.power = 0; g.rush = 3.5; miniShout('STAMPEDE DASH!', '#ff8a2a'); Sound.play('star'); }
     }
-    for (const p of g.paws) if (!p.got && Math.abs(p.z - g.z) < 1 && Math.abs(p.lane * LANE - g.x) < 1.2 && Math.abs(p.y - .9 - g.y) < 1.6) { p.got = true; if (g.dash <= 0) g.power = Math.min(8, g.power + 1); Sound.play('coin'); if (g.power === 8) miniShout('DASH READY', '#9dff8a'); }
     for (const o of g.things) {
-      if (o.kind === 'boulder' && o.z - g.z < 40) o.x += o.v * dt;
-      if (o.hit || Math.abs(o.z - g.z) > .9) continue;
-      let hit;
-      if (o.kind === 'ravine') hit = g.y < .25;
-      else if (o.kind === 'branch') hit = g.duck <= 0;
-      else if (Math.abs(o.x - g.x) > 1.4) hit = false;
-      else hit = g.y < { log: .85, rock: 1.55, mound: 1.6, elephant: 9, boulder: 1.6 }[o.kind];
-      if (!hit) continue;
+      if (o.kind === 'elephant' && o.x - g.camX < v.w) o.x -= 14 * dt;
+      if (o.kind === 'boulder' && o.x - g.camX < v.w + 10) o.x -= o.v * dt;
+      if (o.hit || !touches(me, runShapes(o))) continue;
       o.hit = true;
-      if (g.dash > 0) {
-        g.bonus += 25; miniPop('+25', W / 2, H * .5, '#ff8a2a'); Sound.play('break'); MINI.shake = .15;
-        if (o.kind !== 'ravine') { o.gone = true; for (let k = 0; k < 7; k++) g.bits.push({ x: o.x, z: o.z, vx: (hash2(k, 3) - .5) * 14, vy: 4 + hash2(k, 4) * 8, t: 0 }); }
-      } else if (miniHurt() && o.kind !== 'ravine' && o.kind !== 'branch') o.gone = true;
+      if (g.rush > 0) { o.gone = true; g.bonus += 200; burst2(o.x, v.gy - 14, '#c8a070', 18, 150); miniPop('+25', (o.x - g.camX) * ZOOM, (v.gy - 30) * ZOOM, '#ff8a2a'); Sound.play('break'); MINI.shake = .15; }
+      else if (miniHurt() && o.kind !== 'branch' && o.kind !== 'thorns') { o.gone = true; burst2(o.x, v.gy - 14, '#c8a070', 10, 90); }
     }
-    for (const b of g.bits) b.t += dt;
-    g.bits = g.bits.filter(b => b.t < .8);
-    g.things = g.things.filter(o => o.z > g.z - 8 && !o.gone); g.paws = g.paws.filter(p => !p.got && p.z > g.z - 4);
+    g.things = g.things.filter(o => !o.gone && o.x + o.w > g.camX - 40); g.gaps = g.gaps.filter(q => q.x + q.w > g.camX - 20); g.paws = g.paws.filter(q => !q.got && q.x > g.camX - 10);
   },
-  draw(g, t) {
-    const st = Math.max(0, g.stage), dust = st === 1;
-    const fog = dust ? '#d9a870' : st ? '#ff9a6a' : '#ffe2ae';
-    skyFill(dust ? '#a87850' : st ? '#3c2868' : '#4f8ed8', dust ? '#c49060' : st ? '#c4507a' : '#a8c8e8', fog);
-    if (!dust) { disc(ctx, W * .72, H * (st ? .2 : .1), st ? 34 : 22, st ? 34 : 22, st ? '#ffd070' : '#fff8d0'); miniRidge(H * .32, 22, st ? '#7a3c60' : '#c8a878', g.x * 2, 7); miniRidge(H * .34, 11, st ? '#5a2c4c' : '#b08a58', g.x * 5, 2); }
-    R3.begin({ x: g.x * .55 + 1.6, y: 5.3 + g.y * .25, z: -5.6, yaw: -.24, pitch: .36, f: 285, h: H * .43 }, fog, dust ? 22 : 45, dust ? 62 : 108);
-    const soil = st === 2 ? ['#c47a3c', '#b86f34'] : ['#dfaa48', '#d39d40'], path = st === 2 ? '#8e522c' : '#b8783a';
-    const gaps = g.things.filter(o => o.kind === 'ravine').map(o => o.z - g.z);
-    const off = g.z % 3;
-    for (let i = -3; i < 36; i++) {
-      const z0 = i * 3 - off, z1 = z0 + 3, k = Math.floor((g.z + z0) / 3 + .5);
-      R3.face([[-40, 0, z0], [40, 0, z0], [40, 0, z1], [-40, 0, z1]], soil[k & 1], { floor: true });
-      R3.face([[-4.2, .01, z0], [4.2, .01, z0], [4.2, .01, z1], [-4.2, .01, z1]], k & 1 ? path : hexShade(path, 8), { floor: true });
-      for (const x of [-LANE / 2, LANE / 2]) if (k & 1) R3.face([[x - .06, .02, z0], [x + .06, .02, z0], [x + .06, .02, z0 + 1.6], [x - .06, .02, z0 + 1.6]], '#e8c07a', { floor: true });
+  draw(g, t, v) {
+    const b = BIOMES[1], st = Math.max(0, g.stage), c = g.camX, gy = v.gy;
+    if (st === 2) darken('rgba(150,40,90,.24)', v);
+    for (let i = Math.floor(c * .7 / 210); i < (c * .7 + v.w) / 210 + 1; i++) {                   // far acacias
+      const x = i * 210 - c * .7 + hash2(i, 8) * 90;
+      ctx.fillStyle = 'rgba(92,58,32,.75)'; ctx.fillRect(x, gy - 46, 5, 54); disc(ctx, x + 2, gy - 50, 32, 9, 'rgba(120,128,48,.8)'); disc(ctx, x - 8, gy - 56, 17, 7, 'rgba(140,146,56,.8)');
     }
-    for (const z of gaps) {                                       // the ravine is painted over the ground
-      R3.face([[-40, .03, z - 1.1], [40, .03, z - 1.1], [40, .03, z + 1.1], [-40, .03, z + 1.1]], '#3a1c14', { floor: true });
-      R3.face([[-40, .04, z + .5], [40, .04, z + .5], [40, .04, z + 1.1], [-40, .04, z + 1.1]], '#7a4428', { floor: true });
-    }
-    for (let i = Math.floor(g.z / 6); i < g.z / 6 + 18; i++) for (const s of [-1, 1]) {
-      const z = i * 6 - g.z, x = s * (6.5 + hash2(i, s + 3) * 9), pick = hash2(i, s + 9);
-      if (pick > .72) treeModel(x, 0, z, 1 + hash2(i, 2) * .7, 'acacia', i * 3 + s);
-      else if (pick > .55) R3.lump(x, 0, z, .5 + hash2(i, 4) * .8, i * 5 + s, '#a8806a');
-      tuft3(s * (4.6 + hash2(i, s + 20) * 2.5), 0, z + 2, '#c88a2a', 1.3); tuft3(s * (8 + hash2(i, s + 21) * 6), 0, z + 4, '#e8b84a', 1.7);
-    }
-    for (const p of g.paws) { const z = p.z - g.z, x = p.lane * LANE, y = p.y + Math.sin(t * 5 + p.z) * .08; R3.ball(x, y, z, .26, '#ffd23f'); for (let k = -1; k <= 1; k++) R3.ball(x + k * .2, y + .3 - Math.abs(k) * .06, z, .09, '#fff0a0', { flat: true }); }
+    for (const q of g.gaps) { ctx.fillStyle = '#2a140e'; ctx.fillRect(q.x - c, gy, q.w, v.h - gy); }
+    miniGround(b, c, gy, v.w, v.h, g.gaps);
+    for (const q of g.gaps) { ctx.fillStyle = '#2a140e'; ctx.fillRect(q.x - c, gy, q.w, v.h - gy); ctx.fillStyle = b.groundDark; ctx.fillRect(q.x - c - 3, gy, 3, v.h - gy); ctx.fillRect(q.x - c + q.w, gy, 3, v.h - gy); }
+    for (const q of g.paws) { const x = q.x - c, y = q.y + Math.sin(t * 5 + q.x) * 1.2; outlineCircle(x, y + 1, 3, '#ffd23f'); for (let k = -1; k <= 1; k++) disc(ctx, x + k * 3.6, y - 3.6 + Math.abs(k), 1.6, 1.6, '#fff0a0'); }
     for (const o of g.things) {
-      const x = o.x, z = o.z - g.z;
-      if (o.kind === 'ravine' || z < (o.kind === 'branch' ? -.5 : -2.2)) continue;
-      if (o.kind === 'branch') {
-        for (const s of [-1, 1]) R3.tube([[s * 4.8, 0, z, .34], [s * 4.6, 1.5, z, .24], [s * 4.3, 2.2, z, .2]], '#6e4628', { sides: 7 });
-        R3.tube([[-4.4, 2.0, z, .26], [-1.5, 1.72, z, .3], [1.4, 1.82, z, .28], [4.4, 2.0, z, .24]], '#7a5030', { sides: 7 });
-        for (let k = 0; k < 7; k++) R3.lump(-3.8 + k * 1.27, 1.85, z, .55, o.z + k, k % 2 ? '#6f9230' : '#86aa38', .6);
-        continue;
+      const x = o.x - c;
+      if (x > v.w + 40) continue;
+      if (o.kind === 'thorns') for (let i = 0; i < o.w; i += 16) drawThorns('savanna', x + i - (i + 16 > o.w ? i + 16 - o.w : 0), gy, 11, Math.floor(o.x / 16) + i);
+      else if (o.kind === 'rock') { poly(ctx, [[x, gy], [x + 2, gy - 12], [x + 7, gy - 18], [x + 15, gy - 17], [x + 19, gy - 8], [x + 20, gy]], '#2b1b30'); poly(ctx, [[x + 2, gy], [x + 3, gy - 11], [x + 8, gy - 16], [x + 14, gy - 15], [x + 18, gy - 7], [x + 18, gy]], '#9a8f9e'); ctx.fillStyle = '#c4bac8'; ctx.fillRect(x + 6, gy - 14, 6, 3); }
+      else if (o.kind === 'branch') {
+        ctx.fillStyle = '#6e4628'; ctx.fillRect(x + o.w / 2 - 4, 0, 8, gy - 26);
+        // a curtain of vines as tall as the hit area, so it plainly cannot be jumped
+        for (let i = 3; i < o.w; i += 8) { ctx.fillStyle = '#4f6e24'; ctx.fillRect(x + i, gy - 120, 2, 94); for (let yy = gy - 114 + (i % 3) * 5; yy < gy - 34; yy += 13) disc(ctx, x + i + 1, yy, 4.5, 3.2, (i + yy | 0) % 2 ? '#6f9230' : '#86aa38'); }
+        ctx.fillStyle = '#2b1b30'; ctx.fillRect(x, gy - 28, o.w, 14); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x + 1, gy - 27, o.w - 2, 12); ctx.fillStyle = '#6e4424'; for (let i = 4; i < o.w - 6; i += 11) ctx.fillRect(x + i, gy - 22, 6, 2);
+        for (let k = 0; k < 4; k++) disc(ctx, x + 6 + k * (o.w - 12) / 3, gy - 30 - (k % 2) * 4, 10, 8, k % 2 ? '#6f9230' : '#86aa38');
       }
-      R3.spot(x, z, o.kind === 'elephant' ? 1.6 : 1.15, .3);
-      if (o.kind === 'log') { R3.tube([[x - 1.25, .46, z, .44], [x - .4, .5, z + .08, .48], [x + .5, .46, z - .05, .46], [x + 1.25, .46, z, .42]], (i, k) => k % 3 ? '#8a5a32' : '#6e4424', { sides: 9 }); for (const s of [-1, 1]) { R3.ball(x + s * 1.28, .46, z, .3, '#e0b076', { flat: true, bias: -.3 }); R3.ball(x + s * 1.3, .46, z, .13, '#a8743c', { flat: true, bias: -.4 }); } }
-      else if (o.kind === 'rock') { R3.lump(x, 0, z, 1.05, Math.floor(o.z) + o.lane, '#8f8696', 1); R3.lump(x + .7, 0, z - .5, .5, Math.floor(o.z), '#a59cae'); }
-      else if (o.kind === 'mound') { R3.tube([[x, 0, z, 1.0], [x + .1, .8, z, .6], [x - .05, 1.5, z, .34], [x + .05, 2.0, z, .08]], (i, k) => (i + k) % 3 ? '#b4633a' : '#c4744a', { sides: 9 }); R3.tube([[x - .6, 0, z - .2, .5], [x - .7, .9, z - .2, .08]], '#a85a34', { sides: 7 }); }
-      else if (o.kind === 'boulder') { const spin = o.x * .8; R3.egg(x, 1, z, 1, 1, 1, (i, k) => hash2(i, (k + Math.floor(spin * 2) + 90) % 9) > .6 ? '#6a5a5a' : '#8a7870'); R3.ball(x - Math.sign(o.v) * 1.3, .3, z, .4, '#e8c890', { flat: true, alpha: .7 }); }
-      else {                                                       // an elephant, side on
-        const grey = (i, k) => hash2(i, k) > .7 ? '#8a8a9c' : '#9696a8';
-        R3.egg(x, 1.75, z, .95, .95, 1.15, grey);
-        R3.egg(x, 2.35, z - 1.15, .62, .62, .55, grey);
-        R3.tube([[x, 2.2, z - 1.6, .24], [x, 1.45, z - 1.85, .18], [x + Math.sin(t * 3) * .2, .8, z - 1.9, .12], [x + Math.sin(t * 3) * .4, .65, z - 2.2, .08]], grey, { sides: 7 });
-        for (const s of [-1, 1]) {
-          R3.egg(x + s * .78, 2.4 + Math.sin(t * 4) * .04, z - 1.0, .1, .62, .48, '#a8849c');
-          R3.tube([[x + s * .26, 1.9, z - 1.6, .09], [x + s * .42, 1.45, z - 2.15, .02]], '#fdf4dc', { sides: 6 });
-          eye3(x + s * .3, 2.55, z - 1.65, .08);
-          for (const fb of [-.6, .65]) R3.tube([[x + s * .55, 1.3, z + fb, .3], [x + s * .58, 0, z + fb, .27]], '#85859a', { sides: 8 });
-        }
-      }
+      else if (o.kind === 'elephant') drawAnimal('elephant', x, gy, 2.1, true, t, 'evil', true);
+      else { ctx.save(); ctx.translate(x, gy - 11); ctx.rotate(-o.x / 11); outlineCircle(0, 0, 10, '#8a7870'); ctx.fillStyle = '#6a5a5a'; ctx.fillRect(-6, -4, 5, 4); ctx.fillRect(2, 2, 5, 4); ctx.fillRect(1, -7, 3, 3); ctx.restore(); }
     }
-    for (const b of g.bits) R3.lump(b.x + b.vx * b.t, Math.max(0, .8 + b.vy * b.t - 14 * b.t * b.t), b.z - g.z + 10 * b.t, .24, Math.floor(b.vx * 7), '#a8806a');
-    for (let i = 0; i < 3; i++) {                                  // the herd at your heels, closer as hearts run out
-      const x = (i - 1) * 3.6 + Math.sin(t * 2 + i * 3) * .4, z = -5.8 + (3 - MINI.hearts) * .75 - (i % 2) * .7, hop = Math.abs(Math.sin(t * 9 + i * 2)) * .28;
-      R3.egg(x, 1.0 + hop, z, .6, .62, .95, '#5e4438'); R3.egg(x, 1.45 + hop, z + .55, .5, .48, .42, '#4a342c'); R3.egg(x, 1.2 + hop, z + 1.0, .3, .32, .34, '#3a2a24');
-      for (const s of [-1, 1]) { R3.tube([[x + s * .25, 1.45 + hop, z + 1.0, .09], [x + s * .7, 1.55 + hop, z + 1.05, .07], [x + s * .72, 1.95 + hop, z + 1.1, .015]], '#f0e0c0', { sides: 5 }); R3.ball(x + s * .4, .1, z - .6, .28 + hop * .3, '#e8c890', { flat: true, alpha: .65 }); }
-    }
-    R3.spot(g.x, 0, .9, .32);
-    cheetahModel(g.x, g.y, 0, g.run, { air: g.y > .15, duck: g.duck > 0, gold: g.dash > 0 });
-    for (let k = 1; k < 5; k++) if (g.y <= 0) R3.ball(g.x + (hash2(k, Math.floor(t * 12)) - .5), .15 + k * .06, -1.6 - k * .5, .12 + k * .05, '#f0d098', { flat: true, alpha: .6 - k * .12 });
-    R3.end();
-    if (dust) for (let i = 0; i < 40; i++) { const x = ((hash2(i, 1) * W + t * (260 + i * 6)) % (W + 40)) - 20; ctx.fillStyle = 'rgba(255,225,170,' + (.25 + hash2(i, 2) * .3) + ')'; ctx.fillRect(x, hash2(i, 3) * H, 6 + hash2(i, 4) * 16, 1.5); }
-    speedLines(g.dash > 0 ? 1 : clamp((g.speed - 26) / 14, 0, .6), t);
+    for (let i = 0; i < 3; i++) drawBuffalo({ x: 34 - MINI.hearts * 14 - i * 20 + Math.sin(t * 3 + i) * 3, y: gy - 17 - Math.abs(Math.sin(t * 8 + i * 2)) * 3 }, t + i * .13);
+    const p = g.p;
+    if (g.rush > 0 || g.air > 0) for (let k = 1; k < 5; k++) { ctx.globalAlpha = .45 - k * .09; drawAnimal('cheetah', p.x - c - k * 10, p.y, 1.25, false, t, 'orion', true); } ctx.globalAlpha = 1;
+    drawHero('cheetah', p, c, t * 1.8, p.onGround && g.slide <= 0, g.slide > 0 ? .55 : 1);
+    if (p.onGround && Math.random() < .3) burst2(p.x - 12, p.y - 2, '#e8c890', 1, 30);
+    drawBits(c);
+    if (st === 1) { darken('rgba(196,144,96,.3)', v); ctx.fillStyle = 'rgba(255,225,170,.55)'; for (let i = 0; i < 46; i++) ctx.fillRect(v.w - ((hash2(i, 1) * v.w + t * (240 + i * 5)) % (v.w + 30)), hash2(i, 3) * v.h, 5 + hash2(i, 4) * 12, 1); }
   }
 };
 
-/* ################ src/26-games-b.js ################ */
-/* =====================================================================
-   26b  THE FIVE GAMES (river, ice and desert)
-   ===================================================================== */
-
-/* ---------------- Forest: Salmon Run ---------------- */
+/* ---------------- Forest: Salmon Run (bear) ---------------- */
+const FISH = { pink: ['#ff9ab0', '#c85878'], red: ['#ff5a44', '#a82a20'], gold: ['#ffd23f', '#c08a10'], puff: ['#c8d860', '#7a8a2a'] };
+function drawFish(f, t) {
+  if (f.kind === 'boot') {
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.spin);
+    ctx.fillStyle = '#2b1b30'; ctx.fillRect(-5, -9, 9, 16); ctx.fillRect(-5, 0, 14, 8);
+    ctx.fillStyle = '#8a6240'; ctx.fillRect(-4, -8, 7, 14); ctx.fillRect(-4, 1, 12, 5);
+    ctx.fillStyle = '#4a3020'; ctx.fillRect(-4, -8, 7, 3); ctx.fillRect(-4, 6, 12, 1); ctx.restore(); return;
+  }
+  const [c, d] = FISH[f.kind];
+  ctx.save(); ctx.translate(f.x, f.y);
+  if (f.kind === 'puff') {
+    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + t; poly(ctx, [[Math.cos(a - .2) * 7, Math.sin(a - .2) * 7], [Math.cos(a) * 11, Math.sin(a) * 11], [Math.cos(a + .2) * 7, Math.sin(a + .2) * 7]], d); }
+    outlineCircle(0, 0, 7, c); ctx.fillStyle = '#20102a'; ctx.fillRect(1, -3, 2, 2); ctx.fillRect(-4, -3, 2, 2); ctx.fillRect(-2, 2, 4, 2); ctx.restore(); return;
+  }
+  ctx.scale(f.vx < 0 ? -1 : 1, 1); ctx.rotate(clamp(f.vy / Math.max(40, Math.abs(f.vx)) * .45, -1, 1));
+  poly(ctx, [[-7, 0], [-14, -6], [-12, 0], [-14, 6]], d);
+  disc(ctx, 0, 0, 11, 6, '#2b1b30'); disc(ctx, 0, 0, 10, 5, c);
+  disc(ctx, 0, 2, 8, 2.4, '#fff0e0'); poly(ctx, [[-3, -4], [2, -9], [4, -4]], d);
+  ctx.fillStyle = '#fff'; ctx.fillRect(4, -3, 3, 3); ctx.fillStyle = '#20102a'; ctx.fillRect(5, -2, 2, 2);
+  ctx.restore();
+  if (f.kind === 'gold') for (let k = 0; k < 3; k++) fourPoint(f.x + Math.cos(t * 5 + k * 2.1) * 13, f.y + Math.sin(t * 7 + k * 2.1) * 9, 2.5, '#fff6b0');
+}
 GAMES[2] = {
-  name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 60, goals: [80, 180, 300], unit: 'salmon',
-  how: 'Swipe fish out of the stream. Red salmon are worth 2, golden 3. Catch 8 in a row for a FEEDING FRENZY. Missed swipes and old boots break your streak; logs and pufferfish hurt.',
-  keys: 'Left and right to move, Space to swipe', touch: 'Drag to move, tap to swipe',
-  start() { return { x: 0, swipe: 0, cool: 0, stun: 0, fish: [], next: .4, n: 0, frenzy: 0, splash: [], stage: -1, flow: 0 }; },
-  meter: g => g.frenzy > 0 ? { label: 'FRENZY! x2', value: g.frenzy / 7, color: '#ff8a2a', full: true } : { label: 'Streak ' + MINI.combo + '/8', value: MINI.combo / 8, color: '#5ce8ff' },
-  update(g, dt) {
-    let ix = axis('left', 'right');
-    if (Finger.down) ix = clamp(((Finger.x - W / 2) / 34 - g.x) * 1.4, -1, 1);
-    g.stun = Math.max(0, g.stun - dt); g.cool = Math.max(0, g.cool - dt); g.swipe = Math.max(0, g.swipe - dt / .34); g.frenzy = Math.max(0, g.frenzy - dt);
-    if (g.stun <= 0) g.x = clamp(g.x + ix * 10.5 * dt, -5.6, 5.6);
-    const st = newStage(g, ['', 'WHITE WATER', 'MOONLIT RUN']);
-    g.flow += dt * (6.5 + st * 1.6);
+  name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 60, goals: [30, 80, 160], unit: 'salmon', pad: ['left', 'right', 'jump', 'attack'],
+  how: 'Swipe salmon as they leap. Red are worth 2, golden 3, and a catch in mid-air adds 1. Six in a row starts a FEEDING FRENZY. Jump the logs, dodge pufferfish, and leave the boots.',
+  keys: 'Left and Right move, Space jumps, Z swipes', touch: 'Arrows move, Jump, and Punch to swipe',
+  start(v) { return { p: miniBody(v.w / 2, v.gy), fish: [], logs: [], next: .6, logNext: 7, n: 0, swipe: 0, cool: 0, stun: 0, frenzy: 0, stage: -1 }; },
+  meter: g => g.frenzy > 0 ? { label: 'FRENZY! x2', value: g.frenzy / 7, color: '#ff8a2a', full: true } : { label: 'Streak ' + MINI.combo + '/6', value: MINI.combo / 6, color: '#5ce8ff' },
+  paw(g) { const p = g.p, r = g.frenzy > 0 ? 36 : 26; return box(p.dir > 0 ? p.x - 2 : p.x - r + 2, p.y - 36, r, 34); },
+  update(g, dt, v) {
+    const p = g.p, a = ANIMALS.bear, bed = v.gy, water = v.gy - 4, st = newStage(g, ['', 'WHITE WATER', 'MOONLIT RUN']);
+    g.stun = Math.max(0, g.stun - dt); g.cool = Math.max(0, g.cool - dt); g.swipe = Math.max(0, g.swipe - dt); g.frenzy = Math.max(0, g.frenzy - dt);
+    stepBody(p, dt, a, { floor: () => bed, dir: g.stun > 0 ? 0 : padX(), pace: 1.15, noJump: g.stun > 0 });
+    p.x = clamp(p.x, 16, v.w - 16);
     g.next -= dt;
     if (g.next <= 0) {
-      const i = g.n++, h = k => hash2(i, k), p = h(1);
-      let kind = p < .09 ? 'log' : p < .16 ? 'puff' : p < .23 ? 'boot' : p < .31 && i > 4 ? 'gold' : p < .54 ? 'red' : 'pink';
-      if (g.frenzy > 0 && (kind === 'log' || kind === 'puff' || kind === 'boot')) kind = 'red';
-      const leap = kind !== 'log' && kind !== 'boot' && h(4) < .28 + st * .08;
-      g.fish.push({ kind, z: 21, x: (h(2) - .5) * 10.4, base: (h(2) - .5) * 10.4, leap, seed: h(6) * TAU, v: (6.4 + st * 1.7 + h(3) * 1.8) * ({ gold: 1.5, log: .8, boot: .85 }[kind] || 1) });
-      g.next = (g.frenzy > 0 ? .36 : .72 - st * .11) * (.7 + h(5) * .6);
+      const i = g.n++, h = k => hash2(i, k), q = h(1);
+      let kind = q < .08 ? 'puff' : q < .16 ? 'boot' : q < .25 && i > 4 ? 'gold' : q < .5 ? 'red' : 'pink';
+      if (g.frenzy > 0 && (kind === 'puff' || kind === 'boot')) kind = 'red';
+      const from = h(2) * (v.w - 120) + 60, to = clamp(from + (h(3) > .5 ? 1 : -1) * (50 + h(4) * 130), 24, v.w - 24);
+      const height = 38 + h(5) * 62 + (kind === 'gold' ? 18 : 0), grav = 260 + st * 45, vy = -Math.sqrt(2 * grav * height), air = -2 * vy / grav;
+      g.fish.push({ kind, x: from, y: water, vx: (to - from) / air, vy, grav, warn: .45, spin: 0 });
+      g.next = (g.frenzy > 0 ? .34 : .86 - st * .13) * (.7 + h(6) * .6);
     }
+    if (st > 0 && (g.logNext -= dt) <= 0) { const left = hash2(g.n, 40) > .5; g.logs.push({ x: left ? -34 : v.w + 34, v: (left ? 1 : -1) * (70 + st * 18) }); g.logNext = 5.5 - st; }
+    if (padZ() && g.cool <= 0 && g.stun <= 0) { g.swipe = .18; g.cool = g.frenzy > 0 ? .2 : .34; g.got = 0; Sound.play('slash'); }
+    const body = beastBox('bear', p.x, p.y, 1.25, p.dir < 0, 3), paw = this.paw(g);
     for (const f of g.fish) {
-      f.z -= f.v * dt;
-      if (f.kind === 'red') f.x = clamp(f.base + Math.sin(f.z * .55 + f.seed) * 1.8, -5.6, 5.6);
-      else if (f.kind === 'gold') f.x = clamp(f.base + Math.sin(f.z * .4 + f.seed) * 2.6, -5.6, 5.6);
-      else if (st === 1) f.x = clamp(f.base + Math.sin(f.z * .35 + f.seed) * .8, -5.6, 5.6);
-      f.y = f.leap && f.z < 11 && f.z > .5 ? Math.sin((11 - f.z) / 10.5 * Math.PI) * 2.6 : .12;
-    }
-    if (actionKey() || (Finger.tapped && g.tapWait <= 0) || Finger.extra) g.want = .18;
-    g.tapWait = Math.max(0, (g.tapWait || 0) - dt);
-    g.want = Math.max(0, (g.want || 0) - dt);
-    if (g.want > 0 && g.cool <= 0 && g.stun <= 0) {
-      g.want = 0; g.swipe = 1; g.cool = g.frenzy > 0 ? .2 : .42; g.live = .16; g.got = 0; Sound.play('jump');
-    }
-    if (g.live > 0) {                                            // the paw stays dangerous for a moment
-      g.live -= dt;
-      const reach = g.frenzy > 0 ? 2.1 : 1.3;
-      for (const f of g.fish) {
-        if (f.kind === 'log' || f.done || Math.abs(f.x - g.x) > reach || f.z > 4.1 || f.z < .2) continue;
-        f.done = true; g.got++;
-        g.splash.push({ x: f.x, z: f.z, t: 0, y: f.y });
-        if (f.kind === 'boot') { g.stun = .9; MINI.combo = 0; miniPop('Old boot!', W / 2, 150, '#c8a070'); Sound.play('deny'); continue; }
+      if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) burst2(f.x, water, '#e0fafc', 7, 60); continue; }
+      f.x += f.vx * dt; f.vy += f.grav * dt; f.y += f.vy * dt; f.spin += dt * 6;
+      if (f.y > water + 2 && f.vy > 0) { f.done = true; burst2(f.x, water, '#c8f0f4', 5, 45); continue; }
+      const shape = [dot(f.x, f.y, f.kind === 'puff' ? 8 : 7)];
+      if (g.swipe > 0 && touches(paw, shape)) {
+        f.done = true; g.got++; burst2(f.x, f.y, '#f0feff', 10, 80);
+        if (f.kind === 'boot') { g.stun = .9; MINI.combo = 0; miniPop('Old boot!', f.x * ZOOM, f.y * ZOOM - 20, '#c8a070'); Sound.play('deny'); continue; }
         if (f.kind === 'puff') { miniHurt(); continue; }
         MINI.combo++;
-        const n = ({ pink: 1, red: 2, gold: 3 }[f.kind] + (f.y > .8 ? 1 : 0)) * (g.frenzy > 0 ? 2 : 1);
-        miniScore(n, W / 2 + (f.x - g.x) * 30, 150 - f.y * 22, f.y > .8 ? '#9dff8a' : undefined);
-        if (MINI.combo >= 8 && g.frenzy <= 0) { g.frenzy = 5.5; MINI.combo = 0; miniShout('FEEDING FRENZY!', '#ff8a2a'); Sound.play('star'); }
-      }
-      if (g.live <= 0 && !g.got) MINI.combo = 0;
+        const n = ({ pink: 1, red: 2, gold: 3 }[f.kind] + (p.onGround ? 0 : 1)) * (g.frenzy > 0 ? 2 : 1);
+        miniScore(n, f.x * ZOOM, f.y * ZOOM - 20, p.onGround ? undefined : '#9dff8a');
+        if (MINI.combo >= 6 && g.frenzy <= 0) { g.frenzy = 7; MINI.combo = 0; miniShout('FEEDING FRENZY!', '#ff8a2a'); Sound.play('star'); }
+      } else if (f.kind === 'puff' && touches(body, shape)) { f.done = true; miniHurt(); }
     }
-    for (const f of g.fish) if (f.kind === 'log' && !f.done && f.z < 1.2 && f.z > -.2 && Math.abs(f.x - g.x) < 2.1) { f.done = true; miniHurt(); }
-    for (const s of g.splash) s.t += dt;
-    g.splash = g.splash.filter(s => s.t < .55);
-    g.fish = g.fish.filter(f => f.z > -5 && !(f.done && f.kind !== 'log'));
+    if (g.swipe <= 0 && g.got === 0) { MINI.combo = 0; g.got = -1; }                                   // a swipe at nothing
+    for (const l of g.logs) { l.x += l.v * dt; if (!l.done && touches(body, [box(l.x - 15, water - 6, 30, 12)])) { l.done = true; miniHurt(); } }
+    g.fish = g.fish.filter(f => !f.done); g.logs = g.logs.filter(l => l.x > -60 && l.x < v.w + 60);
   },
-  draw(g, t) {
-    const st = Math.max(0, g.stage), night = st === 2;
-    const fog = night ? '#2c3a66' : '#bfe4e0';
-    skyFill(night ? '#10163a' : '#62aee8', night ? '#223060' : '#a8d8ee', fog);
-    if (night) { disc(ctx, W * .2, 34, 13, 13, '#f4f4d8'); for (let i = 0; i < 40; i++) { ctx.fillStyle = 'rgba(255,255,255,' + (.3 + hash2(i, 9) * .6) + ')'; ctx.fillRect(hash2(i, 1) * W, hash2(i, 2) * 90, 1.5, 1.5); } }
-    miniRidge(H * .32, 40, night ? '#26345c' : '#8ab8c4', 0, 3); miniRidge(H * .34, 22, night ? '#1c3040' : '#5a9a88', 40, 6);
-    R3.begin({ x: g.x * .35, y: 7.6, z: -8.2, pitch: .5, f: 300, h: H * .38 }, fog, 26, 48);
-    const water = night ? ['#1f4670', '#23507c'] : st ? ['#3f9ab4', '#48a6be'] : ['#3fa6c4', '#4ab0cc'];
-    for (let i = -3; i < 22; i++) {
-      const z = i * 2.2, k = Math.floor(i + g.flow / 2.2), shift = g.flow % 2.2;
-      R3.face([[-6.8, 0, z - shift], [6.8, 0, z - shift], [6.8, 0, z + 2.2 - shift], [-6.8, 0, z + 2.2 - shift]], water[k & 1], { floor: true });
-      for (const s of [-1, 1]) {
-        R3.face([[s * 6.8, .05, z - shift], [s * 30, .5, z - shift], [s * 30, .5, z + 2.2 - shift], [s * 6.8, .05, z + 2.2 - shift]], night ? '#24483a' : k & 1 ? '#58a84a' : '#62b251', { floor: true });
-        R3.lump(s * (7 + hash2(k, s + 2) * .7), -.2, z - shift, .55 + hash2(k, s + 4) * .5, k * 3 + s, night ? '#4a5470' : '#96a09a', .7);
-        if (hash2(k, s + 7) > .45) treeModel(s * (9 + hash2(k, s + 11) * 5), .1, z - shift, 1 + hash2(k, 3) * .8, 'pine', k * 5 + s);
-        if (hash2(k, s + 17) > .6) tuft3(s * 7.8, .1, z - shift + 1, night ? '#3a6a50' : '#7ac860', 1.6);
-      }
-      for (let j = 0; j < 3; j++) { const x = (hash2(k, j + 20) - .5) * 12, len = st === 1 ? 1.5 : .8; R3.face([[x - .5, .02, z - shift + j * .7], [x + .5, .02, z - shift + j * .7], [x + .2, .02, z - shift + j * .7 + len * .3], [x - .2, .02, z - shift + j * .7 + len * .3]], night ? '#4a78a8' : '#c8f0f4', { floor: true }); }
-    }
-    if (st === 1) for (let i = 0; i < 4; i++) { const z = ((i * 11 - g.flow) % 44 + 44) % 44 - 2, x = (hash2(i, 77) > .5 ? 1 : -1) * 6.2; R3.lump(x, -.3, z, 1, i + 40, '#788488'); for (let k = 0; k < 5; k++) R3.ball(x + (hash2(k, i) - .5) * 2, .2, z - 1 - k * .2, .22, '#eefcff', { flat: true, alpha: .8 }); }
-    const reach = g.frenzy > 0 ? 2.1 : 1.3;
-    R3.face([[g.x - reach, .03, .4], [g.x + reach, .03, .4], [g.x + reach, .03, 4], [g.x - reach, .03, 4]], g.frenzy > 0 ? '#e8a860' : '#6ccce0', { floor: true, alpha: .4 });
+  draw(g, t, v) {
+    const b = BIOMES[2], st = Math.max(0, g.stage), water = v.gy - 4, p = g.p;
+    if (st === 2) darken('rgba(8,12,50,.5)', v);
+    for (let i = -1; i < v.w / 46 + 1; i++) { const x = i * 46 + hash2(i, 3) * 20, h = 40 + hash2(i, 4) * 36; ctx.fillStyle = '#3a2a22'; ctx.fillRect(x - 3, water - 22, 6, 14); for (let k = 0; k < 3; k++) poly(ctx, [[x - 20 + k * 4, water - 16 - k * h / 5], [x, water - 16 - k * h / 5 - h / 2.4], [x + 20 - k * 4, water - 16 - k * h / 5]], st === 2 ? '#16342e' : '#2f6a44'); }
+    miniGround(b, 0, water - 10, v.w, water);
+    ctx.fillStyle = st === 2 ? '#1c4470' : '#3f9ec0'; ctx.fillRect(-4, water, v.w + 8, v.h - water);
+    for (let i = 0; i < 15; i++) disc(ctx, i * v.w / 14 + hash2(i, 9) * 14, v.gy + 14, 14, 9, st === 2 ? '#3a4a66' : '#7a8a86');
+    drawHero('bear', p, 0, t, Math.abs(p.vx) > 8 && p.onGround);
+    ctx.fillStyle = st === 2 ? 'rgba(40,90,140,.62)' : 'rgba(96,196,216,.55)'; ctx.fillRect(-4, water, v.w + 8, v.h - water);
+    ctx.fillStyle = st === 2 ? '#8ab8e8' : '#e0fafc';
+    for (let i = 0; i < 34; i++) { const flow = 30 + st * 30, x = ((hash2(i, 1) * v.w + t * flow) % (v.w + 20)) - 10; ctx.fillRect(x, water + (i % 5) * 8 + (i % 5 ? 2 : 0), 5 + hash2(i, 2) * (st === 1 ? 16 : 8), 1.5); }
+    for (const l of g.logs) { const x = l.x; ctx.fillStyle = '#2b1b30'; ctx.fillRect(x - 16, water - 7, 32, 14); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 15, water - 6, 30, 12); ctx.fillStyle = '#6e4424'; for (let i = -10; i < 10; i += 12) ctx.fillRect(x + i, water - 1, 8, 2); disc(ctx, x + (l.v > 0 ? 14 : -14), water, 3, 6, '#d8a870'); }
     for (const f of g.fish) {
-      if (f.y > .4) R3.spot(f.x, f.z, .7, .22, .04); else R3.spot(f.x, f.z, .9, .16, .04);
-      if (f.kind === 'log') { R3.tube([[f.x - 1.7, .25, f.z, .42], [f.x - .5, .3, f.z + .15, .46], [f.x + .7, .25, f.z - .1, .44], [f.x + 1.7, .25, f.z, .4]], (i, k) => k % 3 ? '#7a5030' : '#5c3a22', { sides: 9 }); R3.tube([[f.x + .3, .5, f.z, .14], [f.x + .6, 1.1, f.z, .05]], '#6a4428', { sides: 5 }); for (const s of [-1, 1]) R3.ball(f.x + s * 1.74, .25, f.z, .28, '#d8a870', { flat: true, bias: -.3 }); }
-      else if (f.kind === 'boot') { R3.tube([[f.x, .9, f.z + .1, .24], [f.x, .35, f.z + .1, .27], [f.x, .24, f.z - .25, .26], [f.x, .2, f.z - .65, .2]], '#7a5436', { sides: 8 }); R3.tube([[f.x, .95, f.z + .1, .28], [f.x, .82, f.z + .1, .28]], '#4a3020', { sides: 8 }); }
-      else {
-        const air = f.y > .4, size = f.y;
-        fishModel(f.x, size + (air ? 0 : .08), f.z, f.kind, t, air ? Math.cos((11 - f.z) / 10.5 * Math.PI) * .8 : 0);
-        if (!air) for (let k = 1; k < 4; k++) R3.face([[f.x - .2 - k * .22, .05, f.z + .5 + k * .5], [f.x - .1 - k * .2, .05, f.z + .45 + k * .5], [f.x, .05, f.z + .2 + k * .3]], '#d8f8fc', { floor: true });
-        if (f.kind === 'gold') for (let k = 0; k < 4; k++) { const a = t * 5 + k * 1.57; R3.ball(f.x + Math.cos(a) * .7, f.y + .3 + Math.sin(a * 1.7) * .3, f.z + Math.sin(a) * .7, .08, '#fff6b0', { flat: true }); }
-      }
+      if (f.warn > 0) { for (let k = 0; k < 3; k++) disc(ctx, f.x - 6 + k * 6, water - 1 - Math.abs(Math.sin(t * 14 + k)) * 4, 1.8, 1.8, f.kind === 'gold' ? '#fff0a0' : '#f0feff'); }
+      else drawFish(f, t);
     }
-    for (const s of g.splash) for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; R3.ball(s.x + Math.cos(a) * s.t * 3.4, Math.max(0, s.y + s.t * 6 - s.t * s.t * 16) + Math.sin(a * 3) * .2, s.z + Math.sin(a) * s.t * 2, .15 * (1 - s.t), '#f0feff', { flat: true }); }
-    for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + t * 2; R3.ball(g.x + Math.cos(a) * 1.3, .06, -.1 + Math.sin(a) * .9, .17 + Math.sin(t * 6 + k) * .05, '#e0fafc', { flat: true, alpha: .65 }); }
-    bearModel(g.x, t, g.swipe, g.frenzy > 0);
-    if (g.stun > 0) for (let k = 0; k < 3; k++) R3.ball(g.x + Math.cos(t * 9 + k * 2.1) * .8, 2.7, Math.sin(t * 9 + k * 2.1) * .5, .13, '#ffe45c', { flat: true, bias: -2 });
-    if (night) for (let k = 0; k < 22; k++) R3.ball((hash2(k, 4) - .5) * 26 + Math.sin(t + k) * .6, 1 + hash2(k, 5) * 3, hash2(k, 6) * 26, .07, '#eaff7a', { flat: true, alpha: .5 + .5 * Math.sin(t * 4 + k) });
-    R3.end();
-    if (g.frenzy > 0) speedLines(.45, t);
+    if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .18, cx = p.x + p.dir * 4, cy = p.y - 18; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 4 - k * 2; for (const rr of [r.w - 4, r.w - 11]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
+    if (g.stun > 0) for (let k = 0; k < 3; k++) fourPoint(p.x + Math.cos(t * 9 + k * 2.1) * 12, p.y - 30 + Math.sin(t * 9 + k * 2.1) * 4, 3, '#ffe45c');
+    if (st === 2) for (let k = 0; k < 24; k++) { ctx.globalAlpha = .5 + .5 * Math.sin(t * 4 + k); disc(ctx, hash2(k, 4) * v.w + Math.sin(t + k) * 8, hash2(k, 5) * (water - 30), 1.4, 1.4, '#eaff7a'); } ctx.globalAlpha = 1;
+    drawBits(0);
   }
 };
 
-/* ---------------- Antarctica: Ice Chute ---------------- */
-const chuteBend = z => Math.sin(z * .028) * 5 + Math.sin(z * .013 + 1) * 3.5;
+/* ---------------- Antarctica: Ice Chute (penguin) ---------------- */
+const chuteY = (x, gy) => gy - 14 + Math.sin(x / 190) * 20 + Math.sin(x / 71 + 2) * 7;
+function iceShapes(o, y) {                                      // y: the slope's height at the thing
+  if (o.kind === 'snowman') return [dot(o.x, y - 7, 7), dot(o.x, y - 18, 5)];
+  if (o.kind === 'seal') return [box(o.x - 9, y - 12, 18, 12)];
+  if (o.kind === 'spikes') return [box(o.x + 1, y - 10, 30, 10)];
+  if (o.kind === 'icicle') return [box(o.x - 6, 0, 12, y - 14)];                // duck under with a belly slide
+  if (o.kind === 'orca') return o.up > 0 ? [dot(o.x, y + 16 - Math.sin(o.up * Math.PI) * 28, 10)] : [];
+  return [];
+}
 GAMES[3] = {
-  name: 'Ice Chute', animal: 'penguin', skin: 'tuxedo', time: 60, goals: [90, 200, 320], unit: 'fish',
-  how: 'Belly-slide down the chute. Arrows pads boost you and double your fish. Hop crevasses and snowballs, hit ramps and press again in the air to flip for bonus fish.',
-  keys: 'Left and right to steer, Space to hop, Space in the air to flip', touch: 'Drag to steer, tap to hop, tap in the air to flip',
-  start() { return { x: 0, y: 0, vx: 0, vy: 0, z: 0, next: 30, things: [], fish: [], boost: 0, flip: 0, flips: 0, air: false, stage: -1, n: 0 }; },
-  meter: g => g.boost > 0 ? { label: 'BOOST! fish x2', value: g.boost / 2.5, color: '#5ce8ff', full: true } : { label: 'Speed ' + Math.round((g.speed || 18) * 3) + ' km/h', value: ((g.speed || 18) - 16) / 24, color: '#ffd23f' },
-  update(g, dt) {
-    let ix = axis('left', 'right'), hop = actionKey();
-    if (Finger.down) ix = clamp(((Finger.x - W / 2) / 40 - g.x) * 1.2, -1, 1);
-    if (!Finger.down && g.touching && Math.hypot(Finger.x - Finger.sx, Finger.y - Finger.sy) < 14 && MINI.clock - g.downAt < .25) hop = true;
-    if (Finger.down && !g.touching) g.downAt = MINI.clock;
-    g.touching = Finger.down;
-    if (Finger.extra) hop = true;
-    const st = newStage(g, ['', 'THE BLUE CAVE', 'ORCA WATERS']);
-    g.vx += (ix * 12 - g.vx) * Math.min(1, dt * (g.air ? 2.5 : 6));
-    g.x = clamp(g.x + g.vx * dt, -4.6, 4.6);
-    g.boost = Math.max(0, g.boost - dt);
-    const speed = Math.min(31, 18 + MINI.clock * .22) * (g.boost > 0 ? 1.55 : 1); g.z += speed * dt; g.speed = speed;
-    if (hop) {
-      if (!g.air) { g.air = true; g.vy = 9.5; Sound.play('jump'); }
-      else if (g.flip <= 0 && g.y > .6) { g.flip = .001; Sound.play('possess'); }
+  name: 'Ice Chute', animal: 'penguin', skin: 'tuxedo', time: 60, goals: [40, 100, 190], unit: 'fish', pad: ['left', 'right', 'down', 'jump', 'attack'],
+  how: 'Toboggan down the ice. Z is your belly slide: a burst of speed that bowls over snowmen and fits under icicles. Hit ramps, then jump again in the air to flip for bonus fish.',
+  keys: 'Space jumps (again in the air to flip), Z or Down belly slides', touch: 'Jump (again in the air to flip), Slide',
+  start(v) { return { camX: 0, p: miniBody(110, chuteY(110, v.gy)), next: 420, things: [], fish: [], gaps: [], slide: 0, cool: 0, pad: 0, flip: 0, flips: 0, stage: -1, n: 0, sx: 110 }; },
+  meter: g => g.pad > 0 ? { label: 'BOOST! fish x2', value: g.pad / 2.5, color: '#5ce8ff', full: true } : { label: g.cool > 0 ? 'Belly slide...' : 'Belly slide ready', value: 1 - g.cool / 1.4, color: g.cool > 0 ? '#ffd23f' : '#9dff8a' },
+  update(g, dt, v) {
+    const p = g.p, st = newStage(g, ['', 'ICICLE CAVE', 'ORCA WATERS']);
+    g.pad = Math.max(0, g.pad - dt); g.slide = Math.max(0, g.slide - dt); g.cool = Math.max(0, g.cool - dt);
+    const slope = (chuteY(p.x + 8, v.gy) - chuteY(p.x - 8, v.gy)) / 16;
+    g.speed = approach(g.speed || 120, Math.min(225, 125 + MINI.clock * 1.4) * (g.pad > 0 ? 1.5 : 1) * (g.slide > 0 ? 1.25 : 1) + slope * 90, 260 * dt);
+    g.camX += g.speed * dt; g.sx = clamp(g.sx + padX() * 95 * dt, 60, 200);
+    if ((padZ() || Keys.is('downk')) && g.cool <= 0 && p.onGround) { g.slide = .65; g.cool = 1.4; Sound.play('jump'); }
+    if (Keys.is('downk') && !p.onGround) p.vy = Math.max(p.vy, 300);
+    p.x = g.camX + g.sx;
+    const floor = x => g.gaps.some(q => x > q.x + 3 && x < q.x + q.w - 3) ? Infinity : chuteY(x, v.gy);
+    const wasGround = p.onGround, flipPress = padJump() && !wasGround && p.coyote <= 0;
+    if (wasGround && floor(p.x) < Infinity) { p.y = floor(p.x); p.vy = 0; }                       // hug the slope
+    p.vx = 0;
+    stepBody(p, dt, { speed: 0, jump: ANIMALS.penguin.jump }, { dir: 0, floor });
+    p.x = g.camX + g.sx; p.dir = 1;
+    if (flipPress && g.flip <= 0 && p.y < chuteY(p.x, v.gy) - 14) { g.flip = .001; Sound.play('possess'); }
+    if (g.flip > 0 && g.flip < 1) g.flip = Math.min(1, g.flip + dt / .42);
+    if (g.flip >= 1 && !p.onGround) { g.flips++; g.flip = 0; }
+    if (p.onGround && !wasGround) {
+      if (g.flip > 0 && g.flip < .75) { g.flips = 0; miniHurt(); miniPop('Belly flop!', g.sx * ZOOM, p.y * ZOOM - 40, '#ff8a8a'); }
+      else { if (g.flip >= .75) g.flips++; if (g.flips) { miniScore(5 * g.flips * g.flips, g.sx * ZOOM, p.y * ZOOM - 40, '#9dff8a'); miniShout(g.flips > 1 ? 'DOUBLE FLIP!' : 'FLIP!', '#9dff8a'); } g.flips = 0; }
+      g.flip = 0;
     }
-    if (g.flip > 0 && g.flip < 1) g.flip = Math.min(1, g.flip + dt / .5);
-    if (g.flip >= 1 && g.air) { g.flips++; g.flip = 0; }
-    if (g.air) {
-      g.vy -= 26 * dt; g.y += g.vy * dt;
-      if (g.y <= 0) {
-        g.y = 0; g.air = false;
-        if (g.flip > 0 && g.flip < .8) { g.flips = 0; miniHurt(); miniPop('Belly flop!', W / 2, 150, '#ff8a8a'); }
-        else { if (g.flip >= .8) g.flips++; if (g.flips) { miniScore(5 * g.flips * g.flips, W / 2, 130, '#9dff8a'); miniShout(g.flips > 1 ? 'DOUBLE FLIP!' : 'FLIP!', '#9dff8a'); } g.flips = 0; }
-        g.flip = 0;
-      }
+    if (p.y > chuteY(p.x, v.gy) + 50) { miniHurt(); p.y = chuteY(p.x, v.gy) - 70; p.vy = -100; }
+    while (g.next < g.camX + v.w + 220) {
+      const x = g.next, i = g.n++, h = k => hash2(i, k), q = h(2);
+      const add = (kind, more) => g.things.push(Object.assign({ kind, x }, more));
+      const school = (from, len, height, gold) => { for (let k = 0; k < 5; k++) { const fx = from + len * k / 4; g.fish.push({ x: fx, y: chuteY(fx, v.gy) - 10 - Math.sin(k / 4 * Math.PI) * height, gold: gold && k === 2 }); } };
+      let used = 30;
+      if (i % 7 === 3) { add('ramp'); school(x + 60, 150, 78, true); used = 130; }
+      else if (i % 9 === 5) { add('pad'); school(x + 40, 80, 0); used = 40; }
+      else if (q < .2 && i > 3) { const w = 44 + h(3) * 30; g.gaps.push({ x, w }); school(x - 14, w + 28, 46); used = w; if (st === 2) add('orca', { x: x + w / 2, up: 0 }); }
+      else if (st === 1 && q < .55) { add('icicle'); school(x - 30, 60, 0); used = 20; }
+      else if (q < .5) { add('snowman'); school(x - 34, 68, 44, h(4) > .8); }
+      else if (q < .75) { add('seal'); school(x - 34, 68, 36); }
+      else if (i > 2) { add('spikes'); school(x - 24, 80, 44); }
+      else { school(x, 90, 0); }
+      g.next += used + g.speed * .7 + h(9) * 70;
     }
-    while (g.next < g.z + 120) {
-      const i = g.n++, h = k => hash2(i, k), z = g.next, lane = (h(1) - .5) * 8, p = h(2), stage = Math.min(2, Math.floor(i / 22));
-      const add = (kind, x, dz, more) => g.things.push(Object.assign({ kind, x, z: z + (dz || 0), hit: false }, more));
-      if (i % 7 === 3) { add('ramp', lane * .5); for (let k = 0; k < 4; k++) g.fish.push({ x: lane * .5, z: z + 5 + k * 3.4, y: 2.2 + Math.sin((k + .5) / 4 * Math.PI) * 1.6, gold: k === 2 }); }
-      else {
-        if (i % 9 === 5) add('pad', lane * .6);
-        else if (i % 8 === 6 && i > 7) add('crevasse', 0);
-        else if (stage === 2 && i % 6 === 1) add('orca', p > .5 ? -1.8 : 1.8, 0, { go: 0 });
-        else if (p < .24 && i > 3) add('roller', lane, 0, { v: 6 + h(3) * 5 });
-        else if (p < .42 && i > 10) add('spinner', (h(4) - .5) * 3, 0, { spin: (h(5) > .5 ? 1 : -1) * (1.8 + stage * .5) });
-        else { const what = stage === 1 ? 'spike' : p < .7 ? 'snowman' : 'seal'; add(what, lane, 0); if (i > 4) add(what, lane > 0 ? lane - 4.4 - h(6) : lane + 4.4 + h(6), stage ? 0 : 6); }
-        const fx = (h(7) - .5) * 8;
-        for (let k = 0; k < 5; k++) g.fish.push({ x: clamp(fx + Math.sin(k * .8 + i) * 1.4, -4.3, 4.3), z: z + 4 + k * 1.9, y: .45, gold: h(8) > .86 && k === 4 });
-      }
-      g.next += Math.max(13, 18 - stage * 2) + h(9) * 5;
-    }
-    for (const f of g.fish) if (!f.got && Math.abs(f.z - g.z) < 1.2 && Math.abs(f.x - g.x) < 1.15 && Math.abs(f.y - .45 - g.y) < 1.3) { f.got = true; miniScore((f.gold ? 5 : 1) * (g.boost > 0 ? 2 : 1), W / 2 + (f.x - g.x) * 30, 150, f.gold ? '#ffd23f' : undefined); }
+    const low = g.slide > 0;
+    const whole = beastBox('penguin', p.x, p.y, 1.25, false, 2), me = low ? box(p.x - 9, p.y - 11, 18, 11) : box(whole.x + 1, whole.y, whole.w - 2, whole.h);
+    for (const f of g.fish) if (!f.got && touches(box(me.x - 4, me.y - 4, me.w + 8, me.h + 8), [dot(f.x, f.y, 5)])) { f.got = true; miniScore((f.gold ? 5 : 1) * (g.pad > 0 ? 2 : 1), (f.x - g.camX) * ZOOM, f.y * ZOOM - 14, f.gold ? '#ffd23f' : undefined); }
     for (const o of g.things) {
-      const dz = o.z - g.z;
-      if (o.kind === 'roller' && dz < 45) o.z -= o.v * dt;
-      if (o.kind === 'orca' && dz < 26) o.go += dt * speed / 24;
+      const y = chuteY(o.x, v.gy);
+      if (o.kind === 'orca' && (o.up > 0 || o.x - p.x < g.speed * .56)) o.up = Math.min(1, o.up + dt * .9);
+      if (o.kind === 'orca' && o.up >= 1) o.up = 0, o.gone = true;
       if (o.hit) continue;
-      let hit = false;
-      if (o.kind === 'spinner') { if (Math.abs(dz) < 1.6) { const a = MINI.clock * o.spin, px = g.x - o.x; for (let u = -3.2; u <= 3.2; u += .4) if (Math.hypot(u * Math.cos(a) - px, u * Math.sin(a) - (g.z - o.z)) < .6) hit = g.y < .9; } }
-      else if (Math.abs(dz) < (o.kind === 'crevasse' ? 1.5 : 1)) {
-        const near = Math.abs(o.x - g.x);
-        if (o.kind === 'pad') { if (near < 1.5 && g.y < .3) { o.hit = true; g.boost = 2.5; miniShout('BOOST!', '#5ce8ff'); Sound.play('star'); } }
-        else if (o.kind === 'ramp') { if (near < 1.9 && g.y < .5) { o.hit = true; g.air = true; g.vy = 13.5; g.y = .5; Sound.play('jump'); } }
-        else if (o.kind === 'crevasse') hit = g.y < .3;
-        else if (o.kind === 'orca') { const u = (o.go - .25) / .9; hit = u > 0 && u <= 1.1 && Math.abs(g.x - (o.x + Math.sign(o.x) * (1 - u) * 3)) < 1.6 && Math.abs(Math.sin(clamp(u, 0, 1) * Math.PI) * 2.3 - .3 - (g.y + .35)) < 1.1; }
-        else hit = near < 1.0 && g.y < (o.kind === 'seal' ? .55 : 1.4);
+      if (o.kind === 'ramp' || o.kind === 'pad') {
+        if (p.onGround && Math.abs(p.x - o.x) < 13) { o.hit = true; if (o.kind === 'ramp') { p.vy = -430; p.onGround = false; Sound.play('jump'); } else { g.pad = 2.5; miniShout('BOOST!', '#5ce8ff'); Sound.play('star'); } }
+        continue;
       }
-      if (hit) { o.hit = true; if (miniHurt()) g.boost = 0; }
+      if (!touches(me, iceShapes(o, y))) continue;
+      o.hit = true;
+      if (low && (o.kind === 'snowman' || o.kind === 'seal')) { o.gone = true; burst2(o.x, y - 10, '#fff', 18, 130); miniScore(3, (o.x - g.camX) * ZOOM, y * ZOOM - 30, '#9dff8a'); Sound.play('break'); }
+      else if (miniHurt()) g.pad = 0;
     }
-    g.things = g.things.filter(o => o.z > g.z - 8); g.fish = g.fish.filter(f => !f.got && f.z > g.z - 4);
+    g.things = g.things.filter(o => !o.gone && o.x > g.camX - 60); g.gaps = g.gaps.filter(q => q.x + q.w > g.camX - 20); g.fish = g.fish.filter(f => !f.got && f.x > g.camX - 10);
   },
-  draw(g, t) {
-    const st = Math.max(0, g.stage), cave = st === 1, dusk = st === 2;
-    const fog = cave ? '#173a68' : dusk ? '#e8b0c8' : '#dcf0ff';
-    skyFill(cave ? '#08142e' : dusk ? '#3a3478' : '#4a94e0', cave ? '#0e2448' : dusk ? '#9a70b0' : '#9cc8f4', fog);
-    if (!cave) { if (dusk) for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(120,255,190,.16)'; ctx.beginPath(); ctx.moveTo(-OX, 40 + i * 14); for (let x = -OX; x <= W + OX; x += 20) ctx.lineTo(x, 34 + i * 16 + Math.sin(x * .02 + t + i) * 12); for (let x = W + OX; x >= -OX; x -= 20) ctx.lineTo(x, 52 + i * 16 + Math.sin(x * .02 + t + i) * 12); ctx.fill(); } miniRidge(H * .43, 50, dusk ? '#c89ac8' : '#c4e0fa', g.z * .15, 2); miniRidge(H * .46, 28, dusk ? '#9a7ab8' : '#9cc4ec', g.z * .3, 9); }
-    const bend = z => chuteBend(g.z + z) - chuteBend(g.z), here = g.x;
-    R3.begin({ x: here * .7, y: 4.4 + g.y * .45, z: -6.8, pitch: .27, f: 285, h: H * .43 }, fog, 42, 100);
-    const off = g.z % 3;
-    for (let i = -3; i < 34; i++) {
-      const z0 = i * 3 - off, z1 = z0 + 3, k = Math.floor((g.z + z0) / 3 + .5), a = bend(z0), b = bend(z1);
-      const floor = cave ? ['#4a86c8', '#4280c0'] : ['#e6f6ff', '#d4ecfc'];
-      R3.face([[a - 5.4, 0, z0], [a + 5.4, 0, z0], [b + 5.4, 0, z1], [b - 5.4, 0, z1]], floor[k & 1], { floor: true });
-      for (const s of [-1, 1]) {
-        R3.face([[a + s * 5.4, 0, z0], [a + s * 7, 1.7, z0], [b + s * 7, 1.7, z1], [b + s * 5.4, 0, z1]], cave ? (k & 1 ? '#2a5490' : '#325e9c') : k & 1 ? '#a8d4f4' : '#bce0f8', { floor: false, bias: .6 });
-        R3.face([[a + s * 7, 1.7, z0], [a + s * 22, 1.2, z0], [b + s * 22, 1.2, z1], [b + s * 7, 1.7, z1]], cave ? '#16305c' : '#f4fbff', { bias: 3 });
-        if (hash2(k, s + 3) > .55) {
-          const x = a + s * (8 + hash2(k, s + 5) * 5);
-          if (cave) { R3.tube([[x, 1.4, z0, 1], [x, 3.5 + hash2(k, 6) * 3, z0, .05]], '#3a68a8', { sides: 6 }); R3.ball(a + s * 6.6, 2.2, z0, .2 + Math.sin(t * 3 + k) * .05, '#7af4ff', { flat: true }); }
-          else R3.lump(x, 1.2, z0, 1 + hash2(k, 8) * 1.4, k * 7 + s, dusk ? '#c8c0e8' : '#d0e8fc', 1.3);
-        }
-      }
-      if (cave && k % 7 === 0) for (let j = -3; j <= 3; j++) R3.tube([[a + j * 2, 9, z0, .5], [a + j * 2 + .1, 7 - hash2(k, j + 9) * 1.8, z0, .02]], '#4a7ab8', { sides: 5 });
-      if (k % 5 === 0) R3.face([[a - 5.4, .01, z0], [a + 5.4, .01, z0], [a + 5.4, .01, z0 + .2], [a - 5.4, .01, z0 + .2]], cave ? '#7ab4ec' : '#a8d8f8', { floor: true });
-    }
-    for (const f of g.fish) {
-      const z = f.z - g.z, x = f.x + bend(z), w = Math.sin(t * 8 + f.z) * .12, c = f.gold ? '#ffc422' : '#6a9ab8';
-      R3.egg(x, f.y, z, .15, .2, .36, (i, k) => k < 2 || k > 6 ? (f.gold ? '#fff0a0' : '#dceef8') : c);
-      R3.face([[x, f.y, z + .3], [x + w, f.y + .25, z + .62], [x + w, f.y - .25, z + .62]], c);
-      if (f.gold) R3.ball(x, f.y, z, .55, '#fff2a0', { flat: true, alpha: .35 });
+  draw(g, t, v) {
+    const st = Math.max(0, g.stage), c = g.camX, p = g.p, gy = v.gy;
+    if (st === 1) darken('rgba(10,30,80,.55)', v);
+    if (st === 2) { darken('rgba(120,50,130,.22)', v); ctx.fillStyle = 'rgba(120,255,190,.18)'; for (let i = 0; i < 3; i++) for (let x = 0; x < v.w; x += 8) ctx.fillRect(x, 24 + i * 15 + Math.sin(x * .025 + t + i) * 11, 8, 12); }
+    for (const q of g.gaps) { ctx.fillStyle = '#12406a'; ctx.fillRect(q.x - c, chuteY(q.x, gy) + 14, q.w, v.h); }
+    for (let x = -(c % 4); x < v.w + 4; x += 4) {                              // the slope itself
+      const wx = x + c;
+      if (g.gaps.some(q => wx + 4 > q.x && wx < q.x + q.w)) continue;
+      const y = chuteY(wx + 2, gy), seam = Math.floor(wx / 4) % 9 === 0;
+      ctx.fillStyle = st === 1 ? '#3a6aa8' : '#bfe4fa'; ctx.fillRect(x, y, 4.5, v.h - y);
+      ctx.fillStyle = st === 1 ? '#7ab8e8' : '#ffffff'; ctx.fillRect(x, y, 4.5, 5);
+      ctx.fillStyle = st === 1 ? '#284a80' : '#8fc4e8'; ctx.fillRect(x, y + 14 + Math.sin(wx / 30) * 4, 4.5, 3); if (seam) ctx.fillRect(x, y + 6, 1.5, v.h);
     }
     for (const o of g.things) {
-      const z = o.z - g.z, x = o.x + bend(z);
-      if (z < (o.kind === 'crevasse' || o.kind === 'pad' || o.kind === 'ramp' ? -5 : -1.8)) continue;
-      if (o.kind === 'pad') { for (let k = 0; k < 3; k++) { const zz = z - 1.4 + k * 1.1, lit = (Math.floor(t * 8) - k) % 3 === 0; R3.face([[x - 1.3, .03, zz], [x, .03, zz + 1], [x + 1.3, .03, zz], [x, .03, zz + .5]], lit ? '#e8ffff' : '#22c8f0', { floor: true }); } }
-      else if (o.kind === 'ramp') { R3.face([[x - 1.8, .02, z - 1.6], [x + 1.8, .02, z - 1.6], [x + 1.8, 1.1, z + .8], [x - 1.8, 1.1, z + .8]], '#8accf8', { bias: -.3 }); for (const s of [-1, 1]) R3.face([[x + s * 1.8, 0, z - 1.6], [x + s * 1.8, 1.1, z + .8], [x + s * 1.8, 0, z + .8]], '#4a90d0'); R3.face([[x - 1.8, .96, z + .5], [x + 1.8, .96, z + .5], [x + 1.8, 1.14, z + .85], [x - 1.8, 1.14, z + .85]], '#ff5c74', { bias: -.5 }); }
-      else if (o.kind === 'crevasse') {
-        const a = bend(z);
-        R3.face([[a - 7, .03, z - 1.3], [a + 7, .03, z - 1.3], [a + 7, .03, z + 1.3], [a - 7, .03, z + 1.3]], '#06204a', { floor: true });
-        R3.face([[a - 7, .04, z + .6], [a + 7, .04, z + .6], [a + 7, .04, z + 1.3], [a - 7, .04, z + 1.3]], '#2a68b0', { floor: true });
-        for (let j = -5; j <= 5; j += 2) R3.face([[a + j, .05, z - 1.3], [a + j + .5, .05, z - .7], [a + j + 1, .05, z - 1.3]], '#eefaff', { floor: true });
-        for (const s of [-1, 1]) { R3.tube([[a + s * 5, 0, z - 1.6, .1], [a + s * 5, 1.5, z - 1.6, .08]], '#6a4428', { sides: 5 }); R3.face([[a + s * 5, 1.5, z - 1.6], [a + s * 4, 1.25, z - 1.6], [a + s * 5, 1, z - 1.6]], '#ff4560'); }
-      }
-      else if (o.kind === 'snowman') { R3.spot(x, z, 1.1, .2); R3.egg(x, .55, z, .7, .62, .7, '#f6fbff'); R3.egg(x, 1.35, z, .5, .46, .5, '#f6fbff'); R3.egg(x, 1.95, z, .34, .32, .34, '#f6fbff'); R3.tube([[x, 1.95, z - .3, .08], [x, 1.93, z - .72, .006]], '#ff8a2a', { sides: 5 }); for (const s of [-1, 1]) { R3.ball(x + s * .12, 2.06, z - .32, .06, '#1a1420', { flat: true, bias: -.5 }); R3.tube([[x + s * .45, 1.4, z, .05], [x + s * 1.1, 1.9, z, .03]], '#6a4428', { sides: 4 }); } R3.tube([[x, 1.72, z, .42], [x, 1.62, z, .46]], '#e83a5a', { sides: 9 }); }
-      else if (o.kind === 'seal') { R3.spot(x, z, 1.3, .2); R3.tube([[x + 1.1, .15, z + .2, .08], [x + .6, .35, z, .36], [x - .2, .5, z, .5], [x - .65, .75, z - .1, .34]], '#8a94a8', { sides: 9 }); R3.egg(x - .8, 1.02, z - .2, .38, .36, .4, '#98a2b6'); R3.ball(x - .8, .94, z - .58, .14, '#c8ced8', { flat: true }); eye3(x - .95, 1.14, z - .52, .075); eye3(x - .65, 1.14, z - .52, .075); for (const s of [-1, 1]) R3.tube([[x - .3, .3, z + s * .4, .14, .06], [x - .6, .05, z + s * .85, .03, .02]], '#747e94', { sides: 5 }); }
-      else if (o.kind === 'spike') { R3.spot(x, z, 1.1, .25); for (const [dx, h, r] of [[0, 2.3, .6], [-.6, 1.3, .4], [.55, 1.6, .42]]) R3.tube([[x + dx, 0, z, r], [x + dx * 1.3, h, z, .02]], (i, k) => k % 2 ? '#7ac8f8' : '#b8ecff', { sides: 6 }); }
-      else if (o.kind === 'roller') { R3.spot(x, z, 1.1, .25); R3.egg(x, .9, z, .9, .9, .9, (i, k) => (i * 3 + k + Math.floor(t * 14)) % 5 === 0 ? '#b8d8f0' : '#f8fdff'); for (let k = 1; k < 4; k++) R3.ball(x + Math.sin(k * 9 + t * 20) * .5, .2, z + k * .8, .25 - k * .05, '#ffffff', { flat: true, alpha: .7 }); }
-      else if (o.kind === 'spinner') {
-        const a = MINI.clock * o.spin, c = Math.cos(a), s = Math.sin(a);
-        R3.tube([[x, 0, z, .42], [x, 1.1, z, .26]], '#5a6a8a', { sides: 8 });
-        R3.tube([[x - c * 3.2, .6, z - s * 3.2, .26], [x, .65, z, .3], [x + c * 3.2, .6, z + s * 3.2, .26]], (i, k) => k % 2 ? '#ff5c74' : '#fff2f4', { sides: 8 });
-        for (const e of [-1, 1]) R3.ball(x + c * 3.2 * e, .6, z + s * 3.2 * e, .42, '#7adcff');
-      } else {                                                     // an orca leaps across the chute
-        const a = bend(z);
-        if (o.go <= .25) { R3.spot(x, z, 2.2, .2 + .2 * Math.sin(t * 20), .04); R3.face([[x + Math.sin(t * 4) - .1, 0, z], [x + Math.sin(t * 4), 1.1, z + .5], [x + Math.sin(t * 4) + .1, 0, z + .8]], '#141c30'); }
-        else if (o.go < 1.6) {
-          const u = (o.go - .25) / .9, side = Math.sign(o.x), cx = x + side * (1 - u) * 3, cy = Math.sin(clamp(u, 0, 1) * Math.PI) * 2.3 - .3;
-          if (u <= 1.1) {
-            R3.tube([[cx + side * 2.2, cy - (1 - 2 * u) * 1.2, z, .12], [cx + side * 1.2, cy - (1 - 2 * u) * .4, z, .7], [cx, cy, z, .95], [cx - side * 1.1, cy + (1 - 2 * u) * .3, z, .75], [cx - side * 1.9, cy + (1 - 2 * u) * .5, z, .2]], (i, k) => k === 0 || k === 10 || k === 1 ? '#f4f8ff' : '#141c30', { sides: 11 });
-            R3.face([[cx - .3, cy + .8, z], [cx + side * .7, cy + 2, z], [cx + side * .6, cy + .7, z]], '#141c30');
-            R3.egg(cx - side * 1.1, cy + .25, z - .65, .34, .16, .08, '#ffffff'); R3.ball(cx - side * 1.45, cy + .1, z - .7, .08, '#ffffff', { flat: true, bias: -1 });
-          }
-          for (let k = 0; k < 8; k++) R3.ball(a + side * 4.5 + Math.cos(k) * u, Math.max(0, Math.sin(k * 2) + 1) * (1 - u) * 2, z + Math.sin(k) * u, .2, '#d8f4ff', { flat: true, alpha: Math.max(0, 1 - u) });
-        }
-      }
+      const x = o.x - c, y = chuteY(o.x, gy);
+      if (x > v.w + 40) continue;
+      if (o.kind === 'snowman') { outlineCircle(x, y - 7, 7, '#fff', '#5a86a8'); outlineCircle(x, y - 18, 5, '#fff', '#5a86a8'); ctx.fillStyle = '#20102a'; ctx.fillRect(x - 3, y - 20, 2, 2); ctx.fillRect(x + 1, y - 20, 2, 2); poly(ctx, [[x - 1, y - 17], [x - 8, y - 16], [x - 1, y - 15]], '#ff8a2a'); ctx.fillStyle = '#e0364f'; ctx.fillRect(x - 5, y - 14, 10, 2.5); }
+      else if (o.kind === 'seal') drawAnimal('seal', x, y + 1, 1.35, true, t, 'evil', false);
+      else if (o.kind === 'spikes') { drawThorns('ice', x, y, 11, 1); drawThorns('ice', x + 16, chuteY(o.x + 16, gy), 11, 2); }
+      else if (o.kind === 'icicle') { poly(ctx, [[x - 9, -4], [x + 9, -4], [x, y - 14]], '#5a9ad0'); poly(ctx, [[x - 6, -4], [x + 3, -4], [x, y - 20]], '#d0f0ff'); }
+      else if (o.kind === 'ramp') { poly(ctx, [[x - 16, chuteY(o.x - 16, gy) + 1], [x + 12, y - 14], [x + 12, chuteY(o.x + 12, gy) + 2]], '#3f7ab0'); poly(ctx, [[x - 16, chuteY(o.x - 16, gy)], [x + 12, y - 14], [x + 12, y - 10]], '#fff'); }
+      else if (o.kind === 'pad') { for (let k = 0; k < 3; k++) poly(ctx, [[x - 14 + k * 9, y - 1], [x - 8 + k * 9, y - 7], [x - 8 + k * 9, y - 4], [x - 2 + k * 9, y - 1]], Math.floor(t * 9 + k) % 3 ? '#ff9a2a' : '#ffe45c'); }
+      else if (o.up > 0) { const oy = y + 16 - Math.sin(o.up * Math.PI) * 28; ctx.save(); ctx.translate(x, oy); ctx.rotate((o.up - .5) * 2.4); ctx.scale(.75, .75); disc(ctx, 0, 0, 12, 18, '#14182a'); disc(ctx, -3, 4, 6, 10, '#fff'); poly(ctx, [[8, -4], [20, -10], [10, 4]], '#14182a'); poly(ctx, [[-4, 14], [-12, 24], [0, 18], [12, 24], [4, 14]], '#14182a'); ctx.fillStyle = '#fff'; ctx.fillRect(-6, -10, 4, 3); ctx.restore(); }
+      else { disc(ctx, x, y + 17, 9 + Math.sin(t * 10) * 2, 2, '#e0fafc'); }
     }
-    R3.spot(g.x, 0, .9 / (1 + g.y * .25), .28);
-    penguinModel(g.x, g.y, 0, g.vx * .022, t, g.air, g.flip * TAU);
-    if (!g.air) for (let k = 1; k < 7; k++) R3.ball(g.x - g.vx * k * .025 + (hash2(k, Math.floor(t * 15)) - .5) * .8, .12, -1 - k * .42, .1 + k * .025, '#ffffff', { flat: true, alpha: .8 - k * .11 });
-    R3.end();
-    if (!cave) for (let i = 0; i < 30; i++) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect((hash2(i, 1) * W + Math.sin(t + i) * 9) % W, (hash2(i, 2) * H + t * (30 + i)) % H, 1.5, 1.5); }
-    speedLines(g.boost > 0 ? 1 : clamp((g.speed - 25) / 14, 0, .55), t);
+    for (const f of g.fish) { const x = f.x - c, y = f.y + Math.sin(t * 6 + f.x) * 1.2, col = f.gold ? '#ffd23f' : '#5ac8f0'; if (x > v.w + 10) continue; disc(ctx, x, y, 6, 3.6, '#2b1b30'); disc(ctx, x, y, 5, 2.6, col); poly(ctx, [[x - 4, y], [x - 9, y - 4], [x - 9, y + 4]], col); ctx.fillStyle = '#20102a'; ctx.fillRect(x + 2, y - 1.5, 1.5, 1.5); }
+    const x = p.x - c, blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;
+    if (g.pad > 0) for (let k = 1; k < 5; k++) { ctx.globalAlpha = .45 - k * .09; drawAnimal('penguin', x - k * 10, p.y, 1.25, false, t, 'orion', false); } ctx.globalAlpha = 1;
+    if (!blink) {
+      ctx.save(); ctx.translate(x, p.y - 9);
+      if (g.flip > 0) ctx.rotate(-g.flip * TAU);
+      else if (g.slide > 0) ctx.rotate(Math.PI / 2 + Math.atan((chuteY(p.x + 8, gy) - chuteY(p.x - 8, gy)) / 16));
+      else if (p.onGround) ctx.rotate(Math.atan((chuteY(p.x + 8, gy) - chuteY(p.x - 8, gy)) / 16) + .15);
+      drawAnimal('penguin', 0, g.slide > 0 ? 8 : 9, 1.25, false, t, 'orion', false);
+      ctx.restore();
+    }
+    drawStar(x, p.y - (g.slide > 0 ? 18 : 27), 3.5, t, '#ffcf4d');
+    if (p.onGround && Math.random() < .5) burst2(p.x - 8, p.y - 2, '#fff', 1, 35);
+    drawBits(c);
+    if (st !== 1) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 30; i++) ctx.fillRect(v.w - ((hash2(i, 1) * v.w + t * (40 + i * 3)) % v.w), (hash2(i, 2) * v.h + t * (18 + i)) % v.h, 1.5, 1.5); }
   }
 };
 
-/* ---------------- Desert: Serpent Feast ---------------- */
-const PIT = 13;
+/* ---------------- Desert: Serpent Feast (snake) ---------------- */
+function duneLedges(v) {
+  const gy = v.gy;
+  return [{ x: v.w * .08, y: gy - 46, w: 80 }, { x: v.w * .72, y: gy - 46, w: 80 }, { x: v.w * .4, y: gy - 92, w: 80 }];
+}
 GAMES[4] = {
-  name: 'Serpent Feast', animal: 'snake', skin: 'serpent', time: 75, goals: [70, 180, 320], unit: 'points', dash: 'DASH',
-  how: 'Eat quickly to build a chain up to x5. Catch the golden scarab, and eat a red chili to smash cacti and hunt scorpions. Dodge your tail, rolling tumbleweeds and the sandworm.',
-  keys: 'Arrow keys to slither, Z to dash', touch: 'Drag to slither, DASH button to lunge',
-  start() {
-    const g = { x: 0, z: -4, dir: Math.PI / 2, want: Math.PI / 2, path: [], len: 9, items: [], cacti: [], scorps: [], weeds: [], worms: [], sand: [], chain: 0, chainT: 0, hot: 0, stam: 1, dashT: 0, stage: -1, n: 0, weedT: 9, wormT: 4, goldT: 8, chiliT: 12 };
-    for (let k = 0; k < 90; k++) g.path.push([0, -4 - k * .16]);
-    for (const [x, z] of [[-7, 4], [6, 6], [-6, -6], [8, -4], [0, 8]]) g.cacti.push({ x, z, r: .8 });
-    g.sand.push({ x: -5, z: 1, r: 2.3 }, { x: 6, z: -8, r: 2 });
-    for (let k = 0; k < 3; k++) GAMES[4].spawn(g, 'beetle');
-    return g;
+  name: 'Serpent Feast', animal: 'snake', skin: 'sandserpent', time: 75, goals: [40, 120, 240], unit: 'points', pad: ['left', 'right', 'down', 'jump', 'attack'],
+  how: 'Gobble beetles and grow. Eat again within four seconds to chain up to x5. Z strikes scorpions. A chili makes you fast and unstoppable. Watch for sandworms and tumbleweeds.',
+  keys: 'Left and Right move, Space jumps, Down drops through ledges, Z strikes', touch: 'Arrows move, Jump, Down drops, Bite strikes',
+  start(v) { const p = miniBody(v.w / 2, v.gy); return { p, trail: [], len: 4, food: [], foes: [], worm: null, chain: 0, chainT: 0, hot: 0, strike: 0, cool: 0, next: 0, goldNext: 9, chiliNext: 16, weedNext: 6, wormNext: 12, scorpNext: 1.5, n: 0, stage: -1 }; },
+  meter: g => g.hot > 0 ? { label: 'CHILI! unstoppable', value: g.hot / 6, color: '#ff5a2a', full: true } : { label: g.chain > 1 ? 'Chain x' + Math.min(5, g.chain) : 'Eat to chain', value: g.chainT / 4, color: '#ffd23f' },
+  spot(g, v, i) {                                               // somewhere to put food: the sand or a ledge
+    const l = duneLedges(v), at = Math.floor(hash2(i, 5) * 5);
+    const on = at < 3 ? l[at] : { x: 20, y: v.gy, w: v.w - 40 };
+    let x = on.x + 8 + hash2(i, 6) * (on.w - 16);
+    if (Math.abs(x - g.p.x) < 50 && Math.abs(on.y - g.p.y) < 30) x = on.x + ((x - on.x + on.w / 2) % on.w);
+    return { x, y: on.y - 6 };
   },
-  spawn(g, kind) {
-    for (let tries = 0; tries < 30; tries++) {
-      const i = g.n++, x = (hash2(i, 1) - .5) * (PIT * 2 - 3), z = (hash2(i, 2) - .5) * (PIT * 2 - 3);
-      if (Math.hypot(x - g.x, z - g.z) < 5 || g.cacti.some(c => Math.hypot(c.x - x, c.z - z) < 1.8)) continue;
-      g.items.push({ kind, x, z, life: kind === 'gold' ? 7 : kind === 'chili' ? 9 : 99, a: hash2(i, 3) * TAU });
-      return;
+  update(g, dt, v) {
+    const p = g.p, a = ANIMALS.snake, st = newStage(g, ['', 'SANDSTORM', 'WORM SEASON']), ledges = duneLedges(v);
+    g.hot = Math.max(0, g.hot - dt); g.strike = Math.max(0, g.strike - dt); g.cool = Math.max(0, g.cool - dt);
+    if ((g.chainT = Math.max(0, g.chainT - dt)) <= 0) g.chain = 0;
+    if (Keys.pressed('downk') && p.onGround && p.y < v.gy - 2) { p.drop = .22; p.onGround = false; p.coyote = 0; }
+    stepBody(p, dt, a, { floor: () => v.gy, ledges, pace: g.hot > 0 ? 1.55 : 1.1 });
+    p.x = clamp(p.x, 12, v.w - 12);
+    if (padZ() && g.cool <= 0) { g.strike = .16; g.cool = .36; Sound.play('slash'); }
+    if (g.strike > 0) p.x = clamp(p.x + p.dir * 190 * dt, 12, v.w - 12);
+    const last = g.trail[0];
+    if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 1.5) g.trail.unshift({ x: p.x, y: p.y });
+    g.trail.length = Math.min(g.trail.length, 220);
+    const put = kind => g.food.push(Object.assign({ kind, life: kind === 'bug' ? 99 : 7 }, this.spot(g, v, ++g.n)));
+    if (g.food.filter(f => f.kind === 'bug').length < 3 && (g.next -= dt) <= 0) { put('bug'); g.next = .25; }
+    if ((g.goldNext -= dt) <= 0) { put('gold'); g.goldNext = 13; }
+    if ((g.chiliNext -= dt) <= 0) { put('chili'); g.chiliNext = 19; }
+    if (g.foes.filter(o => o.kind === 'scorp').length < 1 + st && (g.scorpNext -= dt) <= 0) {
+      const i = ++g.n, on = hash2(i, 2) > .65 ? ledges[Math.floor(hash2(i, 3) * 3)] : { x: 0, y: v.gy, w: v.w };
+      const left = p.x > on.x + on.w / 2;                                            // the far end from you
+      g.foes.push({ kind: 'scorp', x: left ? on.x + 6 : on.x + on.w - 6, y: on.y, lo: on.x + 6, hi: on.x + on.w - 6, v: (left ? 1 : -1) * (26 + st * 9), born: .8 }); g.scorpNext = 3.5;
     }
+    if ((g.weedNext -= dt) <= 0) { const left = hash2(++g.n, 9) > .5; g.foes.push({ kind: 'weed', x: left ? -12 : v.w + 12, y: v.gy - 40, vy: 0, v: (left ? 1 : -1) * (58 + st * 22) }); g.weedNext = st === 1 ? 3 : 6.5; }
+    if (st > 0 && !g.worm && (g.wormNext -= dt) <= 0) { g.worm = { x: clamp(p.x + p.vx * .7, 24, v.w - 24), t: 0 }; g.wormNext = st === 2 ? 5 : 9; }
+    const me = beastBox('snake', p.x, p.y, 1.25, p.dir < 0, 1);
+    const bite = g.strike > 0 ? box(p.dir > 0 ? p.x : p.x - 24, p.y - 16, 24, 16) : null;
+    for (const f of g.food) {
+      f.life -= dt;
+      if (f.eaten || !touches(box(me.x - 2, me.y - 2, me.w + 4, me.h + 4), [dot(f.x, f.y, 5)])) continue;
+      f.eaten = true; burst2(f.x, f.y, f.kind === 'chili' ? '#ff5a2a' : '#ffe45c', 8, 60);
+      if (f.kind === 'chili') { g.hot = 6; miniShout('CHILI!', '#ff5a2a'); Sound.play('star'); continue; }
+      g.chain++; g.chainT = 4; g.len = Math.min(26, g.len + 1);
+      miniScore((f.kind === 'gold' ? 5 : 1) * Math.min(5, g.chain), f.x * ZOOM, f.y * ZOOM - 16, f.kind === 'gold' ? '#ffd23f' : undefined);
+    }
+    const hurt = () => { if (g.hot > 0 || !miniHurt()) return; g.chain = 0; g.len = Math.max(4, g.len - 4); p.vy = -220; p.onGround = false; };
+    for (const o of g.foes) {
+      if (o.born > 0) { o.born -= dt; continue; }
+      if (o.kind === 'scorp') { o.x += o.v * dt; if (o.x < o.lo || o.x > o.hi) { o.v *= -1; o.x = clamp(o.x, o.lo, o.hi); } }
+      else { o.x += o.v * dt; o.vy += 420 * dt; o.y += o.vy * dt; if (o.y > v.gy - 9) { o.y = v.gy - 9; o.vy = -150 - hash2(Math.floor(o.x), 3) * 90; } }
+      const shape = o.kind === 'scorp' ? [beastBox('scorpion', o.x, o.y, 1.15, o.v < 0, 2, 'evil')] : [dot(o.x, o.y, 8)];
+      if ((bite && touches(bite, shape)) || (g.hot > 0 && touches(me, shape))) { o.gone = true; burst2(o.x, o.y - 6, '#c86a3a', 14, 100); miniScore(o.kind === 'scorp' ? 3 : 1, o.x * ZOOM, o.y * ZOOM - 20, '#9dff8a'); Sound.play('break'); }
+      else if (touches(me, shape)) { hurt(); if (o.kind === 'weed') o.gone = true; }
+    }
+    if (g.worm) {
+      const w = g.worm; w.t += dt;
+      w.h = w.t < 1.1 ? 0 : Math.sin(clamp((w.t - 1.1) / 1.1, 0, 1) * Math.PI) * 74;
+      if (w.t >= 1.1 && w.t - dt < 1.1) { burst2(w.x, v.gy, '#e8c080', 20, 140); MINI.shake = .2; Sound.play('break'); }
+      if (w.h > 10 && touches(me, [box(w.x - 11, v.gy - w.h, 22, w.h)])) hurt();
+      if (w.t > 2.2) g.worm = null;
+    }
+    g.food = g.food.filter(f => !f.eaten && f.life > 0); g.foes = g.foes.filter(o => !o.gone && o.x > -30 && o.x < v.w + 30);
   },
-  meter: g => g.hot > 0 ? { label: 'ON FIRE!', value: g.hot / 6, color: '#ff5a2a', full: true } : { label: 'Chain x' + Math.max(1, g.chain) + (g.stam >= .45 ? '   dash ready' : ''), value: g.chain ? g.chainT / 4 : g.stam, color: g.chain ? '#ffd23f' : '#9dff8a' },
-  update(g, dt) {
-    const ax = axis('left', 'right'), az = axis('downk', 'up');
-    if (ax || az) g.want = Math.atan2(az, ax);
-    if (Finger.down && Math.hypot(Finger.sx - DASH_AT[0], Finger.sy - DASH_AT[1]) > 34) {
-      const dx = Finger.x - Finger.sx, dy = Finger.y - Finger.sy, d = Math.hypot(dx, dy);
-      if (d > 12) { g.want = Math.atan2(-dy, dx); if (d > 40) { Finger.sx = Finger.x - dx / d * 40; Finger.sy = Finger.y - dy / d * 40; } }
+  draw(g, t, v) {
+    const b = BIOMES[4], st = Math.max(0, g.stage), p = g.p, gy = v.gy;
+    if (st === 2) darken('rgba(90,30,80,.24)', v);
+    for (let i = 0; i < 6; i++) { const x = i * v.w / 5 + hash2(i, 3) * 40; ctx.fillStyle = 'rgba(70,116,60,.8)'; ctx.fillRect(x, gy - 34 - hash2(i, 4) * 18, 6, 56); ctx.fillRect(x - 7, gy - 24, 7, 4); ctx.fillRect(x - 7, gy - 32, 4, 9); ctx.fillRect(x + 6, gy - 16, 7, 4); ctx.fillRect(x + 9, gy - 25, 4, 10); }
+    miniGround(b, 0, gy, v.w, v.h);
+    for (const l of duneLedges(v)) miniLedge(b, l.x, l.y, l.w);
+    if (g.worm) {
+      const w = g.worm;
+      if (w.t < 1.1) { for (let k = 0; k < 7; k++) disc(ctx, w.x - 15 + k * 5, gy - Math.abs(Math.sin(t * 18 + k)) * (2 + w.t * 5), 2.4, 2, k % 2 ? '#c99a5b' : '#f0d098'); text('!', w.x, gy - 26, 12, '#ff5a2a', 'center'); }
+      else { for (let y = gy - 4; y > gy - w.h; y -= 9) outlineCircle(w.x + Math.sin(y * .08 + t * 6) * 2, y, 11, Math.floor(y / 9) % 2 ? '#c87a6a' : '#b4645a'); const top = gy - w.h; outlineCircle(w.x, top, 12, '#c87a6a'); disc(ctx, w.x, top - 2, 8, 6, '#3a1420'); for (let k = -2; k <= 2; k++) poly(ctx, [[w.x + k * 3.4 - 1.5, top - 7], [w.x + k * 3.4 + 1.5, top - 7], [w.x + k * 3.4, top - 2]], '#fdf4dc'); }
     }
-    const st = newStage(g, ['', 'SCORPION DUSK', 'THE WORM WAKES']);
-    g.hot = Math.max(0, g.hot - dt); g.dashT = Math.max(0, g.dashT - dt); g.stam = Math.min(1, g.stam + dt * .22);
-    if (dashPressed() && g.stam >= .45) { g.stam -= .45; g.dashT = .5; Sound.play('jump'); }
-    const turn = Math.atan2(Math.sin(g.want - g.dir), Math.cos(g.want - g.dir)), rate = (g.dashT > 0 ? 3.4 : 5) * dt;
-    g.dir += clamp(turn, -rate, rate);
-    const slow = g.hot <= 0 && g.sand.some(s => Math.hypot(s.x - g.x, s.z - g.z) < s.r);
-    const speed = (6.4 + st * .9 + g.len * .03) * (g.dashT > 0 ? 2 : 1) * (g.hot > 0 ? 1.35 : 1) * (slow ? .55 : 1);
-    g.x += Math.cos(g.dir) * speed * dt; g.z += Math.sin(g.dir) * speed * dt;
-    if (Math.abs(g.x) > PIT || Math.abs(g.z) > PIT) {                // the wall: bounce back in
-      g.x = clamp(g.x, -PIT, PIT); g.z = clamp(g.z, -PIT, PIT);
-      miniHurt(); g.dir = g.want = Math.atan2(-g.z, -g.x);
+    for (const f of g.food) {
+      if (f.life < 2 && Math.floor(t * 9) % 2) continue;
+      const x = f.x, y = f.y + Math.sin(t * 5 + f.x) * 1;
+      if (f.kind === 'chili') { poly(ctx, [[x - 6, y - 1], [x + 2, y - 4], [x + 6, y], [x + 1, y + 4]], '#e0243a'); ctx.fillStyle = '#4a8a2a'; ctx.fillRect(x + 4, y - 4, 3, 3); }
+      else { const c = f.kind === 'gold' ? '#ffd23f' : '#3ab0a0'; ctx.fillStyle = '#20102a'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 3.5 - 1, y + 2, 1.5, 4); outlineCircle(x, y, 4, c); outlineCircle(x + 4.5, y, 2.2, '#20303a'); ctx.fillStyle = '#e8fff8'; ctx.fillRect(x - 2, y - 2.5, 2, 1.5); if (f.kind === 'gold') fourPoint(x - 6, y - 6 + Math.sin(t * 8) * 2, 3, '#fff6b0'); }
     }
-    const last = g.path[0];
-    if (Math.hypot(g.x - last[0], g.z - last[1]) >= .16) { g.path.unshift([g.x, g.z]); g.path.length = Math.min(g.path.length, 400); }
-    g.chainT = Math.max(0, g.chainT - dt); if (!g.chainT) g.chain = 0;
-    const eat = (n, color) => { g.chain = Math.min(5, g.chain + 1); g.chainT = 4; miniScore(n * g.chain, W / 2, 120, color); g.len = Math.min(34, g.len + 1.4); };
-    g.goldT -= dt; g.chiliT -= dt;
-    if (g.goldT <= 0) { g.goldT = 11; GAMES[4].spawn(g, 'gold'); miniShout('GOLDEN SCARAB!', '#ffd23f'); }
-    if (g.chiliT <= 0) { g.chiliT = 16; GAMES[4].spawn(g, 'chili'); }
-    for (const it of g.items) {
-      it.life -= dt;
-      if (it.kind !== 'chili') {
-        const near = Math.hypot(it.x - g.x, it.z - g.z), flee = it.kind === 'gold' ? near < 7 : near < 3 && st > 0;
-        if (flee) it.a = Math.atan2(it.z - g.z, it.x - g.x) + Math.sin(MINI.clock * 3 + it.x) * .6; else it.a += Math.sin(MINI.clock * 1.3 + it.z) * dt * 2;
-        const v = it.kind === 'gold' ? (flee ? 5.4 : 2) : flee ? 2.6 : 1.1;
-        it.x += Math.cos(it.a) * v * dt; it.z += Math.sin(it.a) * v * dt;
-        if (Math.abs(it.x) > PIT - 1) { it.x = clamp(it.x, 1 - PIT, PIT - 1); it.a = Math.PI - it.a; }
-        if (Math.abs(it.z) > PIT - 1) { it.z = clamp(it.z, 1 - PIT, PIT - 1); it.a = -it.a; }
+    for (const o of g.foes) {
+      if (o.born > 0) { if (Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) disc(ctx, o.x + k * 4, o.y - 2, 2, 2, '#f0d098'); continue; }
+      if (o.kind === 'scorp') drawAnimal('scorpion', o.x, o.y, 1.15, o.v < 0, t, 'evil', true);
+      else { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.x / 9); ctx.strokeStyle = '#7a5428'; ctx.lineWidth = 1.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 0, 9, 4 + k, k * .8, 0, TAU); ctx.stroke(); } ctx.restore(); }
+    }
+    const blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;
+    if (!blink) {                                                  // the growing tail follows the path the head took
+      let left = 7, n = 0; const seg = [];
+      for (let i = 1; i < g.trail.length && n < g.len; i++) {
+        const a = g.trail[i - 1], c = g.trail[i]; left += Math.hypot(a.x - c.x, a.y - c.y);
+        if (left >= 6) { left = 0; seg.push(c); n++; }
       }
-      if (Math.hypot(it.x - g.x, it.z - g.z) < 1) {
-        it.life = 0;
-        if (it.kind === 'chili') { g.hot = 6; miniShout('CHILI FIRE!', '#ff5a2a'); Sound.play('star'); }
-        else eat(it.kind === 'gold' ? 5 : 1, it.kind === 'gold' ? '#ffd23f' : undefined);
-      }
+      for (let i = seg.length - 1; i >= 0; i--) { const s = seg[i], r = 4.6 - 2.6 * i / Math.max(8, g.len); outlineCircle(s.x, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, r, g.hot > 0 ? (i % 2 ? '#ff7a2a' : '#ffd23f') : i % 2 ? '#5cb338' : '#3f8a22'); if (i % 2 === 0) { ctx.fillStyle = '#e9f5a1'; ctx.fillRect(s.x - 1, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, 2, 2); } }
     }
-    g.items = g.items.filter(it => it.life > 0);
-    while (g.items.filter(it => it.kind === 'beetle').length < 3) { const n = g.items.length; GAMES[4].spawn(g, 'beetle'); if (g.items.length === n) break; }
-    // scorpions march their rounds
-    const want = st === 0 ? 1 : st === 1 ? 3 : 4;
-    while (g.scorps.length < want) { const i = g.n++, side = g.x > 0 ? -1 : 1; g.scorps.push({ x: side * (PIT - 1), z: (hash2(i, 5) - .5) * 18, a: side > 0 ? Math.PI : 0 }); }
-    for (const s of g.scorps) {
-      const near = Math.hypot(s.x - g.x, s.z - g.z);
-      s.a += Math.sin(MINI.clock * .9 + s.z * .3) * dt;
-      if (st > 0 && near < 6 && g.hot <= 0) { const to = Math.atan2(g.z - s.z, g.x - s.x); s.a += clamp(Math.atan2(Math.sin(to - s.a), Math.cos(to - s.a)), -dt, dt); }
-      s.x += Math.cos(s.a) * 2 * dt; s.z += Math.sin(s.a) * 2 * dt;
-      if (Math.abs(s.x) > PIT - 1) { s.x = clamp(s.x, 1 - PIT, PIT - 1); s.a = Math.PI - s.a; }
-      if (Math.abs(s.z) > PIT - 1) { s.z = clamp(s.z, 1 - PIT, PIT - 1); s.a = -s.a; }
-      if (near < .95) { if (g.hot > 0) { s.dead = true; eat(4, '#ff8a2a'); Sound.play('break'); } else if (miniHurt()) s.dead = true; }
-    }
-    g.scorps = g.scorps.filter(s => !s.dead);
-    for (const c of g.cacti) {
-      if (c.gone > 0) { c.gone -= dt; continue; }
-      if (Math.hypot(c.x - g.x, c.z - g.z) < .66) {
-        if (g.hot > 0) { c.gone = 14; eat(2, '#9dff8a'); Sound.play('break'); MINI.shake = .15; }
-        else { miniHurt(); g.dir = g.want = Math.atan2(g.z - c.z, g.x - c.x); g.x = c.x + Math.cos(g.dir) * 1; g.z = c.z + Math.sin(g.dir) * 1; }
-      }
-    }
-    g.weedT -= dt;
-    if (g.weedT <= 0 && st > 0) { g.weedT = 3.5 - st * .6; const i = g.n++, s = hash2(i, 1) > .5 ? 1 : -1; g.weeds.push({ x: -s * (PIT + 2), z: clamp(g.z + (hash2(i, 2) - .5) * 9, -11, 11), v: s * (6 + hash2(i, 3) * 3) }); }
-    for (const w of g.weeds) { w.x += w.v * dt; if (Math.hypot(w.x - g.x, w.z - g.z) < 1.2 && g.hot <= 0) miniHurt(); }
-    g.weeds = g.weeds.filter(w => Math.abs(w.x) < PIT + 3);
-    g.wormT -= dt;
-    if (g.wormT <= 0 && st === 2) { g.wormT = 3.2; g.worms.push({ x: clamp(g.x + Math.cos(g.dir) * speed * .9, 1 - PIT, PIT - 1), z: clamp(g.z + Math.sin(g.dir) * speed * .9, 1 - PIT, PIT - 1), t: 0 }); }
-    for (const w of g.worms) { w.t += dt; if (w.t > 1.2 && w.t < 1.9 && Math.hypot(w.x - g.x, w.z - g.z) < 1.65) miniHurt(); if (w.t > 1.2 && !w.boom) { w.boom = true; MINI.shake = .3; Sound.play('break'); } }
-    g.worms = g.worms.filter(w => w.t < 2.2);
-    // biting your own tail
-    let gone = 0;
-    for (let k = 1; k < g.path.length && gone < g.len * .55; k++) {
-      gone += Math.hypot(g.path[k][0] - g.path[k - 1][0], g.path[k][1] - g.path[k - 1][1]);
-      if (gone > 2.6 && g.hot <= 0 && Math.hypot(g.path[k][0] - g.x, g.path[k][1] - g.z) < .5) { miniHurt(); break; }
-    }
-  },
-  draw(g, t) {
-    const st = Math.max(0, g.stage);
-    const fog = ['#f4dc9c', '#e89868', '#34406c'][st];
-    skyFill(fog, fog, fog);
-    R3.begin({ x: g.x * .45, y: 17, z: g.z * .5 - 13.5, pitch: .9, f: 330, h: H * .5 }, fog, 30, 62);
-    const sand = [['#e8bc62', '#e2b45a'], ['#cf8a50', '#c88248'], ['#52548a', '#4c4e82']][st];
-    R3.face([[-60, -.02, -60], [60, -.02, -60], [60, -.02, 60], [-60, -.02, 60]], hexShade(sand[0], -34), { floor: true });
-    const cell = PIT * 2 / 8;
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const x = -PIT + i * cell, z = -PIT + j * cell; R3.face([[x, 0, z], [x + cell, 0, z], [x + cell, 0, z + cell], [x, 0, z + cell]], sand[(i + j) & 1], { floor: true }); }
-    for (let i = 0; i < 50; i++) { const x = (hash2(i, 70) - .5) * PIT * 2, z = (hash2(i, 71) - .5) * PIT * 2; R3.face([[x - .8, .01, z], [x, .01, z + .2], [x + .8, .01, z], [x, .01, z + .06]], hexShade(sand[0], -22), { floor: true }); }
-    for (let k = 0; k < 40; k++) {                                  // the sandstone wall round the pit
-      const side = k % 4, u = -PIT + (Math.floor(k / 4) + .5) * PIT * 2 / 10, e = PIT + 1, x = side === 0 ? u : side === 1 ? u : side === 2 ? -e : e, z = side === 0 ? e : side === 1 ? -e : u;
-      R3.lump(x, -.2, z, 1.35, k + 3, ['#b4784a', '#a06844', '#6a5878'][st], side === 1 ? .28 : .7);
-      if (side !== 1 && k % 3 === 0) treeModel(x + Math.sign(x) * 2.5, 0, z + Math.sign(z) * 2.5, 1.2, 'cactus', k);
-    }
-    for (const s of g.sand) { for (const [r, c] of [[s.r, -30], [s.r * .66, -48], [s.r * .3, -66]]) { const pts = []; for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + t * .5 * (1 - r / 3); pts.push([s.x + Math.cos(a) * r, .02 + (s.r - r) * .002, s.z + Math.sin(a) * r]); } R3.face(pts, hexShade(sand[0], c), { floor: true }); } }
-    for (const c of g.cacti) { if (c.gone > 0) { R3.lump(c.x, 0, c.z, .35, 5, '#57ab5e', .4); continue; } treeModel(c.x, 0, c.z, .95, 'cactus', Math.floor(c.x * 7)); }
-    for (const it of g.items) {
-      const bob = Math.sin(t * 9 + it.x) * .05;
-      R3.spot(it.x, it.z, .6, .25);
-      if (it.kind === 'chili') { R3.tube([[it.x - .5, .5, it.z - .2, .03], [it.x - .2, .55, it.z, .26], [it.x + .25, .7, it.z + .05, .3], [it.x + .45, .9, it.z, .18]], '#e8262e', { sides: 8 }); R3.tube([[it.x + .45, .92, it.z, .12], [it.x + .6, 1.2, it.z, .04]], '#3f9a3a', { sides: 6 }); R3.ball(it.x, .7, it.z, .85 + Math.sin(t * 6) * .12, '#ff8a2a', { flat: true, alpha: .28 }); continue; }
-      const gold = it.kind === 'gold', fx = Math.cos(it.a), fz = Math.sin(it.a);
-      for (const s of [-1, 1]) for (let k = -1; k <= 1; k++) { const run = Math.sin(t * 20 + k * 2 + s) * .14; R3.tube([[it.x + fx * k * .2, .25, it.z + fz * k * .2, .05], [it.x - fz * s * .55 + fx * (k * .3 + run), .03, it.z + fx * s * .55 + fz * (k * .3 + run), .025]], '#3a2418', { sides: 4 }); }
-      R3.tube([[it.x - fx * .42, .28, it.z - fz * .42, .08, .06], [it.x - fx * .2, .34 + bob, it.z - fz * .2, .34, .24], [it.x + fx * .14, .34 + bob, it.z + fz * .14, .3, .22], [it.x + fx * .3, .3, it.z + fz * .3, .16, .12]], (i, k) => k === 4 ? (gold ? '#c88a08' : '#0e4a44') : gold ? '#ffd23f' : '#1f9a86', { sides: 9 });
-      R3.egg(it.x + fx * .45, .3, it.z + fz * .45, .15, .12, .15, gold ? '#e8a818' : '#14322e');
-      if (gold) { R3.ball(it.x, .4, it.z, .8, '#fff2a0', { flat: true, alpha: .3 + .15 * Math.sin(t * 8) }); }
-      if (gold && it.life < 2 && Math.floor(t * 8) % 2) R3.ball(it.x, 1.2, it.z, .15, '#ffffff', { flat: true });
-    }
-    for (const s of g.scorps) {
-      const fx = Math.cos(s.a), fz = Math.sin(s.a), p = (f, side, y) => [s.x + fx * f - fz * side, y, s.z + fz * f + fx * side], red = '#c23a2a', dk = '#7a2018';
-      R3.spot(s.x, s.z, 1, .25);
-      R3.tube([[...p(-.45, 0, .32), .22, .17], [...p(0, 0, .36), .42, .25], [...p(.4, 0, .34), .34, .21], [...p(.65, 0, .3), .16, .12]], (i, k) => i === 1 && k % 3 === 0 ? dk : red, { sides: 9 });
-      R3.tube([[...p(-.45, 0, .35), .17], [...p(-.95, 0, .55), .14], [...p(-1.15, 0, 1.05), .12], [...p(-.85, 0, 1.42), .11], [...p(-.4, 0, 1.35), .09]], (i) => i % 2 ? dk : red, { sides: 6 });
-      R3.tube([[...p(-.4, 0, 1.35), .15], [...p(.02, 0, 1.0), .008]], '#ffd23f', { sides: 6 });
-      for (const side of [-1, 1]) {
-        const snap = Math.sin(t * 7 + s.x) * .1;
-        R3.tube([[...p(.4, side * .25, .3), .1], [...p(.75, side * .75, .42), .09], [...p(1.1, side * .6, .36), .2, .14]], red, { sides: 6 });
-        for (const j of [-1, 1]) R3.tube([[...p(1.15, side * .6 + j * .11, .36), .08], [...p(1.6, side * .6 + j * (.06 + snap), .34), .01]], dk, { sides: 5 });
-        for (let k = 0; k < 3; k++) R3.tube([[...p(.2 - k * .28, side * .3, .3), .055], [...p(.25 - k * .42 + Math.sin(t * 14 + k * 2 + side) * .12, side * .9, .02), .025]], dk, { sides: 4 });
-        eye3(...p(.66, side * .12, .44), .065);
-      }
-    }
-    for (const w of g.weeds) { const spin = t * 9 * Math.sign(w.v); R3.spot(w.x, w.z, 1, .25); for (let k = 0; k < 7; k++) { const nodes = [], tilt = k * .9 + spin; for (let j = 0; j <= 8; j++) { const a = j / 8 * TAU; nodes.push([w.x + Math.cos(a + spin) * .95 * Math.cos(tilt * .3 + k), .95 + Math.sin(a + spin) * .95, w.z + Math.cos(a + spin) * .95 * Math.sin(tilt * .3 + k), .06]); } R3.tube(nodes, k % 2 ? '#8a6432' : '#b08a4a', { sides: 4, caps: false }); } }
-    for (const w of g.worms) {
-      if (w.t < 1.2) { const R = 1.9 * Math.min(1, w.t / .5), pts = []; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; pts.push([w.x + Math.cos(a) * R, .04, w.z + Math.sin(a) * R]); } R3.face(pts, Math.floor(w.t * 10) % 2 ? '#d84a2a' : '#8a3a20', { floor: true, alpha: .65 }); for (let k = 0; k < 6; k++) R3.lump(w.x + (hash2(k, 1) - .5) * 2.4, -.2, w.z + (hash2(k, 2) - .5) * 2.4, .25 + w.t * .15, k + Math.floor(t * 12), hexShade(sand[0], -40), .6); }
-      else {
-        const h = Math.sin((w.t - 1.2) / 1 * Math.PI) * 3.6;
-        R3.tube([[w.x, -.5, w.z, 1.35], [w.x, h * .35, w.z, 1.15], [w.x + .2, h * .7, w.z, 1.05], [w.x + .4, h, w.z - .2, 1.2]], (i, k) => k % 3 === 0 ? '#a85a6a' : i % 2 ? '#d87a7a' : '#c86a70', { sides: 11, caps: false });
-        const top = []; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU; top.push([w.x + .4 + Math.cos(a) * 1.0, h + .02, w.z - .2 + Math.sin(a) * 1.0]); }
-        R3.face(top, '#3a0c18', { bias: -.4 });
-        for (let k = 0; k < 11; k += 1) { const a = k / 11 * TAU; R3.tube([[w.x + .4 + Math.cos(a), h, w.z - .2 + Math.sin(a), .14], [w.x + .4 + Math.cos(a) * .55, h + .45, w.z - .2 + Math.sin(a) * .55, .01]], '#fff4dc', { sides: 4 }); }
-      }
-    }
-    // the snake: one smooth body laid along the path it has travelled
-    const nodes = [], step = .42; let acc = 0, at = [g.x, g.z];
-    nodes.push(at.slice());
-    for (let k = 0; k < g.path.length && nodes.length * step < g.len * .55 + 1; k++) {
-      const p = g.path[k]; let d = Math.hypot(p[0] - at[0], p[1] - at[1]);
-      while (acc + d >= step) { const u = (step - acc) / d; at = [at[0] + (p[0] - at[0]) * u, at[1] + (p[1] - at[1]) * u]; nodes.push(at.slice()); d = Math.hypot(p[0] - at[0], p[1] - at[1]); acc = 0; }
-      acc += d; at = p.slice();
-    }
-    const hot = g.hot > 0, skin = hot ? '#e0662c' : '#6f8c34', mark = hot ? '#ffd23f' : '#3f5320', rim = hot ? '#fff0a0' : '#c9b860', n = nodes.length;
-    const wave = nodes.map((p, i) => {                                // the body ripples sideways as it travels
-      const a = nodes[Math.max(0, i - 1)], b = nodes[Math.min(n - 1, i + 1)], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
-      const sway = Math.sin(i * .85 - g.len - (g.x + g.z) * 1.6) * .24 * Math.min(1, i / 4);
-      return [p[0] - (a[1] - b[1]) / d * sway, p[1] + (a[0] - b[0]) / d * sway];
-    });
-    const spine = wave.map((p, i) => { const r = .4 * Math.min(1, (n - i) / (n * .6) + .05) * (i < 2 ? .82 : 1); return [p[0], r * .82 + .02, p[1], r, r * .8]; });
-    const scales = coatPaint(12, mixHex(skin, '#1c2408', .2), skin, '#e8dca4');
-    if (n > 2) R3.tube(spine, (i, k) => { const m = i % 4; if (m < 2 && k >= 5 && k <= 6) return mark; if ((m === 0 && (k === 4 || k === 7)) || (m === 2 && k >= 5 && k <= 6)) return rim; return scales(i, k); }, { sides: 12, smooth: 2 });
-    for (let i = 0; i < n; i += 2) R3.spot(wave[i][0], wave[i][1], .42, .18);
-    const fx = Math.cos(g.dir), fz = Math.sin(g.dir), hp = (f, side, y) => [g.x + fx * f - fz * side, y, g.z + fz * f + fx * side];
-    R3.tube([[...hp(-.2, 0, .36), .3, .26], [...hp(.2, 0, .44), .46, .28], [...hp(.55, 0, .42), .38, .23], [...hp(.9, 0, .38), .22, .15], [...hp(1.08, 0, .36), .1, .08]],
-      (i, k) => i < 3 && k >= 5 && k <= 6 ? mark : scales(i, k), { sides: 12, smooth: 3 });
-    for (const s of [-1, 1]) { const e = hp(.52, s * .29, .62); R3.ball(...e, .095, '#e0a21c', { flat: true, bias: -.6 }); R3.ball(e[0] + fx * .03, e[1] + .02, e[2] + fz * .03, .045, '#140c04', { flat: true, bias: -.8 }); }
-    if (Math.floor(t * 5) % 3 === 0) { R3.tube([[...hp(1.05, 0, .46), .05], [...hp(1.5, 0, .42), .04]], '#e8305a', { sides: 4 }); for (const s of [-1, 1]) R3.tube([[...hp(1.5, 0, .42), .04], [...hp(1.82, s * .2, .42), .008]], '#e8305a', { sides: 4 }); }
-    if (hot || g.dashT > 0) for (let i = 1; i < n; i += 2) R3.ball(nodes[i][0] + Math.sin(t * 20 + i) * .3, .7 + Math.abs(Math.sin(t * 13 + i)) * .6, nodes[i][1], .2, hot ? (i % 4 === 1 ? '#ffd23f' : '#ff5a2a') : '#fff6d0', { flat: true, alpha: .7 });
-    R3.end();
-    if (st === 2) { ctx.fillStyle = 'rgba(20,20,70,.14)'; fillScreen(); }
+    drawHero('snake', p, 0, t, Math.abs(p.vx) > 8);
+    if (g.strike > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(p.x + p.dir * 10, p.y - 8 + k * 5); ctx.lineTo(p.x + p.dir * 22, p.y - 8 + k * 7); ctx.stroke(); } }
+    drawBits(0);
+    if (st === 1) { darken('rgba(196,144,96,.28)', v); ctx.fillStyle = 'rgba(255,225,170,.5)'; for (let i = 0; i < 44; i++) ctx.fillRect((hash2(i, 1) * v.w + t * (220 + i * 5)) % v.w, hash2(i, 3) * v.h, 4 + hash2(i, 4) * 12, 1); }
   }
 };
 
