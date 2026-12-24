@@ -704,6 +704,7 @@ function drawComputer(x, y, laptop) {            // our own little pictures, not
 function drawTitle__download(previous) {
   previous();
   text('v' + GAME_VERSION, 6, H - 12, 7, '#fff', 'left');
+  if (SecretAccess.unlocked) UI.button(32, H - 21, 72, 18, 'Dev Menu', () => { G.screen = 'secretMenu'; G.screenTime = 0; UI.reset(); }, { size: 8, color: '#3d3660' });
   if (canDownload()) UI.button(W - 108, H - 21, 102, 18, '\u2193 Download App', () => go('download'), { size: 8, color: '#6b3fc0' });
 }
 

@@ -494,7 +494,8 @@ function loop(now) {
 }
 
 /* Secret access: hidden title-screen animal sequence, then normal code entry. */
-const SecretAccess = { code: '', infinite: false, savedCoins: 0, biome: 0, level: 0 };
+const SecretAccess = { code: '', infinite: false, savedCoins: 0, biome: 0, level: 0,
+  unlocked: (() => { try { return localStorage.getItem('orion-dev') === '1'; } catch (_) { return false; } })() };
 
 const SecretAnimalSequence = { animal: null, count: 0, step: 0, startIndex: -1, awaitingStar: false };
 
@@ -605,7 +606,7 @@ function eraseSecret() {
 }
 
 function submitSecret() {
-  if (SecretAccess.code.toLowerCase() === 'valens31') G.screen = 'secretMenu';
+  if (SecretAccess.code.toLowerCase() === 'valens31') { G.screen = 'secretMenu'; SecretAccess.unlocked = true; try { localStorage.setItem('orion-dev', '1'); } catch (_) {} }
   else Sound.play('deny');
   SecretAccess.code = '';
   UI.reset();

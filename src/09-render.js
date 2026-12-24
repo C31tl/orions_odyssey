@@ -394,41 +394,43 @@ const Z_EFFECT = {
   hedgehog: 'rolls forward fast', bat: 'swoops down from the air', hyena: 'stuns nearby foes'
 };
 
-/* bottom-left card on keyboard: animals show one line about Z, all the time.
-   Orion and the Golden Sheep have their own fuller card. */
+/* the Golden Sheep has every ability, so its card lists every control, all the time */
+const SHEEP_CARD = [
+  '[Z] Golden headbutt: breaks cracked stone',
+  '[SPACE] 3 extra jumps in air, hold to glide',
+  '[\u2191] Climb walls   [\u2193] Dive in water',
+  'No cold. Fleece shield regrows (not in bosses)'
+];
+
+/* bottom-left card on keyboard: an animal shows what its Z does, all the time, and nothing that
+   every animal shares. Orion keeps a fuller card for the first seconds. */
+const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
+
 function controlsCard(p, t) {
-  const a = p.form && ANIMALS[p.form];
-  if (a && Z_EFFECT[p.form]) {
-    const line = p.form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : '[Z] ' + a.z.split(' (')[0] + ': ' + Z_EFFECT[p.form];
-    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText(line).width) + 36; ctx.restore();
-    panel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
+  if (p.form) {
+    const sheep = p.form === 'goldsheep', lines = sheep ? SHEEP_CARD : [zLine(p.form)];
+    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36; ctx.restore();
+    const h = 9 + lines.length * 9, y = H - 4 - h;
+    panel(4, y, w, h, 'rgba(20,16,40,.6)');
     drawAnimal(p.form, 16, H - 7, .8, false, t, 'orion', false);
-    text(line, 31, H - 17, 7, '#cfeff5');
+    lines.forEach((l, i) => text(l, 31, y + 5 + i * 9, 7, sheep && !i ? '#ffd23f' : '#cfeff5'));
     return;
   }
-  const key = (p.form || 'orion') + ':' + G.biomeIndex + '.' + G.levelIndex + '.' + G.stageIndex;
+  const key = 'orion:' + G.biomeIndex + '.' + G.levelIndex + '.' + G.stageIndex;
   if (p.cardKey !== key) { p.cardKey = key; p.cardAt = G.time; }
-  const full = G.tutorial || G.time - p.cardAt < 4;
-  if (!full) {                                     // a small chip leaves the ground in view
-    const name = a ? a.name + '  [Z]' : 'Orion  [E]';
-    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText(name).width) + 32; ctx.restore();
+  if (!(G.tutorial || G.time - p.cardAt < 4)) {    // a small chip leaves the ground in view
+    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText('Orion  [E]').width) + 32; ctx.restore();
     panel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
-    if (a) drawAnimal(p.form, 15, H - 7, .8, false, t, 'orion', false); else drawSprite(orionSprites.idle, 15, H - 6, .6, false);
-    text(name, 27, H - 17, 7, a ? '#3df5ff' : '#ffcf4d');
+    drawSprite(orionSprites.idle, 15, H - 6, .6, false);
+    text('Orion  [E]', 27, H - 17, 7, '#ffcf4d');
     return;
   }
-  const title = a ? a.name + '   [Z] ' + a.z.split(' (')[0] : 'Orion';
-  const lines = a ? ['[\u2190][\u2192] Move   [SPACE] Jump   [Q] Orion'] : ['[\u2190][\u2192] Move  [SPACE] Jump  [E] Possess'];
-  if (a && firstSight('ability:' + p.form, G.level)) lines.push(a.ability);
-  const h = 17 + lines.length * 9, y = H - 4 - h;
-  ctx.save(); ctx.font = 'bold 7px monospace';
-  const w = Math.max(150, ...lines.map(l => ctx.measureText(l).width + 40));
-  ctx.restore();
-  panel(4, y, Math.ceil(w), h, 'rgba(20,16,40,.6)');
-  if (a) drawAnimal(p.form, 18, H - 7, 1.1, false, t, 'orion', p.form !== 'owl');
-  else drawSprite(orionSprites.idle, 18, H - 6, .8, false);
-  text(title, 33, y + 4, 8, a ? '#3df5ff' : '#ffcf4d');
-  lines.forEach((l, i) => text(l, 33, y + 15 + i * 9, 7, a && i ? '#cfeff5' : '#e8e0f5'));
+  const line = '[\u2190][\u2192] Move  [SPACE] Jump  [E] Possess';
+  ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(150, ctx.measureText(line).width + 40)); ctx.restore();
+  panel(4, H - 30, w, 26, 'rgba(20,16,40,.6)');
+  drawSprite(orionSprites.idle, 18, H - 6, .8, false);
+  text('Orion', 33, H - 26, 8, '#ffcf4d');
+  text(line, 33, H - 15, 7, '#e8e0f5');
 }
 
 function drawHUD() {
@@ -474,12 +476,17 @@ function drawHUD() {
 
   /* form card (moved up on touchscreens, where thumbs cover the bottom) */
   if (DeviceInfo.mobile) {
-    panel(4, 68, 128, 30, 'rgba(20,16,40,.72)');
     if (p.form) {
+      const lines = p.form === 'goldsheep'
+        ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb walls. Down: dive', 'No cold. Fleece shield (not in bosses)']
+        : [Z_EFFECT[p.form]];
+      ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(128, ...lines.map(l => ctx.measureText(l).width + 46))); ctx.restore();
+      panel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
       drawAnimal(p.form, 22, 94, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');
-      text(ANIMALS[p.form].name, 42, 72, 9, '#3df5ff');
-      text(ANIMALS[p.form].z.split(' (')[0], 42, 85, 7, '#cfeff5');
+      text(ANIMALS[p.form].name + ': ' + ANIMALS[p.form].z.split(' (')[0], 42, 72, 8, '#3df5ff');
+      lines.forEach((l, i) => text(l, 42, 85 + i * 9, 7, '#cfeff5'));
     } else {
+      panel(4, 68, 128, 30, 'rgba(20,16,40,.72)');
       drawSprite(orionSprites.idle, 22, 95, 1, false);
       text('Orion', 42, 72, 9, '#ffcf4d');
       text('Daze, then Possess', 42, 85, 7, '#e8e0f5');

@@ -471,6 +471,13 @@ OUTFITS.push(
     rows: { 0: '.....111111.....', 1: '....12121212....', 2: '...1311111131...', 3: '...2121212121...' } }
 );
 
+/* the rarest outfit of all */
+OUTFITS.push(
+  { id: 'sheep', name: 'Golden Sheep', price: null, prize: true, how: 'Coveted: join the rare Golden Sheep.',
+    colors: { '1': '#ffd23f', '2': '#fff3b0', '3': '#b87a10', r: '#fff3b0', t: '#ffc21a', g: '#ffffff', p: '#b87a10', k: '#4a2e08', o: '#fff3b0' },
+    rows: { 0: '....12.21.21....', 1: '..331111111133..', 2: '.3221111111122..', 3: '.3.121212121.3..', 4: '..321......123..', 5: '...1............', 9: '...111111111....' } }
+);
+
 /* masks repaint the upper part of Orion's face; '.' leaves it alone */
 const MASKS = [
   { id: 'none', name: 'No mask', price: 0 },
@@ -482,10 +489,7 @@ const MASKS = [
     rows: { 0: '....1......1....', 1: '....11....11....', 2: '....121111121...', 4: '...11111111111..', 5: '...11131111311..', 6: '...11141111411..', 7: '....222222222...', 8: '.......22244....' } },
   { id: 'bunny', name: 'Bunny Ears', price: 400,
     colors: { '1': '#f4f0fa', '2': '#f29db4' },
-    rows: { 0: '....121..121....', 1: '....121..121....', 2: '....121111121...', 3: '...1111111111...' } },
-  { id: 'sheep', name: 'Golden Sheep', price: null, how: 'Coveted: join the rare Golden Sheep.',
-    colors: { '1': '#ffd23f', '2': '#fff3b0', '3': '#b87a10', r: '#fff3b0', t: '#ffc21a', g: '#ffffff', p: '#b87a10', k: '#4a2e08', o: '#fff3b0' },
-    rows: { 0: '....12.21.21....', 1: '..331111111133..', 2: '.3221111111122..', 3: '.3.121212121.3..', 4: '..321......123..', 5: '...1............', 9: '...111111111....' } }
+    rows: { 0: '....121..121....', 1: '....121..121....', 2: '....121111121...', 3: '...1111111111...' } }
 ];
 
 const SKIN_POSES = ['idle', 'run1', 'run2', 'jump'];
@@ -504,6 +508,7 @@ function makeOrion(pose, outfit, mask) {
 let wornKey = 'classic|none';
 
 function ensureSkin() {
+  if (Save.mask === 'sheep') { Save.outfit = 'sheep'; Save.mask = 'none'; }   // it used to be a mask
   const key = Save.outfit + '|' + Save.mask;
   if (key === wornKey) return;
   wornKey = key;
@@ -563,10 +568,10 @@ function drawWardrobe() {
     text('Masks', 118, 161, 8, '#d8d0ee');
     MASKS.forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));
   } else {
-    text('Won from the side detours on each map', 118, 31, 8, '#d8d0ee');
+    text('Won from the side detours, or from the Golden Sheep', 118, 31, 8, '#d8d0ee');
     OUTFITS.filter(it => it.prize).forEach((it, i) => {
       card('outfit', it, 130 + (i % 3) * 112, 46 + Math.floor(i / 3) * 74, 100);
-      text(it.how.replace('Prize: ', '').split(',')[0], 180 + (i % 3) * 112, 106 + Math.floor(i / 3) * 74, 7, '#bfe9ff', 'center');
+      text(it.id === 'sheep' ? 'Rare encounter' : it.how.replace('Prize: ', '').split(',')[0], 180 + (i % 3) * 112, 106 + Math.floor(i / 3) * 74, 7, '#bfe9ff', 'center');
     });
   }
   text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
