@@ -2,7 +2,7 @@
    25  SIDE DETOURS: one side-view minigame per kingdom
    Optional. Reaching a goal earns relics; the last goal earns a costume.
    ===================================================================== */
-const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: null, last: 0, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0 };
+const MINI = { b: 0, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, g: null, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0 };
 
 const miniSave = b => (Save.mini || {})[b] || { best: 0, tier: 0 };
 const miniUnlocked = b => levelUnlocked(b, 2);                 // the path opens once two levels are done
@@ -20,7 +20,7 @@ function newStage(g, names) { const s = stage3(g, GAMES[MINI.b].time); if (g.sta
 
 /* ---------- running a game ---------- */
 function startMini(b, dev) {                                  // dev: a test run from the developer menu
-  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(miniView()), last: G.time });
+  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(miniView()) });
   miniBits = [];
   Keys.clear();
   go('mini');
@@ -39,6 +39,7 @@ function finishMini() {
     writeSave();
   }
   MINI.phase = 'over'; MINI.t = 0; MINI.banner = null;
+  Keys.clear();
   UI.reset();
   Sound.play(tier ? 'win' : 'deny');
 }
@@ -56,6 +57,15 @@ function stepMini(dt) {
     MINI.clock += dt;
     if (MINI.hearts <= 0 || MINI.clock >= game.time) finishMini();
   }
+}
+
+/* A detour runs on the same fixed clock as a level. Reading buttons while drawing lost any press
+   that arrived on a frame with no clock tick, which happens constantly on fast screens. */
+const miniLive = () => G.screen === 'mini' && !MINI.paused && (MINI.phase === 'ready' || MINI.phase === 'go');
+function updateMini(dt) {
+  if (!miniLive()) return;
+  if (Keys.pressed('back') || Keys.pressed('pause')) { MINI.paused = true; UI.reset(); Keys.clear(); return; }
+  stepMini(dt);
 }
 
 function prizeRow(b, y, have) {
@@ -96,18 +106,10 @@ function miniHud(game, g) {
 
 function drawMini() {
   const b = MINI.b, game = GAMES[b], t = G.time;
-  const dt = clamp(t - MINI.last, 0, .05); MINI.last = t;
-  if (Keys.pressed('back') || Keys.pressed('pause')) {
-    if (MINI.phase === 'go' || MINI.phase === 'ready') { MINI.paused = !MINI.paused; UI.reset(); }
-    else { Keys.clear(); leaveMini(); return; }
+  if (!miniLive() && (Keys.pressed('back') || Keys.pressed('pause'))) {   // during play, updateMini handles these
     Keys.clear();
-  }
-  if (!MINI.paused) {
-    let left = dt;
-    while (left > 0 && G.screen === 'mini') {
-      const step = Math.min(left, STEP); stepMini(step); left -= step;
-      if (MINI.phase === 'go' || MINI.phase === 'ready') Keys.hit = {};               // menus still need their key presses
-    }
+    if (MINI.paused) { MINI.paused = false; UI.reset(); }
+    else { leaveMini(); return; }
   }
 
   pixelText = []; backdropHeld = false; pixelSize = SCALE * ZOOM;        // one world pixel, exactly as in a level
@@ -126,7 +128,7 @@ function drawMini() {
   if (MINI.paused) {
     ctx.fillStyle = 'rgba(8,4,20,.6)'; fillScreen();
     text('Paused', W / 2, 82, 18, '#ffcf4d', 'center');
-    UI.button(W / 2 - 60, 116, 120, 24, 'Keep playing', () => { MINI.paused = false; MINI.last = G.time; });
+    UI.button(W / 2 - 60, 116, 120, 24, 'Keep playing', () => { MINI.paused = false; });
     UI.button(W / 2 - 60, 146, 120, 24, MINI.dev ? 'Developer menu' : 'Back to the map', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'intro') {
     ctx.fillStyle = 'rgba(8,4,20,.66)'; fillScreen();

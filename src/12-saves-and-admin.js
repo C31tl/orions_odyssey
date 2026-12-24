@@ -407,6 +407,7 @@ function frameUpdate(dt) {
   G.screenTime += dt;
   G.fade = Math.max(0, G.fade - dt * 2.5);
   if (G.screen === 'play') updatePlay(dt);
+  if (G.screen === 'mini') updateMini(dt);
 }
 
 function frameDraw(dt) {
@@ -472,13 +473,14 @@ function loop(now) {
   if (elapsed > 0.1) elapsed = 0.1;
   acc += elapsed;
   let stepped = false;
-  const wasPlaying = G.screen === 'play' && !G.paused && !G.confirmLeave;
+  const inAction = () => (G.screen === 'play' && !G.paused && !G.confirmLeave) || miniLive();
+  const wasPlaying = inAction();
   while (acc >= STEP) {
     acc -= STEP;
     frameUpdate(STEP);
     if (!stepped && wasPlaying) {
       /* one-shot inputs belong to the first simulation step only */
-      if (G.screen === 'play' && !G.paused && !G.confirmLeave) Keys.clear();
+      if (inAction()) Keys.clear();
     }
     stepped = true;
   }

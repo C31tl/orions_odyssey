@@ -228,7 +228,6 @@ GAMES[1] = {
 };
 
 /* ---------------- Forest: Salmon Run (bear) ---------------- */
-const BEAR = 1.75;                                              // bigger than in a level: this screen stands still
 const FISH = { pink: ['#ff9ab0', '#c85878'], red: ['#ff5a44', '#a82a20'], gold: ['#ffd23f', '#c08a10'], puff: ['#c8d860', '#7a8a2a'] };
 function drawFish(f, t) {
   if (f.kind === 'boot') {
@@ -251,83 +250,160 @@ function drawFish(f, t) {
   ctx.restore();
   if (f.kind === 'gold') for (let k = 0; k < 3; k++) fourPoint(f.x + Math.cos(t * 5 + k * 2.1) * 13, f.y + Math.sin(t * 7 + k * 2.1) * 9, 2.5, '#fff6b0');
 }
+
+/* The bear: the level sprite's body on four legs that step in turn. The step follows the distance
+   walked, so the paws do not skate. Drawn at a whole multiple so every sprite pixel stays square. */
+const BEAR = 2;
+let bearTorso = null;
+function drawBear(x, feet, dir, o) {
+  const a = ART.bear;
+  if (!bearTorso) bearTorso = rasterize(a.body, { a: a.pal[0], b: a.pal[1], c: a.pal[2], d: a.pal[3], k: '#14101c', w: '#ffffff', e: '#3df5ff' });
+  ctx.save(); ctx.translate(Math.round(x), Math.round(feet)); ctx.scale(dir < 0 ? -BEAR : BEAR, BEAR);
+  const bob = o.walking ? (Math.floor(o.stride / 8) % 2) : 0;
+  const leg = (hip, phase, far) => {                              // hip: column in the 16-wide sprite
+    let dx = 0, up = 0;
+    if (o.air) { dx = hip < 7 ? -1 : 1; up = 1; }
+    else if (o.walking) { const q = (o.stride / 32 + phase) % 1; dx = Math.round(q < .65 ? 1.5 - q / .65 * 3 : -1.5 + (q - .65) / .35 * 3); up = q >= .65 ? 1 : 0; }
+    ctx.fillStyle = far ? a.pal[1] : a.pal[0]; ctx.fillRect(hip - 8 + dx, -4, 2, 4 - up);
+    ctx.fillStyle = a.pal[3]; ctx.fillRect(hip - 8 + dx, -1 - up, 3, 1);
+  };
+  leg(3, .5, true); leg(10, .75, true);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(bearTorso, -8, -16 + bob);
+  leg(1, 0, false); if (!o.swipe) leg(8, .25, false);
+  if (o.swipe) { ctx.fillStyle = a.pal[0]; ctx.fillRect(3, -7, 4, 3); ctx.fillRect(6, -9, 3, 3); ctx.fillStyle = a.pal[3]; ctx.fillRect(8, -10, 2, 2); }   // the reaching paw
+  ctx.restore();
+}
+
+/* two banks and an island, with water between them and at both edges */
+const riverLand = v => [{ x: 24, w: v.w * .30 - 24 }, { x: v.w * .43, w: v.w * .14 }, { x: v.w * .70, w: v.w * .30 - 24 }];
+const riverChannels = v => [12, v.w * .365, v.w * .635, v.w - 12];
+const VALUE = { pink: 1, red: 2, gold: 4 };
+const loadBonus = n => n >= 5 ? 2 : n >= 3 ? 1.5 : 1;
 GAMES[2] = {
-  name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 60, goals: [30, 80, 160], unit: 'salmon', pad: ['left', 'right', 'jump', 'attack'],
-  how: 'Swipe salmon as they leap. Red are worth 2, golden 3, and a catch in mid-air adds 1. Six in a row starts a FEEDING FRENZY. Jump the logs, dodge pufferfish, and leave the boots.',
-  keys: 'Left and Right move, Space jumps, Z swipes', touch: 'Arrows move, Jump, and Punch to swipe',
-  start(v) { return { p: miniBody(v.w / 2, v.gy), fish: [], logs: [], next: .6, logNext: 7, n: 0, swipe: 0, cool: 0, stun: 0, frenzy: 0, stage: -1, caught: [], pile: [] }; },
-  meter: g => g.frenzy > 0 ? { label: 'FRENZY! x2', value: g.frenzy / 7, color: '#ff8a2a', full: true } : { label: 'Streak ' + MINI.combo + '/6', value: MINI.combo / 6, color: '#5ce8ff' },
-  paw(g) { const p = g.p, r = g.frenzy > 0 ? 44 : 32; return box(p.dir > 0 ? p.x - 4 : p.x - r + 4, p.y - 42, r, 40); },
+  name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 75, goals: [30, 80, 150], unit: 'salmon', pad: ['left', 'right', 'jump', 'attack'],
+  how: 'Swipe leaping salmon, then carry them to your cub to score. A load of 3 counts x1.5, 5 or more x2, but a knock or a ducking spills half. Fill orders for bonus fish. Swat the hawk, and leave the island when the river rises.',
+  keys: 'Left and Right walk, Space jumps the water, Z swipes', touch: 'Arrows walk, Jump the water, Punch to swipe',
+  start(v) { return { p: miniBody(v.w * .15, v.gy), fish: [], next: .8, n: 0, swipe: 0, cool: 0, stun: 0, frenzy: 0, stage: -1, load: [], cub: 1, flying: [], order: null, orders: 0, hawk: null, hawkNext: 9, flood: 0, floodNext: 7, stride: 0, splash: 0 }; },
+  meter: g => g.load.length ? { label: 'Carrying ' + g.load.length + '/8   x' + loadBonus(g.load.length), value: g.load.length / 8, color: g.load.length >= 5 ? '#9dff8a' : '#ffd23f', full: g.load.length >= 8 } : g.frenzy > 0 ? { label: 'FRENZY! x2', value: g.frenzy / 7, color: '#ff8a2a', full: true } : { label: 'Streak ' + MINI.combo + '/6', value: MINI.combo / 6, color: '#5ce8ff' },
+  paw(g) { const p = g.p, r = g.frenzy > 0 ? 46 : 36; return box(p.dir > 0 ? p.x - 2 : p.x - r + 2, p.y - 48, r, 46); },
+  body(p) { return box(p.x - 10, p.y - 25, 20, 25); },
+  cubAt: (g, v) => g.cub ? v.w - 44 : 44,
+  sunk: g => g.flood > 2 ? 0 : g.flood > 0 ? 1 : 0,                  // the island is under while this is 1
+  floor(g, v, x) {
+    for (let i = 0; i < 3; i++) { const l = riverLand(v)[i]; if (x > l.x - 3 && x < l.x + l.w + 3 && !(i === 1 && this.sunk(g))) return v.gy; }
+    return Infinity;
+  },
+  spill(g) {                                                        // half of what is carried goes back in the river
+    const n = Math.ceil(g.load.length / 2);
+    for (let i = 0; i < n; i++) { const kind = g.load.pop(); g.flying.push({ kind, x: g.p.x, y: g.p.y - 34, tx: g.p.x + (i - n / 2) * 22, ty: g.p.y + 26, t: 0 }); }
+  },
+  newOrder(g) { const i = g.orders++, kind = ['red', 'pink', 'red', 'gold'][i % 4]; g.order = { kind, need: kind === 'gold' ? 1 : 3, have: 0, pay: kind === 'gold' ? 8 : 6 + Math.min(6, i * 2) }; },
   update(g, dt, v) {
-    const p = g.p, a = ANIMALS.bear, bed = v.gy, water = v.gy - 4, st = newStage(g, ['', 'WHITE WATER', 'MOONLIT RUN']);
+    const p = g.p, a = ANIMALS.bear, water = v.gy + 14, st = newStage(g, ['', 'THE RIVER RISES', 'MOONLIT RUN']);
+    if (!g.order) this.newOrder(g);
     g.stun = Math.max(0, g.stun - dt); g.cool = Math.max(0, g.cool - dt); g.swipe = Math.max(0, g.swipe - dt); g.frenzy = Math.max(0, g.frenzy - dt);
-    stepBody(p, dt, a, { floor: () => bed, dir: g.stun > 0 ? 0 : padX(), pace: 1.15, noJump: g.stun > 0 });
-    p.x = clamp(p.x, 16, v.w - 16);
+    const was = p.x;
+    stepBody(p, dt, a, { floor: x => this.floor(g, v, x), dir: g.stun > 0 ? 0 : padX(), pace: g.load.length >= 6 ? .92 : 1.12, noJump: g.stun > 0 });
+    p.x = clamp(p.x, 32, v.w - 32);
+    if (p.onGround) g.stride += Math.abs(p.x - was);
+    if (p.y > v.gy + 24) {                                           // fell in: swim out on the nearer bank
+      miniHurt(); this.spill(g); g.stun = .4; burst2(p.x, water, '#e0fafc', 22, 130);
+      const l = riverLand(v), to = p.x < v.w / 2 ? l[0].x + l[0].w - 16 : l[2].x + 16;
+      p.x = to; p.y = v.gy - 34; p.vx = 0; p.vy = 0;
+    }
+    if (st > 0) {                                                    // the river rises over the island now and then
+      if (g.flood > 0) g.flood = Math.max(0, g.flood - dt);
+      else if ((g.floodNext -= dt) <= 0) { g.flood = 5; g.floodNext = st === 2 ? 6 : 8; miniShout('RIVER RISING!', '#5ce8ff'); Sound.play('deny'); }
+    }
     g.next -= dt;
     if (g.next <= 0) {
-      const i = g.n++, h = k => hash2(i, k), q = h(1);
-      let kind = q < .08 ? 'puff' : q < .16 ? 'boot' : q < .25 && i > 4 ? 'gold' : q < .5 ? 'red' : 'pink';
+      const i = g.n++, h = k => hash2(i, k), q = h(1), ch = riverChannels(v);
+      let kind = q < .07 ? 'puff' : q < .14 ? 'boot' : q < .22 && i > 4 ? 'gold' : q < .52 ? 'red' : 'pink';
       if (g.frenzy > 0 && (kind === 'puff' || kind === 'boot')) kind = 'red';
-      const from = h(2) * (v.w - 120) + 60, to = clamp(from + (h(3) > .5 ? 1 : -1) * (50 + h(4) * 130), 24, v.w - 24);
-      const height = kind === 'gold' ? 66 + h(5) * 16 : 32 + h(5) * 46, grav = 260 + st * 45, vy = -Math.sqrt(2 * grav * height), air = -2 * vy / grav;
-      g.fish.push({ kind, x: from, y: water, vx: (to - from) / air, vy, grav, warn: .55, spin: 0 });
-      g.next = (g.frenzy > 0 ? .34 : .86 - st * .13) * (.7 + h(6) * .6);
+      const from = Math.floor(h(2) * 4), to = (from + 1 + Math.floor(h(3) * (h(4) > .7 ? 3 : 1.4))) % 4;
+      const height = kind === 'gold' ? 70 + h(5) * 18 : 40 + h(5) * 42, grav = 230 + st * 35, vy = -Math.sqrt(2 * grav * (height + 6)), air = -2 * vy / grav;
+      g.fish.push({ kind, x: ch[from], y: water, vx: (ch[to] - ch[from]) / air, vy, grav, warn: .55, spin: 0 });
+      g.next = (g.frenzy > 0 ? .38 : .92 - st * .12) * (.7 + h(6) * .6);
     }
-    if (st > 0 && (g.logNext -= dt) <= 0) { const left = hash2(g.n, 40) > .5; g.logs.push({ x: left ? -34 : v.w + 34, v: (left ? 1 : -1) * (70 + st * 18) }); g.logNext = 5.5 - st; }
-    if (padZ() && g.cool <= 0 && g.stun <= 0) { g.swipe = .2; g.cool = g.frenzy > 0 ? .2 : .34; g.got = 0; Sound.play('slash'); }
-    const body = beastBox('bear', p.x, p.y, BEAR, p.dir < 0, 3), paw = this.paw(g);
+    if (padZ() && g.cool <= 0 && g.stun <= 0) { g.swipe = .22; g.cool = g.frenzy > 0 ? .24 : .36; g.got = 0; Sound.play('slash'); }
+    const body = this.body(p), paw = this.paw(g);
     for (const f of g.fish) {
       if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) burst2(f.x, water, '#e0fafc', 7, 60); continue; }
       f.x += f.vx * dt; f.vy += f.grav * dt; f.y += f.vy * dt; f.spin += dt * 6;
       if (f.y > water + 2 && f.vy > 0) { f.done = true; burst2(f.x, water, '#c8f0f4', 5, 45); continue; }
       const shape = [dot(f.x, f.y, f.kind === 'puff' ? 8 : 7)];
-      if (g.swipe > 0 && touches(paw, shape)) {
+      if (g.swipe > 0 && g.load.length < 8 && touches(paw, shape)) {
         f.done = true; g.got++; burst2(f.x, f.y, '#f0feff', 10, 80);
         if (f.kind === 'boot') { g.stun = .9; MINI.combo = 0; miniPop('Old boot!', f.x * ZOOM, f.y * ZOOM - 20, '#c8a070'); Sound.play('deny'); continue; }
-        if (f.kind === 'puff') { miniHurt(); continue; }
-        MINI.combo++;
-        g.caught.push({ kind: f.kind, x: f.x, y: f.y, t: 0 });
-        const n = ({ pink: 1, red: 2, gold: 3 }[f.kind] + (p.onGround ? 0 : 1)) * (g.frenzy > 0 ? 2 : 1);
-        miniScore(n, f.x * ZOOM, f.y * ZOOM - 20, p.onGround ? undefined : '#9dff8a');
+        if (f.kind === 'puff') { miniHurt(); this.spill(g); continue; }
+        MINI.combo++; g.load.push(f.kind); if (g.frenzy > 0 && g.load.length < 8) g.load.push(f.kind);
+        Sound.play('coin'); miniPop(p.onGround ? 'Got it' : 'Mid-air!', f.x * ZOOM, f.y * ZOOM - 20, '#fff');
+        if (!p.onGround && g.load.length < 8) g.load.push('pink');                             // a leaping catch scoops an extra
+        const o = g.order;
+        if (o.kind === f.kind && ++o.have >= o.need) { miniScore(o.pay, v.w / 2 * ZOOM, 70, '#9dff8a'); miniShout('ORDER FILLED! +' + o.pay, '#9dff8a'); Sound.play('star'); this.newOrder(g); }
+        if (g.load.length >= 8) miniShout('ARMS FULL!', '#ffd23f');
         if (MINI.combo >= 6 && g.frenzy <= 0) { g.frenzy = 7; MINI.combo = 0; miniShout('FEEDING FRENZY!', '#ff8a2a'); Sound.play('star'); }
-      } else if (f.kind === 'puff' && touches(body, shape)) { f.done = true; miniHurt(); }
+      } else if (f.kind === 'puff' && touches(body, shape)) { f.done = true; miniHurt(); this.spill(g); }
     }
-    if (g.swipe <= 0 && g.got === 0) { MINI.combo = 0; g.got = -1; }                                   // a swipe at nothing
-    for (const q of g.caught) if ((q.t += dt / .55) >= 1) { q.done = true; if (g.pile.length < 18) g.pile.push(q.kind); }
-    g.caught = g.caught.filter(q => !q.done);
-    for (const l of g.logs) { l.x += l.v * dt; if (!l.done && touches(body, [box(l.x - 15, water - 6, 30, 12)])) { l.done = true; miniHurt(); } }
-    g.fish = g.fish.filter(f => !f.done); g.logs = g.logs.filter(l => l.x > -60 && l.x < v.w + 60);
+    if (g.swipe <= 0 && g.got === 0) { MINI.combo = 0; g.got = -1; }                           // a swipe at nothing
+    const cubX = this.cubAt(g, v);
+    if (g.load.length && p.onGround && Math.abs(p.x - cubX) < 26) {                             // hand the catch to the cub
+      const n = g.load.length, total = Math.round(g.load.reduce((s, k) => s + VALUE[k], 0) * loadBonus(n));
+      g.load.forEach((kind, i) => g.flying.push({ kind, x: p.x, y: p.y - 34, tx: cubX, ty: v.gy - 8, t: -i * .08 }));
+      g.load = []; miniScore(total, cubX * ZOOM, (v.gy - 40) * ZOOM, '#ffd23f'); g.cub ^= 1; Sound.play('win');
+    }
+    if (st > 0 && !g.hawk && (g.hawkNext -= dt) <= 0) { const left = hash2(++g.n, 8) > .5; g.hawk = { x: left ? -20 : v.w + 20, y: 30, state: 'circle', t: 0 }; g.hawkNext = st === 2 ? 7 : 10; miniPop('Hawk!', g.hawk.x < 0 ? 60 : v.w * ZOOM - 60, 70, '#ffb03a'); }
+    const k = g.hawk;
+    if (k) {
+      k.t += dt;
+      const flee = k.state === 'flee', tx = flee ? k.x + (k.x < v.w / 2 ? -200 : 200) : p.x, ty = flee ? -40 : k.t > 1.4 ? p.y - 22 : 34;
+      const dx = tx - k.x, dy = ty - k.y, d = Math.hypot(dx, dy) || 1, sp = flee ? 190 : k.t > 1.4 ? 118 : 80;
+      k.x += dx / d * Math.min(d, sp * dt); k.y += dy / d * Math.min(d, sp * dt); k.dir = dx < 0 ? -1 : 1;
+      const hb = box(k.x - 10, k.y - 8, 20, 14);
+      if (!flee && g.swipe > 0 && overlap(paw, hb)) { k.state = 'flee'; burst2(k.x, k.y, '#c8a070', 14, 100); miniScore(3, k.x * ZOOM, k.y * ZOOM - 20, '#9dff8a'); Sound.play('break'); }
+      else if (!flee && overlap(body, hb)) { k.state = 'flee'; if (g.load.length) { this.spill(g); miniShout('THE HAWK SNATCHED SOME!', '#ff8a8a'); Sound.play('hurt'); } else miniHurt(); }
+      if (flee && (k.y < -30 || k.x < -30 || k.x > v.w + 30)) g.hawk = null;
+    }
+    if (MINI.clock + dt >= this.time && g.load.length) { miniScore(g.load.reduce((s, x) => s + VALUE[x], 0), p.x * ZOOM, p.y * ZOOM - 40); g.load = []; }   // what you hold still counts
+    for (const q of g.flying) q.t += dt / .55;
+    g.flying = g.flying.filter(q => q.t < 1); g.fish = g.fish.filter(f => !f.done);
   },
   draw(g, t, v) {
-    const b = BIOMES[2], st = Math.max(0, g.stage), water = v.gy - 4, p = g.p;
-    if (st === 2) darken('rgba(8,12,50,.5)', v);
-    for (let i = -1; i < v.w / 46 + 1; i++) { const x = i * 46 + hash2(i, 3) * 20, h = 40 + hash2(i, 4) * 36; ctx.fillStyle = '#3a2a22'; ctx.fillRect(x - 3, water - 22, 6, 14); for (let k = 0; k < 3; k++) poly(ctx, [[x - 20 + k * 4, water - 16 - k * h / 5], [x, water - 16 - k * h / 5 - h / 2.4], [x + 20 - k * 4, water - 16 - k * h / 5]], st === 2 ? '#16342e' : '#2f6a44'); }
-    const far = water - 30, night = st === 2;
-    miniGround(b, 0, far - 6, v.w, far);
-    ctx.fillStyle = night ? '#163a62' : '#2f86ac'; ctx.fillRect(-4, far, v.w + 8, v.h - far);
-    ctx.fillStyle = night ? '#4a78a8' : '#9adcea';
-    for (let i = 0; i < 16; i++) ctx.fillRect(((hash2(i, 31) * v.w + t * (16 + st * 14)) % (v.w + 20)) - 10, far + 3 + (i % 4) * 6, 6 + hash2(i, 32) * 9, 1);
-    for (let i = 0; i < 9; i++) { const x = i * v.w / 8 + hash2(i, 33) * 24 - 12, sway = Math.sin(t * 2 + i) * 1.5; for (let k = 0; k < 4; k++) { ctx.fillStyle = night ? '#234a3a' : '#4f9a4a'; ctx.fillRect(x + k * 3 + sway, far - 8 - (k % 2) * 5, 1.5, 10 + (k % 2) * 5); } }
-    for (let i = 0; i < 15; i++) outlineCircle(i * v.w / 14 + hash2(i, 9) * 14, v.gy + 15, 8 + hash2(i, 10) * 4, night ? '#3a4a66' : '#7f908c', night ? '#1a2a44' : '#3a5a60');
-    const flat = v.w - 40;                                                    // the catch is piled on a flat rock
-    disc(ctx, flat, far + 3, 30, 7, '#2b1b30'); disc(ctx, flat, far + 2, 29, 6, night ? '#4a5470' : '#a8a49c');
-    const lay = i => ({ x: flat - 18 + (i % 6) * 7.2 + (i / 6 | 0) * 2, y: far - 1 - (i / 6 | 0) * 4.5 });
-    g.pile.forEach((kind, i) => { const q = lay(i), [c1, c2] = FISH[kind]; disc(ctx, q.x, q.y, 5.5, 2.8, '#2b1b30'); disc(ctx, q.x, q.y, 4.6, 2, c1); poly(ctx, [[q.x - 3, q.y], [q.x - 8, q.y - 3], [q.x - 8, q.y + 3]], c2); });
-    const step = Math.abs(p.vx) > 8 && p.onGround;
-    if (!(MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2)) drawAnimal('bear', p.x, p.y, BEAR, p.dir < 0, t, 'orion', step, 1 + p.squash * .5, 1 - p.squash * .5);
-    drawStar(p.x, p.y - 37, 4, t, '#ffcf4d');
-    ctx.fillStyle = st === 2 ? 'rgba(40,90,140,.5)' : 'rgba(96,196,216,.45)'; ctx.fillRect(-4, water, v.w + 8, v.h - water);
-    ctx.fillStyle = st === 2 ? '#8ab8e8' : '#e0fafc';
-    for (let i = 0; i < 34; i++) { const flow = 30 + st * 30, x = ((hash2(i, 1) * v.w + t * flow) % (v.w + 20)) - 10; ctx.fillRect(x, water + (i % 5) * 8 + (i % 5 ? 2 : 0), 5 + hash2(i, 2) * (st === 1 ? 16 : 8), 1.5); }
-    for (const l of g.logs) { const x = l.x; ctx.fillStyle = '#2b1b30'; ctx.fillRect(x - 16, water - 7, 32, 14); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 15, water - 6, 30, 12); ctx.fillStyle = '#6e4424'; for (let i = -10; i < 10; i += 12) ctx.fillRect(x + i, water - 1, 8, 2); disc(ctx, x + (l.v > 0 ? 14 : -14), water, 3, 6, '#d8a870'); }
+    const b = BIOMES[2], st = Math.max(0, g.stage), night = st === 2, gy = v.gy, water = gy + 14, p = g.p;
+    if (night) darken('rgba(8,12,50,.45)', v);
+    for (let i = -1; i < v.w / 46 + 1; i++) { const x = i * 46 + hash2(i, 3) * 20, h = 40 + hash2(i, 4) * 36; ctx.fillStyle = '#3a2a22'; ctx.fillRect(x - 3, gy - 14, 6, 18); for (let k = 0; k < 3; k++) poly(ctx, [[x - 20 + k * 4, gy - 8 - k * h / 5], [x, gy - 8 - k * h / 5 - h / 2.4], [x + 20 - k * 4, gy - 8 - k * h / 5]], night ? '#16342e' : '#2f6a44'); }
+    ctx.fillStyle = night ? '#163a62' : '#2f86ac'; ctx.fillRect(-4, gy + 2, v.w + 8, v.h - gy);
+    const flood = g.flood;                                          // 5..2 is the warning, 2..0 is under water
+    riverLand(v).forEach((l, i) => {
+      const sink = i === 1 && this.sunk(g) ? 22 : 0, shake = i === 1 && flood > 2 ? Math.sin(t * 40) * 1.2 : 0, x = l.x + shake, y = gy + sink;
+      ctx.fillStyle = '#2b1b30'; ctx.fillRect(x - 4, y, l.w + 8, v.h - y);
+      ctx.fillStyle = b.ground; ctx.fillRect(x - 3, y, l.w + 6, v.h - y);
+      ctx.fillStyle = b.groundDark; for (let k = 0; k < l.w / 9; k++) ctx.fillRect(x + hash2(k, i) * (l.w - 4), y + 9 + hash2(i, k) * 26, 4, 3);
+      ctx.fillStyle = b.top; ctx.fillRect(x - 4, y, l.w + 8, 5); ctx.fillStyle = b.topDark; ctx.fillRect(x - 4, y + 5, l.w + 8, 2);
+      for (let k = 5; k < l.w - 4; k += 13) { ctx.fillStyle = b.top; ctx.fillRect(x + k + Math.sin(t * 2 + k) * 1.2, y - 4, 2, 4); }
+    });
+    ctx.fillStyle = night ? 'rgba(40,90,140,.66)' : 'rgba(96,196,216,.62)'; ctx.fillRect(-4, water + (flood > 0 && flood <= 2 ? -4 : 0), v.w + 8, v.h - water + 4);
+    ctx.fillStyle = night ? '#8ab8e8' : '#e0fafc';
+    for (let i = 0; i < 30; i++) ctx.fillRect(((hash2(i, 1) * v.w + t * (26 + st * 22)) % (v.w + 20)) - 10, water + 2 + (i % 5) * 6, 5 + hash2(i, 2) * 9, 1.5);
+    if (flood > 2 && Math.floor(t * 7) % 2) text('!', v.w / 2, gy - 22, 13, '#ff5a2a', 'center');
+    const cubX = this.cubAt(g, v);                                  // the cub waits for the catch
+    drawAnimal('bear', cubX, gy - (g.load.length ? Math.abs(Math.sin(t * 7)) * 3 : 0), 1, cubX > v.w / 2, t, 'free', false);
+    poly(ctx, [[cubX - 4, gy - 28], [cubX + 4, gy - 28], [cubX, gy - 22]], Math.floor(t * 4) % 2 && g.load.length ? '#ffd23f' : '#fff');
+    text('CUB', cubX, gy - 39, 8, '#fff', 'center');
+    if (!(MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2)) drawBear(p.x, p.y, p.dir, { stride: g.stride, walking: p.onGround && Math.abs(p.vx) > 6, air: !p.onGround, swipe: g.swipe > 0 });
+    drawStar(p.x, p.y - 36, 3.5, t, '#ffcf4d');
+    g.load.forEach((kind, i) => { const x = p.x - (Math.min(g.load.length, 4) - 1) * 5 + (i % 4) * 10, y = p.y - 44 - (i / 4 | 0) * 6, [c1, c2] = FISH[kind]; disc(ctx, x, y, 5, 3, '#2b1b30'); disc(ctx, x, y, 4, 2.2, c1); poly(ctx, [[x - 3, y], [x - 7, y - 3], [x - 7, y + 3]], c2); });
     for (const f of g.fish) {
       if (f.warn > 0) { for (let k = 0; k < 3; k++) disc(ctx, f.x - 6 + k * 6, water - 1 - Math.abs(Math.sin(t * 14 + k)) * 4, 1.8, 1.8, f.kind === 'gold' ? '#fff0a0' : '#f0feff'); }
       else drawFish(f, t);
     }
-    for (const q of g.caught) { const to = { x: v.w - 40, y: water - 34 }, k = q.t; drawFish({ kind: q.kind, x: lerp(q.x, to.x, k), y: lerp(q.y, to.y, k) - Math.sin(k * Math.PI) * 30, vx: 60, vy: (k - .5) * 120 }, t); }
-    if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .2, cx = p.x + p.dir * 4, cy = p.y - 22; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 4 - k * 2; for (const rr of [r.w - 5, r.w - 13]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
-    if (g.stun > 0) for (let k = 0; k < 3; k++) fourPoint(p.x + Math.cos(t * 9 + k * 2.1) * 12, p.y - 40 + Math.sin(t * 9 + k * 2.1) * 4, 3, '#ffe45c');
-    if (st === 2) for (let k = 0; k < 24; k++) { ctx.globalAlpha = .5 + .5 * Math.sin(t * 4 + k); disc(ctx, hash2(k, 4) * v.w + Math.sin(t + k) * 8, hash2(k, 5) * (water - 30), 1.4, 1.4, '#eaff7a'); } ctx.globalAlpha = 1;
+    if (g.hawk) drawAnimal('hawk', g.hawk.x, g.hawk.y + 8, 1.5, g.hawk.dir < 0, t * 2, 'evil', true);
+    for (const q of g.flying) if (q.t > 0) drawFish({ kind: q.kind, x: lerp(q.x, q.tx, q.t), y: lerp(q.y, q.ty, q.t) - Math.sin(q.t * Math.PI) * 24, vx: q.tx - q.x || 1, vy: (q.t - .5) * 90 }, t);
+    if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .22, cx = p.x + p.dir * 4, cy = p.y - 24; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 3.5 - k * 2; for (const rr of [r.w - 6, r.w - 14]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
+    if (g.stun > 0) for (let k = 0; k < 3; k++) fourPoint(p.x + Math.cos(t * 9 + k * 2.1) * 13, p.y - 36 + Math.sin(t * 9 + k * 2.1) * 4, 3, '#ffe45c');
+    if (g.order) { const o = g.order, x = v.w / 2, [c1, c2] = FISH[o.kind]; panel(x - 46, 27, 92, 15, 'rgba(20,14,38,.85)', '#f5d67b'); text('ORDER ' + o.have + '/' + o.need, x - 40, 31, 7, '#fff'); disc(ctx, x + 14, 34.5, 6, 3.5, c1); poly(ctx, [[x + 10, 34.5], [x + 5, 31], [x + 5, 38]], c2); text('+' + o.pay, x + 24, 31, 7, '#9dff8a'); }
+    if (night) for (let k = 0; k < 24; k++) { ctx.globalAlpha = .5 + .5 * Math.sin(t * 4 + k); disc(ctx, hash2(k, 4) * v.w + Math.sin(t + k) * 8, hash2(k, 5) * (gy - 30), 1.4, 1.4, '#eaff7a'); } ctx.globalAlpha = 1;
     drawBits(0);
   }
 };
