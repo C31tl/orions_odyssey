@@ -4,8 +4,37 @@
 const GAMES = [];
 
 /* ---------------- Grasslands: Sky Rings ---------------- */
+/* hit shapes follow the drawn shapes; only the bird's body counts, so a wingtip can brush past */
+const BIRD_R = .24;
+function sailHit(o, x, y) {                                     // one windmill's sails and spars, seen head on
+  for (let k = 0; k < 4; k++) {
+    const a = o.turn + k * Math.PI / 2, dx = x - o.x, dy = y - o.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
+    const near = (u0, u1, v0, v1) => Math.hypot(u - clamp(u, u0, u1), v - clamp(v, v0, v1)) < BIRD_R;
+    if (near(.2, 3.5, -.08, .08) || near(.9, 3.39, .08, .7)) return true;
+  }
+  return Math.hypot(x - o.x, y - o.y) < .32 + BIRD_R;          // the hub
+}
+function skyHit(o, x, y, z) {
+  const dz = o.z - z, dx = x - o.x;
+  if (o.kind === 'mill') {
+    if (Math.abs(dz - .1) < .32 && sailHit(o, x, y)) return true;
+    const h = y - (o.y + .5);                                   // the tower and its roof, a little further on
+    const w = h <= 0 ? (y < 1.5 ? 1.3 - (y + 2) * .1 : .95 - (y - 1.5) * .094) : .85 * (1 - h);
+    return Math.abs(dz + .7) < .5 && h < 1 && Math.abs(dx) < w + BIRD_R * .6;
+  }
+  if (o.kind === 'balloon') {
+    const h = y - o.y, shape = [[-.9, .12], [-.45, .72], [.2, .98], [.8, .74], [1.08, .1]];
+    if (Math.abs(dz) < .6) for (let i = 0; i < 4; i++) {
+      const [y0, r0] = shape[i], [y1, r1] = shape[i + 1];
+      if (h >= y0 - BIRD_R && h <= y1 + BIRD_R && Math.abs(dx) < r0 + (r1 - r0) * clamp((h - y0) / (y1 - y0), 0, 1) + BIRD_R * .6) return true;
+    }
+    return Math.abs(dz) < .5 && Math.abs(dx) < .28 + BIRD_R && Math.abs(h + 1.65) < .21 + BIRD_R;   // the basket
+  }
+  if (o.kind === 'crow') return Math.abs(dz) < .5 && Math.hypot((dx - Math.sign(o.v) * .25) / (.7 + BIRD_R), (y - o.y - .06) / (.26 + BIRD_R)) < 1;
+  return o.warn > .9 && Math.abs(dz) < .8 && Math.abs(dx) < .45 + BIRD_R;                          // lightning
+}
 GAMES[0] = {
-  name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [70, 150, 260], unit: 'points',
+  name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [30, 70, 130], unit: 'points',
   how: 'Chain rings to multiply your score. Blue rings give a speed boost that smashes through anything. Watch for balloons, windmill blades, crows and lightning.',
   keys: 'Arrow keys to steer', touch: 'Drag to steer',
   start() { return { x: 0, y: 4, vx: 0, vy: 0, z: 0, next: 2, rings: [], foes: [], boost: 0, stage: -1, feathers: [] }; },
@@ -33,7 +62,7 @@ GAMES[0] = {
     for (const r of g.rings) {
       r.px = r.x + Math.sin(MINI.clock * 2 + r.phase) * r.sway;
       if (r.done || r.z > g.z) continue;
-      const hit = Math.hypot(r.px - g.x, r.y - g.y) < (r.type === 'gold' ? 1.15 : 1.5);
+      const hit = Math.hypot(r.px - g.x, r.y - g.y) < (r.type === 'gold' ? 1.45 : 1.75);   // anywhere inside the hoop
       r.done = hit ? 1 : -1;
       if (!hit) { MINI.combo = 0; continue; }
       MINI.combo++;
@@ -48,15 +77,8 @@ GAMES[0] = {
       if (o.drift && dz < 45) o.x += Math.sin(MINI.clock * 1.5 + o.z) * o.drift * dt;
       if (o.kind === 'mill') o.turn += o.spin * dt;
       if (o.kind === 'bolt' && dz < 34) o.warn += dt;
-      if (o.hit || g.boost > 0 || Math.abs(dz) > (o.kind === 'bolt' ? 1.6 : .8)) continue;
-      let hit = false;
-      if (o.kind === 'balloon') hit = Math.hypot(o.x - g.x, o.y - g.y) < 1.15 || Math.hypot(o.x - g.x, o.y - 1.6 - g.y) < .6;
-      else if (o.kind === 'crow') hit = Math.hypot(o.x - g.x, o.y - g.y) < .95;
-      else if (o.kind === 'bolt') hit = o.warn > .9 && Math.abs(o.x - g.x) < 1.15;
-      else for (let k = 0; k < 4; k++) {                        // any of the four sails
-        const a = o.turn + k * Math.PI / 2, dx = g.x - o.x, dy = g.y - o.y, along = dx * Math.cos(a) + dy * Math.sin(a);
-        if (along > .2 && along < 3.5 && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < .45) hit = true;
-      }
+      if (o.hit || g.boost > 0 || Math.abs(dz) > 2) continue;
+      const hit = skyHit(o, g.x, g.y, g.z);
       if (hit) { o.hit = true; miniHurt(); }
     }
     for (const f of g.feathers) f.t += dt;

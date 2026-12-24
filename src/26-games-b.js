@@ -166,7 +166,7 @@ GAMES[3] = {
         if (o.kind === 'pad') { if (near < 1.5 && g.y < .3) { o.hit = true; g.boost = 2.5; miniShout('BOOST!', '#5ce8ff'); Sound.play('star'); } }
         else if (o.kind === 'ramp') { if (near < 1.9 && g.y < .5) { o.hit = true; g.air = true; g.vy = 13.5; g.y = .5; Sound.play('jump'); } }
         else if (o.kind === 'crevasse') hit = g.y < .3;
-        else if (o.kind === 'orca') hit = near < 2.2 && g.y < 3 && o.go > .25;
+        else if (o.kind === 'orca') { const u = (o.go - .25) / .9; hit = u > 0 && u <= 1.1 && Math.abs(g.x - (o.x + Math.sign(o.x) * (1 - u) * 3)) < 1.6 && Math.abs(Math.sin(clamp(u, 0, 1) * Math.PI) * 2.3 - .3 - (g.y + .35)) < 1.1; }
         else hit = near < 1.0 && g.y < (o.kind === 'seal' ? .55 : 1.4);
       }
       if (hit) { o.hit = true; if (miniHurt()) g.boost = 0; }
@@ -324,14 +324,14 @@ GAMES[4] = {
       s.x += Math.cos(s.a) * 2 * dt; s.z += Math.sin(s.a) * 2 * dt;
       if (Math.abs(s.x) > PIT - 1) { s.x = clamp(s.x, 1 - PIT, PIT - 1); s.a = Math.PI - s.a; }
       if (Math.abs(s.z) > PIT - 1) { s.z = clamp(s.z, 1 - PIT, PIT - 1); s.a = -s.a; }
-      if (near < 1.15) { if (g.hot > 0) { s.dead = true; eat(4, '#ff8a2a'); Sound.play('break'); } else if (miniHurt()) s.dead = true; }
+      if (near < .95) { if (g.hot > 0) { s.dead = true; eat(4, '#ff8a2a'); Sound.play('break'); } else if (miniHurt()) s.dead = true; }
     }
     g.scorps = g.scorps.filter(s => !s.dead);
     for (const c of g.cacti) {
       if (c.gone > 0) { c.gone -= dt; continue; }
-      if (Math.hypot(c.x - g.x, c.z - g.z) < c.r + .3) {
+      if (Math.hypot(c.x - g.x, c.z - g.z) < .66) {
         if (g.hot > 0) { c.gone = 14; eat(2, '#9dff8a'); Sound.play('break'); MINI.shake = .15; }
-        else { miniHurt(); g.dir = g.want = Math.atan2(g.z - c.z, g.x - c.x); g.x = c.x + Math.cos(g.dir) * 1.4; g.z = c.z + Math.sin(g.dir) * 1.4; }
+        else { miniHurt(); g.dir = g.want = Math.atan2(g.z - c.z, g.x - c.x); g.x = c.x + Math.cos(g.dir) * 1; g.z = c.z + Math.sin(g.dir) * 1; }
       }
     }
     g.weedT -= dt;
@@ -340,7 +340,7 @@ GAMES[4] = {
     g.weeds = g.weeds.filter(w => Math.abs(w.x) < PIT + 3);
     g.wormT -= dt;
     if (g.wormT <= 0 && st === 2) { g.wormT = 3.2; g.worms.push({ x: clamp(g.x + Math.cos(g.dir) * speed * .9, 1 - PIT, PIT - 1), z: clamp(g.z + Math.sin(g.dir) * speed * .9, 1 - PIT, PIT - 1), t: 0 }); }
-    for (const w of g.worms) { w.t += dt; if (w.t > 1.2 && w.t < 1.9 && Math.hypot(w.x - g.x, w.z - g.z) < 1.9) miniHurt(); if (w.t > 1.2 && !w.boom) { w.boom = true; MINI.shake = .3; Sound.play('break'); } }
+    for (const w of g.worms) { w.t += dt; if (w.t > 1.2 && w.t < 1.9 && Math.hypot(w.x - g.x, w.z - g.z) < 1.65) miniHurt(); if (w.t > 1.2 && !w.boom) { w.boom = true; MINI.shake = .3; Sound.play('break'); } }
     g.worms = g.worms.filter(w => w.t < 2.2);
     // biting your own tail
     let gone = 0;
