@@ -13654,6 +13654,7 @@ GAMES[1] = {
 };
 
 /* ---------------- Forest: Salmon Run (bear) ---------------- */
+const BEAR = 1.75;                                              // bigger than in a level: this screen stands still
 const FISH = { pink: ['#ff9ab0', '#c85878'], red: ['#ff5a44', '#a82a20'], gold: ['#ffd23f', '#c08a10'], puff: ['#c8d860', '#7a8a2a'] };
 function drawFish(f, t) {
   if (f.kind === 'boot') {
@@ -13680,9 +13681,9 @@ GAMES[2] = {
   name: 'Salmon Run', animal: 'bear', skin: 'salmon', time: 60, goals: [30, 80, 160], unit: 'salmon', pad: ['left', 'right', 'jump', 'attack'],
   how: 'Swipe salmon as they leap. Red are worth 2, golden 3, and a catch in mid-air adds 1. Six in a row starts a FEEDING FRENZY. Jump the logs, dodge pufferfish, and leave the boots.',
   keys: 'Left and Right move, Space jumps, Z swipes', touch: 'Arrows move, Jump, and Punch to swipe',
-  start(v) { return { p: miniBody(v.w / 2, v.gy), fish: [], logs: [], next: .6, logNext: 7, n: 0, swipe: 0, cool: 0, stun: 0, frenzy: 0, stage: -1 }; },
+  start(v) { return { p: miniBody(v.w / 2, v.gy), fish: [], logs: [], next: .6, logNext: 7, n: 0, swipe: 0, cool: 0, stun: 0, frenzy: 0, stage: -1, caught: [], pile: [] }; },
   meter: g => g.frenzy > 0 ? { label: 'FRENZY! x2', value: g.frenzy / 7, color: '#ff8a2a', full: true } : { label: 'Streak ' + MINI.combo + '/6', value: MINI.combo / 6, color: '#5ce8ff' },
-  paw(g) { const p = g.p, r = g.frenzy > 0 ? 36 : 26; return box(p.dir > 0 ? p.x - 2 : p.x - r + 2, p.y - 36, r, 34); },
+  paw(g) { const p = g.p, r = g.frenzy > 0 ? 44 : 32; return box(p.dir > 0 ? p.x - 4 : p.x - r + 4, p.y - 42, r, 40); },
   update(g, dt, v) {
     const p = g.p, a = ANIMALS.bear, bed = v.gy, water = v.gy - 4, st = newStage(g, ['', 'WHITE WATER', 'MOONLIT RUN']);
     g.stun = Math.max(0, g.stun - dt); g.cool = Math.max(0, g.cool - dt); g.swipe = Math.max(0, g.swipe - dt); g.frenzy = Math.max(0, g.frenzy - dt);
@@ -13694,13 +13695,13 @@ GAMES[2] = {
       let kind = q < .08 ? 'puff' : q < .16 ? 'boot' : q < .25 && i > 4 ? 'gold' : q < .5 ? 'red' : 'pink';
       if (g.frenzy > 0 && (kind === 'puff' || kind === 'boot')) kind = 'red';
       const from = h(2) * (v.w - 120) + 60, to = clamp(from + (h(3) > .5 ? 1 : -1) * (50 + h(4) * 130), 24, v.w - 24);
-      const height = 38 + h(5) * 62 + (kind === 'gold' ? 18 : 0), grav = 260 + st * 45, vy = -Math.sqrt(2 * grav * height), air = -2 * vy / grav;
-      g.fish.push({ kind, x: from, y: water, vx: (to - from) / air, vy, grav, warn: .45, spin: 0 });
+      const height = kind === 'gold' ? 66 + h(5) * 16 : 32 + h(5) * 46, grav = 260 + st * 45, vy = -Math.sqrt(2 * grav * height), air = -2 * vy / grav;
+      g.fish.push({ kind, x: from, y: water, vx: (to - from) / air, vy, grav, warn: .55, spin: 0 });
       g.next = (g.frenzy > 0 ? .34 : .86 - st * .13) * (.7 + h(6) * .6);
     }
     if (st > 0 && (g.logNext -= dt) <= 0) { const left = hash2(g.n, 40) > .5; g.logs.push({ x: left ? -34 : v.w + 34, v: (left ? 1 : -1) * (70 + st * 18) }); g.logNext = 5.5 - st; }
-    if (padZ() && g.cool <= 0 && g.stun <= 0) { g.swipe = .18; g.cool = g.frenzy > 0 ? .2 : .34; g.got = 0; Sound.play('slash'); }
-    const body = beastBox('bear', p.x, p.y, 1.25, p.dir < 0, 3), paw = this.paw(g);
+    if (padZ() && g.cool <= 0 && g.stun <= 0) { g.swipe = .2; g.cool = g.frenzy > 0 ? .2 : .34; g.got = 0; Sound.play('slash'); }
+    const body = beastBox('bear', p.x, p.y, BEAR, p.dir < 0, 3), paw = this.paw(g);
     for (const f of g.fish) {
       if (f.warn > 0) { f.warn -= dt; if (f.warn <= 0) burst2(f.x, water, '#e0fafc', 7, 60); continue; }
       f.x += f.vx * dt; f.vy += f.grav * dt; f.y += f.vy * dt; f.spin += dt * 6;
@@ -13711,12 +13712,15 @@ GAMES[2] = {
         if (f.kind === 'boot') { g.stun = .9; MINI.combo = 0; miniPop('Old boot!', f.x * ZOOM, f.y * ZOOM - 20, '#c8a070'); Sound.play('deny'); continue; }
         if (f.kind === 'puff') { miniHurt(); continue; }
         MINI.combo++;
+        g.caught.push({ kind: f.kind, x: f.x, y: f.y, t: 0 });
         const n = ({ pink: 1, red: 2, gold: 3 }[f.kind] + (p.onGround ? 0 : 1)) * (g.frenzy > 0 ? 2 : 1);
         miniScore(n, f.x * ZOOM, f.y * ZOOM - 20, p.onGround ? undefined : '#9dff8a');
         if (MINI.combo >= 6 && g.frenzy <= 0) { g.frenzy = 7; MINI.combo = 0; miniShout('FEEDING FRENZY!', '#ff8a2a'); Sound.play('star'); }
       } else if (f.kind === 'puff' && touches(body, shape)) { f.done = true; miniHurt(); }
     }
     if (g.swipe <= 0 && g.got === 0) { MINI.combo = 0; g.got = -1; }                                   // a swipe at nothing
+    for (const q of g.caught) if ((q.t += dt / .55) >= 1) { q.done = true; if (g.pile.length < 18) g.pile.push(q.kind); }
+    g.caught = g.caught.filter(q => !q.done);
     for (const l of g.logs) { l.x += l.v * dt; if (!l.done && touches(body, [box(l.x - 15, water - 6, 30, 12)])) { l.done = true; miniHurt(); } }
     g.fish = g.fish.filter(f => !f.done); g.logs = g.logs.filter(l => l.x > -60 && l.x < v.w + 60);
   },
@@ -13724,11 +13728,21 @@ GAMES[2] = {
     const b = BIOMES[2], st = Math.max(0, g.stage), water = v.gy - 4, p = g.p;
     if (st === 2) darken('rgba(8,12,50,.5)', v);
     for (let i = -1; i < v.w / 46 + 1; i++) { const x = i * 46 + hash2(i, 3) * 20, h = 40 + hash2(i, 4) * 36; ctx.fillStyle = '#3a2a22'; ctx.fillRect(x - 3, water - 22, 6, 14); for (let k = 0; k < 3; k++) poly(ctx, [[x - 20 + k * 4, water - 16 - k * h / 5], [x, water - 16 - k * h / 5 - h / 2.4], [x + 20 - k * 4, water - 16 - k * h / 5]], st === 2 ? '#16342e' : '#2f6a44'); }
-    miniGround(b, 0, water - 10, v.w, water);
-    ctx.fillStyle = st === 2 ? '#1c4470' : '#3f9ec0'; ctx.fillRect(-4, water, v.w + 8, v.h - water);
-    for (let i = 0; i < 15; i++) disc(ctx, i * v.w / 14 + hash2(i, 9) * 14, v.gy + 14, 14, 9, st === 2 ? '#3a4a66' : '#7a8a86');
-    drawHero('bear', p, 0, t, Math.abs(p.vx) > 8 && p.onGround);
-    ctx.fillStyle = st === 2 ? 'rgba(40,90,140,.62)' : 'rgba(96,196,216,.55)'; ctx.fillRect(-4, water, v.w + 8, v.h - water);
+    const far = water - 30, night = st === 2;
+    miniGround(b, 0, far - 6, v.w, far);
+    ctx.fillStyle = night ? '#163a62' : '#2f86ac'; ctx.fillRect(-4, far, v.w + 8, v.h - far);
+    ctx.fillStyle = night ? '#4a78a8' : '#9adcea';
+    for (let i = 0; i < 16; i++) ctx.fillRect(((hash2(i, 31) * v.w + t * (16 + st * 14)) % (v.w + 20)) - 10, far + 3 + (i % 4) * 6, 6 + hash2(i, 32) * 9, 1);
+    for (let i = 0; i < 9; i++) { const x = i * v.w / 8 + hash2(i, 33) * 24 - 12, sway = Math.sin(t * 2 + i) * 1.5; for (let k = 0; k < 4; k++) { ctx.fillStyle = night ? '#234a3a' : '#4f9a4a'; ctx.fillRect(x + k * 3 + sway, far - 8 - (k % 2) * 5, 1.5, 10 + (k % 2) * 5); } }
+    for (let i = 0; i < 15; i++) outlineCircle(i * v.w / 14 + hash2(i, 9) * 14, v.gy + 15, 8 + hash2(i, 10) * 4, night ? '#3a4a66' : '#7f908c', night ? '#1a2a44' : '#3a5a60');
+    const flat = v.w - 40;                                                    // the catch is piled on a flat rock
+    disc(ctx, flat, far + 3, 30, 7, '#2b1b30'); disc(ctx, flat, far + 2, 29, 6, night ? '#4a5470' : '#a8a49c');
+    const lay = i => ({ x: flat - 18 + (i % 6) * 7.2 + (i / 6 | 0) * 2, y: far - 1 - (i / 6 | 0) * 4.5 });
+    g.pile.forEach((kind, i) => { const q = lay(i), [c1, c2] = FISH[kind]; disc(ctx, q.x, q.y, 5.5, 2.8, '#2b1b30'); disc(ctx, q.x, q.y, 4.6, 2, c1); poly(ctx, [[q.x - 3, q.y], [q.x - 8, q.y - 3], [q.x - 8, q.y + 3]], c2); });
+    const step = Math.abs(p.vx) > 8 && p.onGround;
+    if (!(MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2)) drawAnimal('bear', p.x, p.y, BEAR, p.dir < 0, t, 'orion', step, 1 + p.squash * .5, 1 - p.squash * .5);
+    drawStar(p.x, p.y - 37, 4, t, '#ffcf4d');
+    ctx.fillStyle = st === 2 ? 'rgba(40,90,140,.5)' : 'rgba(96,196,216,.45)'; ctx.fillRect(-4, water, v.w + 8, v.h - water);
     ctx.fillStyle = st === 2 ? '#8ab8e8' : '#e0fafc';
     for (let i = 0; i < 34; i++) { const flow = 30 + st * 30, x = ((hash2(i, 1) * v.w + t * flow) % (v.w + 20)) - 10; ctx.fillRect(x, water + (i % 5) * 8 + (i % 5 ? 2 : 0), 5 + hash2(i, 2) * (st === 1 ? 16 : 8), 1.5); }
     for (const l of g.logs) { const x = l.x; ctx.fillStyle = '#2b1b30'; ctx.fillRect(x - 16, water - 7, 32, 14); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 15, water - 6, 30, 12); ctx.fillStyle = '#6e4424'; for (let i = -10; i < 10; i += 12) ctx.fillRect(x + i, water - 1, 8, 2); disc(ctx, x + (l.v > 0 ? 14 : -14), water, 3, 6, '#d8a870'); }
@@ -13736,8 +13750,9 @@ GAMES[2] = {
       if (f.warn > 0) { for (let k = 0; k < 3; k++) disc(ctx, f.x - 6 + k * 6, water - 1 - Math.abs(Math.sin(t * 14 + k)) * 4, 1.8, 1.8, f.kind === 'gold' ? '#fff0a0' : '#f0feff'); }
       else drawFish(f, t);
     }
-    if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .18, cx = p.x + p.dir * 4, cy = p.y - 18; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 4 - k * 2; for (const rr of [r.w - 4, r.w - 11]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
-    if (g.stun > 0) for (let k = 0; k < 3; k++) fourPoint(p.x + Math.cos(t * 9 + k * 2.1) * 12, p.y - 30 + Math.sin(t * 9 + k * 2.1) * 4, 3, '#ffe45c');
+    for (const q of g.caught) { const to = { x: v.w - 40, y: water - 34 }, k = q.t; drawFish({ kind: q.kind, x: lerp(q.x, to.x, k), y: lerp(q.y, to.y, k) - Math.sin(k * Math.PI) * 30, vx: 60, vy: (k - .5) * 120 }, t); }
+    if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .2, cx = p.x + p.dir * 4, cy = p.y - 22; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 4 - k * 2; for (const rr of [r.w - 5, r.w - 13]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
+    if (g.stun > 0) for (let k = 0; k < 3; k++) fourPoint(p.x + Math.cos(t * 9 + k * 2.1) * 12, p.y - 40 + Math.sin(t * 9 + k * 2.1) * 4, 3, '#ffe45c');
     if (st === 2) for (let k = 0; k < 24; k++) { ctx.globalAlpha = .5 + .5 * Math.sin(t * 4 + k); disc(ctx, hash2(k, 4) * v.w + Math.sin(t + k) * 8, hash2(k, 5) * (water - 30), 1.4, 1.4, '#eaff7a'); } ctx.globalAlpha = 1;
     drawBits(0);
   }
