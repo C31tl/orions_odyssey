@@ -251,21 +251,6 @@ function drawTiles(t) {
   }
 }
 
-function drawPortal(p, t) {
-  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-  for (let i = 6; i >= 0; i--) {
-    ctx.fillStyle = 'hsla(' + (190 + i * 18 + Math.sin(t) * 20) + ',90%,' + (38 + i * 6) + '%,.75)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 6 + i * 3, 10 + i * 3.5, Math.sin(t * 1.5 + i) * 0.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#fff';
-  for (let i = 0; i < 10; i++) {
-    const a = t * 2 + i * 0.63, rr = 8 + (i * 7 + t * 14) % 24;
-    ctx.fillRect(cx + Math.cos(a) * rr * 0.8, cy + Math.sin(a) * rr * 1.2, 2, 2);
-  }
-}
-
 function drawBuffalo(h, t) {
   ctx.fillStyle = '#3b2417';
   ctx.fillRect(h.x, h.y + 2, 22, 10);
@@ -516,14 +501,7 @@ function drawHUD() {
   if (boss && !boss.gone && (boss.umbra || boss.king || G.player.x > boss.x - 360)) {
     const bw = 210, bx = W / 2 - bw / 2, by = 31;
     if (boss.umbra) drawUmbraBar(boss);
-    else {
-    panel(bx - 4, by - 2, bw + 8, 27, 'rgba(20,16,40,.8)', '#e58bff');
-    text(boss.name, W / 2, by + 1, 8, '#f3d5ff', 'center');
-    ctx.fillStyle = '#3a1248';
-    ctx.fillRect(bx + 2, by + 13, bw - 4, 7);
-    ctx.fillStyle = '#e0364f';
-    ctx.fillRect(bx + 2, by + 13, (bw - 4) * boss.hp / boss.maxHp, 7);
-    }
+    else drawBossBar(boss);
     if (boss.umbra && boss.state !== 'dazed' && G.banner <= 0) {
       if (firstSight('umbra-hint' + boss.phase, boss)) text(UMBRA_PHASES[boss.phase].hint, W / 2, by + 30, 7, '#fff59a', 'center');
     }

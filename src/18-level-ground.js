@@ -478,6 +478,9 @@ function drawDarkness__caveDark(previous, alpha) {
   const p = G.player;
   hole(p.x + p.w / 2, p.y + p.h / 2, (kind === 'story' ? 96 : kind === 'hard' ? 68 : 80) + Math.sin(G.time * 5) * 2);
   for (const k of G.checkpoints) if (k.lit) hole(k.x, k.y - 14, 30);
+  const boss = G.boss;                              // a boss glows with its own shadow-light, so it can be read
+  if (boss && !boss.gone) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * 1.8 + (SD && SD.boss === boss && (SD.card || SD.free) ? 40 : 0));
+  for (const s of G.shots) if (!s.friendly) hole(s.x + s.w / 2, s.y + s.h / 2, 22);
   ctx.drawImage(darkCanvas, -OX, -OY);
 }
 

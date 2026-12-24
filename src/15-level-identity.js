@@ -256,7 +256,10 @@ function drawDarkness(alpha) {
     if (ch === 'f') hole(tx * T + 8, ty * T + 8, 74 + Math.sin(G.time * 9 + tx) * 4);
     else if (ch === '^') hole(tx * T + 8, ty * T + 12, 16);
   }
-  if (G.portal) hole(G.portal.x + 16, G.portal.y + 24, 50);
+  if (G.portal) hole(G.portal.x + 16, G.portal.y + 24, 60);
+  const boss = G.boss;                              // the boss and whatever it throws are always lit
+  if (boss && !boss.gone) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, 110);
+  for (const s of G.shots) if (!s.friendly) hole(s.x + s.w / 2, s.y + s.h / 2, 24);
   ctx.drawImage(darkCanvas, -OX, -OY);
 }
 

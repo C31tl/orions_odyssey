@@ -1210,7 +1210,23 @@ function drawDarkness__mechanics(previous, alpha) {
     const x = (mid(G.player) - G.cam.x), y = (G.player.y + 8 - G.cam.y);
     const g = ctx.createRadialGradient(x, y, r * .35, x, y, r);
     g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(4,3,10,.97)');
-    ctx.fillStyle = g; fillScreen();
+    const boss = G.boss;
+    if (!boss || boss.gone) { ctx.fillStyle = g; fillScreen(); return; }
+    darkCanvas = darkCanvas || document.createElement('canvas');       // same dark, with the boss cut out of it
+    if (darkCanvas.width !== Math.ceil(VW) || darkCanvas.height !== Math.ceil(VH)) { darkCanvas.width = Math.ceil(VW); darkCanvas.height = Math.ceil(VH); }
+    const d = darkCanvas.getContext('2d');
+    d.save(); d.clearRect(0, 0, darkCanvas.width, darkCanvas.height);
+    d.translate(OX, OY); d.fillStyle = g; d.fillRect(-OX, -OY, darkCanvas.width, darkCanvas.height);
+    d.globalCompositeOperation = 'destination-out';
+    const hole = (hx, hy, hr) => {
+      const h = d.createRadialGradient(hx - G.cam.x, hy - G.cam.y, hr * .35, hx - G.cam.x, hy - G.cam.y, hr);
+      h.addColorStop(0, 'rgba(0,0,0,.95)'); h.addColorStop(1, 'rgba(0,0,0,0)');
+      d.fillStyle = h; d.beginPath(); d.arc(hx - G.cam.x, hy - G.cam.y, hr, 0, TAU); d.fill();
+    };
+    hole(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * 1.8 + (SD && SD.boss === boss && (SD.card || SD.free) ? 40 : 0));
+    for (const q of G.shots) if (!q.friendly) hole(q.x + q.w / 2, q.y + q.h / 2, 22);
+    d.restore();
+    ctx.drawImage(darkCanvas, -OX, -OY);
     return;
   }
   previous(alpha);

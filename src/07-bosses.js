@@ -239,7 +239,7 @@ class Boss {
         const a = this.t * 3 + i * 1.57;
         drawStar(cx + Math.cos(a) * this.w * 0.6, this.y - 14 + Math.sin(a) * 6, 6, this.t);
       }
-      text(DeviceInfo.mobile ? 'Tap [★]' : 'Press [E]', cx, this.y - 40, 10, '#fff59a', 'center');
+      if (!(SD && SD.free)) text(DeviceInfo.mobile ? 'Tap [★]' : 'Press [E]', cx, this.y - 40, 10, '#fff59a', 'center');
     }
   }
 }

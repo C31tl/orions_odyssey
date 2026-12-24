@@ -3827,7 +3827,7 @@ class Boss {
         const a = this.t * 3 + i * 1.57;
         drawStar(cx + Math.cos(a) * this.w * 0.6, this.y - 14 + Math.sin(a) * 6, 6, this.t);
       }
-      text(DeviceInfo.mobile ? 'Tap [★]' : 'Press [E]', cx, this.y - 40, 10, '#fff59a', 'center');
+      if (!(SD && SD.free)) text(DeviceInfo.mobile ? 'Tap [★]' : 'Press [E]', cx, this.y - 40, 10, '#fff59a', 'center');
     }
   }
 }
@@ -4984,21 +4984,6 @@ function drawTiles(t) {
   }
 }
 
-function drawPortal(p, t) {
-  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-  for (let i = 6; i >= 0; i--) {
-    ctx.fillStyle = 'hsla(' + (190 + i * 18 + Math.sin(t) * 20) + ',90%,' + (38 + i * 6) + '%,.75)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 6 + i * 3, 10 + i * 3.5, Math.sin(t * 1.5 + i) * 0.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#fff';
-  for (let i = 0; i < 10; i++) {
-    const a = t * 2 + i * 0.63, rr = 8 + (i * 7 + t * 14) % 24;
-    ctx.fillRect(cx + Math.cos(a) * rr * 0.8, cy + Math.sin(a) * rr * 1.2, 2, 2);
-  }
-}
-
 function drawBuffalo(h, t) {
   ctx.fillStyle = '#3b2417';
   ctx.fillRect(h.x, h.y + 2, 22, 10);
@@ -5249,14 +5234,7 @@ function drawHUD() {
   if (boss && !boss.gone && (boss.umbra || boss.king || G.player.x > boss.x - 360)) {
     const bw = 210, bx = W / 2 - bw / 2, by = 31;
     if (boss.umbra) drawUmbraBar(boss);
-    else {
-    panel(bx - 4, by - 2, bw + 8, 27, 'rgba(20,16,40,.8)', '#e58bff');
-    text(boss.name, W / 2, by + 1, 8, '#f3d5ff', 'center');
-    ctx.fillStyle = '#3a1248';
-    ctx.fillRect(bx + 2, by + 13, bw - 4, 7);
-    ctx.fillStyle = '#e0364f';
-    ctx.fillRect(bx + 2, by + 13, (bw - 4) * boss.hp / boss.maxHp, 7);
-    }
+    else drawBossBar(boss);
     if (boss.umbra && boss.state !== 'dazed' && G.banner <= 0) {
       if (firstSight('umbra-hint' + boss.phase, boss)) text(UMBRA_PHASES[boss.phase].hint, W / 2, by + 30, 7, '#fff59a', 'center');
     }
@@ -5956,84 +5934,140 @@ function drawTutorialAsk() {
   backButton();
 }
 
-/* ---------- level gallery ---------- */
-function drawLevelCard(b, l, x, y, w, h) {
-  const bi = BIOMES[b];
-  const open = levelUnlocked(b, l), done = levelDone(b, l);
-  const hot = UI.button(x, y, w, h, '', () => startLevel(b, l), { disabled: !open });
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x + 3, y + 3, w - 6, h - 6);
-  ctx.clip();
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, bi.sky[0]);
-  g.addColorStop(1, bi.sky[1]);
-  ctx.fillStyle = g;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = bi.mid;
-  ctx.beginPath();
-  ctx.moveTo(x, y + h);
-  for (let i = 0; i <= w; i += 6) ctx.lineTo(x + i, y + 46 + Math.sin(i * 0.05 + l * 1.7) * 12);
-  ctx.lineTo(x + w, y + h);
-  ctx.fill();
-  ctx.fillStyle = bi.ground;
-  ctx.fillRect(x, y + 68, w, h);
-  ctx.fillStyle = bi.top;
-  ctx.fillRect(x, y + 68, w, 4);
-  const kind = l === 6 ? bi.king : bi.animals[l % bi.animals.length];
-  drawAnimal(kind, x + w / 2, y + 70, l === 6 ? 3 : 2.3, false, G.time + l, open ? (done ? 'free' : 'evil') : 'shadow', hot && open);
-  if (l === 6) drawCrown(x + w / 2 + 10, y + 27, 1.6, G.time);
-  ctx.fillStyle = 'rgba(15,10,30,.78)';
-  ctx.fillRect(x, y + 74, w, h);
-  if (!open) {
-    ctx.fillStyle = 'rgba(10,8,20,.6)';
-    ctx.fillRect(x, y, w, h);
-    drawLock(x + w / 2, y + 38);
+/* ---------- the level map: one winding trail through the kingdom ---------- */
+const TRAIL = [[40, 152], [104, 112], [168, 158], [232, 106], [296, 154], [360, 108], [434, 134]];
+let levelSel = 0, levelSeen = { at: -9, b: -1 };
+
+function hitArea(x, y, w, h, fn) {                 // a button that draws itself
+  const hot = UI.list.length === UI.focus;
+  UI.list.push({ x, y, w, h, fn, disabled: false });
+  return hot;
+}
+
+function trailPoint(i, u) {                        // a point between two stops, bowed like a footpath
+  const [x0, y0] = TRAIL[i], [x1, y1] = TRAIL[i + 1], mx = (x0 + x1) / 2 + (i % 2 ? -10 : 10), my = (y0 + y1) / 2 + (i % 2 ? -12 : 12);
+  return [(1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * mx + u * u * x1, (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * my + u * u * y1];
+}
+
+const levelKind = (bi, l) => l === 6 ? bi.king : bi.animals[l % bi.animals.length];
+
+function tryLevel(b, l) {
+  if (levelUnlocked(b, l)) startLevel(b, l);
+  else Sound.play('deny');
+}
+
+function drawTrailStop(b, l, sel, t) {
+  const bi = BIOMES[b], [x, y] = TRAIL[l], open = levelUnlocked(b, l), done = levelDone(b, l), king = l === 6;
+  const r = king ? 27 : 20, lift = sel ? Math.sin(t * 4) * 1.5 - 1.5 : 0;
+  disc(ctx, x, y + 9, r + 3, 8, 'rgba(0,0,0,.34)');
+  if (sel) softGlow(x, y - 6, r + 20, '#fff59a', .55);
+  disc(ctx, x, y + 5 + lift, r, 9, done ? '#8a6a1f' : open ? '#5a2f6e' : '#34343f');
+  disc(ctx, x, y + 1 + lift, r, 9, done ? '#ffd23f' : open ? '#c05cff' : '#6c6c7d');
+  disc(ctx, x, y + lift, r - 4, 6.5, done ? bi.top : open ? '#3a1c50' : '#4a4a58');
+  if (king) for (const s of [-1, 1]) {                    // the King's gate
+    const px = x + s * 27;
+    ctx.fillStyle = '#3b2f52'; ctx.fillRect(px - 4, y - 34, 8, 40);
+    poly(ctx, [[px - 6, y - 33], [px, y - 44], [px + 6, y - 33]], done ? '#ffd23f' : '#8b3fd0');
+    ctx.fillStyle = '#ffe9a8'; ctx.fillRect(px - 1, y - 25, 2, 4);
   }
-  ctx.restore();
-  text('Level ' + (l + 1), x + 7, y + 6, 8, '#fff');
-  if (done) text('\u2713', x + w - 16, y + 3, 14, '#9dff8a');
-  ctx.font = 'bold 8px "Trebuchet MS", Verdana, sans-serif';
-  const name = bi.levels[l];
-  const size = ctx.measureText(name).width > w - 8 ? 7 : 8;
-  text(name, x + w / 2, y + 79, size, open ? '#ffcf4d' : '#8d899c', 'center');
+  drawAnimal(levelKind(bi, l), x, y + 2 + lift, king ? 2.6 : 1.7, false, t + l, open ? (done ? 'free' : 'evil') : 'shadow', sel && open);
+  if (king) drawCrown(x + 9, y - 38 + lift, 1.4, t);
+  if (!open) drawLock(x, y - 8);
+  disc(ctx, x - r + 2, y + 9, 7, 7, '#140d26'); disc(ctx, x - r + 2, y + 9, 5.6, 5.6, done ? '#2f8f4e' : open ? '#e0364f' : '#55556a');
+  text(String(l + 1), x - r + 2, y + 5, 8, '#fff', 'center');
   const m = Save.stars[b][l] || 0;
-  for (let i = 0; i < 3; i++) drawStar(x + w / 2 - 14 + i * 14, y + 97, 5, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
-  if (hot) {
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  for (let i = 0; i < 3; i++) drawStar(x - 9 + i * 9, y + 19, 3.6, 0, m >> i & 1 ? '#ffe45c' : '#2d2845');
+  if (sel) {
+    const top = y - (king ? 58 : 36) + Math.sin(t * 5) * 2;
+    poly(ctx, [[x - 6, top - 6], [x + 6, top - 6], [x, top + 2]], '#fff');
+    poly(ctx, [[x - 3.5, top - 4.5], [x + 3.5, top - 4.5], [x, top]], '#e0364f');
+  }
+}
+
+function drawLevelDetails(b, l) {
+  const bi = BIOMES[b], open = levelUnlocked(b, l), done = levelDone(b, l), x = 74, y = 186, w = 332, h = 57;
+  panel(x, y, w, h, 'rgba(20,14,38,.92)', done ? '#ffd23f' : open ? '#e58bff' : '#6c6c7d');
+  ctx.save(); ctx.beginPath(); ctx.rect(x + 5, y + 5, 52, h - 10); ctx.clip();      // a little window on the level
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, bi.sky[0]); g.addColorStop(1, bi.sky[1]);
+  ctx.fillStyle = g; ctx.fillRect(x + 5, y + 5, 52, h - 10);
+  ctx.fillStyle = bi.ground; ctx.fillRect(x + 5, y + h - 14, 52, 12);
+  ctx.fillStyle = bi.top; ctx.fillRect(x + 5, y + h - 14, 52, 3);
+  drawAnimal(levelKind(bi, l), x + 31, y + h - 13, l === 6 ? 2.2 : 1.8, false, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
+  ctx.restore();
+  text('LEVEL ' + (l + 1) + (done ? '  \u2022  CLEARED' : open ? '' : '  \u2022  LOCKED'), x + 64, y + 7, 7, done ? '#9dff8a' : '#c8bfe6');
+  text(bi.levels[l], x + 64, y + 17, 12, open ? '#ffcf4d' : '#a5a1b8');
+  text(!open ? 'Finish level ' + l + ' to open this path' : l === 6 ? bi.kingName + ' waits here' : ANIMALS[levelKind(bi, l)].name + ' guardian', x + 64, y + 33, 8, '#fff');
+  const m = Save.stars[b][l] || 0;
+  for (let i = 0; i < 3; i++) drawStar(x + 69 + i * 11, y + 49, 4.2, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
+  text('Best', x + 105, y + 45, 7, '#c8bfe6');
+  for (let st = 0; st < 3; st++) {                        // best-time medal for each stage
+    const best = (Save.best || {})[b + '-' + l + '-' + st];
+    if (best) drawMedal(x + 130 + st * 11, y + 48, best.m, 4.2);
+    else disc(ctx, x + 130 + st * 11, y + 48, 3.5, 3.5, '#37314f');
   }
 }
 
 function drawGallery() {
-  const b = galleryBiome, bi = BIOMES[b];
+  const b = galleryBiome, bi = BIOMES[b], t = G.time;
   Sound.music('title');
-  drawBackground(bi, G.time * 8, 0, G.time);
-  ctx.fillStyle = 'rgba(10,6,24,.45)';
+  if (t - levelSeen.at > .25 || levelSeen.b !== b) {        // just arrived: stand on the furthest open level
+    let at = 0;
+    for (let l = 0; l < 7; l++) if (levelUnlocked(b, l)) { at = l; if (!levelDone(b, l)) break; }
+    levelSel = UI.focus = at;
+  } else if (UI.focus < 7) levelSel = UI.focus;
+  levelSeen = { at: t, b };
+
+  drawBackground(bi, 60 + Math.sin(t * .15) * 30, 0, t);
+  ctx.fillStyle = 'rgba(10,6,24,.22)';
   fillScreen();
-  text(bi.name, W / 2, 6, 20, '#ffcf4d', 'center');
-  text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics   \u2022   ' + Save.coins + ' coins', W / 2, 29, 8, '#fff', 'center');
-  const w = 110, h = 103;
-  for (let l = 0; l < 7; l++) {
-    const row = l < 4 ? 0 : 1;
-    const n = row ? 3 : 4;
-    const i = row ? l - 4 : l;
-    const x = W / 2 - (n * w + (n - 1) * 6) / 2 + i * (w + 6);
-    drawLevelCard(b, l, x, 40 + row * (h + 3), w, h);
-    for (let st = 0; st < 3; st++) {        // best-time medal for each stage
-      const best = (Save.best || {})[b + '-' + l + '-' + st];
-      if (best) drawMedal(x + w - 30 + st * 10, 40 + row * (h + 3) + 8, best.m, 4);
+  // the land the trail crosses
+  const hill = x => 116 + Math.sin(x * .021 + b) * 11 + Math.sin(x * .057 + b * 2) * 5;
+  ctx.fillStyle = bi.top; ctx.beginPath(); ctx.moveTo(-OX, H + OY);
+  for (let x = -OX; x <= W + OX + 8; x += 8) ctx.lineTo(x, hill(x));
+  ctx.lineTo(W + OX, H + OY); ctx.fill();
+  ctx.fillStyle = bi.ground; ctx.beginPath(); ctx.moveTo(-OX, H + OY);
+  for (let x = -OX; x <= W + OX + 8; x += 8) ctx.lineTo(x, hill(x) + 6);
+  ctx.lineTo(W + OX, H + OY); ctx.fill();
+  for (let i = 0; i < 90; i++) {                           // tufts and pebbles
+    const x = hash2(i, 11) * W, y = hill(x) + 10 + hash2(i, 12) * (H - hill(x) - 14);
+    disc(ctx, x, y, 1.5 + hash2(i, 13) * 2, 1.2, i % 3 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.14)');
+  }
+  for (const x of [56, 168, 298, 420]) mapScenery(b, x, hill(x) + 5, t);       // standing along the ridge
+
+  for (let i = 0; i < 6; i++) {                            // the path itself: gold where you have walked
+    const walked = levelDone(b, i);
+    for (let k = 0; k <= 12; k++) { const [px, py] = trailPoint(i, k / 12); disc(ctx, px, py + 6, 6.5, 4.2, 'rgba(60,35,20,.55)'); }
+    for (let k = 1; k < 12; k += 2) {
+      const [px, py] = trailPoint(i, k / 12), glint = walked && Math.floor(t * 8) % 12 === k;
+      disc(ctx, px, py + 5, glint ? 3.6 : 2.6, glint ? 2.6 : 1.8, glint ? '#ffffff' : walked ? '#ffd76a' : '#b59a78');
     }
   }
+  for (let l = 0; l < 7; l++) {
+    const [x, y] = TRAIL[l], r = l === 6 ? 30 : 23;
+    hitArea(x - r, y - (l === 6 ? 44 : 28), r * 2, l === 6 ? 68 : 52, () => { if (levelSel === l) tryLevel(b, l); else { levelSel = l; Sound.play('click'); } });
+    drawTrailStop(b, l, levelSel === l, t);
+  }
+  // Orion waits beside the level he is looking at
+  const [ox, oy] = TRAIL[levelSel];
+  drawSprite(orionSprites.idle, ox + (levelSel === 6 ? -42 : 27), oy + 14 - Math.abs(Math.sin(t * 3)) * 3, 1.3, levelSel === 6 ? false : true);
+
+  panel(120, 3, 240, 36, 'rgba(20,14,38,.86)', '#f5d67b');
+  text(bi.name, W / 2, 6, 17, '#ffcf4d', 'center');
+  text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics   \u2022   ' + Save.coins + ' coins', W / 2, 27, 7, '#fff', 'center');
+
+  drawLevelDetails(b, levelSel);
+  UI.button(W - 68, 199, 62, 30, levelUnlocked(b, levelSel) ? 'Play \u25B6' : 'Locked', () => tryLevel(b, levelSel), { size: 13, color: '#e0364f', disabled: !levelUnlocked(b, levelSel) });
+  if (b > 0) UI.button(90, 9, 24, 24, '\u25C0', () => { galleryBiome = b - 1; }, { color: '#3d3660' });
+  if (b < 4 && biomeUnlocked(b + 1)) UI.button(366, 9, 24, 24, '\u25B6', () => { galleryBiome = b + 1; }, { color: '#3d3660' });
   backButton();
-  UI.button(72, H - 9 - 9, 62, 15, 'Tutorial', () => startTutorial(), { size: 8, color: '#3d3660' });
-  UI.button(W - 134, H - 18, 62, 15, 'Shop', () => {
+  UI.button(100, H - 19, 62, 15, 'Tutorial', () => startTutorial(), { size: 8, color: '#3d3660' });
+  UI.button(W - 140, H - 19, 62, 15, 'Shop', () => {
     shopBiome = b;
     shopMsg = '';
     go('shop');
   }, { size: 8, color: '#b77900' });
-  UI.button(W - 68, H - 18, 62, 15, 'World Map', () => go('map'), { size: 8, color: '#2f7a57' });
+  UI.button(W - 72, H - 19, 66, 15, 'World Map', () => go('map'), { size: 8, color: '#2f7a57' });
 }
 
 /* ---------- world map ---------- */
@@ -8798,7 +8832,10 @@ function drawDarkness(alpha) {
     if (ch === 'f') hole(tx * T + 8, ty * T + 8, 74 + Math.sin(G.time * 9 + tx) * 4);
     else if (ch === '^') hole(tx * T + 8, ty * T + 12, 16);
   }
-  if (G.portal) hole(G.portal.x + 16, G.portal.y + 24, 50);
+  if (G.portal) hole(G.portal.x + 16, G.portal.y + 24, 60);
+  const boss = G.boss;                              // the boss and whatever it throws are always lit
+  if (boss && !boss.gone) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, 110);
+  for (const s of G.shots) if (!s.friendly) hole(s.x + s.w / 2, s.y + s.h / 2, 24);
   ctx.drawImage(darkCanvas, -OX, -OY);
 }
 
@@ -9911,6 +9948,9 @@ function drawDarkness__caveDark(previous, alpha) {
   const p = G.player;
   hole(p.x + p.w / 2, p.y + p.h / 2, (kind === 'story' ? 96 : kind === 'hard' ? 68 : 80) + Math.sin(G.time * 5) * 2);
   for (const k of G.checkpoints) if (k.lit) hole(k.x, k.y - 14, 30);
+  const boss = G.boss;                              // a boss glows with its own shadow-light, so it can be read
+  if (boss && !boss.gone) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * 1.8 + (SD && SD.boss === boss && (SD.card || SD.free) ? 40 : 0));
+  for (const s of G.shots) if (!s.friendly) hole(s.x + s.w / 2, s.y + s.h / 2, 22);
   ctx.drawImage(darkCanvas, -OX, -OY);
 }
 
@@ -11221,7 +11261,23 @@ function drawDarkness__mechanics(previous, alpha) {
     const x = (mid(G.player) - G.cam.x), y = (G.player.y + 8 - G.cam.y);
     const g = ctx.createRadialGradient(x, y, r * .35, x, y, r);
     g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(4,3,10,.97)');
-    ctx.fillStyle = g; fillScreen();
+    const boss = G.boss;
+    if (!boss || boss.gone) { ctx.fillStyle = g; fillScreen(); return; }
+    darkCanvas = darkCanvas || document.createElement('canvas');       // same dark, with the boss cut out of it
+    if (darkCanvas.width !== Math.ceil(VW) || darkCanvas.height !== Math.ceil(VH)) { darkCanvas.width = Math.ceil(VW); darkCanvas.height = Math.ceil(VH); }
+    const d = darkCanvas.getContext('2d');
+    d.save(); d.clearRect(0, 0, darkCanvas.width, darkCanvas.height);
+    d.translate(OX, OY); d.fillStyle = g; d.fillRect(-OX, -OY, darkCanvas.width, darkCanvas.height);
+    d.globalCompositeOperation = 'destination-out';
+    const hole = (hx, hy, hr) => {
+      const h = d.createRadialGradient(hx - G.cam.x, hy - G.cam.y, hr * .35, hx - G.cam.x, hy - G.cam.y, hr);
+      h.addColorStop(0, 'rgba(0,0,0,.95)'); h.addColorStop(1, 'rgba(0,0,0,0)');
+      d.fillStyle = h; d.beginPath(); d.arc(hx - G.cam.x, hy - G.cam.y, hr, 0, TAU); d.fill();
+    };
+    hole(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * 1.8 + (SD && SD.boss === boss && (SD.card || SD.free) ? 40 : 0));
+    for (const q of G.shots) if (!q.friendly) hole(q.x + q.w / 2, q.y + q.h / 2, 22);
+    d.restore();
+    ctx.drawImage(darkCanvas, -OX, -OY);
     return;
   }
   previous(alpha);
@@ -12144,6 +12200,402 @@ function frameDraw__tester(previous, dt) {
   return previous(dt);
 }
 
+/* ################ src/22-portals-and-showdowns.js ################ */
+/* =====================================================================
+   22  PORTALS AND SHOWDOWNS
+   The stage-end gateway, the trip through it, and everything that makes a
+   boss fight feel like an event.
+   ===================================================================== */
+
+/* ---------- the gateway ---------- */
+const GATE_STONE = [                              // [shadow, stone, light, moss or frost] per kingdom
+  ['#4a4658', '#77728a', '#a6a1b8', '#6fbf4a'], ['#6e4424', '#a8703c', '#d9a562', '#d8c25a'],
+  ['#2f3a34', '#566659', '#849682', '#4f9c3e'], ['#3f5a82', '#6f93bd', '#b4d6f2', '#f4fbff'],
+  ['#7a4f2a', '#b98548', '#ecc47c', '#e8a84a']
+];
+
+function drawPortal(p, t) {
+  const cx = p.x + p.w / 2, floor = p.y + p.h, cy = floor - 27;
+  const [dark, mid, light, moss] = GATE_STONE[G.tutorial ? 0 : G.biomeIndex] || GATE_STONE[0];
+  const pl = G.player;
+  const near = G.warp ? 1 : pl ? clamp(1 - (Math.abs(pl.x + pl.w / 2 - cx) - 18) / 110, 0, 1) : 0;
+  const glow = .5 + near * .5;
+
+  softGlow(cx, cy, 46 + near * 20 + Math.sin(t * 3) * 3, '#7fe8ff', .28 + near * .25);
+  disc(ctx, cx, floor, 30 + near * 6, 4, 'rgba(127,232,255,' + (.18 + near * .22) + ')');
+
+  // the vortex, clipped inside the arch
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - 17, floor); ctx.lineTo(cx - 17, cy - 8);
+  ctx.arc(cx, cy - 8, 17, Math.PI, 0);
+  ctx.lineTo(cx + 17, floor); ctx.closePath(); ctx.clip();
+  ctx.fillStyle = '#140a38'; ctx.fillRect(cx - 18, cy - 28, 36, 56);
+  for (let i = 7; i >= 1; i--) {
+    const a = t * (1.2 + near) + i * .8;
+    disc(ctx, cx + Math.cos(a) * (8 - i) * .7, cy - 2 + Math.sin(a) * (8 - i) * .7, i * 2.9, i * 3.8,
+      'hsla(' + (262 - i * 11 + Math.sin(t) * 14) + ',85%,' + (68 - i * 6 + near * 8) + '%,.9)', a * .25);
+  }
+  for (let arm = 0; arm < 3; arm++) for (let j = 2; j < 14; j++) {        // spiral arms
+    const a = t * (2.4 + near * 2) + arm * TAU / 3 + j * .34, r = j * 1.55;
+    ctx.fillStyle = 'rgba(220,250,255,' + (.85 - j * .055) + ')';
+    ctx.fillRect(cx + Math.cos(a) * r * .8 - 1, cy - 2 + Math.sin(a) * r * 1.15 - 1, 2, 2);
+  }
+  softGlow(cx, cy - 2, 10 + near * 5, '#ffffff', .75);
+  ctx.restore();
+
+  // pillars and the stones of the arch
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? cx - 24 : cx + 16;
+    ctx.fillStyle = dark; ctx.fillRect(x - 1, cy - 9, 10, floor - cy + 9);
+    for (let k = 0; k < 4; k++) {
+      const y = floor - 9 * (k + 1);
+      ctx.fillStyle = mid; ctx.fillRect(x, y + 1, 8, 8);
+      ctx.fillStyle = light; ctx.fillRect(x, y + 1, 8, 2);
+      const lit = near * 4 > k + .3;                     // runes wake from the bottom up
+      ctx.fillStyle = lit ? '#bff6ff' : 'rgba(20,10,40,.45)';
+      ctx.fillRect(x + 3, y + 4, 2, 3);
+      if (lit) softGlow(x + 4, y + 5, 6, '#7fe8ff', .6);
+    }
+    ctx.fillStyle = dark; ctx.fillRect(x - 2, floor - 3, 12, 3);
+  }
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI + i * Math.PI / 8, x = cx + Math.cos(a) * 20, y = cy - 9 + Math.sin(a) * 20;
+    disc(ctx, x, y, 5.4, 5.4, dark); disc(ctx, x, y, 4.2, 4.2, mid); disc(ctx, x - 1, y - 1.5, 2.4, 1.6, light);
+    if (i % 3 === 1) disc(ctx, x, y - 4, 3.6, 1.6, moss);
+  }
+  const top = cy - 31;
+  poly(ctx, [[cx - 8, top], [cx + 8, top], [cx + 5, top + 10], [cx - 5, top + 10]], dark);
+  poly(ctx, [[cx, top + 1], [cx + 4, top + 5], [cx, top + 9], [cx - 4, top + 5]], '#7fe8ff');
+  softGlow(cx, top + 5, 9 + Math.sin(t * 4) * 2, '#bff6ff', glow);
+  ctx.fillStyle = '#fff'; ctx.fillRect(cx - 1, top + 3, 2, 2);
+
+  // motes drawn in from all around
+  for (let i = 0; i < 14; i++) {
+    const k = 1 - ((t * (.45 + near * .5) + i * .137) % 1), a = i * 2.4 + t * .6;
+    ctx.fillStyle = 'rgba(' + (i % 3 ? '190,245,255,' : '255,240,160,') + (1 - k) * glow + ')';
+    ctx.fillRect(cx + Math.cos(a) * k * 40, cy + Math.sin(a) * k * 36, 2, 2);
+  }
+  if (near > .35 && !G.warp && !G.tutorial) text('Stage ' + (G.stageIndex + 2) + ' \u25B6', cx, top - 11 + Math.sin(t * 4) * 1.5, 8, '#dffaff', 'center');
+}
+
+/* ---------- the trip through: Orion is drawn in, the iris closes, and it opens on the next stage ---------- */
+const WARP_IN = .85, WARP_OUT = .55;
+
+function usePortal__gateway(previous) {
+  if (G.warp && G.warp.phase === 'in') return;
+  if (!G.portal || !G.player) { previous(); return; }
+  const p = G.player;
+  p.vx = p.vy = 0; p.diving = false;
+  G.warp = { phase: 'in', t: 0, x: p.x, y: p.y, tx: G.portal.x + G.portal.w / 2 - p.w / 2, ty: G.portal.y + G.portal.h - 27 - p.h / 2, go: previous };
+  Sound.play('possess');
+  burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 26, 110);
+}
+
+function updatePlay__gateway(previous, dt) {
+  const w = G.warp;
+  if (!w || G.screen !== 'play' || G.paused || G.confirmLeave) { previous(dt); return; }
+  w.t += dt;
+  if (w.phase === 'out') {
+    if (w.t >= WARP_OUT) G.warp = null;
+    previous(dt);
+    return;
+  }
+  updateEffects(dt);                               // the world holds its breath
+  Keys.clear();
+  const p = G.player, k = easeOut(clamp(w.t / (WARP_IN * .75), 0, 1));
+  p.x = lerp(w.x, w.tx, k); p.y = lerp(w.y, w.ty, k);
+  p.t += dt;
+  if (Math.random() < .5) burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 2, 70);
+  if (w.t < WARP_IN) return;
+  w.go();                                          // loads the next stage (or leaves the tutorial)
+  G.warp = G.screen === 'play' ? { phase: 'out', t: 0 } : null;
+  if (G.warp && G.player) burst(G.player.x + 5, G.player.y + 10, '#bff6ff', 34, 150);
+}
+
+function Player_draw__gateway(previous) {
+  const w = G.warp;
+  if (!w || this !== G.player || w.phase !== 'in') { previous.call(this); return; }
+  const k = clamp(w.t / WARP_IN, 0, 1), s = Math.max(.06, 1 - k * k);
+  const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * k * 9 * (this.dir < 0 ? -1 : 1)); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  previous.call(this);
+  ctx.restore();
+}
+
+function drawPlay__gateway(previous) {
+  const c = SD && SD.boss === G.boss && SD.card;
+  if (c && G.boss) {                               // swing the view over to the boss and back, for this frame only
+    const home = G.cam.x, view = VW / zoomNow(), to = clamp(G.boss.x + G.boss.w / 2 - view * .6, 0, Math.max(0, G.level.w * T - view));
+    const k = clamp(Math.min(c.t / .45, (c.dur - c.t) / .35), 0, 1);
+    G.cam.x = lerp(home, to, k * k * (3 - 2 * k));
+    previous();
+    G.cam.x = home;
+  } else previous();
+  const w = G.warp;
+  if (!w || !G.player) return;
+  let k;                                           // 1 = fully open
+  if (w.phase === 'in') k = 1 - clamp((w.t - WARP_IN * .55) / (WARP_IN * .45), 0, 1);
+  else k = easeOut(clamp((w.t - .06) / (WARP_OUT - .06), 0, 1));
+  if (k >= 1) return;
+  const z = zoomNow(), p = G.player;
+  const x = (p.x + p.w / 2 - G.cam.x) * z, y = (p.y + p.h / 2 - G.cam.y) * z;
+  const r = k * Math.hypot(W, H) * 1.05;
+  ctx.fillStyle = '#0a0620';
+  ctx.beginPath();
+  ctx.rect(-OX - 2, -OY - 2, VW + 4, VH + 4);
+  ctx.arc(x, y, Math.max(0, r), 0, TAU, true);
+  ctx.fill();
+  if (r > 1) { ctx.strokeStyle = '#7fe8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); }
+}
+
+/* ---------- showdowns ---------- */
+let SD = null;
+const metBosses = new Set();                       // a shorter title card on a rematch
+const FREE_TIME = 1.6;
+
+function showdown() {
+  if (!SD || SD.boss !== G.boss) SD = { boss: G.boss, card: null, seen: false, chip: 1, flash: 0, quake: 0, pops: [], rage: false, ring: 9, down: null, free: null };
+  return SD;
+}
+
+function loadStage__showdown(previous, s, form, hp) {
+  SD = null; G.warp = null;
+  previous(s, form, hp);
+}
+
+function bossKey() { return G.biomeIndex + ':' + G.levelIndex; }
+
+function updatePlay__showdown(previous, dt) {
+  const boss = G.boss, p = G.player;
+  if (G.screen !== 'play' || G.paused || G.confirmLeave || !boss || !p || G.tutorial) { previous(dt); return; }
+  const S = showdown();
+  if (S.free) {                                    // the freeing: a short, safe moment before victory
+    S.free.t += dt;
+    boss.t += dt;
+    updateEffects(dt);
+    Keys.clear();
+    if (Math.random() < .8) {
+      const x = boss.x + rand(0, boss.w), y = boss.y + rand(0, boss.h);
+      G.parts.push({ x, y, vx: rand(-30, 30), vy: rand(-170, -60), life: rand(.5, 1), color: S.free.t < .9 ? '#6a2a9e' : '#fff59a', size: rand(2, 4), g: -20 });
+    }
+    if (S.free.t >= FREE_TIME) { const go = S.free.go; S.free = null; go(); }
+    return;
+  }
+  if (S.card) {                                    // the introduction: everything waits, the camera finds the boss
+    S.card.t += dt;
+    updateEffects(dt);
+    boss.t += dt;
+    if (S.card.t > .5 && (Keys.pressed('jump') || Mouse.click)) { Mouse.click = false; S.card.t = Math.max(S.card.t, S.card.dur - .3); }
+    Keys.clear();
+    if (S.card.t >= S.card.dur) S.card = null;
+    return;
+  }
+  previous(dt);
+  if (G.boss !== boss || G.screen !== 'play') return;
+  S.flash = Math.max(0, S.flash - dt); S.quake = Math.max(0, S.quake - dt); S.ring += dt;
+  for (const q of S.pops) q.t += dt;
+  S.pops = S.pops.filter(q => q.t < .9);
+  if (S.down !== null) S.down += dt;
+  if (boss.umbra || boss.gone || G.cine) return;
+
+  if (!S.seen && boss.hp > 0 && boss.state !== 'dazed' && p.onGround && p.x > arenaStart() - 40) {
+    S.seen = true;
+    S.card = { t: 0, dur: metBosses.has(bossKey()) ? 1.2 : 2.4 };
+    boss.state = 'idle'; boss.timer = Math.max(boss.timer, 1); boss.vx = 0;
+    boss.dir = p.x < boss.x + boss.w / 2 ? -1 : 1;
+    BH.wait = Math.max(BH.wait, 2.5);
+    metBosses.add(bossKey());
+    Sound.play('roar'); shake(9);
+  }
+  if (!S.rage && S.seen && !S.card && boss.hp > 0 && boss.hp <= boss.maxHp / 2) {
+    S.rage = true; S.ring = 0;
+    boss.inv = Math.max(boss.inv, 1.2);
+    boss.rest(1.1);
+    G.shots = G.shots.filter(s => s.friendly);
+    Sound.play('roar'); shake(14);
+    burst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ff5c74', 50, 210);
+  }
+}
+
+/* every hit lands with a pause, a flash, a jolt and a number */
+function bossStruck(boss, lost, turned) {
+  const S = showdown(), x = boss.x + boss.w / 2, y = boss.y + boss.h * .35;
+  if (lost <= 0 && !turned) return;
+  S.flash = .22; S.quake = .3;
+  G.hitStop = Math.max(G.hitStop || 0, lost > 1 ? .13 : .07);
+  if (lost > 0) S.pops.push({ x: x + rand(-8, 8), y: boss.y - 6, n: lost, t: 0 });
+  burst(x, y, '#ffffff', lost > 1 ? 22 : 12, lost > 1 ? 230 : 150);
+}
+
+function Boss_takeHit__showdown(previous, how, form) {
+  const hp = this.hp;
+  previous.call(this, how, form);
+  bossStruck(this, hp - this.hp);
+  if (hp > 0 && this.hp <= 0) {
+    const S = showdown();
+    S.down = 0;
+    G.hitStop = .4; shake(16); Sound.play('slam');
+    burst(this.x + this.w / 2, this.y + this.h / 2, '#fff59a', 70, 260);
+  }
+}
+
+function Umbra_takeHit__showdown(previous, how, form) {
+  const hp = this.hp, phase = this.phase;
+  previous.call(this, how, form);
+  const turned = this.phase !== phase;
+  bossStruck(this, turned ? 0 : hp - this.hp, turned);
+  if (hp > 0 && this.hp <= 0 && this.state === 'dazed') { showdown().down = 0; G.hitStop = .45; shake(18); }
+}
+
+function Boss_possess__showdown(previous) {
+  const S = showdown();
+  if (S.free) return;
+  S.free = { t: 0, go: () => previous.call(this) };
+  S.down = null;
+  Sound.play('possess'); shake(8);
+}
+
+function Boss_draw__showdown(previous) {
+  const S = SD && SD.boss === this ? SD : null;
+  if (!S || this.gone) { previous.call(this); return; }
+  const cx = this.x + this.w / 2, by = this.y + this.h + 2, mid = this.y + this.h / 2;
+  if (S.rage && this.state !== 'dazed' && !S.free) {           // a burning aura once enraged
+    softGlow(cx, mid, this.w * 1.25 + Math.sin(this.t * 9) * 3, '#ff3b5c', .42);
+    for (let i = 0; i < 6; i++) {
+      const k = (this.t * 1.4 + i / 6) % 1;
+      ctx.fillStyle = 'rgba(255,' + (90 + k * 120 | 0) + ',80,' + (1 - k) + ')';
+      ctx.fillRect(cx + Math.sin(i * 2.7) * this.w * .5, by - k * (this.h + 14), 2, 3);
+    }
+  }
+  if (S.free) {                                                // pillar of light
+    const k = S.free.t / FREE_TIME;
+    ctx.fillStyle = 'rgba(255,245,170,' + (.45 * Math.sin(Math.PI * k)) + ')';
+    ctx.fillRect(cx - this.w * (.2 + k * .6), G.cam.y, this.w * (.4 + k * 1.2), by - G.cam.y);
+    softGlow(cx, mid, this.w * (1 + k), '#fff59a', .8 * (1 - k * .4));
+    for (let i = 0; i < 8; i++) { const a = S.free.t * 4 + i * TAU / 8; fourPoint(cx + Math.cos(a) * this.w * (1.1 - k * .5), mid + Math.sin(a) * this.h * (.9 - k * .4), 4, '#fff'); }
+  }
+  const squash = S.flash > 0 ? S.flash / .22 : 0, jolt = S.quake > 0 ? Math.sin(S.quake * 90) * S.quake * 10 : 0;
+  ctx.save();
+  ctx.translate(cx + jolt, by); ctx.scale(1 + squash * .16, 1 - squash * .13); ctx.translate(-cx, -by);
+  previous.call(this);
+  ctx.restore();
+  if (squash > 0) {
+    softGlow(cx, mid, this.w * .9, '#ffffff', squash * .9);
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4, r = this.w * (.45 + (1 - squash) * .5); fourPoint(cx + Math.cos(a) * r, mid + Math.sin(a) * r * .8, 2 + squash * 4, '#fff'); }
+  }
+}
+
+/* warnings: where it will charge, where it will land, what it is about to throw */
+function drawTelegraphs(boss) {
+  const floor = SURFACE * T, t = G.time, cx = boss.x + boss.w / 2, mouth = boss.y + 10;
+  const blink = Math.floor(t * 12) % 2 ? '#ff5c74' : '#fff59a';
+  const bang = () => { disc(ctx, cx, boss.y - 26, 6, 7, '#2b0a18'); text('!', cx, boss.y - 31, 10, blink, 'center'); };
+  if (boss.state === 'charge' && boss.wind > 0) {
+    for (let i = 0; i < 7; i++) {
+      const x = cx + boss.dir * (boss.w * .6 + i * 22 + (t * 90) % 22);
+      poly(ctx, [[x - boss.dir * 5, floor - 9], [x + boss.dir * 3, floor - 5], [x - boss.dir * 5, floor - 1], [x - boss.dir * 2, floor - 5]], 'rgba(255,92,116,' + (.9 - i * .1) + ')');
+    }
+    bang();
+  }
+  if (boss.state === 'leap' && !boss.onGround) {
+    const h = floor - (boss.y + boss.h), root = boss.vy * boss.vy + 2 * GRAV * Math.max(0, h);
+    const air = (-boss.vy + Math.sqrt(root)) / GRAV;
+    const lx = clamp(cx + boss.vx * air, boss.w / 2, G.level.w * T - boss.w / 2), r = boss.w * (.75 - clamp(air, 0, .9) * .25);
+    disc(ctx, lx, floor - 1, r, 4, 'rgba(20,4,16,.55)');
+    ctx.strokeStyle = blink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(lx, floor - 1, r + 3, 6, 0, 0, TAU); ctx.stroke();
+  }
+  if (boss.state === 'volley' && boss.shots > 0 && boss.fire > 0 && G.player) {
+    const k = 1 - clamp(boss.fire / .5, 0, 1), p = G.player, a = Math.atan2(p.y - mouth - 30, p.x - cx);
+    softGlow(cx, mouth, 6 + k * 10, '#ff8a3b', .9);
+    for (let i = 2; i < 9; i++) { ctx.fillStyle = 'rgba(255,230,140,' + (.8 - i * .08) + ')'; ctx.fillRect(cx + Math.cos(a) * i * 11, mouth + Math.sin(a) * i * 11, 2, 2); }
+  }
+  if (boss.state === 'summon') {
+    ctx.strokeStyle = '#e58bff'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 2; i++) { const k = (t * 1.6 + i / 2) % 1; ctx.beginPath(); ctx.ellipse(cx, floor - 2, 10 + k * 46, 3 + k * 9, 0, 0, TAU); ctx.stroke(); }
+  }
+  if (boss.state === 'idle' && boss.timer < .42 && !(SD && SD.card)) bang();
+  else if (boss.state === 'idle' && boss.open > 0 && boss.timer >= .42) {       // out of breath
+    for (let i = 0; i < 3; i++) { const k = (t * 1.5 + i / 3) % 1; disc(ctx, cx - boss.dir * (6 + k * 16), boss.y + 4 - k * 8 + i * 2, 1.6, 2.4, 'rgba(160,225,255,' + (1 - k) + ')'); }
+  }
+}
+
+function drawEffects__showdown(previous) {
+  previous();
+  const boss = G.boss;
+  if (!boss || !SD || SD.boss !== boss || boss.gone) return;
+  if (!boss.umbra && boss.state !== 'dazed' && !SD.free) drawTelegraphs(boss);
+  const cx = boss.x + boss.w / 2, mid = boss.y + boss.h / 2;
+  if (SD.ring < .7) {
+    ctx.strokeStyle = 'rgba(255,92,116,' + (1 - SD.ring / .7) + ')'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, mid, 10 + SD.ring * 220, 0, TAU); ctx.stroke();
+  }
+  if (SD.down !== null && SD.down < .8) {                       // light bursts out of the fallen
+    ctx.strokeStyle = 'rgba(255,245,170,' + (1 - SD.down / .8) + ')'; ctx.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + SD.down, r = 16 + SD.down * 130; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * .5, mid + Math.sin(a) * r * .5); ctx.lineTo(cx + Math.cos(a) * r, mid + Math.sin(a) * r); ctx.stroke(); }
+  }
+  for (const q of SD.pops) {
+    ctx.globalAlpha = clamp((.9 - q.t) * 2.5, 0, 1);
+    text('-' + q.n, q.x, q.y - easeOut(clamp(q.t * 2, 0, 1)) * 18, q.n > 1 ? 15 : 11, q.n > 1 ? '#fff59a' : '#ffffff', 'center');
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* the health bar: a portrait, one notch per hit point, and a pale trail showing what was just lost */
+function drawBossBar(boss) {
+  const S = showdown(), bw = 236, by = 31;
+  const jolt = S.quake > 0 ? Math.sin(S.quake * 80) * S.quake * 9 : 0;
+  const bx = W / 2 - bw / 2 + jolt, frac = boss.hp / boss.maxHp;
+  S.chip = frac > S.chip ? frac : Math.max(frac, S.chip - .004);
+  const fill = S.card ? Math.min(frac, S.card.t / (S.card.dur * .8)) : frac;
+  const edge = S.rage ? '#ff5c74' : '#e58bff';
+  panel(bx, by - 3, bw, 30, 'rgba(20,12,36,.88)', edge);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(bx + 3, by, 27, 24); ctx.clip();
+  ctx.fillStyle = S.rage ? '#4a0f24' : '#32164a'; ctx.fillRect(bx + 3, by, 27, 24);
+  drawAnimal(boss.kind, bx + 16, by + 23, boss.kind === 'giraffe' ? 1.1 : 1.5, false, G.time, boss.state === 'dazed' ? 'free' : 'evil', false, 1, 1);
+  ctx.restore();
+  if (boss.king) drawCrown(bx + 16, by + 4, .9, G.time);
+  text(boss.name, bx + 35, by + 1, 8, '#f3d5ff', 'left');
+  if (S.rage && boss.hp > 0) text('ENRAGED', bx + bw - 6, by + 1, 8, Math.floor(G.time * 5) % 2 ? '#ff5c74' : '#ffb3b3', 'right');
+  const x = bx + 35, w = bw - 41;
+  ctx.fillStyle = '#2a0d38'; ctx.fillRect(x, by + 13, w, 8);
+  if (!S.card) { ctx.fillStyle = '#ffe9a8'; ctx.fillRect(x, by + 13, w * S.chip, 8); }
+  ctx.fillStyle = S.flash > 0 ? '#ffffff' : S.rage ? '#ff3b5c' : '#e0364f'; ctx.fillRect(x, by + 13, w * fill, 8);
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x, by + 13, w * fill, 2);
+  ctx.fillStyle = 'rgba(14,6,28,.9)';
+  for (let i = 1; i < boss.maxHp; i++) ctx.fillRect(x + w * i / boss.maxHp - .5, by + 13, 1, 8);
+}
+
+function drawHUD__showdown(previous, ...args) {
+  previous(...args);
+  const S = SD, boss = G.boss;
+  if (!S || S.boss !== boss || !boss || G.paused || G.cine) return;
+  if (S.ring < .25) { ctx.fillStyle = 'rgba(255,60,90,' + (.35 * (1 - S.ring / .25)) + ')'; ctx.fillRect(-OX, -OY, VW, VH); }
+  if (S.ring < 1.4 && !boss.gone) text('ENRAGED!', W / 2, 68, 18, '#ff5c74', 'center');
+  if (S.down !== null) {
+    if (S.down < .2) { ctx.fillStyle = 'rgba(255,255,255,' + (.8 * (1 - S.down / .2)) + ')'; ctx.fillRect(-OX, -OY, VW, VH); }
+    if (S.down < 1.6 && !boss.umbra) showBand(S.down, 1.6, boss.king ? 'KING SUBDUED' : 'GUARDIAN DOWN', 'Now free it from the shadow', '#fff59a');
+  }
+  if (S.free && S.free.t > .5) showBand(S.free.t - .5, 9, 'FREED!', ANIMALS[boss.kind].name + (boss.king ? ' King' : '') + ' is itself again', '#9dff8a');
+  if (S.card) {
+    const c = S.card;
+    letterbox(clamp(Math.min(c.t * 5, (c.dur - c.t) * 5), 0, 1));
+    showBand(c.t, c.dur, boss.name.toUpperCase(), boss.king ? KING_MOVES[boss.kind].title : 'It guards the way. Break the shadow\u2019s grip.', '#ffcf4d', boss.king ? 'THE KING AWAITS' : 'GUARDIAN');
+  }
+}
+
+function showBand(t, dur, big, small, color, over) {
+  const fade = clamp(Math.min(t * 5, (dur - t) * 4), 0, 1), slide = (1 - easeOut(clamp(t * 2.6, 0, 1))) * 160;
+  ctx.save(); ctx.globalAlpha = fade;
+  ctx.fillStyle = 'rgba(10,4,22,.76)'; ctx.fillRect(-OX, 62, VW, 56);
+  ctx.fillStyle = color; ctx.fillRect(-OX, 62, VW, 2); ctx.fillRect(-OX, 116, VW, 2);
+  if (over) text(over, W / 2 - slide, 66, 8, '#d9c2ff', 'center');
+  text(big, W / 2 + slide, over ? 78 : 73, big.length > 24 ? 14 : 19, color, 'center');
+  text(small, W / 2 - slide * .5, over ? 103 : 99, 9, '#fff', 'center');
+  ctx.restore();
+}
+
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================
    WIRING  -  some functions are built up in layers. This is the one place
@@ -12164,7 +12616,8 @@ startTutorial = layered(startTutorial,
   startTutorial__startTutorialExpanded,
   startTutorial__levelIdentity);
 usePortal = layered(usePortal,
-  usePortal__usePortalExpanded);
+  usePortal__usePortalExpanded,
+  usePortal__gateway);
 drawTitle = layered(drawTitle,
   drawTitle__drawTitleExpanded,
   drawTitle__download);
@@ -12182,7 +12635,8 @@ Boss.prototype.update = layered(Boss.prototype.update,
   Boss_update__orion,
   Boss_update__bossOpenings);
 drawPlay = layered(drawPlay,
-  drawPlay__orion);
+  drawPlay__orion,
+  drawPlay__gateway);
 updatePlay = layered(updatePlay,
   updatePlay__orion,
   updatePlay__finale,
@@ -12194,7 +12648,9 @@ updatePlay = layered(updatePlay,
   updatePlay__goldenSheep,
   updatePlay__kingdomGuardians,
   updatePlay__journeyClock,
-  updatePlay__tester);
+  updatePlay__tester,
+  updatePlay__showdown,
+  updatePlay__gateway);
 Umbra.prototype.draw = layered(Umbra.prototype.draw,
   Umbra_draw__bossOpenings);
 drawBackground = layered(drawBackground,
@@ -12203,7 +12659,8 @@ drawBackground = layered(drawBackground,
   drawBackground__sharpScenery);
 Umbra.prototype.takeHit = layered(Umbra.prototype.takeHit,
   Umbra_takeHit__umbraHits,
-  Umbra_takeHit__lastBattle);
+  Umbra_takeHit__lastBattle,
+  Umbra_takeHit__showdown);
 Umbra.prototype.possess = layered(Umbra.prototype.possess,
   Umbra_possess__umbraHits);
 drawEffects = layered(drawEffects,
@@ -12212,14 +12669,16 @@ drawEffects = layered(drawEffects,
   drawEffects__attackArt,
   drawEffects__mechanics,
   drawEffects__skyClouds,
-  drawEffects__kingdomGuardians);
+  drawEffects__kingdomGuardians,
+  drawEffects__showdown);
 drawHUD = layered(drawHUD,
   drawHUD__finale,
   drawHUD__levelIdentity,
   drawHUD__parleyReplies,
   drawHUD__saidOnce,
   drawHUD__mechanics,
-  drawHUD__tester);
+  drawHUD__tester,
+  drawHUD__showdown);
 startUmbra = layered(startUmbra,
   startUmbra__finale,
   startUmbra__levelIdentity,
@@ -12238,11 +12697,17 @@ Player.prototype.attack = layered(Player.prototype.attack,
 Player.prototype.draw = layered(Player.prototype.draw,
   Player_draw__giraffeNeck,
   Player_draw__pixelLook,
-  Player_draw__rideHero);
+  Player_draw__rideHero,
+  Player_draw__gateway);
 Boss.prototype.rest = layered(Boss.prototype.rest,
   Boss_rest__bossOpenings);
 Boss.prototype.draw = layered(Boss.prototype.draw,
-  Boss_draw__bossOpenings);
+  Boss_draw__bossOpenings,
+  Boss_draw__showdown);
+Boss.prototype.takeHit = layered(Boss.prototype.takeHit,
+  Boss_takeHit__showdown);
+Boss.prototype.possess = layered(Boss.prototype.possess,
+  Boss_possess__showdown);
 Shot.prototype.draw = layered(Shot.prototype.draw,
   Shot_draw__attackArt,
   Shot_draw__pixelLook);
@@ -12269,7 +12734,8 @@ loadStage = layered(loadStage,
   loadStage__mechanics,
   loadStage__fighterState,
   loadStage__lastBattle,
-  loadStage__goldenSheep);
+  loadStage__goldenSheep,
+  loadStage__showdown);
 Plat.prototype.update = layered(Plat.prototype.update,
   Plat_update__mechanics);
 drawMechanisms = layered(drawMechanisms,

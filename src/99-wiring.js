@@ -17,7 +17,8 @@ startTutorial = layered(startTutorial,
   startTutorial__startTutorialExpanded,
   startTutorial__levelIdentity);
 usePortal = layered(usePortal,
-  usePortal__usePortalExpanded);
+  usePortal__usePortalExpanded,
+  usePortal__gateway);
 drawTitle = layered(drawTitle,
   drawTitle__drawTitleExpanded,
   drawTitle__download);
@@ -35,7 +36,8 @@ Boss.prototype.update = layered(Boss.prototype.update,
   Boss_update__orion,
   Boss_update__bossOpenings);
 drawPlay = layered(drawPlay,
-  drawPlay__orion);
+  drawPlay__orion,
+  drawPlay__gateway);
 updatePlay = layered(updatePlay,
   updatePlay__orion,
   updatePlay__finale,
@@ -47,7 +49,9 @@ updatePlay = layered(updatePlay,
   updatePlay__goldenSheep,
   updatePlay__kingdomGuardians,
   updatePlay__journeyClock,
-  updatePlay__tester);
+  updatePlay__tester,
+  updatePlay__showdown,
+  updatePlay__gateway);
 Umbra.prototype.draw = layered(Umbra.prototype.draw,
   Umbra_draw__bossOpenings);
 drawBackground = layered(drawBackground,
@@ -56,7 +60,8 @@ drawBackground = layered(drawBackground,
   drawBackground__sharpScenery);
 Umbra.prototype.takeHit = layered(Umbra.prototype.takeHit,
   Umbra_takeHit__umbraHits,
-  Umbra_takeHit__lastBattle);
+  Umbra_takeHit__lastBattle,
+  Umbra_takeHit__showdown);
 Umbra.prototype.possess = layered(Umbra.prototype.possess,
   Umbra_possess__umbraHits);
 drawEffects = layered(drawEffects,
@@ -65,14 +70,16 @@ drawEffects = layered(drawEffects,
   drawEffects__attackArt,
   drawEffects__mechanics,
   drawEffects__skyClouds,
-  drawEffects__kingdomGuardians);
+  drawEffects__kingdomGuardians,
+  drawEffects__showdown);
 drawHUD = layered(drawHUD,
   drawHUD__finale,
   drawHUD__levelIdentity,
   drawHUD__parleyReplies,
   drawHUD__saidOnce,
   drawHUD__mechanics,
-  drawHUD__tester);
+  drawHUD__tester,
+  drawHUD__showdown);
 startUmbra = layered(startUmbra,
   startUmbra__finale,
   startUmbra__levelIdentity,
@@ -91,11 +98,17 @@ Player.prototype.attack = layered(Player.prototype.attack,
 Player.prototype.draw = layered(Player.prototype.draw,
   Player_draw__giraffeNeck,
   Player_draw__pixelLook,
-  Player_draw__rideHero);
+  Player_draw__rideHero,
+  Player_draw__gateway);
 Boss.prototype.rest = layered(Boss.prototype.rest,
   Boss_rest__bossOpenings);
 Boss.prototype.draw = layered(Boss.prototype.draw,
-  Boss_draw__bossOpenings);
+  Boss_draw__bossOpenings,
+  Boss_draw__showdown);
+Boss.prototype.takeHit = layered(Boss.prototype.takeHit,
+  Boss_takeHit__showdown);
+Boss.prototype.possess = layered(Boss.prototype.possess,
+  Boss_possess__showdown);
 Shot.prototype.draw = layered(Shot.prototype.draw,
   Shot_draw__attackArt,
   Shot_draw__pixelLook);
@@ -122,7 +135,8 @@ loadStage = layered(loadStage,
   loadStage__mechanics,
   loadStage__fighterState,
   loadStage__lastBattle,
-  loadStage__goldenSheep);
+  loadStage__goldenSheep,
+  loadStage__showdown);
 Plat.prototype.update = layered(Plat.prototype.update,
   Plat_update__mechanics);
 drawMechanisms = layered(drawMechanisms,
