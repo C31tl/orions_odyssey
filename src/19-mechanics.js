@@ -1073,18 +1073,7 @@ function Player_draw__rideHero(previous) {
 }
 
 /* ---------- stages: platforming, gates, one signature twist, and old friends ---------- */
-/* classic ground for each world, six different stretches to a level */
-const CLASSIC = [
-  ['rolling', 'stumps', 'canopy', 'ferries', 'fork', 'islands', 'valley', 'tunnel', 'crumble', 'hurdles'],
-  ['rolling', 'canopy', 'ruins', 'crumble', 'vents', 'stumps', 'fork', 'valley', 'islands', 'hurdles'],
-  ['canopy', 'stones', 'tunnel', 'crumble', 'fork', 'beat', 'valley', 'ferries', 'stumps', 'hurdles'],
-  ['glacier', 'islands', 'stones', 'belts', 'beat', 'icefall', 'ferries', 'valley', 'stumps', 'hurdles'],
-  ['mirage', 'timers', 'valley', 'sands', 'crumble', 'rolling', 'vents', 'fork', 'belts', 'hurdles']
-];
-
 const OPENING = ['rolling', 'stumps', 'hurdles', 'fork', 'mesa', 'springs'];   // the very first level stays gentle
-
-function classicKind(b, l, s, j) { return b === 0 && l === 0 ? OPENING[s * 2 + j] : CLASSIC[b][(l * 5 + s * 2 + j) % CLASSIC[b].length]; }
 
 function leadRows(b) { return piece(8, g => { g.put(2, 1, 'P'); if (b === 3) g.put(5, 1, 'f'); }); }
 
@@ -1124,7 +1113,7 @@ function buildStage(b, l, s) {
   };
   const rng = makeRng(4100 + b * 977 + l * 131 + s * 17);
   const o = { s, hard, shuffle: a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; } };
-  const classic = j => { const [w, make] = SEG[classicKind(b, l, s, j)](o); appendChunk(st, piece(w, g => { make(g); if (b === 3) g.put(1, 1, 'f'); })); };
+  const classic = j => appendChunk(st, terrainRows(b, l, s, j, o));
   const own = k => section(m, k);                       // the level's idea, taught, twisted, then mastered
   const secondGate = () => { if (gates.length > 1) gate(1); };
   const flag = () => appendChunk(st, CHECKPOINT_CHUNK);
