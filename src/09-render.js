@@ -249,12 +249,7 @@ function drawTiles(t) {
           break;
         }
         case 'q':
-          ctx.fillStyle = '#c28f45';
-          ctx.fillRect(x, y, T, T);
-          ctx.fillStyle = '#9c6f2d';
-          ctx.fillRect(x + (r * 10 + t * 4) % 12, y + 4 + r * 7, 4, 2);
-          ctx.fillStyle = '#e7bd73';
-          ctx.fillRect(x + ((1 - r) * 10 + t * 3) % 12, y + 2 + r * 4, 3, 1.5);
+          drawQuicksand(tx, ty, x, y, t);
           break;
         case 'v': {
           const sw = Math.sin(t * 1.5 + ty * 0.6) * 2;

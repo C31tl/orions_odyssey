@@ -222,19 +222,11 @@ class Boss {
     if (this.gone) return;
     const cx = this.x + this.w / 2, by = this.y + this.h + 2;
     const dazed = this.state === 'dazed';
-    ctx.fillStyle = 'rgba(0,0,0,.28)';
-    ctx.fillRect(this.x, by - 3, this.w, 5);
-    if (!dazed) {
-      ctx.fillStyle = 'rgba(190,60,255,' + (0.2 + Math.sin(this.t * 4) * 0.1) + ')';
-      ctx.beginPath();
-      ctx.arc(cx, this.y + this.h / 2, this.w * 0.95, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    disc(ctx, cx, by - 1, this.w * .6, 3.4, 'rgba(0,0,0,.3)');
     const wob = this.state === 'charge' && this.wind > 0 ? Math.sin(this.t * 50) * 2 : 0;
     if (this.inv > 0 && Math.floor(this.t * 18) % 2) ctx.globalAlpha = 0.5;
-    drawAnimal(this.kind, cx + wob, by, this.scale, this.dir < 0, this.t, dazed ? 'free' : 'evil', Math.abs(this.vx) > 10, 1, dazed ? 0.85 : 1);
+    drawBeast(this.kind, cx + wob, by, this.dir < 0, this.t, dazed ? 'free' : 'evil', Math.abs(this.vx) > 10, this.king, 1, dazed ? .85 : 1);
     ctx.globalAlpha = 1;
-    if (this.king) drawCrown(cx + this.dir * this.w * 0.2, this.y - (dazed ? -6 : 2), 2.4, this.t);
     if (dazed) {
       for (let i = 0; i < 4; i++) {
         const a = this.t * 3 + i * 1.57;
