@@ -465,28 +465,37 @@ const SHEEP_CARD = [
    every animal shares. Orion keeps a fuller card for the first seconds. */
 const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: back kick. Hold: short burrow, then a rest' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
 
+/* the animal card keeps its own plain gold frame */
+function cardPanel(x, y, w, h, fill, border) {
+  ctx.fillStyle = border || '#f5d67b';
+  ctx.fillRect(x + 2, y, w - 4, h);
+  ctx.fillRect(x, y + 2, w, h - 4);
+  ctx.fillStyle = fill || 'rgba(20,16,40,.92)';
+  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+}
+
 function controlsCard(p, t) {
   if (p.form) {
-    const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...traitsNow(p), ...bondLine(p)])];
+    const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...traitsNow(p)])];
     ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36; ctx.restore();
     const h = 9 + lines.length * 9, y = H - 4 - h;
-    panel(4, y, w, h, 'rgba(20,16,40,.6)');
+    cardPanel(4, y, w, h, 'rgba(20,16,40,.6)');
     drawAnimal(p.form, 16, H - 7, .8, false, t, 'orion', false);
-    lines.forEach((l, i) => text(l, 31, y + 5 + i * 9, 7, !i ? (sheep ? '#ffd23f' : '#3df5ff') : l.startsWith('Here:') ? '#ffd76a' : i === 1 || sheep ? '#cfeff5' : '#9dff8a'));
+    lines.forEach((l, i) => text(l, 31, y + 5 + i * 9, 7, !i ? (sheep ? '#ffd23f' : '#3df5ff') : i === 1 || sheep ? '#cfeff5' : '#9dff8a'));
     return;
   }
   const key = 'orion:' + G.biomeIndex + '.' + G.levelIndex + '.' + G.stageIndex;
   if (p.cardKey !== key) { p.cardKey = key; p.cardAt = G.time; }
   if (!(G.tutorial || G.time - p.cardAt < 4)) {    // a small chip leaves the ground in view
     ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText('Orion  [E] Possess').width) + 32; ctx.restore();
-    panel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
+    cardPanel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
     drawSprite(orionSprites.idle, 15, H - 6, .6, false);
     text('Orion  [E] Possess', 27, H - 17, 7, '#ffcf4d');
     return;
   }
   const line = '[\u2190][\u2192] Move  [SPACE] Jump  [E] Possess';
   ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(150, ctx.measureText(line).width + 40)); ctx.restore();
-  panel(4, H - 30, w, 26, 'rgba(20,16,40,.6)');
+  cardPanel(4, H - 30, w, 26, 'rgba(20,16,40,.6)');
   drawSprite(orionSprites.idle, 18, H - 6, .8, false);
   text('Orion', 33, H - 26, 8, '#ffcf4d');
   text(line, 33, H - 15, 7, '#e8e0f5');
@@ -540,14 +549,14 @@ function drawHUD() {
     if (p.form) {
       const lines = p.form === 'goldsheep'
         ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb. Down: tuck under gaps, dive', 'No cold. Fleece shield (not in bosses)']
-        : [Z_EFFECT[p.form], ...traitsNow(p).map(touchWords), ...bondLine(p)];
+        : [Z_EFFECT[p.form], ...traitsNow(p).map(touchWords)];
       ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(128, ...lines.map(l => ctx.measureText(l).width + 46))); ctx.restore();
-      panel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
+      cardPanel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
       drawAnimal(p.form, 22, 94, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');
       text(ANIMALS[p.form].name + ': ' + ANIMALS[p.form].z.split(' (')[0], 42, 72, 8, '#3df5ff');
-      lines.forEach((l, i) => text(l, 42, 85 + i * 9, 7, l.startsWith('Here:') ? '#ffd76a' : '#cfeff5'));
+      lines.forEach((l, i) => text(l, 42, 85 + i * 9, 7, '#cfeff5'));
     } else {
-      panel(4, 68, 128, 30, 'rgba(20,16,40,.72)');
+      cardPanel(4, 68, 128, 30, 'rgba(20,16,40,.72)');
       drawSprite(orionSprites.idle, 22, 95, 1, false);
       text('Orion', 42, 72, 9, '#ffcf4d');
       text('Daze, then Possess', 42, 85, 7, '#e8e0f5');

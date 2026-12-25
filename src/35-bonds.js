@@ -3,7 +3,7 @@
    every level sets one task of its own beyond reaching the end
    ===================================================================== */
 
-/* mechanic: [animals, what the card says while you are there] */
+/* mechanic: [animals, what the strip under the challenge says while you are there] */
 const BONDS = {
   meadow: [['rabbit'], 'your kick opens blossom crates'],
   puff: [['squirrel'], 'dandelions carry you twice as long'],
@@ -44,7 +44,7 @@ const BONDS = {
 const hereNow = key => !!(SIG.m && SIG.m.key === key && G.player && !G.boss && sigMain());
 const bonded = key => !!(G.player && G.player.form && BONDS[key][0].includes(G.player.form));
 const bondHere = key => bonded(key) && hereNow(key);
-const bondLine = p => p.form && SIG.m && BONDS[SIG.m.key] && bondHere(SIG.m.key) ? ['Here: ' + BONDS[SIG.m.key][1]] : [];
+const bondLine = p => p.form && SIG.m && BONDS[SIG.m.key] && bondHere(SIG.m.key) ? [ANIMALS[p.form].name + ': ' + BONDS[SIG.m.key][1]] : [];
 
 /* mechanic: [the task, how many]. No number: get through every stretch of it without losing a heart. */
 const TASKS = {
@@ -108,6 +108,8 @@ function drawHUD__task(previous) {
   ctx.fillStyle = 'rgba(30,18,24,.62)'; ctx.fillRect(W / 2 - w / 2, y, w, 12);
   drawStar(W / 2 - w / 2 + 7, y + 6, 3.6, 0, q.lost ? '#5d5668' : done || q.won ? '#ffe45c' : '#c9a24a');
   text(line, W / 2 - w / 2 + 14, y + 2.4, 7, col);
+  const tip = bondLine(G.player)[0];                      // what this animal can do with the level, just below
+  if (tip) { ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const tw = ctx.measureText(tip).width + 10; ctx.restore(); ctx.fillStyle = 'rgba(30,18,24,.62)'; ctx.fillRect(W / 2 - tw / 2, y + 13, tw, 12); text(tip, W / 2, y + 15.4, 7, '#ffd76a', 'center'); }
   if (q.lost) { ctx.fillStyle = col; ctx.fillRect(W / 2 - w / 2 + 13, y + 6, w - 17, .8); }
 }
 
