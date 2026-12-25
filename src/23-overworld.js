@@ -415,34 +415,43 @@ function drawMapOrion(t) {
   ctx.restore();
 }
 
-const DOCK_Y = 222;
+const DOCK_Y = 214;
 let cardShown = '', cardAt = 0;
 
+/* the level card: what is there, what makes it special, what you have won and what is still left */
 function drawLevelDetails(b, l) {
-  const bi = BIOMES[b], done = levelDone(b, l), y = DOCK_Y;
+  const bi = BIOMES[b], done = levelDone(b, l), open = levelUnlocked(b, l), mech = MECH[b][l], y = DOCK_Y;
   if (cardShown !== b + ':' + l) { cardShown = b + ':' + l; cardAt = G.time; }
   const k = easeOut(clamp((G.time - cardAt) / .28, 0, 1));
-  panel(6, y, 468, 44, 'rgba(20,14,38,.94)', done ? '#3da5ff' : '#ff4560');
+  panel(6, y, 468, 52, 'rgba(20,14,38,.96)', done ? '#3da5ff' : '#ff4560');
   ctx.save();
-  ctx.beginPath(); ctx.rect(8, y + 2, 288, 40); ctx.clip();
+  ctx.beginPath(); ctx.rect(8, y + 2, 288, 48); ctx.clip();
   ctx.globalAlpha = k;
   ctx.translate(0, (1 - k) * 12);
-  disc(ctx, 30, y + 22, 17, 17, '#fff'); disc(ctx, 30, y + 22, 15, 15, done ? '#3da5ff' : '#ff4560');
-  text((b + 1) + '-' + (l + 1), 30, y + 17, 10, '#fff', 'center');
-  text(bi.levels[l], 55, y + 6, 12, '#ffcf4d');
-  text(l === 6 ? bi.kingName + '\u2019s castle' : ANIMALS[levelKind(bi, l)].name + ' guardian', 55, y + 24, 8, '#fff');
+  disc(ctx, 26, y + 18, 14, 14, '#fff'); disc(ctx, 26, y + 18, 12, 12, done ? '#3da5ff' : '#ff4560');
+  text((b + 1) + '-' + (l + 1), 26, y + 13, 9, '#fff', 'center');
+  text(done ? 'CLEARED' : open ? 'NEW' : 'LOCKED', 26, y + 37, 7, done ? '#7dffb0' : open ? '#ffe45c' : '#ff9aa9', 'center');
+  text(bi.levels[l], 47, y + 5, 11, '#ffcf4d');
+  text(mech.name, 47, y + 19, 8, '#3df5ff');
+  wrapText(mech.line, 47, y + 30, 152, 7, '#e8e0f5', 9);
   const m = Save.stars[b][l] || 0;
-  text('Relics', 196, y + 8, 7, '#c8bfe6');
-  for (let i = 0; i < 3; i++) drawStar(234 + i * 12, y + 12, 4.2, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
-  text('Best', 196, y + 26, 7, '#c8bfe6');
+  for (let i = 0; i < 3; i++) drawStar(212 + i * 12, y + 11, 4.6, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
+  text('relics', 250, y + 7, 6, '#c8bfe6');
+  let total = 0, run = 0;
   for (let st = 0; st < 3; st++) {
     const best = (Save.best || {})[b + '-' + l + '-' + st];
-    if (best) drawMedal(234 + st * 12, y + 30, best.m, 4.2);
-    else disc(ctx, 234 + st * 12, y + 30, 3.4, 3.4, '#37314f');
+    if (best) { drawMedal(212 + st * 12, y + 26, best.m, 4.6); total += best.t; run++; }
+    else disc(ctx, 212 + st * 12, y + 26, 3.6, 3.6, '#37314f');
   }
+  text('medals', 250, y + 22, 6, '#c8bfe6');
+  text(run === 3 ? 'Best ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') : '3 stages', 207, y + 38, 7, run === 3 ? '#fff' : '#8d899c');
+  // the boss waiting at the end
+  disc(ctx, 280, y + 36, 14, 3, 'rgba(0,0,0,.4)');
+  drawAnimal(levelKind(bi, l), 280, y + 37, l === 6 ? 1.3 : 1.15, true, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
+  text(l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.14)';
-  ctx.fillRect(296, y + 7, 1, 30); ctx.fillRect(388, y + 7, 1, 30);
+  ctx.fillRect(298, y + 7, 1, 38); ctx.fillRect(388, y + 7, 1, 38);
 }
 
 function drawGallery() {
@@ -502,9 +511,9 @@ function drawGallery() {
   mapSlide();
   if (map.sideWant) drawDetourDetails(b);
   else drawLevelDetails(b, levelSel);
-  UI.button(304, DOCK_Y + 7, 76, 30, 'Play', () => mapEnter(b, levelSel), { size: 14, color: '#e0364f' });
-  UI.button(394, DOCK_Y + 5, 74, 16, 'World Map', () => go('map'), { color: '#2f7a57' });
-  UI.button(394, DOCK_Y + 23, 74, 16, 'Shop', () => { shopBiome = b; shopMsg = ''; go('shop'); }, { color: '#b77900' });
+  UI.button(304, DOCK_Y + 9, 76, 34, 'Play', () => mapEnter(b, levelSel), { size: 14, color: '#e0364f' });
+  UI.button(394, DOCK_Y + 8, 74, 17, 'World Map', () => go('map'), { color: '#2f7a57' });
+  UI.button(394, DOCK_Y + 28, 74, 17, 'Shop', () => { shopBiome = b; shopMsg = ''; go('shop'); }, { color: '#b77900' });
 
   // top bar: ways out on the left, the kingdom in the middle, the purse on the right
   UI.button(6, 7, 48, 22, 'Back', back, { color: '#3d3660' });
@@ -562,18 +571,19 @@ function drawDetourNode(b, t) {
 
 function drawDetourDetails(b) {
   const game = GAMES[b], y = DOCK_Y, save = miniSave(b);
-  panel(6, y, 468, 44, 'rgba(20,14,38,.94)', '#8a5cff');
-  disc(ctx, 30, y + 22, 17, 17, '#fff'); disc(ctx, 30, y + 22, 15, 15, '#8a5cff');
-  drawStar(30, y + 22, 9, 0, '#ffe45c');
-  text(game.name, 55, y + 6, 12, '#ffcf4d');
-  text('Optional side game' + (save.best ? '   \u2022   best ' + save.best : ''), 55, y + 24, 8, '#fff');
-  text('Relics', 196, y + 8, 7, '#c8bfe6');
-  for (let i = 0; i < 3; i++) drawStar(234 + i * 12, y + 12, 4.2, 0, i < save.tier ? '#ffe45c' : '#6d668c');
-  text('Skin', 196, y + 26, 7, '#c8bfe6');
-  text(OUTFITS.find(o => o.id === game.skin).name, 228, y + 26, 7, save.tier === 3 ? '#9dff8a' : '#fff');
-  drawSprite(orionPreview(game.skin, 'none'), 288, y + 40, 1.35, false);
+  panel(6, y, 468, 52, 'rgba(20,14,38,.96)', '#8a5cff');
+  disc(ctx, 26, y + 22, 14, 14, '#fff'); disc(ctx, 26, y + 22, 12, 12, '#8a5cff');
+  drawStar(26, y + 22, 8, 0, '#ffe45c');
+  text(game.name, 47, y + 5, 11, '#ffcf4d');
+  text('Optional side game' + (save.best ? '  \u2022  best ' + save.best : ''), 47, y + 19, 8, '#3df5ff');
+  wrapText(game.tips[0], 47, y + 30, 156, 7, '#e8e0f5', 9);
+  for (let i = 0; i < 3; i++) drawStar(214 + i * 12, y + 13, 4.6, 0, i < save.tier ? '#ffe45c' : '#6d668c');
+  text('relics', 252, y + 9, 6, '#c8bfe6');
+  text('Skin prize:', 208, y + 25, 6, '#c8bfe6');
+  text(OUTFITS.find(o => o.id === game.skin).name, 208, y + 35, 7, save.tier === 3 ? '#9dff8a' : '#fff');
+  drawSprite(orionPreview(game.skin, 'none'), 282, y + 46, 1.35, false);
   ctx.fillStyle = 'rgba(255,255,255,.14)';
-  ctx.fillRect(296, y + 7, 1, 30); ctx.fillRect(388, y + 7, 1, 30);
+  ctx.fillRect(298, y + 7, 1, 38); ctx.fillRect(388, y + 7, 1, 38);
 }
 
 /* beating a level for the first time opens the road to the next */

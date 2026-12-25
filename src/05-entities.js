@@ -453,7 +453,7 @@ class Enemy {
       Save.coins += bonus; G.coinsEarned += bonus;
       if (bonus) writeSave();
     }
-    floatText(this.x + 7, this.y - 14, bonus ? 'COMBO x' + combo.n + '!  +' + (bonus + 1) + ' coins' : first ? 'DAZED!  +1 coin' : 'DAZED!', bonus ? '#ff9ec4' : '#fff59a');
+    floatText(this.x + 7, this.y - 42, bonus ? 'COMBO x' + combo.n + '!  +' + (bonus + 1) + ' coins' : first ? 'DAZED!  +1 coin' : 'DAZED!', bonus ? '#ff9ec4' : '#fff59a');
   }
   update(dt) {
     this.t += dt;

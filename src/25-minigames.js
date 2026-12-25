@@ -10,8 +10,11 @@ const miniRelics = () => [0, 1, 2, 3, 4].reduce((n, b) => n + miniSave(b).tier, 
 function miniPop(s, x, y, color) { MINI.pops.push({ s, x, y, t: 0, c: color || '#fff' }); }
 function miniScore(n, x, y, color) { MINI.score += n; miniPop('+' + n, x, y, color || (n > 1 ? '#ffd23f' : '#fff')); Sound.play(n > 2 ? 'star' : 'coin'); }
 function miniShout(s, c) { MINI.banner = { s, c: c || '#ffd23f', t: 0 }; }
-function miniHurt() {
+function miniHurt(why) {                                       // why: shown on screen, so a lost heart is never a mystery
   if (MINI.hurtT > 0) return false;
+  MINI.why = why || 'Ouch';
+  miniShout(MINI.why + '!', '#ff8a8a');
+  MINI.hits[MINI.why] = (MINI.hits[MINI.why] || 0) + 1;
   MINI.hearts--; MINI.hurtT = 1.4; MINI.combo = 0; MINI.shake = .35; Sound.play('hurt');
   return true;
 }
@@ -20,7 +23,7 @@ function newStage(g, names) { const s = stage3(g, GAMES[MINI.b].time); if (g.sta
 
 /* ---------- running a game ---------- */
 function startMini(b, dev) {                                  // dev: a test run from the developer menu
-  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: 3, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(miniView()) });
+  Object.assign(MINI, { dev: !!dev, b, phase: 'intro', t: 0, clock: 0, score: 0, hearts: Save.settings.easy ? 4 : 3, maxHearts: Save.settings.easy ? 4 : 3, why: '', hits: {}, hurtT: 0, pops: [], won: [], paused: false, combo: 0, banner: null, shake: 0, g: GAMES[b].start(miniView()) });
   miniBits = [];
   Keys.clear();
   go('mini');
@@ -90,7 +93,12 @@ function miniHud(game, g) {
   ctx.fillStyle = '#fff'; for (const n of game.goals) ctx.fillRect(5 + 116 * n / game.goals[2], 41, 2, 6);
   panel(210, 6, 60, 22, 'rgba(20,14,38,.85)', '#f5d67b');
   text(String(Math.max(0, Math.ceil(game.time - MINI.clock))) + 's', W / 2, 11, 11, '#fff', 'center');
-  for (let i = 0; i < 3; i++) drawHeart(W - 66 + i * 18, 8, i < MINI.hearts);
+  for (let i = 0; i < MINI.maxHearts; i++) drawHeart(W - 12 - (MINI.maxHearts - i) * 18, 8, i < MINI.hearts);
+  if (MINI.clock < 7) {                                        // the controls, while you are still learning them
+    ctx.save(); ctx.globalAlpha = clamp((7 - MINI.clock) * 1.5, 0, 1);
+    panel(W / 2 - 150, H - 22, 300, 17, 'rgba(20,14,38,.85)', '#8a5cff'); text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, H - 18, 8, '#fff', 'center');
+    ctx.restore();
+  }
   const m = game.meter && game.meter(g);                       // the game's own gauge
   if (m) {
     panel(W - 112, 26, 106, 24, 'rgba(20,14,38,.85)', m.full ? '#9dff8a' : '#f5d67b');
@@ -131,7 +139,7 @@ function drawMini() {
   if (MINI.hurtT > 1.1) { ctx.fillStyle = 'rgba(255,40,60,' + (MINI.hurtT - 1.1) + ')'; fillScreen(); }
   pixelate(); pixelSize = 0;
 
-  for (const p of MINI.pops) text(p.s, p.x, p.y - p.t * 26, 13, p.c, 'center');
+  for (const p of MINI.pops) text(p.s, p.x - OX, p.y - OY - p.t * 26, 13, p.c, 'center');
   if (MINI.phase === 'go' || MINI.phase === 'ready') miniHud(game, MINI.g);
   if (MINI.paused) {
     ctx.fillStyle = 'rgba(8,4,20,.6)'; fillScreen();
@@ -139,10 +147,14 @@ function drawMini() {
     UI.button(W / 2 - 60, 116, 120, 24, 'Keep playing', () => { MINI.paused = false; });
     UI.button(W / 2 - 60, 146, 120, 24, MINI.dev ? 'Developer menu' : 'Back to the map', leaveMini, { color: '#3d3660' });
   } else if (MINI.phase === 'intro') {
-    ctx.fillStyle = 'rgba(8,4,20,.66)'; fillScreen();
+    ctx.fillStyle = 'rgba(8,4,20,.84)'; fillScreen();
     text(game.name, W / 2, 16, 22, '#ffcf4d', 'center');
-    wrapText(game.how, W / 2, 46, 380, 9, '#fff', 13, 'center');
-    text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, 92, 8, '#bfe9ff', 'center');
+    ['GOAL', 'MOVES', 'DANGER'].forEach((tag, i) => {
+      const y = 45 + i * 15, col = ['#ffd23f', '#5ce8ff', '#ff6a7a'][i];
+      panel(44, y - 2, 48, 13, 'rgba(20,14,38,.9)', col); text(tag, 68, y + 1, 7, col, 'center');
+      text(game.tips[i], 100, y, 9, '#fff');
+    });
+    text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, 95, 8, '#bfe9ff', 'center');
     prizeRow(b, 112, miniSave(b).tier);
     if (miniSave(b).best) text('Your best: ' + miniSave(b).best, W / 2, 176, 8, '#ffe45c', 'center');
     UI.button(W / 2 - 62, 192, 124, 30, 'Start', () => { MINI.phase = 'ready'; MINI.t = 0; UI.reset(); }, { size: 14, color: '#e0364f' });
@@ -160,6 +172,8 @@ function drawMini() {
     const n = MINI.won.length;
     text(MINI.dev ? 'Test run: ' + MINI.reached + ' of 3 goals reached, nothing saved.' : n ? 'New: ' + n + (n > 1 ? ' relics' : ' relic') + (MINI.won.includes(2) ? ' and a new skin!' : '!') : miniSave(b).tier === 3 ? 'All prizes are already yours.' : 'No new prize this time.', W / 2, 78, 9, n ? '#9dff8a' : '#c8bfe6', 'center');
     prizeRow(b, 100, MINI.dev ? MINI.reached : miniSave(b).tier);
+    const next = game.goals.find(n => MINI.score < n), worst = Object.entries(MINI.hits).sort((p, q) => q[1] - p[1])[0];
+    text([next ? (next - MINI.score) + ' more ' + game.unit + ' for the next goal' : 'Top goal beaten!', worst ? 'Most trouble: ' + worst[0].split(':')[0] : 'Not a scratch!'].join('   \u2022   '), W / 2, 90, 7, '#bfe9ff', 'center');
     if (MINI.won.includes(2)) UI.button(W / 2 - 62, 160, 124, 20, 'Wear it now', () => { Save.outfit = game.skin; writeSave(); ensureSkin(); MINI.won = MINI.won.filter(k => k !== 2); }, { color: '#2f7a57' });
     if (MINI.t > 1.2) {                                        // a moment's grace so a held key does not skip the result
       UI.button(W / 2 - 130, 190, 124, 28, 'Play again', () => { startMini(b, MINI.dev); MINI.phase = 'ready'; }, { size: 13, color: '#e0364f' });

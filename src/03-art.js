@@ -522,7 +522,7 @@ function orionPreview(outfit, mask) {
   return previewCache[k] || (previewCache[k] = makeOrion('idle', outfit, mask));
 }
 
-function ownsSkin(item) { return item.price === 0 || !!Save.skins[item.id]; }
+function ownsSkin(item) { return item.price === 0 || !!Save.skins[item.id] || (item.id === 'serpent' && !!Save.skins.sandserpent); }   // early desert prizes used the old name
 
 let wardrobeMsg = '', wardrobeTab = 0;
 

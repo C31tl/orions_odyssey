@@ -259,7 +259,7 @@ function shopStock(b) {
       buy: () => { Save.items.speed += 2; } },
     { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.shield += 2; } },
-    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. 2x', price: 4, relic: true,
+    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. Pack of 2.', price: 4, relic: true,
       buy: () => { Save.items.star += 2; } }
   ];
 }

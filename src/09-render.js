@@ -358,9 +358,17 @@ function pauseRect() {
   return DeviceInfo.mobile ? { x: W - 40, y: 4, w: 36, h: 24 } : { x: W - 28, y: 4, w: 24, h: 20 };
 }
 
-function powerUpRect(i) {
-  return DeviceInfo.mobile ? { x: W - 106 + i * 35, y: 30, w: 32, h: 34 } : { x: W - 104 + i * 25, y: 28, w: 23, h: 28 };
+/* only power-ups you actually have are on screen, packed to the right */
+function powerHeld(k) {
+  const p = G.player;
+  return Save.items[k] > 0 || (!!p && (k === 'speed' ? p.speedTime > 0 : k === 'star' ? p.starTime > 0 : p.shield));
 }
+function powerUpRect(i) {
+  if (!powerHeld(POWER_UPS[i])) return { x: -99, y: -99, w: 0, h: 0 };
+  const m = DeviceInfo.mobile, w = m ? 34 : 30, after = POWER_UPS.slice(i + 1).filter(powerHeld).length;
+  return { x: W - 4 - w - after * (w + 3), y: m ? 31 : 27, w, h: m ? 35 : 31 };
+}
+const POWER_NAMES = { speed: 'SPEED', shield: 'SHIELD', star: 'COMET' };
 
 function inRect(pt, r) {
   return pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h;
@@ -372,7 +380,7 @@ function drawRelicPointer() {
   if (!it || G.cine || G.paused || G.confirmLeave || G.banner > 3.1) return;
   const sx = it.x - G.cam.x, sy = it.y - G.cam.y;
   if (sx > -4 && sx < W + 4 && sy > -4 && sy < H + 4) return;
-  const x = clamp(sx, 22, W - 22), y = clamp(sy, 46, H - 40), a = Math.atan2(sy - y, sx - x);
+  const x = clamp(sx, 22, W - 22), y = clamp(sy, x > W - 110 && POWER_UPS.some(powerHeld) ? 74 : 46, H - 40), a = Math.atan2(sy - y, sx - x);
   const beat = 1 + Math.sin(G.time * 5) * 0.12;
   ctx.save(); ctx.globalAlpha = 0.9;
   disc(ctx, x, y, 10 * beat, 10 * beat, 'rgba(12,8,28,.6)');
@@ -471,18 +479,18 @@ function drawHUD() {
   ctx.fillRect(pcx - 4, pr.y + pr.h / 2 - 5, 3, 10);
   ctx.fillRect(pcx + 2, pr.y + pr.h / 2 - 5, 3, 10);
 
-  /* consumables: tap or click to use */
+  /* consumables: name, count and key; the bar drains while one is running */
   POWER_UPS.forEach((k, i) => {
-    const r = powerUpRect(i), cx = r.x + Math.floor(r.w / 2), n = Save.items[k];
-    const active = k === 'speed' ? p.speedTime > 0 : k === 'star' ? p.starTime > 0 : p.shield;
-    panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.72)', active ? '#fff' : n ? '#f5d67b' : '#5a5367');
-    ctx.globalAlpha = n || active ? 1 : 0.4;
-    drawItemIcon(k, cx, r.y + (DeviceInfo.mobile ? 13 : 11), t);
-    ctx.globalAlpha = 1;
-    text(DeviceInfo.mobile ? '\u00d7' + n : (i + 1) + ':' + n, cx + 0.5, r.y + r.h - 10, DeviceInfo.mobile ? 8 : 7, n ? '#fff' : '#8d899c', 'center');
+    if (!powerHeld(k)) return;
+    const r = powerUpRect(i), cx = r.x + r.w / 2, n = Save.items[k], m = DeviceInfo.mobile;
+    const left = k === 'speed' ? p.speedTime / 10 : k === 'star' ? p.starTime / 8 : p.shield ? 1 : 0;
+    panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.78)', left > 0 ? '#fff' : '#f5d67b');
+    drawItemIcon(k, cx, r.y + 12, t);
+    text(POWER_NAMES[k], cx + .5, r.y + r.h - 9, m ? 7 : 6, left > 0 ? '#fff' : '#f5d67b', 'center');
+    if (!m) { ctx.fillStyle = '#f5d67b'; ctx.fillRect(r.x + 2, r.y + 2, 7, 9); text(String(i + 1), r.x + 5.5, r.y + 3, 7, '#241b3d', 'center'); }
+    if (n) text('\u00d7' + n, r.x + r.w - 2, r.y + 2, 7, '#fff', 'right');
+    if (left > 0) { ctx.fillStyle = '#7dffb0'; ctx.fillRect(r.x + 2, r.y + r.h - 2, (r.w - 4) * Math.min(1, left), 2); }
   });
-  if (p.speedTime > 0) text('SPEED ' + Math.ceil(p.speedTime), W - 30, DeviceInfo.mobile ? 67 : 60, 8, '#ffe45c', 'center');
-  if (p.starTime > 0) text('STAR ' + Math.ceil(p.starTime), W - 80, DeviceInfo.mobile ? 67 : 60, 8, '#ff8df2', 'center');
 
   /* form card (moved up on touchscreens, where thumbs cover the bottom) */
   if (DeviceInfo.mobile) {
@@ -540,7 +548,7 @@ function drawHUD() {
     }
   }
 
-  if (G.banner > 0) {
+  if (G.banner > 0 && !G.paused && !G.confirmLeave) {
     ctx.globalAlpha = clamp(G.banner, 0, 1);
     ctx.fillStyle = 'rgba(10,6,24,.66)';
     ctx.fillRect(0, 82, W, 58);

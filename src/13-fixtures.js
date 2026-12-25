@@ -185,9 +185,9 @@ function drawCheckpoints(t) {
 /* hazards and helpers are drawn from the same materials as the land around them */
 function hazardLook(key) {
   return {
-    grass:   { base: '#2f5a2c', stem: '#3f7a35', tip: '#e9e2c0', soil: '#6b4a2c', cap: '#b98150', shade: '#8a5a34', spot: '#f3e3bd' },
+    grass:   { base: '#2f5a2c', stem: '#3f7a35', tip: '#ff6a5c', soil: '#6b4a2c', cap: '#b98150', shade: '#8a5a34', spot: '#f3e3bd' },
     savanna: { base: '#6e4a22', stem: '#94682f', tip: '#f4dfae', soil: '#8d5a26', cap: '#d9a24a', shade: '#a8742c', spot: '#ffe9b0' },
-    forest:  { base: '#2a2118', stem: '#4c3a28', tip: '#b9d6a4', soil: '#3f2d1b', cap: '#6d7fb8', shade: '#48557f', spot: '#cfe8ff' },
+    forest:  { base: '#2a2118', stem: '#4c3a28', tip: '#ff6a5c', soil: '#3f2d1b', cap: '#6d7fb8', shade: '#48557f', spot: '#cfe8ff' },
     ice:     { base: '#6fa6cc', stem: '#a9d8f2', tip: '#ffffff', soil: '#8fbcdc', cap: '#eef9ff', shade: '#a9cde6', spot: '#ffffff' },
     desert:  { base: '#47663c', stem: '#648a4c', tip: '#f6e8bd', soil: '#a9704a', cap: '#c9925e', shade: '#97653f', spot: '#f1d3a0' }
   }[key] || { base: '#1d0830', stem: '#4a1a6e', tip: '#d9a6ff', soil: '#2c0c44', cap: '#7b32a8', shade: '#4e1268', spot: '#e9b3ff' };
