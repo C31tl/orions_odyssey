@@ -1504,12 +1504,15 @@ function drawWardrobe() {
     text('Outfits', 118, 27, 8, '#d8d0ee');
     OUTFITS.filter(it => !it.prize).forEach((it, i) => card('outfit', it, 118 + (i % 6) * 59, 37 + Math.floor(i / 6) * 61, 56));
     text('Masks', 118, 161, 8, '#d8d0ee');
-    MASKS.forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));
+    MASKS.filter(it => it.id !== 'owl').forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));   // the owl mask is under Prizes
   } else {
-    text('Won from the side detours, or from the Golden Sheep', 118, 31, 8, '#d8d0ee');
-    OUTFITS.filter(it => it.prize).forEach((it, i) => {
-      card('outfit', it, 130 + (i % 3) * 112, 46 + Math.floor(i / 3) * 74, 100);
-      text(it.id === 'sheep' ? 'Rare encounter' : it.how.replace('Prize: ', '').split(',')[0], 180 + (i % 3) * 112, 106 + Math.floor(i / 3) * 74, 7, '#bfe9ff', 'center');
+    text('Earned, never bought', 118, 31, 8, '#d8d0ee');
+    const prizes = OUTFITS.filter(it => it.prize).map(it => ['outfit', it]).concat([['mask', MASKS.find(m => m.id === 'owl')]]);
+    prizes.forEach(([slot, it], i) => {
+      const x = 118 + (i % 4) * 89, y = 46 + Math.floor(i / 4) * 80;
+      card(slot, it, x, y, 84);
+      const from = it.id === 'sheep' ? 'Rare encounter' : it.id === 'owl' ? 'Moon bridge' : it.how.replace('Prize: ', '').split(',')[0];
+      text(from, x + 42, y + 61, 7, '#bfe9ff', 'center');
     });
   }
   text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
@@ -6564,7 +6567,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.0';
+const GAME_VERSION = '3.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
