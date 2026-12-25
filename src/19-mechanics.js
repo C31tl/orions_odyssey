@@ -240,8 +240,7 @@ const MECH = [
     g.coins(10, 3, 3); g.coins(20, 3, 3); g.put(33, 1, 'e');
   },
   update(s, dt, p) {
-    s.light = Math.max(46, (s.light === undefined ? 120 : s.light) - dt * 6);
-    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; s.light = 150; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
+    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; SIG.fuel = 150; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
   },
   front(s, t) { for (const o of sigObjs('9')) if (!o.gone) { const y = o.y + Math.sin(t * 3 + o.x) * 2; drawGlowWorm(o.x, y, t + o.x); } } }
 ],
@@ -1171,6 +1170,7 @@ function loadStage__mechanics(previous, s, form, hp) {
   const m = sigLevel();
   if (!m) return;
   sigSetup(G.level, m);
+  G.level.hints = G.level.hints.filter((h, i, all) => h.text !== m.line && all.findIndex(o => o.text === h.text) === i);
   if (!(G.boss && G.boss.king) && !told('sig:' + m.key)) { G.bannerSub = m.line; G.banner = 4.5; }
 }
 
@@ -1181,7 +1181,17 @@ function startLevel__mechanics(previous, b, l) {
   if (m && !(G.boss && G.boss.king) && G.bannerSub !== m.line) G.bannerSub = BIOMES[b].name + '  \u2022  ' + m.name;
 }
 
-function sigTick(dt) { const p = G.player; sigEach((m, s) => { if (m.update && sigNear(s)) m.update(s, dt, p); }); }
+/* the glow level's light: it drains inside worm tunnels, settles back to normal outside them, and never jumps */
+const lampBase = () => Save.settings.easy ? 120 : isHard() ? 90 : 104;
+
+function lampTick(dt) {
+  if (SIG.fuel === undefined) SIG.fuel = SIG.lamp = lampBase();
+  const inside = SIG.parts.some(s => s.m === SIG.m && sigNear(s));
+  SIG.fuel = inside ? Math.max(46, SIG.fuel - dt * 6) : approach(SIG.fuel, lampBase(), dt * 14);
+  SIG.lamp = approach(SIG.lamp, SIG.fuel, dt * 110);
+}
+
+function sigTick(dt) { const p = G.player; sigEach((m, s) => { if (m.update && sigNear(s)) m.update(s, dt, p); }); if (SIG.m && SIG.m.key === 'glow') lampTick(dt); }
 
 function updatePlay__mechanics(previous, dt) {
   const t = G.runTime;
@@ -1195,7 +1205,7 @@ function drawEffects__mechanics(previous) { previous(); sigEach((m, s) => { if (
 
 function drawDarkness__mechanics(previous, alpha) {
   if (SIG.m && SIG.m.key === 'glow' && G.player) {
-    const s = sigMain(), r = (s && s.light) || 120;
+    const r = SIG.lamp || lampBase();
     const x = (mid(G.player) - G.cam.x), y = (G.player.y + 8 - G.cam.y);
     const g = ctx.createRadialGradient(x, y, r * .35, x, y, r);
     g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(4,3,10,.97)');

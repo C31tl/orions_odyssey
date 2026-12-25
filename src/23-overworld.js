@@ -433,19 +433,20 @@ function drawLevelDetails(b, l) {
   text(done ? 'CLEARED' : open ? 'NEW' : 'LOCKED', 26, y + 37, 7, done ? '#7dffb0' : open ? '#ffe45c' : '#ff9aa9', 'center');
   text(bi.levels[l], 47, y + 5, 11, '#ffcf4d');
   text(mech.name, 47, y + 19, 8, '#3df5ff');
-  wrapText(mech.line, 47, y + 30, 152, 7, '#e8e0f5', 9);
+  wrapText(mech.line, 47, y + 30, 146, 7, '#e8e0f5', 9);
   const m = Save.stars[b][l] || 0;
-  for (let i = 0; i < 3; i++) drawStar(212 + i * 12, y + 11, 4.6, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
-  text('relics', 250, y + 7, 6, '#c8bfe6');
+  for (let i = 0; i < 3; i++) drawStar(204 + i * 12, y + 11, 4.6, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
+  text('relics', 240, y + 7, 6, '#c8bfe6');
   let total = 0, run = 0;
   for (let st = 0; st < 3; st++) {
     const best = (Save.best || {})[b + '-' + l + '-' + st];
-    if (best) { drawMedal(212 + st * 12, y + 26, best.m, 4.6); total += best.t; run++; }
-    else disc(ctx, 212 + st * 12, y + 26, 3.6, 3.6, '#37314f');
+    if (best) { drawMedal(204 + st * 12, y + 26, best.m, 4.6); total += best.t; run++; }
+    else disc(ctx, 204 + st * 12, y + 26, 3.6, 3.6, '#37314f');
   }
-  text('medals', 250, y + 22, 6, '#c8bfe6');
-  text(run === 3 ? 'Best ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') : '3 stages', 207, y + 38, 7, run === 3 ? '#fff' : '#8d899c');
+  text('medals', 240, y + 22, 6, '#c8bfe6');
+  text(run === 3 ? 'Best ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') : '3 stages', 199, y + 38, 7, run === 3 ? '#fff' : '#8d899c');
   // the boss waiting at the end
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(258, y + 7, 1, 38);
   disc(ctx, 280, y + 36, 14, 3, 'rgba(0,0,0,.4)');
   drawAnimal(levelKind(bi, l), 280, y + 37, l === 6 ? 1.3 : 1.15, true, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
   text(l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');

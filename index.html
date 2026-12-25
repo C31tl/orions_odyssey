@@ -10550,8 +10550,7 @@ const MECH = [
     g.coins(10, 3, 3); g.coins(20, 3, 3); g.put(33, 1, 'e');
   },
   update(s, dt, p) {
-    s.light = Math.max(46, (s.light === undefined ? 120 : s.light) - dt * 6);
-    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; s.light = 150; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
+    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; SIG.fuel = 150; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
   },
   front(s, t) { for (const o of sigObjs('9')) if (!o.gone) { const y = o.y + Math.sin(t * 3 + o.x) * 2; drawGlowWorm(o.x, y, t + o.x); } } }
 ],
@@ -11481,6 +11480,7 @@ function loadStage__mechanics(previous, s, form, hp) {
   const m = sigLevel();
   if (!m) return;
   sigSetup(G.level, m);
+  G.level.hints = G.level.hints.filter((h, i, all) => h.text !== m.line && all.findIndex(o => o.text === h.text) === i);
   if (!(G.boss && G.boss.king) && !told('sig:' + m.key)) { G.bannerSub = m.line; G.banner = 4.5; }
 }
 
@@ -11491,7 +11491,17 @@ function startLevel__mechanics(previous, b, l) {
   if (m && !(G.boss && G.boss.king) && G.bannerSub !== m.line) G.bannerSub = BIOMES[b].name + '  \u2022  ' + m.name;
 }
 
-function sigTick(dt) { const p = G.player; sigEach((m, s) => { if (m.update && sigNear(s)) m.update(s, dt, p); }); }
+/* the glow level's light: it drains inside worm tunnels, settles back to normal outside them, and never jumps */
+const lampBase = () => Save.settings.easy ? 120 : isHard() ? 90 : 104;
+
+function lampTick(dt) {
+  if (SIG.fuel === undefined) SIG.fuel = SIG.lamp = lampBase();
+  const inside = SIG.parts.some(s => s.m === SIG.m && sigNear(s));
+  SIG.fuel = inside ? Math.max(46, SIG.fuel - dt * 6) : approach(SIG.fuel, lampBase(), dt * 14);
+  SIG.lamp = approach(SIG.lamp, SIG.fuel, dt * 110);
+}
+
+function sigTick(dt) { const p = G.player; sigEach((m, s) => { if (m.update && sigNear(s)) m.update(s, dt, p); }); if (SIG.m && SIG.m.key === 'glow') lampTick(dt); }
 
 function updatePlay__mechanics(previous, dt) {
   const t = G.runTime;
@@ -11505,7 +11515,7 @@ function drawEffects__mechanics(previous) { previous(); sigEach((m, s) => { if (
 
 function drawDarkness__mechanics(previous, alpha) {
   if (SIG.m && SIG.m.key === 'glow' && G.player) {
-    const s = sigMain(), r = (s && s.light) || 120;
+    const r = SIG.lamp || lampBase();
     const x = (mid(G.player) - G.cam.x), y = (G.player.y + 8 - G.cam.y);
     const g = ctx.createRadialGradient(x, y, r * .35, x, y, r);
     g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(4,3,10,.97)');
@@ -13332,19 +13342,20 @@ function drawLevelDetails(b, l) {
   text(done ? 'CLEARED' : open ? 'NEW' : 'LOCKED', 26, y + 37, 7, done ? '#7dffb0' : open ? '#ffe45c' : '#ff9aa9', 'center');
   text(bi.levels[l], 47, y + 5, 11, '#ffcf4d');
   text(mech.name, 47, y + 19, 8, '#3df5ff');
-  wrapText(mech.line, 47, y + 30, 152, 7, '#e8e0f5', 9);
+  wrapText(mech.line, 47, y + 30, 146, 7, '#e8e0f5', 9);
   const m = Save.stars[b][l] || 0;
-  for (let i = 0; i < 3; i++) drawStar(212 + i * 12, y + 11, 4.6, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
-  text('relics', 250, y + 7, 6, '#c8bfe6');
+  for (let i = 0; i < 3; i++) drawStar(204 + i * 12, y + 11, 4.6, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
+  text('relics', 240, y + 7, 6, '#c8bfe6');
   let total = 0, run = 0;
   for (let st = 0; st < 3; st++) {
     const best = (Save.best || {})[b + '-' + l + '-' + st];
-    if (best) { drawMedal(212 + st * 12, y + 26, best.m, 4.6); total += best.t; run++; }
-    else disc(ctx, 212 + st * 12, y + 26, 3.6, 3.6, '#37314f');
+    if (best) { drawMedal(204 + st * 12, y + 26, best.m, 4.6); total += best.t; run++; }
+    else disc(ctx, 204 + st * 12, y + 26, 3.6, 3.6, '#37314f');
   }
-  text('medals', 250, y + 22, 6, '#c8bfe6');
-  text(run === 3 ? 'Best ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') : '3 stages', 207, y + 38, 7, run === 3 ? '#fff' : '#8d899c');
+  text('medals', 240, y + 22, 6, '#c8bfe6');
+  text(run === 3 ? 'Best ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') : '3 stages', 199, y + 38, 7, run === 3 ? '#fff' : '#8d899c');
   // the boss waiting at the end
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(258, y + 7, 1, 38);
   disc(ctx, 280, y + 36, 14, 3, 'rgba(0,0,0,.4)');
   drawAnimal(levelKind(bi, l), 280, y + 37, l === 6 ? 1.3 : 1.15, true, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
   text(l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');
