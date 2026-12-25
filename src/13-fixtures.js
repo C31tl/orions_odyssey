@@ -193,35 +193,46 @@ function hazardLook(key) {
   }[key] || { base: '#1d0830', stem: '#4a1a6e', tip: '#d9a6ff', soil: '#2c0c44', cap: '#7b32a8', shade: '#4e1268', spot: '#e9b3ff' };
 }
 
+/* Every hazard is the same sign in local dress: curved points, a dark outline and a pale bite at the end.
+   What they are made of belongs to the land: briar, acacia, splintered root, ice, devil's claw. */
+const BARBS = {
+  grass:   { line: '#24101c', body: '#7a3350', lit: '#a9506e', tip: '#f6e7c0', cane: '#4d2035' },
+  savanna: { line: '#3a1f0e', body: '#d9bd84', lit: '#f3e2b4', tip: '#fffbe8', cane: '#6a4122' },
+  forest:  { line: '#150d08', body: '#7b5233', lit: '#a97a4c', tip: '#f7e3b2', cane: '#3c2616' },
+  ice:     { line: '#1d4c84', body: '#7cc4ee', lit: '#c9ecff', tip: '#ffffff', cane: '#4a90c6' },
+  desert:  { line: '#2e1410', body: '#8f4a30', lit: '#c4774a', tip: '#ffeec4', cane: '#5c2c1c' },
+  dark:    { line: '#0d0416', body: '#5a2386', lit: '#8a45bd', tip: '#f0c9ff', cane: '#2c0c44' }
+};
+
+function barb(x, y, tall, lean, w, c, straight) {        // one curved point, outlined, lit from the left
+  const tx = x + lean, ty = y - tall, bend = straight ? .5 : .12;
+  const shape = (g, up) => { ctx.beginPath(); ctx.moveTo(x - w - g, y); ctx.quadraticCurveTo(x - w * .7 - g + lean * bend, y - tall * .6, tx, ty - up); ctx.quadraticCurveTo(x + w * .9 + g + lean * bend, y - tall * .45, x + w + g, y); ctx.closePath(); ctx.fill(); };
+  ctx.fillStyle = c.line; shape(1.1, 2.2);
+  ctx.fillStyle = c.body; shape(0, 0);
+  ctx.fillStyle = c.lit; ctx.beginPath(); ctx.moveTo(x - w * .8, y); ctx.quadraticCurveTo(x - w * .6 + lean * bend, y - tall * .6, tx, ty); ctx.quadraticCurveTo(x - w * .1 + lean * bend, y - tall * .5, x - w * .15, y); ctx.fill();
+  const k = .36, px = lerp(x, tx, 1 - k * .62), py = y - tall * (1 - k);
+  poly(ctx, [[px - w * .42, py], [tx, ty], [px + w * .42, py]], c.tip);
+}
+
 function drawThorns(key, x, y, h, seed) {
-  const hz = hazardLook(key), k = h / 11;
-  if (key === 'ice') {                       // shards of ice
-    for (let i = 0; i < 4; i++) {
-      const tall = h * (.75 + hash2(seed, i) * .35);
-      poly(ctx, [[x + i * 4 - 1, y], [x + i * 4 + 2, y - tall], [x + i * 4 + 5, y]], hz.stem);
-      poly(ctx, [[x + i * 4 + 2, y - tall], [x + i * 4 + 5, y], [x + i * 4 + 2, y]], hz.base);
-      ctx.fillStyle = hz.tip; ctx.fillRect(x + i * 4 + 1.5, y - tall, 1, 3);
-    }
-  } else if (key === 'desert') {             // spiny little cacti
-    for (const [dx, r] of [[4, 4], [12, 3.4], [8.5, 5]]) {
-      const ry = Math.max(1, (r + 1.5) * k);
-      disc(ctx, x + dx, y - ry * .75, r, ry, dx === 8.5 ? hz.stem : hz.base);
-      ctx.fillStyle = hz.tip;
-      for (let i = -1; i <= 1; i++) ctx.fillRect(x + dx + i * r * .7, y - ry * (i ? 1.45 : 1.8), 1, 2);
-    }
-    if (h > 8 && seed % 3 === 0) disc(ctx, x + 8.5, y - 12 * k, 1.8, 1.6, '#ff9ab8');
-  } else {                                   // brambles, dry thorn scrub, roots
+  const c = BARBS[key] || BARBS.dark, k = h / 11, j = i => hash2(seed, i) - .5;
+  disc(ctx, x + 8, y, 8.5, 2 * k, c.line);                // bare earth under them
+  if (key === 'grass' || key === 'forest' || !BARBS[key]) {   // canes or roots looping along the ground
     ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      const bx = x + 2 + i * 4, lean = (hash2(seed, i) - .5) * 7, tall = h * (.7 + hash2(i, seed) * .45);
-      ctx.strokeStyle = i % 2 ? hz.base : hz.stem; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(bx, y); ctx.quadraticCurveTo(bx - lean, y - tall * .6, bx + lean, y - tall); ctx.stroke();
-      poly(ctx, [[bx + lean - 1.3, y - tall + 1], [bx + lean * 1.25, y - tall - 3 * k], [bx + lean + 1.3, y - tall + 1]], hz.tip);
-      poly(ctx, [[bx, y - tall * .45], [bx + (i % 2 ? 4 : -4), y - tall * .62], [bx, y - tall * .65]], hz.tip);
+    for (const [w, col] of [[4, c.line], [2, c.cane]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w * Math.max(.5, k);
+      ctx.beginPath(); ctx.moveTo(x, y - 1); ctx.quadraticCurveTo(x + 4, y - (5 + j(9) * 3) * k, x + 8, y - 1.5); ctx.quadraticCurveTo(x + 12, y - (4 + j(8) * 3) * k, x + 16, y - 1); ctx.stroke();
     }
-    disc(ctx, x + 8, y, 8, 2.5 * k, hz.base);
-    if (key === 'grass' && seed % 2 && h > 8) { disc(ctx, x + 5, y - 5, 1.5, 1.5, '#8a4f9e'); disc(ctx, x + 12, y - 3, 1.5, 1.5, '#8a4f9e'); }
   }
+  if (key === 'desert') {                                 // devil's claw: hooks crossing over one another
+    for (const [dx, lean, t, w] of [[3.4, 5, 9.5, 2.4], [12.6, -5, 9.5, 2.4], [8, seed % 2 ? 2 : -2, 14, 3]]) barb(x + dx, y, (t + j(dx) * 2) * k, lean, w, c);
+    return;
+  }
+  /* two big points and a small one to a tile: few enough to count, so they never read as grass */
+  const straight = key === 'ice' || key === 'savanna', bend = key === 'ice' ? 1.2 : key === 'savanna' ? 2.6 : 4.4, tallFirst = seed % 2;
+  barb(x + 8, y, (7 + j(1) * 2) * k, j(2) * 3, 2, c, straight);
+  barb(x + 4.2, y, ((tallFirst ? 14 : 11) + j(3) * 2) * k, -bend * (.7 + hash2(seed, 6) * .5), 3, c, straight);
+  barb(x + 11.8, y, ((tallFirst ? 11 : 14) + j(4) * 2) * k, bend * (.7 + hash2(seed, 7) * .5), 3, c, straight);
 }
 
 function drawBouncer(key, x, y, t, seed) {   // a springy mushroom

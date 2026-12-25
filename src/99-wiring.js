@@ -163,3 +163,15 @@ Shrine.prototype.update = layered(Shrine.prototype.update,
   Shrine_update__lastBattle);
 Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
   Player_tryPossess__goldenSheep);
+Player.prototype.update = layered(Player.prototype.update,
+  Player_update__tricks);
+Player.prototype.attack = layered(Player.prototype.attack,
+  Player_attack__tricks);
+Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__feel);
+Enemy.prototype.draw = layered(Enemy.prototype.draw,
+  Enemy_draw__warning);
+updatePlay = layered(updatePlay,
+  updatePlay__fallen);
+drawHUD = layered(drawHUD,
+  drawHUD__fallen);

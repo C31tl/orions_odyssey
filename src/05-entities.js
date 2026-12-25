@@ -77,6 +77,9 @@ function moveBody(b, dt, dropThrough) {
     }
     const oldBottom = b.y + b.h;
     b.y += b.vy * sdt;
+    if (b.isPlayer && b.vy < 0 && boxHitsSolid(b.x, b.y, b.w, b.h)) {   // clipped a corner: slip round it
+      for (const o of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) if (!boxHitsSolid(b.x + o, b.y, b.w, b.h) && !boxHitsSolid(b.x + o, b.y + 3, b.w, b.h)) { b.x += o; break; }
+    }
     if (boxHitsSolid(b.x, b.y, b.w, b.h)) {
       if (b.vy > 0) {
         b.y = Math.floor((b.y + b.h) / T) * T - b.h - 0.01;
@@ -443,8 +446,10 @@ class Enemy {
     burst(this.x + 7, this.y + 4, '#fff59a', 10);
     burst(this.x + 7, this.y - 2, '#ffd23f', 8, 75);
     abilityFX('ring', this.x + 7, this.y + 6, 1, '#fff59a');
-    G.hitStop = 0.06;
+    G.hitStop = 0.08;
     shake(3);
+    const hero = G.player;
+    if (hero.form === 'wolf' && how === 'attack') { hero.attackCool = 0; hero.vy = Math.min(hero.vy, -190); }   // the next pounce is ready
     let bonus = 0;
     if (first) {                            // chain dazes within 3 seconds for bonus coins
       combo.n = G.runTime - combo.at < 3 && G.runTime >= combo.at ? combo.n + 1 : 1;
@@ -493,7 +498,10 @@ class Enemy {
     const ease = Save.settings.easy ? 0.75 : isHard() ? 1.22 : 1;
     const hard = (1 + G.levelIndex * 0.05) * ease;
     const dx = p.x - this.x;
-    const see = Math.abs(dx) < 140 && Math.abs(p.y - this.y) < 70;
+    const see = Math.abs(dx) < 140 && Math.abs(p.y - this.y) < 70 && !p.under;   // nobody sees a burrowed rabbit
+    if (see && !this.saw && (this.a.ai === 'charger' || this.a.ai === 'slider') && this.onGround) { this.rest = Math.max(this.rest || 0, .38); this.alert = .45; }
+    this.saw = see;
+    this.alert = Math.max(0, (this.alert || 0) - dt);
     if (this.a.ai === 'flyer') {
       const oldX = this.x, oldY = this.y;
       this.x += this.dir * 45 * hard * dt;

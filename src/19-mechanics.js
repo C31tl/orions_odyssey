@@ -1123,7 +1123,9 @@ function buildStage(b, l, s) {
   if (s === 0) {
     classic(0); if (gates.length) gate(0); own(0); flag(); if (last) own(4); own(1); classic(1); secondGate();
   } else if (s === 1) {
-    classic(0); if (gates.length) gate(0); own(2); flag(); moon(); ride(); own(3); if (last) { flag(); own(4); own(5); } classic(1); secondGate();
+    classic(0); if (gates.length) gate(0); own(2); flag(); moon(); ride(); own(3); if (last) { flag(); own(4); own(5); }
+    const relay = relayFor(b, l, s);
+    if (relay) { flag(); addRelay(st, relay, hard); } else { classic(1); secondGate(); }
   } else {
     own(4); classic(0); if (gates.length) gate(0); flag(); classic(1); own(5); secondGate();
   }

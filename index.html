@@ -1691,7 +1691,11 @@ const ORION_POSES = {
   jump: [
     'rrrtttgtttttss..', 'rrrttgggttt.....', 'rrrtttgtttt.....', 'rr.tttttttt.....',
     'r..oooooooo.....', 'r..ppppppppp....', '...ppp...ppp....', '..ppp....ppp....',
-    '..pp.....kkk....', '.kkk.....kkkk...', '.kkkk...........', '................']
+    '..pp.....kkk....', '.kkk.....kkkk...', '.kkkk...........', '................'],
+  ouch: [                                        // arms and legs thrown wide
+    '.srrttgttrrrs...', 'ss.ttgggttt.ss..', 's..tttgtttt..s..', '...tttttttt.....',
+    '..roooooooo.r...', '..pppppppppp....', '.ppp......ppp...', '.pp........pp...',
+    'kpp........ppk..', 'kk..........kk..', 'kk..........kk..', '................']
 };
 
 const ORION_COLORS = {
@@ -1762,7 +1766,7 @@ const MASKS = [
     rows: { 0: '....121..121....', 1: '....121..121....', 2: '....121111121...', 3: '...1111111111...' } }
 ];
 
-const SKIN_POSES = ['idle', 'run1', 'run2', 'jump'];
+const SKIN_POSES = ['idle', 'run1', 'run2', 'jump', 'ouch'];
 
 function makeOrion(pose, outfit, mask) {
   const o = OUTFITS.find(x => x.id === outfit) || OUTFITS[0];
@@ -2044,27 +2048,27 @@ function drawItemIcon(kind, x, y, t) {
 /* Every possessable animal: stats used both as an enemy and as a form. */
 const ANIMALS = {
   goldsheep: { name: 'Golden Sheep', rare: true, biome: 0, ai: 'hopper', speed: 170, jump: 440, attack: 'melee', reach: 36, breaker: true, heavy: true, flaps: 3, glide: true, swim: true, climb: true, warm: true, ability: 'Everything: triple air jump, glide, swim, climb, smash, golden fleece shield', z: 'Golden headbutt', lore: 'Coveted by every traveler. Most only ever hear the bell.' },
-  rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'Springy high hops', z: 'Back-kick', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
+  rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'High hops. Hold Z to burrow under walls and thorns', z: 'Tap kick, hold burrow', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
   bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps', z: 'Peck dive (in air)', lore: 'Their morning song is said to keep nightmares away.' },
-  squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Acorns hit enemies and switches', z: 'Throw acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
+  squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Hold jump to float down on its tail', z: 'Throw acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
   lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump', z: 'Claw swipe', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
-  cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Air dash over huge gaps', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
+  cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Gallops faster the longer it runs. Air dash over huge gaps', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
   lion:      { name: 'Lion',       biome: 1, ai: 'walker',  speed: 140, jump: 370, attack: 'roar',  ability: 'Roar dazes everything nearby', z: 'Roar', lore: 'Brave, proud, and extremely particular about his mane.' },
-  elephant:  { name: 'Elephant',   biome: 1, ai: 'walker',  speed: 100, jump: 330, attack: 'melee', breaker: true, ability: 'Smashes cracked stone', z: 'Trunk smash', lore: 'Keeper of the savanna\u2019s history. Forgets nothing, forgives most.' },
+  elephant:  { name: 'Elephant',   biome: 1, ai: 'walker',  speed: 100, jump: 330, attack: 'melee', breaker: true, ability: 'Heavy landings daze foes nearby', z: 'Trunk smash', lore: 'Keeper of the savanna\u2019s history. Forgets nothing, forgives most.' },
   giraffe:   { name: 'Giraffe',    biome: 1, ai: 'walker',  speed: 122, jump: 340, attack: 'melee', reach: 34, ability: 'Stretches its neck up to climb ledges', z: 'Tap swing, hold reach', lore: 'Sees storms a full day before they arrive.' },
-  wolf:      { name: 'Wolf',       biome: 2, ai: 'charger', speed: 165, jump: 365, attack: 'lunge', ability: 'Fast runner', z: 'Pounce', lore: 'Never travels alone for long. The pack is always listening.' },
+  wolf:      { name: 'Wolf',       biome: 2, ai: 'charger', speed: 165, jump: 365, attack: 'lunge', ability: 'Builds up speed; each daze readies the next pounce', z: 'Pounce', lore: 'Never travels alone for long. The pack is always listening.' },
   owl:       { name: 'Owl',        biome: 2, night: true, ai: 'flyer',   speed: 115, jump: 300, attack: 'moonbeam', ability: 'Hold jump in air: wingbeat flight', z: 'Moonbeam (dazes; wakes moon bridges)', lore: 'Librarian of the deep forest. Asks \u201cwho\u201d but already knows.' },
-  bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Smashes cracked stone', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
-  monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Climbs walls (hold Up against one)', z: 'Banana toss', lore: 'Considers gravity to be more of a suggestion.' },
-  gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Breaks obstacles, mighty punch', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
+  bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
+  monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Clings to walls, climbs them and leaps off', z: 'Banana toss', lore: 'Considers gravity to be more of a suggestion.' },
+  gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Punch in the air for a ground pound', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
   hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide', z: 'Sky dive (in air)', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
   penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
-  seal:      { name: 'Seal',       biome: 3, ai: 'hopper',  speed: 108, jump: 340, attack: 'shot',  shot: 'bubble', swim: true, ability: 'Dives and swims freely', z: 'Bubble blast', lore: 'Sings to the aurora, and on good nights it answers.' },
-  polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Smashes ice, immune to cold', z: 'Frost swipe', lore: 'Patient as a glacier, and about as easy to move.' },
+  seal:      { name: 'Seal',       biome: 3, ai: 'hopper',  speed: 108, jump: 340, attack: 'shot',  shot: 'bubble', swim: true, ability: 'Swims freely; hold jump to leap out of the water', z: 'Bubble blast', lore: 'Sings to the aurora, and on good nights it answers.' },
+  polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Smashes ice, never slips, immune to cold', z: 'Frost swipe', lore: 'Patient as a glacier, and about as easy to move.' },
   camel:     { name: 'Camel',      biome: 4, ai: 'shooter', speed: 125, jump: 370, attack: 'shot',  shot: 'spit', sand: true, ability: 'Walks on quicksand', z: 'Spit', lore: 'Knows which oases are real. Charges a modest fee for the information.' },
   scorpion:  { name: 'Scorpion',   biome: 4, ai: 'shooter', speed: 132, jump: 360, attack: 'shot',  shot: 'sting', ability: 'Stingers hit enemies and switches', z: 'Sting bolt', lore: 'Terribly misunderstood. Writes poetry.' },
   snake:     { name: 'Snake',      biome: 4, ai: 'walker',  speed: 130, jump: 335, attack: 'melee', small: true, ability: 'Slithers through narrow tunnels', z: 'Fang strike', lore: 'Keeper of the passages beneath the dunes.' },
-  fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 430, attack: 'lunge', ability: 'Quick feet and a high leap', z: 'Pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
+  fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 350, attack: 'lunge', ability: 'Low leaps that carry very far', z: 'Pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
   hedgehog:  { name: 'Hedgehog',   biome: 0, night: true, ai: 'walker',  speed: 120, jump: 345, attack: 'dash',  small: true, ability: 'Tiny; fits narrow gaps', z: 'Spin roll', lore: 'Five thousand spines and not one of them sorry.' },
   bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide', z: 'Swoop (in air)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
   hyena:     { name: 'Hyena',      biome: 1, night: true, ai: 'walker',  speed: 150, jump: 380, attack: 'roar',  ability: 'Sturdy night runner', z: 'Laugh (stuns nearby foes)', lore: 'Nobody has ever heard the joke. It must be very good.' }
@@ -2473,6 +2477,9 @@ function moveBody(b, dt, dropThrough) {
     }
     const oldBottom = b.y + b.h;
     b.y += b.vy * sdt;
+    if (b.isPlayer && b.vy < 0 && boxHitsSolid(b.x, b.y, b.w, b.h)) {   // clipped a corner: slip round it
+      for (const o of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) if (!boxHitsSolid(b.x + o, b.y, b.w, b.h) && !boxHitsSolid(b.x + o, b.y + 3, b.w, b.h)) { b.x += o; break; }
+    }
     if (boxHitsSolid(b.x, b.y, b.w, b.h)) {
       if (b.vy > 0) {
         b.y = Math.floor((b.y + b.h) / T) * T - b.h - 0.01;
@@ -2839,8 +2846,10 @@ class Enemy {
     burst(this.x + 7, this.y + 4, '#fff59a', 10);
     burst(this.x + 7, this.y - 2, '#ffd23f', 8, 75);
     abilityFX('ring', this.x + 7, this.y + 6, 1, '#fff59a');
-    G.hitStop = 0.06;
+    G.hitStop = 0.08;
     shake(3);
+    const hero = G.player;
+    if (hero.form === 'wolf' && how === 'attack') { hero.attackCool = 0; hero.vy = Math.min(hero.vy, -190); }   // the next pounce is ready
     let bonus = 0;
     if (first) {                            // chain dazes within 3 seconds for bonus coins
       combo.n = G.runTime - combo.at < 3 && G.runTime >= combo.at ? combo.n + 1 : 1;
@@ -2889,7 +2898,10 @@ class Enemy {
     const ease = Save.settings.easy ? 0.75 : isHard() ? 1.22 : 1;
     const hard = (1 + G.levelIndex * 0.05) * ease;
     const dx = p.x - this.x;
-    const see = Math.abs(dx) < 140 && Math.abs(p.y - this.y) < 70;
+    const see = Math.abs(dx) < 140 && Math.abs(p.y - this.y) < 70 && !p.under;   // nobody sees a burrowed rabbit
+    if (see && !this.saw && (this.a.ai === 'charger' || this.a.ai === 'slider') && this.onGround) { this.rest = Math.max(this.rest || 0, .38); this.alert = .45; }
+    this.saw = see;
+    this.alert = Math.max(0, (this.alert || 0) - dt);
     if (this.a.ai === 'flyer') {
       const oldX = this.x, oldY = this.y;
       this.x += this.dir * 45 * hard * dt;
@@ -3140,6 +3152,7 @@ function Player_tryPossess__goldenSheep(previous) {
 /* ---------------------------------------------------------------------
    06  PLAYER  -  Orion and every animal form
    --------------------------------------------------------------------- */
+const HURT_STUN = .26;
 const ORION_STATS = { speed: 122, jump: 335 };
 
 class Player {
@@ -3181,6 +3194,10 @@ class Player {
     this.speedTime = 0;
     this.starTime = 0;
     this.morph = 0;
+    this.stun = 0;                               // seconds of reeling after a hit
+    this.leapt = false;                          // in the air because of a jump of his own
+    this.gallop = 0;
+    this.leapLock = 0;
     if (form) this.setForm(form, true);
   }
   get stats() {
@@ -3216,6 +3233,7 @@ class Player {
       return false;
     }
     this.form = form;
+    this.gallop = 0;
     this.sliding = false;
     this.diving = false;
     this.climbing = false;
@@ -3263,7 +3281,7 @@ class Player {
     floatText(this.x, this.y - 16, ANIMALS[best.kind].name + ' freed!', '#9dff8a');
   }
   hurt(fromX) {
-    if (this.inv > 0 || this.starTime > 0 || G.ending) return;
+    if (this.inv > 0 || this.starTime > 0 || G.ending || this.oops || this.under || G.dying) return;
     if (this.shield) {
       this.shield = false;
       this.inv = 1.2;
@@ -3273,20 +3291,20 @@ class Player {
     }
     this.hp--;
     this.inv = Save.settings.easy ? 2 : isHard() ? 1.05 : 1.4;
-    this.vx = (this.x < fromX ? -1 : 1) * 150;
-    this.vy = -180;
+    this.vx = (this.x < fromX ? -1 : 1) * 135;
+    this.vy = -190;
+    this.stun = HURT_STUN;
+    this.leapt = false;
     this.dashTime = 0;
     this.diving = false;
     Sound.play('hurt');
-    G.hitStop = 0.09;
+    G.hitStop = 0.15;
     shake(7);
     burst(this.x + 5, this.y + 8, '#ff3b5c', 14);
     if (this.hp <= 0) loseLife();
   }
-  fallOut() {
-    if (G.ending) return;
-    this.x = this.safeX;
-    this.y = this.safeY;
+  fallOut(pit) {
+    if (G.ending || this.oops || G.dying) return;
     this.vx = 0;
     this.vy = 0;
     this.sink = 0;
@@ -3299,7 +3317,9 @@ class Player {
     this.starTime = star;
     this.vx = 0;
     this.vy = 0;
+    this.stun = 0;
     this.inv = Math.max(before, 1.5);
+    if (!G.dying) startOops(this, pit);          // a beat to see what happened, then back to safe ground
   }
   attack() {
     if (!this.form) {
@@ -3423,9 +3443,13 @@ class Player {
     this.starTime = Math.max(0, this.starTime - dt);
     if (this.attackTime > 0) this.attackTime -= dt;
     const a = this.stats;
-    const left = Keys.is('left'), right = Keys.is('right');
+    this.stun = Math.max(0, this.stun - dt);
+    this.leapLock = Math.max(0, this.leapLock - dt);
+    const reeling = this.stun > 0;
+    const planted = this.form === 'rabbit' && this.dig >= 0 && this.dig !== null;      // about to dig: feet still
+    const left = !reeling && !planted && Keys.is('left'), right = !reeling && !planted && Keys.is('right');
     const jumpKey = Keys.is('jump') || (Keys.is('jumpAlt') && !this.nearClimbable());
-    const jumpHit = Keys.pressed('jump') || (Keys.pressed('jumpAlt') && !this.nearClimbable());
+    const jumpHit = !reeling && Keys.pressed('jump') || (!reeling && Keys.pressed('jumpAlt') && !this.nearClimbable());
     let dir = (right ? 1 : 0) - (left ? 1 : 0);
 
     if (Keys.pressed('possess')) this.tryPossess();
@@ -3448,8 +3472,15 @@ class Player {
       burst(this.x + 6, this.y + this.h, '#bfe9ff', 12);
     }
     const under = tileAt(midX, Math.floor((this.y + this.h + 2) / T));
-    const onIce = this.onGround && under === 'i';
+    const onIce = this.onGround && under === 'i' && this.form !== 'polarbear';   // claws
+    const arc = arcOf(this.form);
     let maxSpeed = a.speed * 0.92 * (this.speedTime > 0 ? 1.45 : 1);
+    if (GALLOP[this.form]) {
+      if (this.onGround) this.gallop = dir && dir === this.dir && !this.hitWall ? Math.min(1, this.gallop + dt * 1.2) : Math.max(0, this.gallop - dt * 4);
+      maxSpeed *= 1 + GALLOP[this.form] * this.gallop;
+    }
+    if (this.leapt && arc.reach) maxSpeed *= arc.reach;
+    if (this.sliding && under === 'i' && Keys.is('attack')) this.attackTime = Math.max(this.attackTime, .1);   // ice never slows a belly slide
     if (this.sliding) maxSpeed = 215;
 
     /* quicksand */
@@ -3507,10 +3538,15 @@ class Player {
       this.vy = vd * 100;
       this.vx = dir * 70;
     } else {
-      let accel = this.onGround ? (dir === 0 ? 1450 : 820) : (dir === 0 ? 520 : 620);
+      const back = dir * this.vx < 0, high = this.leapt && Math.abs(this.vy) < arc.apex;
+      let accel = this.onGround ? (dir === 0 ? 1450 : back ? 1700 : 950) : (dir === 0 ? 480 : back ? 1000 : 700) * (high ? 1.25 : 1);
+      if (reeling) accel = 90;
+      if (this.leapLock > 0) accel = 0;
       if (onIce) accel = dir === 0 ? 125 : 300;
       this.vx = approach(this.vx, dir * maxSpeed, accel * dt);
       let g = GRAV;
+      if (this.springing || this.riding || this.inWind) this.leapt = false;
+      if (this.leapt) g *= high && jumpKey ? arc.hang : this.vy < 0 ? arc.up : arc.down;
       const canGlide = (this.form && a.glide) || Save.upgrades.cloak;
       this.vy += g * dt;
       this.flapping = false;
@@ -3526,31 +3562,43 @@ class Player {
           burst(this.x + this.w / 2, this.y + this.h, '#f3e6cf', 4, 40);
         }
       } else if (canGlide && jumpKey && this.vy > 70) this.vy = 70;
+      else if (arc.tail && jumpKey && this.vy > arc.tail) this.vy = arc.tail;
+      this.cling = clingWall(this, dir);
+      if (this.cling && this.vy > 24) { this.vy = 24; this.leapt = false; }
       if (!jumpKey && this.vy < -120 && !this.springing) this.vy += g * dt * 0.9;
       this.vy = Math.min(this.vy, 520);
     }
     if (this.vy >= 0) this.springing = false;
 
     /* jumping with coyote time and input buffering */
-    this.coyote = this.onGround ? (Save.settings.easy ? 0.1 : 0.08) : this.coyote - dt;
-    this.buffer = jumpHit ? 0.12 : this.buffer - dt;
+    this.coyote = this.onGround ? (Save.settings.easy ? 0.13 : 0.1) : this.coyote - dt;
+    this.buffer = jumpHit ? 0.14 : this.buffer - dt;
     if (this.buffer > 0 && !this.inWater && !this.diving && !this.sliding) {
-      if (this.coyote > 0 || this.sandHeld || this.climbing) {
-        this.vy = -a.jump * (inSand && !sandSafe ? 0.82 : 1);
+      const wall = this.cling || (this.climbing && !onVine ? this.dir : 0);
+      if (wall && jumpHit && !this.onGround) {   // kick away from the wall
+        this.vy = -leapSpeed(a.jump * .92, arc); this.vx = -wall * 175; this.dir = -wall;
+        this.leapt = true; this.leapLock = .16; this.climbing = false; this.cling = 0;
+        this.coyote = 0; this.buffer = 0; this.squash = -0.25;
+        Sound.play('jump'); burst(this.x + (wall > 0 ? this.w : 0), this.y + this.h * .7, '#e8dcc0', 8, 70);
+      } else if (this.coyote > 0 || this.sandHeld || this.climbing) {
+        this.vy = -leapSpeed(a.jump, arc) * (inSand && !sandSafe ? 0.82 : 1);
+        this.leapt = true;
         this.coyote = 0;
         this.buffer = 0;
         this.riding = null;
         this.squash = -0.25;
         Sound.play('jump');
       } else if (jumpHit && this.form && a.flaps && this.flaps < a.flaps) {
-        this.flaps++;
+        if (!inOpenSky(this)) this.flaps++;
+        this.leapt = false;
         this.vy = -265;
         this.buffer = 0;
         Sound.play('flap');
         burst(this.x + 6, this.y + this.h, '#fff', 5, 50);
       } else if (jumpHit && Save.upgrades.boots && this.airJump) {
         this.airJump = false;
-        this.vy = -a.jump * 0.88;
+        this.leapt = true;
+        this.vy = -leapSpeed(a.jump * 0.88, arc);
         this.buffer = 0;
         Sound.play('jump');
         burst(this.x + 6, this.y + this.h, '#ff9f1c', 10, 70);
@@ -3580,6 +3628,8 @@ class Player {
       this.y = top * T - this.h + 1;
       this.vy = 0;
       this.onGround = true;
+      const step = this.hitWall;                 // walk up onto the bank instead of bumping its edge
+      if (step && !boxHitsSolid(this.x + step * 3, top * T - this.h - .5, this.w, this.h)) { this.x += step * 3; this.y = top * T - this.h - .5; }
     }
     if (this.riding) {
       const m = this.riding;
@@ -3594,6 +3644,7 @@ class Player {
       for (const m of G.movers) if (m.carry(this, prevBottom)) break;
     }
     if (this.onGround && !wasGround && fallSpeed > 210) Sound.play('land');
+    if (this.onGround || this.inWater || this.climbing) this.leapt = false;
     if (this.onGround) {
       this.flaps = 0;
       this.flapping = false;
@@ -3662,7 +3713,7 @@ class Player {
       loseLife();
       return;
     }
-    if (!this.quicksandSinking && this.y > (SURFACE + 5) * T && !this.inWater && tileAt(Math.floor((this.x + this.w / 2) / T), Math.floor((this.y + this.h) / T)) !== '~') this.fallOut();
+    if (!this.quicksandSinking && this.y > (SURFACE + 5) * T && !this.inWater && tileAt(Math.floor((this.x + this.w / 2) / T), Math.floor((this.y + this.h) / T)) !== '~') this.fallOut(true);
   }
   nearClimbable() {
     const midX = Math.floor((this.x + this.w / 2) / T);
@@ -4682,6 +4733,7 @@ function loadStage(s, form, hp) {
   G.orbs = [];
   G.icicles = [];
   G.cine = null;
+  G.dying = null;
   G.boss = null;
   G.portal = null;
   G.cold = 0;
@@ -4772,16 +4824,12 @@ function loadStage(s, form, hp) {
   playOpeningScene();
 }
 
-function loseLife() {
+function loseLife() {                               // the fall plays first; 28-feel.js then restarts or ends the run
+  if (G.dying) return;
   Save.falls = (Save.falls || 0) + 1;
   if (!G.tutorial) G.lives--;
   Sound.play('lose');
-  if (G.lives <= 0) {
-    writeSave();
-    jumpTo('gameover', ['title', 'gallery']);
-    return;
-  }
-  G.respawn = true;
+  startFall();
 }
 
 function respawnPlayer() {
@@ -4953,7 +5001,7 @@ function updatePlay(dt) {
   const x0 = Math.floor(p.x / T), x1 = Math.floor((p.x + p.w) / T);
   const y0 = Math.floor(p.y / T), y1 = Math.floor((p.y + p.h) / T);
   let spiked = false;
-  for (let tx = x0; tx <= x1; tx++) {
+  if (!p.under && !p.oops) for (let tx = x0; tx <= x1; tx++) {
     for (let ty = y0; ty <= y1; ty++) {
       const ch = tileAt(tx, ty);
       if (ch === 'j' && p.vy >= 0 && p.y + p.h > ty * T + 6) {
@@ -4968,7 +5016,7 @@ function updatePlay(dt) {
       }
     }
   }
-  if (spiked) {
+  if (spiked && !p.under && !p.oops) {
     if (DevTools.invincible || p.dashTime > 0) {
       if (p.onGround && p.y > (ROWS - 3) * T) p.fallOut();
     } else {
@@ -4982,7 +5030,7 @@ function updatePlay(dt) {
     e.update(dt);
     if (e.dead) continue;
     if (Math.abs(e.x - p.x) < vw * 0.6) Save.seen[e.kind] = true;
-    if (e.state === 'active' && overlap(p, e)) {
+    if (e.state === 'active' && !p.under && !p.oops && overlap(p, e)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < e.y + e.h * 0.75) {
         e.takeHit('stomp', Math.sign(e.x - p.x) || 1);
         p.vy = Keys.is('jump') ? -330 : -250;
@@ -5006,7 +5054,7 @@ function updatePlay(dt) {
     boss.update(dt);
     Save.seen[boss.kind || 'wolf'] = true;
     const core = { x: boss.x + 5, y: boss.y + 4, w: boss.w - 10, h: boss.h - 4 };
-    if (boss.state !== 'dazed' && overlap(p, core)) {
+    if (boss.state !== 'dazed' && !p.oops && overlap(p, core)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < boss.y + boss.h * 0.5) {
         if (!p.diving || !stompOpen(boss)) deflect(boss, p);
         else {
@@ -5067,12 +5115,9 @@ function updatePlay(dt) {
   updateHazards(dt);
   if (G.screen !== 'play') return;
 
-  if (G.portal && overlap(p, G.portal)) {
+  if (G.dying) return;
+  if (G.portal && !p.oops && overlap(p, G.portal)) {
     usePortal();
-    return;
-  }
-  if (G.respawn) {
-    respawnPlayer();
     return;
   }
 
@@ -5239,9 +5284,12 @@ function drawTiles(t) {
           ctx.fillRect(x + r * 10, y + 8 + r * 4, 4, 3);
           ctx.fillRect(x + (1 - r) * 11, y + 3 + r * 3, 3, 2);
           shadeGround(L, tx, ty, x, y, r, b);
-          if (ty > 0 && !isSolidTile(L.grid[ty - 1][tx])) {
+          if (ty > 0 && L.grid[ty - 1][tx] === '^') {      // nothing grows where thorns do
+            ctx.fillStyle = shadeHex(b.groundDark, -30); ctx.fillRect(x, y, T, 4);
+          } else if (ty > 0 && !isSolidTile(L.grid[ty - 1][tx])) {
             ctx.fillStyle = b.top;
             ctx.fillRect(x, y, T, 5);
+            ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x, y, T, 1.5);          // light catches the edge you stand on
             ctx.fillStyle = b.topDark;
             ctx.fillRect(x, y + 5, T, 2);
             ctx.fillRect(x + r * 12, y + 7, 3, 3);
@@ -5253,8 +5301,9 @@ function drawTiles(t) {
               if (r > 0.8) {
                 ctx.fillStyle = '#2f7a28';
                 ctx.fillRect(x + 7, y - 7, 1.5, 7);
-                ctx.fillStyle = r > 0.9 ? '#ff6f91' : '#ffe45c';
-                ctx.fillRect(x + 5 + sw, y - 11, 6, 5);
+                const petal = r > 0.93 ? '#ff7d9c' : r > 0.86 ? '#ffe45c' : '#f6f2ff';      // petals round a heart, not a block
+                ctx.fillStyle = petal; ctx.fillRect(x + 4 + sw, y - 11, 8, 3); ctx.fillRect(x + 6.5 + sw, y - 13.5, 3, 8);
+                ctx.fillStyle = r > 0.86 && r <= 0.93 ? '#e08a2c' : '#ffcf4d'; ctx.fillRect(x + 6.5 + sw, y - 11, 3, 3);
               }
             }
           }
@@ -5384,6 +5433,7 @@ function drawPlay() {
   G.cam.y = clamp(G.cam.y, 0, ROWS * T - VH / Z);
   pixelText = []; backdropHeld = false;
   drawBackground(b, G.cam.x, G.cam.y, t);
+  drawHaze(b);
   ctx.save(); ctx.scale(Z, Z); W = VW / Z; H = VH / Z;
   ctx.save();
   let ox = -Math.round(G.cam.x), oy = -Math.round(G.cam.y);
@@ -5393,6 +5443,7 @@ function drawPlay() {
   }
   ctx.translate(ox, oy);
   drawTiles(t);
+  drawOpenSky(t);
   if (G.tutorial) {
     for (const s of TUTORIAL_SIGNS) {
       const x = s.x * T, y = 20 * T;
@@ -5500,11 +5551,11 @@ function drawRelicPointer() {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  rabbit: 'kicks whatever is behind you', bird: 'dives beak-first', squirrel: 'hits foes and switches',
+  rabbit: 'tap to kick, hold to burrow under walls', bird: 'dives beak-first', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
-  owl: 'dazes foes, wakes moon bridges', bear: 'breaks cracked stone', monkey: 'hits foes and switches',
-  gorilla: 'smashes obstacles', hawk: 'dives from the air', penguin: 'slides under low gaps',
+  owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'hits foes and switches',
+  gorilla: 'smashes stone; in the air, ground pound', hawk: 'dives from the air', penguin: 'slides under low gaps',
   seal: 'hits foes and switches', polarbear: 'smashes ice', camel: 'hits foes and switches',
   scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps forward at a foe',
   hedgehog: 'rolls forward fast', bat: 'swoops down from the air', hyena: 'stuns nearby foes'
@@ -5512,12 +5563,14 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice'], lynx: ['Very high jump'], cheetah: ['Fast runner'],
-  wolf: ['Fast runner'], fox: ['Fast runner, high leap'], owl: ['[SPACE] hold in air: fly'], monkey: ['[\u2191] Climb walls'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  elephant: ['Heavy landings daze foes'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
+  wolf: ['Keep running to speed up'], fox: ['Low leaps that carry far'], owl: ['[SPACE] hold in air: fly'], monkey: ['Push into a wall to cling   [\u2191] Climb'],
   hawk: ['[SPACE] in air: 6 flaps, hold to glide'], bat: ['[SPACE] in air: 4 flaps, hold to glide', 'Fits narrow gaps'],
-  seal: ['[\u2193] Dive: swims freely'], polarbear: ['Immune to cold'], camel: ['Walks on quicksand'],
+  polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
+const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
 const touchWords = l => l.replace('[SPACE]', 'Jump').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
@@ -5530,11 +5583,11 @@ const SHEEP_CARD = [
 
 /* bottom-left card on keyboard: an animal shows what its Z does, all the time, and nothing that
    every animal shares. Orion keeps a fuller card for the first seconds. */
-const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
+const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: kick behind. Hold: burrow under walls' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
 
 function controlsCard(p, t) {
   if (p.form) {
-    const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...(TRAITS[p.form] || [])])];
+    const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...traitsNow(p)])];
     ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36; ctx.restore();
     const h = 9 + lines.length * 9, y = H - 4 - h;
     panel(4, y, w, h, 'rgba(20,16,40,.6)');
@@ -5605,7 +5658,7 @@ function drawHUD() {
     if (p.form) {
       const lines = p.form === 'goldsheep'
         ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb walls. Down: dive', 'No cold. Fleece shield (not in bosses)']
-        : [Z_EFFECT[p.form], ...(TRAITS[p.form] || []).map(touchWords)];
+        : [Z_EFFECT[p.form], ...traitsNow(p).map(touchWords)];
       ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(128, ...lines.map(l => ctx.measureText(l).width + 46))); ctx.restore();
       panel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
       drawAnimal(p.form, 22, 94, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');
@@ -8360,35 +8413,46 @@ function hazardLook(key) {
   }[key] || { base: '#1d0830', stem: '#4a1a6e', tip: '#d9a6ff', soil: '#2c0c44', cap: '#7b32a8', shade: '#4e1268', spot: '#e9b3ff' };
 }
 
+/* Every hazard is the same sign in local dress: curved points, a dark outline and a pale bite at the end.
+   What they are made of belongs to the land: briar, acacia, splintered root, ice, devil's claw. */
+const BARBS = {
+  grass:   { line: '#24101c', body: '#7a3350', lit: '#a9506e', tip: '#f6e7c0', cane: '#4d2035' },
+  savanna: { line: '#3a1f0e', body: '#d9bd84', lit: '#f3e2b4', tip: '#fffbe8', cane: '#6a4122' },
+  forest:  { line: '#150d08', body: '#7b5233', lit: '#a97a4c', tip: '#f7e3b2', cane: '#3c2616' },
+  ice:     { line: '#1d4c84', body: '#7cc4ee', lit: '#c9ecff', tip: '#ffffff', cane: '#4a90c6' },
+  desert:  { line: '#2e1410', body: '#8f4a30', lit: '#c4774a', tip: '#ffeec4', cane: '#5c2c1c' },
+  dark:    { line: '#0d0416', body: '#5a2386', lit: '#8a45bd', tip: '#f0c9ff', cane: '#2c0c44' }
+};
+
+function barb(x, y, tall, lean, w, c, straight) {        // one curved point, outlined, lit from the left
+  const tx = x + lean, ty = y - tall, bend = straight ? .5 : .12;
+  const shape = (g, up) => { ctx.beginPath(); ctx.moveTo(x - w - g, y); ctx.quadraticCurveTo(x - w * .7 - g + lean * bend, y - tall * .6, tx, ty - up); ctx.quadraticCurveTo(x + w * .9 + g + lean * bend, y - tall * .45, x + w + g, y); ctx.closePath(); ctx.fill(); };
+  ctx.fillStyle = c.line; shape(1.1, 2.2);
+  ctx.fillStyle = c.body; shape(0, 0);
+  ctx.fillStyle = c.lit; ctx.beginPath(); ctx.moveTo(x - w * .8, y); ctx.quadraticCurveTo(x - w * .6 + lean * bend, y - tall * .6, tx, ty); ctx.quadraticCurveTo(x - w * .1 + lean * bend, y - tall * .5, x - w * .15, y); ctx.fill();
+  const k = .36, px = lerp(x, tx, 1 - k * .62), py = y - tall * (1 - k);
+  poly(ctx, [[px - w * .42, py], [tx, ty], [px + w * .42, py]], c.tip);
+}
+
 function drawThorns(key, x, y, h, seed) {
-  const hz = hazardLook(key), k = h / 11;
-  if (key === 'ice') {                       // shards of ice
-    for (let i = 0; i < 4; i++) {
-      const tall = h * (.75 + hash2(seed, i) * .35);
-      poly(ctx, [[x + i * 4 - 1, y], [x + i * 4 + 2, y - tall], [x + i * 4 + 5, y]], hz.stem);
-      poly(ctx, [[x + i * 4 + 2, y - tall], [x + i * 4 + 5, y], [x + i * 4 + 2, y]], hz.base);
-      ctx.fillStyle = hz.tip; ctx.fillRect(x + i * 4 + 1.5, y - tall, 1, 3);
-    }
-  } else if (key === 'desert') {             // spiny little cacti
-    for (const [dx, r] of [[4, 4], [12, 3.4], [8.5, 5]]) {
-      const ry = Math.max(1, (r + 1.5) * k);
-      disc(ctx, x + dx, y - ry * .75, r, ry, dx === 8.5 ? hz.stem : hz.base);
-      ctx.fillStyle = hz.tip;
-      for (let i = -1; i <= 1; i++) ctx.fillRect(x + dx + i * r * .7, y - ry * (i ? 1.45 : 1.8), 1, 2);
-    }
-    if (h > 8 && seed % 3 === 0) disc(ctx, x + 8.5, y - 12 * k, 1.8, 1.6, '#ff9ab8');
-  } else {                                   // brambles, dry thorn scrub, roots
+  const c = BARBS[key] || BARBS.dark, k = h / 11, j = i => hash2(seed, i) - .5;
+  disc(ctx, x + 8, y, 8.5, 2 * k, c.line);                // bare earth under them
+  if (key === 'grass' || key === 'forest' || !BARBS[key]) {   // canes or roots looping along the ground
     ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      const bx = x + 2 + i * 4, lean = (hash2(seed, i) - .5) * 7, tall = h * (.7 + hash2(i, seed) * .45);
-      ctx.strokeStyle = i % 2 ? hz.base : hz.stem; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(bx, y); ctx.quadraticCurveTo(bx - lean, y - tall * .6, bx + lean, y - tall); ctx.stroke();
-      poly(ctx, [[bx + lean - 1.3, y - tall + 1], [bx + lean * 1.25, y - tall - 3 * k], [bx + lean + 1.3, y - tall + 1]], hz.tip);
-      poly(ctx, [[bx, y - tall * .45], [bx + (i % 2 ? 4 : -4), y - tall * .62], [bx, y - tall * .65]], hz.tip);
+    for (const [w, col] of [[4, c.line], [2, c.cane]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w * Math.max(.5, k);
+      ctx.beginPath(); ctx.moveTo(x, y - 1); ctx.quadraticCurveTo(x + 4, y - (5 + j(9) * 3) * k, x + 8, y - 1.5); ctx.quadraticCurveTo(x + 12, y - (4 + j(8) * 3) * k, x + 16, y - 1); ctx.stroke();
     }
-    disc(ctx, x + 8, y, 8, 2.5 * k, hz.base);
-    if (key === 'grass' && seed % 2 && h > 8) { disc(ctx, x + 5, y - 5, 1.5, 1.5, '#8a4f9e'); disc(ctx, x + 12, y - 3, 1.5, 1.5, '#8a4f9e'); }
   }
+  if (key === 'desert') {                                 // devil's claw: hooks crossing over one another
+    for (const [dx, lean, t, w] of [[3.4, 5, 9.5, 2.4], [12.6, -5, 9.5, 2.4], [8, seed % 2 ? 2 : -2, 14, 3]]) barb(x + dx, y, (t + j(dx) * 2) * k, lean, w, c);
+    return;
+  }
+  /* two big points and a small one to a tile: few enough to count, so they never read as grass */
+  const straight = key === 'ice' || key === 'savanna', bend = key === 'ice' ? 1.2 : key === 'savanna' ? 2.6 : 4.4, tallFirst = seed % 2;
+  barb(x + 8, y, (7 + j(1) * 2) * k, j(2) * 3, 2, c, straight);
+  barb(x + 4.2, y, ((tallFirst ? 14 : 11) + j(3) * 2) * k, -bend * (.7 + hash2(seed, 6) * .5), 3, c, straight);
+  barb(x + 11.8, y, ((tallFirst ? 11 : 14) + j(4) * 2) * k, bend * (.7 + hash2(seed, 7) * .5), 3, c, straight);
 }
 
 function drawBouncer(key, x, y, t, seed) {   // a springy mushroom
@@ -11433,7 +11497,9 @@ function buildStage(b, l, s) {
   if (s === 0) {
     classic(0); if (gates.length) gate(0); own(0); flag(); if (last) own(4); own(1); classic(1); secondGate();
   } else if (s === 1) {
-    classic(0); if (gates.length) gate(0); own(2); flag(); moon(); ride(); own(3); if (last) { flag(); own(4); own(5); } classic(1); secondGate();
+    classic(0); if (gates.length) gate(0); own(2); flag(); moon(); ride(); own(3); if (last) { flag(); own(4); own(5); }
+    const relay = relayFor(b, l, s);
+    if (relay) { flag(); addRelay(st, relay, hard); } else { classic(1); secondGate(); }
   } else {
     own(4); classic(0); if (gates.length) gate(0); flag(); classic(1); own(5); secondGate();
   }
@@ -14750,6 +14816,392 @@ function terrainRows(b, l, s, j, o) {
   return rows;
 }
 
+/* ################ src/28-feel.js ################ */
+/* =====================================================================
+   FEEL  -  the shape of a jump, the weight of a hit, a trick per animal
+   ===================================================================== */
+
+/* How each body moves through the air. Jump HEIGHT still comes from ANIMALS; this only shapes the arc.
+   up / down: gravity while rising / falling.  hang: gravity near the top while Jump is held.
+   apex: how slow counts as "near the top".  reach: extra run speed during a jump.  tail: slowest held fall. */
+const ORION_ARC = { up: 1.1, hang: .5, apex: 60, down: 1.3 };
+const ARCS = {
+  rabbit:    { up: 1.25, hang: .4,  apex: 75, down: 1.0 },              // snaps up, floats at the top
+  bird:      { up: .9,   hang: .7,  apex: 60, down: .75 },
+  squirrel:  { up: 1.25, hang: .6,  apex: 50, down: 1.1, tail: 115 },   // the tail is a parachute
+  lynx:      { up: 1.25, hang: .6,  apex: 50, down: 1.5 },              // springs up, drops like a cat
+  cheetah:   { up: 1.1,  hang: .5,  apex: 50, down: 1.1, reach: 1.1 },
+  lion:      { up: 1.2,  hang: .6,  apex: 50, down: 1.5 },
+  elephant:  { up: 1.5,  hang: 1,   apex: 30, down: 1.8 },              // a boulder with ears
+  giraffe:   { up: .8,   hang: .6,  apex: 60, down: .95 },              // slow and stately
+  wolf:      { up: 1.05, hang: .5,  apex: 60, down: 1.1, reach: 1.12 },
+  owl:       { up: 1,    hang: .7,  apex: 50, down: .9 },
+  bear:      { up: 1.35, hang: .9,  apex: 40, down: 1.6 },
+  monkey:    { up: 1.15, hang: .5,  apex: 60, down: 1.25 },
+  gorilla:   { up: 1.35, hang: .9,  apex: 40, down: 1.6 },
+  hawk:      { up: 1,    hang: .6,  apex: 60, down: .85 },
+  penguin:   { up: 1.2,  hang: .7,  apex: 50, down: 1.4 },
+  seal:      { up: 1,    hang: .7,  apex: 50, down: 1.2 },
+  polarbear: { up: 1.35, hang: .9,  apex: 40, down: 1.5 },
+  camel:     { up: .85,  hang: .5,  apex: 60, down: 1 },                // a long loping bound
+  scorpion:  { up: 1.3,  hang: .8,  apex: 40, down: 1.4 },
+  snake:     { up: 1.3,  hang: .8,  apex: 40, down: 1.3 },
+  fox:       { up: .8,   hang: .25, apex: 70, down: .8, reach: 1.35 },  // low, flat and very far
+  hedgehog:  { up: 1.4,  hang: .8,  apex: 40, down: 1.5 },
+  bat:       { up: 1,    hang: .7,  apex: 50, down: .85 },
+  hyena:     { up: 1.15, hang: .6,  apex: 50, down: 1.35 },
+  goldsheep: { up: 1,    hang: .4,  apex: 70, down: 1 }
+};
+const arcOf = form => form ? ARCS[form] || ORION_ARC : ORION_ARC;
+
+/* the launch speed that reaches the same height with this arc as the plain number did before */
+function leapSpeed(jump, arc) {
+  const h = jump * jump / (2 * GRAV), top = arc.apex * arc.apex / (2 * GRAV * arc.hang);
+  return Math.sqrt(arc.apex * arc.apex + 2 * GRAV * arc.up * Math.max(0, h - top));
+}
+
+/* fast animals wind up into a gallop */
+const GALLOP = { cheetah: .4, wolf: .22 };
+
+/* ---------- where a jump leaves the ground, and where it lands ---------- */
+const QUAKE = 58;
+function heavyLanding(p) {                              // the ground jumps when an elephant lands
+  shake(5); Sound.play('slam');
+  const cx = p.x + p.w / 2, by = p.y + p.h;
+  for (let i = 0; i < 10; i++) burst(cx - QUAKE + i * QUAKE / 5, by, G.biome.top, 1, 60);
+  abilityFX('ring', cx, by - 4, 1, '#ffe5a1');
+  for (const e of G.enemies) if (e.hittable() && e.onGround && Math.abs(e.x + e.w / 2 - cx) < QUAKE && Math.abs(e.y + e.h - by) < 12) e.takeHit('quake', Math.sign(e.x - p.x) || 1);
+}
+
+function poundLanding(p) {                              // the gorilla's fists open cracked stone all around
+  p.attackTime = Math.max(p.attackTime, .12);
+  breakBlocks({ x: p.x - 22, y: p.y - 6, w: p.w + 44, h: p.h + 14 });
+  heavyLanding(p);
+}
+
+/* ---------- monkeys hold on to any wall they leap at ---------- */
+function clingWall(p, dir) {
+  if (!p.form || !p.stats.climb || p.onGround || p.inWater || p.climbing || !dir || p.leapLock > 0) return 0;
+  return boxHitsSolid(p.x + dir * 3, p.y, p.w, p.h) && boxHitsSolid(p.x + dir * 3, p.y + 2, p.w, 6) ? dir : 0;
+}
+
+/* ---------- burrowing: hold Z as the rabbit ---------- */
+const DIG = { hold: .16, speed: 165, air: 2.6 };
+
+function digTile(tx, row) {                             // can the rabbit pass under this column?
+  if (tx < 1 || tx >= G.level.w - 1 || tileAt(tx, row) !== '#') return false;
+  for (let y = row - 1; y >= row - 4; y--) if ('DBS'.includes(tileAt(tx, y)) && tileAt(tx, y) !== ' ') return false;   // gates have deep stone footings
+  return true;
+}
+
+function digStart(p) {
+  const row = Math.floor((p.y + p.h + 3) / T), tx = Math.floor((p.x + p.w / 2) / T);
+  if (bossFight() || !p.onGround || p.riding || !digTile(tx, row)) return false;
+  p.under = { row, t: 0, trail: [], x0: p.x };
+  p.vx = p.vy = 0; p.y = row * T - p.h - .01;
+  Sound.play('thump'); burst(p.x + p.w / 2, p.y + p.h, G.biome.ground, 16, 90);
+  return true;
+}
+
+function digUp(p) {
+  p.under = null; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
+  Sound.play('spring'); shake(2);
+  burst(p.x + p.w / 2, p.y + p.h, G.biome.ground, 22, 130);
+  const pop = { x: p.x - 14, y: p.y - 12, w: p.w + 28, h: p.h + 14 };
+  for (const e of G.enemies) if (e.hittable() && overlap(pop, e)) e.takeHit('attack', Math.sign(e.x - p.x) || 1);
+}
+
+function digTick(p, dt) {
+  const u = p.under;
+  p.t += dt; u.t += dt; p.attackCool -= dt; p.morph = Math.max(0, p.morph - dt);
+  const dir = (Keys.is('right') ? 1 : 0) - (Keys.is('left') ? 1 : 0), box = tx => tx * T;
+  const spiky = () => { for (let tx = Math.floor(p.x / T); tx <= Math.floor((p.x + p.w) / T); tx++) if ('^T'.includes(tileAt(tx, u.row - 1)) && tileAt(tx, u.row - 1) !== ' ') return true; return false; };
+  const free = !boxHitsSolid(p.x, p.y, p.w, p.h) && !spiky();
+  if (dir) p.dir = dir;
+  let go = dir || (free ? 0 : p.dir);                   // never left stranded under a wall
+  const nx = p.x + go * DIG.speed * dt, edge = Math.floor((go > 0 ? nx + p.w : nx) / T);
+  if (go && digTile(edge, u.row)) p.x = nx;
+  else if (go && !free) p.dir = -p.dir;                 // stone or a pit ahead: turn back
+  if (u.t > 7) p.x = u.x0;                              // lost down there: back out of the hole he came in by
+  p.vx = p.vy = 0; p.onGround = true; p.inv = Math.max(p.inv, .06);
+  if (go && Math.random() < .5) burst(p.x + p.w / 2, u.row * T, G.biome.ground, 1, 45);
+  u.trail.unshift(p.x + p.w / 2); if (u.trail.length > 26) u.trail.pop();
+  if (free && (bossFight() || u.t > DIG.air || !Keys.is('attack') || Keys.pressed('jump'))) digUp(p);
+}
+
+function Player_attack__tricks(previous) {
+  if (this.stun > 0 || this.under || this.oops) return;
+  if (this.attackCool > 0) return previous.call(this);
+  if (this.form === 'rabbit' && this.onGround) { if (this.dig === undefined || this.dig === null) this.dig = 0; return; }   // tap or hold is decided below
+  if (this.form === 'gorilla' && !this.onGround && !this.climbing && !this.inWater && !bossFight()) {
+    this.diving = true; this.pound = true; this.attackCool = .5; this.vy = Math.max(this.vy, 0);
+    Sound.play('whoosh');
+    return;
+  }
+  previous.call(this);
+}
+
+function Player_update__tricks(previous, dt) {
+  if (this.oops) { oopsTick(this, dt); return; }
+  if (this.under) { digTick(this, dt); return; }
+  if (this.form !== 'rabbit') this.dig = null;
+  else if (this.dig !== null && this.dig !== undefined) {
+    this.dig += dt;
+    if (!Keys.is('attack')) { this.dig = null; Player_kick(this); }
+    else if (this.dig >= DIG.hold) { this.dig = null; if (digStart(this)) return; Player_kick(this); }
+  }
+  if (!this.diving) this.pound = false;
+  const falling = this.vy, wasAir = !this.onGround, wet = this.inWater, pound = this.pound;
+  previous.call(this, dt);
+  if (this.oops) return;
+  if (wasAir && this.onGround && !this.riding) {
+    if (pound) { this.pound = false; poundLanding(this); }
+    else if (this.form === 'elephant' && falling > 230) heavyLanding(this);
+  }
+  if (this.form === 'seal' && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
+    this.vy = -345; this.springing = true; Sound.play('splash');
+  }
+  if (this.form === 'bear' && this.attackTime > 0) {     // the bear swats shots back where they came from
+    const hb = this.hitbox();
+    if (hb) for (const s of G.shots) if (!s.friendly && overlap(hb, s)) {
+      if (bossFight()) s.dead = true; else { s.friendly = true; s.vx = -s.vx * 1.5; s.vy = -60; s.life = 2; }
+      burst(s.x, s.y, '#fff59a', 8, 90); Sound.play('stomp');
+    }
+  }
+}
+
+function Player_kick(p) {
+  if (p.attackCool > 0) return;
+  p.attackTime = .25; p.attackCool = .38;
+  const d = -p.dir;
+  abilityFX('slash', d > 0 ? p.x + p.w - 4 : p.x + 4, p.y + p.h * .68, d, '#171126', p.stats.reach || 24);
+  Sound.play('slash');
+}
+
+/* ---------- hits: a frozen beat, a pose, then time to understand it ---------- */
+const OOPS = .62, FALL_FREEZE = .3, FALL_TIME = 1.25, FALL_SHUT = .38;
+
+function oopsTick(p, dt) {                              // thorns and pits: a yelp, a tumble, and back to safe ground
+  const o = p.oops;
+  p.t += dt; o.t += dt; p.inv = Math.max(p.inv, .1); p.vx = p.vy = 0;
+  p.x = o.x + o.dir * -26 * o.t; p.y = o.y + o.vy * o.t + 480 * o.t * o.t;
+  if (o.t < OOPS) return;
+  burst(p.x + p.w / 2, p.y + p.h / 2, '#fff', 12, 90);
+  p.oops = null; p.x = p.safeX; p.y = p.safeY; p.vx = p.vy = 0; p.inv = 1.5; p.squash = .3; p.leapt = false;
+  burst(p.x + p.w / 2, p.y + p.h / 2, '#bfe9ff', 20, 110); Sound.play('release');
+}
+
+function startOops(p, pit) {
+  p.oops = { t: 0, x: p.x, y: pit ? Math.min(p.y, G.cam.y + viewH() - 6) : p.y, vy: pit ? -430 : -260, dir: p.dir };
+  p.under = null; p.riding = null; p.climbing = false; p.diving = false; p.dashTime = 0;
+}
+
+/* losing a life: everything stops, Orion hops off the screen, the light closes */
+function startFall() {
+  const p = G.player;
+  G.dying = { t: 0, x: p.x + p.w / 2, y: Math.min(p.y + p.h, G.cam.y + viewH() - 2), dir: p.dir };
+  p.oops = null; p.under = null; p.stun = 0;
+  G.hitStop = 0; shake(8);
+}
+
+function updatePlay__fallen(previous, dt) {
+  const d = G.dying;
+  if (!d || G.screen !== 'play' || G.paused || G.confirmLeave || G.cine) { previous(dt); return; }
+  d.t += dt; G.player.t += dt;
+  if (d.t > FALL_FREEZE) updateEffects(dt);
+  if (d.t - dt <= FALL_FREEZE && d.t > FALL_FREEZE) burst(d.x, d.y - 10, '#fff59a', 18, 140);
+  if (d.t < FALL_FREEZE + FALL_TIME) return;
+  G.dying = null; Keys.clear();
+  if (G.lives <= 0) { writeSave(); jumpTo('gameover', ['title', 'gallery']); }
+  else respawnPlayer();
+}
+
+const fallY = d => { const k = Math.max(0, d.t - FALL_FREEZE); return d.y - 300 * k + 470 * k * k; };
+
+function hitStar(x, y, r) {                             // the comic-book flash behind a hit
+  const spikes = (n, R, c) => { const pts = []; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, q = i % 2 ? R * .45 : R; pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } poly(ctx, pts, c); };
+  spikes(8, r + 3, '#2b1b4a'); spikes(8, r, '#ffe45c'); spikes(8, r * .6, '#fff');
+}
+
+function drawOuch(p, cx, by, spin) {                    // the key pose, for Orion and for every animal
+  ctx.save(); ctx.translate(cx, by - 11); ctx.rotate(spin); ctx.translate(-cx, -by + 11);
+  if (p.form === 'owl') drawOwl(cx, by, 1.25, p.dir < 0, 0, 'orion', 'flap', 2);
+  else if (p.form) drawAnimal(p.form, cx, by, 1.25, p.dir < 0, 0, 'orion', false, 1.12, .9);
+  else drawSprite(orionSprites.ouch, cx, by, 1, p.dir < 0);
+  ctx.restore();
+}
+
+function drawTunnel(p) {                                // a cutaway, so you can see the rabbit under the turf
+  const u = p.under, y = u.row * T + 10, cx = p.x + p.w / 2;
+  for (let i = u.trail.length - 1; i > 0; i -= 2) { ctx.globalAlpha = 1 - i / 27; disc(ctx, u.trail[i], y, 9 - i * .15, 8 - i * .15, shadeHex(G.biome.groundDark, -34)); }
+  ctx.globalAlpha = 1;
+  disc(ctx, cx, y, 13, 10.5, shadeHex(G.biome.groundDark, -58)); disc(ctx, cx, y, 11.5, 9, shadeHex(G.biome.groundDark, -34));
+  drawAnimal('rabbit', cx, y + 8, .95, p.dir < 0, p.t * 1.6, 'orion', true);
+  const m = u.row * T, k = Math.sin(p.t * 24) * 1;      // the turf humps up overhead
+  if (!isSolidTile(tileAt(Math.floor(cx / T), u.row - 1))) { disc(ctx, cx, m + 1, 11, 5 + k, G.biome.groundDark); disc(ctx, cx, m, 9, 4 + k, G.biome.top); }
+  const left = 1 - u.t / DIG.air;
+  if (left > 0 && left < .75) { ctx.fillStyle = 'rgba(12,10,24,.8)'; ctx.fillRect(cx - 13, m - 20, 26, 5); ctx.fillStyle = left > .3 ? '#bfe2ff' : '#ff7b7b'; ctx.fillRect(cx - 12, m - 19, 24 * left, 3); }
+}
+
+function Player_draw__feel(previous) {
+  if (this !== G.player) return previous.call(this);
+  const cx = this.x + this.w / 2, by = this.y + this.h + 1;
+  const d = G.dying;
+  if (d) {
+    if (d.t < FALL_FREEZE) hitStar(d.x, d.y - 11, 25);
+    const k = Math.max(0, d.t - FALL_FREEZE);
+    drawOuch(this, d.x, fallY(d), k ? Math.sin(k * 9) * .25 : -.12 * d.dir);
+    return;
+  }
+  if (this.oops) {
+    const o = this.oops;
+    if (o.t < .05) hitStar(cx, by - 11, 21);
+    drawOuch(this, cx, by, -o.dir * (o.t < .05 ? .15 : o.t * 9));
+    return;
+  }
+  if (this.under) { drawTunnel(this); return; }
+  if (this.stun > 0) {
+    if (this.stun > HURT_STUN - .03) hitStar(cx, by - 11, 21);
+    drawOuch(this, cx, by, -this.dir * .3);
+    return;
+  }
+  /* attacks wind up, strike and settle; hugging a wall leans into it */
+  const a = this.form && this.stats.attack, len = a === 'roar' ? .45 : .25;
+  let ox = 0, sx = 1, sy = 1;
+  if (this.attackTime > 0 && this.form && 'melee kick roar'.includes(a)) {
+    const k = clamp(1 - this.attackTime / len, 0, 1), way = a === 'kick' ? -this.dir : this.dir;
+    const push = k < .18 ? -2.5 * k / .18 : k < .45 ? -2.5 + 8 * (k - .18) / .27 : 5.5 * (1 - (k - .45) / .55);
+    ox = push * way; sx = 1 + push * .025; sy = 1 - push * .02;
+  }
+  if (this.leapt && !this.form && Math.abs(this.vy) < 60) { sx *= 1.03; sy *= .98; }
+  if (ox || sx !== 1 || sy !== 1) {
+    ctx.save(); ctx.translate(cx + ox, by); ctx.scale(sx, sy); ctx.translate(-cx, -by);
+    previous.call(this); ctx.restore();
+  } else previous.call(this);
+  if (this.pound && this.diving) for (const k of [-1, 1]) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(cx + k * 9, by - 34, 1.5, 14); }
+}
+
+function drawHUD__fallen(previous) {                    // the light closes on him before the restart
+  previous();
+  const d = G.dying, left = d ? FALL_FREEZE + FALL_TIME - d.t : 9;
+  if (left > FALL_SHUT) return;
+  const z = zoomNow(), x = (d.x - G.cam.x) * z, y = clamp((d.y - 20 - G.cam.y) * z, 20, H - 20), r = Math.max(0, (left - .05) / FALL_SHUT) * (VW + 60);
+  ctx.fillStyle = '#05020c'; ctx.beginPath(); ctx.rect(-OX, -OY, VW, VH); if (r > 0) ctx.arc(x, y, r, 0, TAU, true); ctx.fill('evenodd');
+}
+
+/* ---------- animals warn before they strike ---------- */
+function Enemy_draw__warning(previous) {
+  const shoot = this.state === 'active' && this.a.ai === 'shooter' && this.saw && this.cool < .42;
+  const spot = this.state === 'active' && this.alert > 0;
+  if (!shoot && !spot) return previous.call(this);
+  const cx = this.x + this.w / 2, by = this.y + this.h, k = shoot ? 1 - this.cool / .42 : 0;
+  ctx.save(); ctx.translate(cx - this.dir * k * 3, by); ctx.scale(1 - k * .12, 1 + k * .1 - (spot ? Math.sin(this.alert * 20) * .06 : 0)); ctx.translate(-cx, -by);
+  previous.call(this); ctx.restore();
+  const y = this.y - 17 - (spot ? this.alert * 8 : 0);
+  poly(ctx, [[cx - 3, y - 9], [cx + 3, y - 9], [cx + 1.6, y], [cx - 1.6, y]], '#2b1b4a'); poly(ctx, [[cx - 2, y - 8], [cx + 2, y - 8], [cx + .8, y - 1], [cx - .8, y - 1]], '#ffe45c');
+  ctx.fillStyle = '#2b1b4a'; ctx.fillRect(cx - 2, y + 1, 4, 4); ctx.fillStyle = '#ffe45c'; ctx.fillRect(cx - 1, y + 2, 2, 2);
+}
+
+/* ---------- air between the scenery and the ground you play on ---------- */
+function drawHaze(b) {
+  if (b.cave || TW.kind === 'dark') return;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.45, 'rgba(255,255,255,0)');
+  g.addColorStop(1, hexA(b.sky[1], isNight() ? .10 : .26));
+  ctx.fillStyle = g; fillScreen();
+}
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+/* ################ src/29-relays.js ################ */
+/* =====================================================================
+   SPIRIT RELAYS  -  in the last three levels of every kingdom, stage two
+   ends in a run where each animal beats one thing and hands you the next.
+   ===================================================================== */
+
+/* each leg starts with its animal at x = 2 and a couple of steps to get going */
+const LEGS = {
+  sky(v) {                                            // flap through the gaps, like threading needles
+    const lows = [[2, 5, 3], [4, 1, 5, 2], [5, 2, 6, 1]][v], gap = isHard() ? 5 : 6, n = lows.length, len = 6 + n * 8;
+    return [5 + len + 4, g => {
+      g.pit(5, len);
+      lows.forEach((low, i) => {
+        const x = 10 + i * 8;
+        for (let h = -3; h <= low; h++) g.run(x, h, 2, '#');
+        for (let h = low + gap + 1; h <= 14; h++) g.run(x, h, 2, '#');
+        g.coins(x, low + 3, 2);
+      });
+    }];
+  },
+  burrow(v) {                                         // under the wall, or under the wall and the thorns
+    return [[17, g => { tallWall(g, 7, 5); g.coins(13, 2, 2); }],
+      [27, g => { tallWall(g, 7, 4); g.run(11, 1, 5, '^'); tallWall(g, 16, 5); g.coins(22, 2, 3); }],
+      [30, g => { g.run(7, 1, 3, '^'); tallWall(g, 10, 12); g.run(22, 1, 2, '^'); g.coins(26, 2, 2); }]][v];
+  },
+  dash(v) { const n = [12, 13, 13][v]; return [8 + n + 5, g => { g.pit(8, n); for (let h = 7; h <= 14; h++) g.run(9, h, n - 1, '#'); g.coins(11, 3, n - 6); }]; },
+  leap(v) { const n = [8, 9, 9][v]; return [10 + n + 5, g => { g.pit(10, n); for (let h = 8; h <= 14; h++) g.run(11, h, n - 1, '#'); g.coins(12, 4, n - 4); }]; },
+  ledge(v) { const h = [6, 7, 7][v]; return [20, g => { g.hill(9, 4, h); g.coins(10, h + 2, 3); }]; },
+  spring(v) { return [18, g => { g.hill(9, 2, 7); if (v) g.run(11, 1, 2, '^'); g.coins(9, 9, 2); }]; },
+  smash(v) { return [v ? 23 : 16, g => { for (const x of v ? [8, 14] : [8]) { tallWall(g, x, 3, 4); for (let h = 1; h <= 3; h++) g.run(x, h, 3, 'B'); } g.coins(v ? 18 : 12, 2, 3); }]; },
+  squeeze(v) { const n = [6, 9, 11][v]; return [8 + n + 5, g => { tallWall(g, 8, n, 2); g.coins(9, 1, Math.min(5, n - 2)); }]; },
+  target(v) { return [22, g => { g.put(10, 1, '#'); g.put(10, 2, 'S'); if (v) g.run(12, 1, 2, '^'); tallWall(g, 16, 2, 4); for (let h = 1; h <= 3; h++) g.run(16, h, 2, 'D'); g.coins(19, 2, 2); }]; },
+  grab(v) {                                           // leap at the far wall, hold on, climb over
+    const n = [5, 6, 6][v], top = [8, 9, 11][v];
+    return [8 + n + 9, g => { g.pit(8, n); for (let h = -3; h <= top; h++) g.run(8 + n, h, 3, '#'); g.coins(8 + n, top + 2, 3); g.coins(6 + n, 4, 1); }];
+  },
+  sand(v) { const n = [13, 16, 18][v]; return [6 + n + 5, g => { g.pool(6, n, 'q'); for (let h = 5; h <= 14; h++) g.run(8, h, n - 4, '#'); g.coins(9, 2, 4, 2); }]; }
+};
+
+const RELAYS = [
+  [[['bird', 'sky', 0], ['rabbit', 'burrow', 0]],
+   [['rabbit', 'burrow', 1], ['squirrel', 'target', 1], ['bird', 'sky', 1]],
+   [['bird', 'sky', 2], ['rabbit', 'burrow', 2], ['lynx', 'spring', 1], ['squirrel', 'target', 0]]],
+  [[['cheetah', 'dash', 0], ['giraffe', 'ledge', 0]],
+   [['elephant', 'smash', 0], ['cheetah', 'dash', 1], ['giraffe', 'ledge', 1]],
+   [['giraffe', 'ledge', 1], ['cheetah', 'dash', 2], ['elephant', 'smash', 1], ['cheetah', 'dash', 0]]],
+  [[['hawk', 'sky', 0], ['monkey', 'grab', 0]],
+   [['monkey', 'grab', 1], ['gorilla', 'smash', 1], ['wolf', 'leap', 0]],
+   [['hawk', 'sky', 2], ['monkey', 'grab', 2], ['wolf', 'leap', 1], ['gorilla', 'smash', 0]]],
+  [[['penguin', 'squeeze', 0], ['polarbear', 'smash', 0]],
+   [['polarbear', 'smash', 1], ['penguin', 'squeeze', 1], ['seal', 'swim', 2]],
+   [['seal', 'swim', 0], ['polarbear', 'smash', 0], ['penguin', 'squeeze', 2], ['seal', 'swim', 5]]],
+  [[['camel', 'sand', 0], ['snake', 'squeeze', 0]],
+   [['snake', 'squeeze', 1], ['scorpion', 'target', 1], ['camel', 'sand', 1]],
+   /* the last kingdom: a friend from every land */
+   [['bird', 'sky', 1], ['rabbit', 'burrow', 0], ['monkey', 'grab', 1], ['cheetah', 'dash', 1], ['camel', 'sand', 2], ['snake', 'squeeze', 0]]]
+];
+
+const relayFor = (b, l, s) => s === 1 && l >= 4 ? RELAYS[b][l - 4] : null;
+
+function addRelay(st, legs, hard) {
+  st.skies = st.skies || [];
+  legs.forEach(([animal, kind, v], i) => {
+    const from = st.w, hint = i ? null : 'Spirit relay! Each animal gets you past one thing. Daze the next one and swap.';
+    if (kind === 'swim') { const c = gateChunk('swim', v, animal, hard); appendChunk(st, c.rows, hint, c.ceiling, c.depth); }
+    else {
+      const [w, make] = LEGS[kind](v);
+      appendChunk(st, piece(w, g => { make(g); g.put(2, 1, 'R'); if (G.biome.key === 'ice') g.put(4, 1, 'f'); }), hint, true);
+    }
+    st.shrines.push(animal);
+    st.spans.push([from, st.w]);
+    if (kind === 'sky') st.skies.push([from + 4, st.w - 3]);
+    if (kind === 'target') for (let y = 0; y < ROWS; y++) for (let x = from; x < st.w; x++) if (st.grid[y][x] === 'S') st.switchRequirements[x + ',' + y] = animal;
+  });
+}
+
+/* open sky: small wings never tire here */
+const inOpenSky = p => !!(G.level && G.level.skies && G.level.skies.some(([a, b]) => p.x > a * T && p.x < b * T));
+
+function drawOpenSky(t) {
+  if (!G.level || !G.level.skies) return;
+  for (const [a, b] of G.level.skies) for (let i = 0; i < 16; i++) {
+    const w = (b - a) * T, k = (t * (.10 + hash2(i, 3) * .08) + hash2(i, 1)) % 1, x = a * T + k * w, y = (SURFACE - 13 + hash2(i, 2) * 13) * T + Math.sin(t * 2 + i) * 5;
+    if (isSolidTile(tileAt(Math.floor(x / T), Math.floor(y / T)))) continue;
+    ctx.globalAlpha = Math.sin(k * Math.PI) * .7;
+    ctx.fillStyle = '#eafcff'; ctx.fillRect(x, y, 14 + hash2(i, 5) * 12, 1.5); ctx.fillRect(x + 5, y + 3, 8, 1);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================
    WIRING  -  some functions are built up in layers. This is the one place
@@ -14916,6 +15368,18 @@ Shrine.prototype.update = layered(Shrine.prototype.update,
   Shrine_update__lastBattle);
 Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
   Player_tryPossess__goldenSheep);
+Player.prototype.update = layered(Player.prototype.update,
+  Player_update__tricks);
+Player.prototype.attack = layered(Player.prototype.attack,
+  Player_attack__tricks);
+Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__feel);
+Enemy.prototype.draw = layered(Enemy.prototype.draw,
+  Enemy_draw__warning);
+updatePlay = layered(updatePlay,
+  updatePlay__fallen);
+drawHUD = layered(drawHUD,
+  drawHUD__fallen);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);

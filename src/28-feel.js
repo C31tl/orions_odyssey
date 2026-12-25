@@ -1,0 +1,294 @@
+/* =====================================================================
+   FEEL  -  the shape of a jump, the weight of a hit, a trick per animal
+   ===================================================================== */
+
+/* How each body moves through the air. Jump HEIGHT still comes from ANIMALS; this only shapes the arc.
+   up / down: gravity while rising / falling.  hang: gravity near the top while Jump is held.
+   apex: how slow counts as "near the top".  reach: extra run speed during a jump.  tail: slowest held fall. */
+const ORION_ARC = { up: 1.1, hang: .5, apex: 60, down: 1.3 };
+const ARCS = {
+  rabbit:    { up: 1.25, hang: .4,  apex: 75, down: 1.0 },              // snaps up, floats at the top
+  bird:      { up: .9,   hang: .7,  apex: 60, down: .75 },
+  squirrel:  { up: 1.25, hang: .6,  apex: 50, down: 1.1, tail: 115 },   // the tail is a parachute
+  lynx:      { up: 1.25, hang: .6,  apex: 50, down: 1.5 },              // springs up, drops like a cat
+  cheetah:   { up: 1.1,  hang: .5,  apex: 50, down: 1.1, reach: 1.1 },
+  lion:      { up: 1.2,  hang: .6,  apex: 50, down: 1.5 },
+  elephant:  { up: 1.5,  hang: 1,   apex: 30, down: 1.8 },              // a boulder with ears
+  giraffe:   { up: .8,   hang: .6,  apex: 60, down: .95 },              // slow and stately
+  wolf:      { up: 1.05, hang: .5,  apex: 60, down: 1.1, reach: 1.12 },
+  owl:       { up: 1,    hang: .7,  apex: 50, down: .9 },
+  bear:      { up: 1.35, hang: .9,  apex: 40, down: 1.6 },
+  monkey:    { up: 1.15, hang: .5,  apex: 60, down: 1.25 },
+  gorilla:   { up: 1.35, hang: .9,  apex: 40, down: 1.6 },
+  hawk:      { up: 1,    hang: .6,  apex: 60, down: .85 },
+  penguin:   { up: 1.2,  hang: .7,  apex: 50, down: 1.4 },
+  seal:      { up: 1,    hang: .7,  apex: 50, down: 1.2 },
+  polarbear: { up: 1.35, hang: .9,  apex: 40, down: 1.5 },
+  camel:     { up: .85,  hang: .5,  apex: 60, down: 1 },                // a long loping bound
+  scorpion:  { up: 1.3,  hang: .8,  apex: 40, down: 1.4 },
+  snake:     { up: 1.3,  hang: .8,  apex: 40, down: 1.3 },
+  fox:       { up: .8,   hang: .25, apex: 70, down: .8, reach: 1.35 },  // low, flat and very far
+  hedgehog:  { up: 1.4,  hang: .8,  apex: 40, down: 1.5 },
+  bat:       { up: 1,    hang: .7,  apex: 50, down: .85 },
+  hyena:     { up: 1.15, hang: .6,  apex: 50, down: 1.35 },
+  goldsheep: { up: 1,    hang: .4,  apex: 70, down: 1 }
+};
+const arcOf = form => form ? ARCS[form] || ORION_ARC : ORION_ARC;
+
+/* the launch speed that reaches the same height with this arc as the plain number did before */
+function leapSpeed(jump, arc) {
+  const h = jump * jump / (2 * GRAV), top = arc.apex * arc.apex / (2 * GRAV * arc.hang);
+  return Math.sqrt(arc.apex * arc.apex + 2 * GRAV * arc.up * Math.max(0, h - top));
+}
+
+/* fast animals wind up into a gallop */
+const GALLOP = { cheetah: .4, wolf: .22 };
+
+/* ---------- where a jump leaves the ground, and where it lands ---------- */
+const QUAKE = 58;
+function heavyLanding(p) {                              // the ground jumps when an elephant lands
+  shake(5); Sound.play('slam');
+  const cx = p.x + p.w / 2, by = p.y + p.h;
+  for (let i = 0; i < 10; i++) burst(cx - QUAKE + i * QUAKE / 5, by, G.biome.top, 1, 60);
+  abilityFX('ring', cx, by - 4, 1, '#ffe5a1');
+  for (const e of G.enemies) if (e.hittable() && e.onGround && Math.abs(e.x + e.w / 2 - cx) < QUAKE && Math.abs(e.y + e.h - by) < 12) e.takeHit('quake', Math.sign(e.x - p.x) || 1);
+}
+
+function poundLanding(p) {                              // the gorilla's fists open cracked stone all around
+  p.attackTime = Math.max(p.attackTime, .12);
+  breakBlocks({ x: p.x - 22, y: p.y - 6, w: p.w + 44, h: p.h + 14 });
+  heavyLanding(p);
+}
+
+/* ---------- monkeys hold on to any wall they leap at ---------- */
+function clingWall(p, dir) {
+  if (!p.form || !p.stats.climb || p.onGround || p.inWater || p.climbing || !dir || p.leapLock > 0) return 0;
+  return boxHitsSolid(p.x + dir * 3, p.y, p.w, p.h) && boxHitsSolid(p.x + dir * 3, p.y + 2, p.w, 6) ? dir : 0;
+}
+
+/* ---------- burrowing: hold Z as the rabbit ---------- */
+const DIG = { hold: .16, speed: 165, air: 2.6 };
+
+function digTile(tx, row) {                             // can the rabbit pass under this column?
+  if (tx < 1 || tx >= G.level.w - 1 || tileAt(tx, row) !== '#') return false;
+  for (let y = row - 1; y >= row - 4; y--) if ('DBS'.includes(tileAt(tx, y)) && tileAt(tx, y) !== ' ') return false;   // gates have deep stone footings
+  return true;
+}
+
+function digStart(p) {
+  const row = Math.floor((p.y + p.h + 3) / T), tx = Math.floor((p.x + p.w / 2) / T);
+  if (bossFight() || !p.onGround || p.riding || !digTile(tx, row)) return false;
+  p.under = { row, t: 0, trail: [], x0: p.x };
+  p.vx = p.vy = 0; p.y = row * T - p.h - .01;
+  Sound.play('thump'); burst(p.x + p.w / 2, p.y + p.h, G.biome.ground, 16, 90);
+  return true;
+}
+
+function digUp(p) {
+  p.under = null; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
+  Sound.play('spring'); shake(2);
+  burst(p.x + p.w / 2, p.y + p.h, G.biome.ground, 22, 130);
+  const pop = { x: p.x - 14, y: p.y - 12, w: p.w + 28, h: p.h + 14 };
+  for (const e of G.enemies) if (e.hittable() && overlap(pop, e)) e.takeHit('attack', Math.sign(e.x - p.x) || 1);
+}
+
+function digTick(p, dt) {
+  const u = p.under;
+  p.t += dt; u.t += dt; p.attackCool -= dt; p.morph = Math.max(0, p.morph - dt);
+  const dir = (Keys.is('right') ? 1 : 0) - (Keys.is('left') ? 1 : 0), box = tx => tx * T;
+  const spiky = () => { for (let tx = Math.floor(p.x / T); tx <= Math.floor((p.x + p.w) / T); tx++) if ('^T'.includes(tileAt(tx, u.row - 1)) && tileAt(tx, u.row - 1) !== ' ') return true; return false; };
+  const free = !boxHitsSolid(p.x, p.y, p.w, p.h) && !spiky();
+  if (dir) p.dir = dir;
+  let go = dir || (free ? 0 : p.dir);                   // never left stranded under a wall
+  const nx = p.x + go * DIG.speed * dt, edge = Math.floor((go > 0 ? nx + p.w : nx) / T);
+  if (go && digTile(edge, u.row)) p.x = nx;
+  else if (go && !free) p.dir = -p.dir;                 // stone or a pit ahead: turn back
+  if (u.t > 7) p.x = u.x0;                              // lost down there: back out of the hole he came in by
+  p.vx = p.vy = 0; p.onGround = true; p.inv = Math.max(p.inv, .06);
+  if (go && Math.random() < .5) burst(p.x + p.w / 2, u.row * T, G.biome.ground, 1, 45);
+  u.trail.unshift(p.x + p.w / 2); if (u.trail.length > 26) u.trail.pop();
+  if (free && (bossFight() || u.t > DIG.air || !Keys.is('attack') || Keys.pressed('jump'))) digUp(p);
+}
+
+function Player_attack__tricks(previous) {
+  if (this.stun > 0 || this.under || this.oops) return;
+  if (this.attackCool > 0) return previous.call(this);
+  if (this.form === 'rabbit' && this.onGround) { if (this.dig === undefined || this.dig === null) this.dig = 0; return; }   // tap or hold is decided below
+  if (this.form === 'gorilla' && !this.onGround && !this.climbing && !this.inWater && !bossFight()) {
+    this.diving = true; this.pound = true; this.attackCool = .5; this.vy = Math.max(this.vy, 0);
+    Sound.play('whoosh');
+    return;
+  }
+  previous.call(this);
+}
+
+function Player_update__tricks(previous, dt) {
+  if (this.oops) { oopsTick(this, dt); return; }
+  if (this.under) { digTick(this, dt); return; }
+  if (this.form !== 'rabbit') this.dig = null;
+  else if (this.dig !== null && this.dig !== undefined) {
+    this.dig += dt;
+    if (!Keys.is('attack')) { this.dig = null; Player_kick(this); }
+    else if (this.dig >= DIG.hold) { this.dig = null; if (digStart(this)) return; Player_kick(this); }
+  }
+  if (!this.diving) this.pound = false;
+  const falling = this.vy, wasAir = !this.onGround, wet = this.inWater, pound = this.pound;
+  previous.call(this, dt);
+  if (this.oops) return;
+  if (wasAir && this.onGround && !this.riding) {
+    if (pound) { this.pound = false; poundLanding(this); }
+    else if (this.form === 'elephant' && falling > 230) heavyLanding(this);
+  }
+  if (this.form === 'seal' && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
+    this.vy = -345; this.springing = true; Sound.play('splash');
+  }
+  if (this.form === 'bear' && this.attackTime > 0) {     // the bear swats shots back where they came from
+    const hb = this.hitbox();
+    if (hb) for (const s of G.shots) if (!s.friendly && overlap(hb, s)) {
+      if (bossFight()) s.dead = true; else { s.friendly = true; s.vx = -s.vx * 1.5; s.vy = -60; s.life = 2; }
+      burst(s.x, s.y, '#fff59a', 8, 90); Sound.play('stomp');
+    }
+  }
+}
+
+function Player_kick(p) {
+  if (p.attackCool > 0) return;
+  p.attackTime = .25; p.attackCool = .38;
+  const d = -p.dir;
+  abilityFX('slash', d > 0 ? p.x + p.w - 4 : p.x + 4, p.y + p.h * .68, d, '#171126', p.stats.reach || 24);
+  Sound.play('slash');
+}
+
+/* ---------- hits: a frozen beat, a pose, then time to understand it ---------- */
+const OOPS = .62, FALL_FREEZE = .3, FALL_TIME = 1.25, FALL_SHUT = .38;
+
+function oopsTick(p, dt) {                              // thorns and pits: a yelp, a tumble, and back to safe ground
+  const o = p.oops;
+  p.t += dt; o.t += dt; p.inv = Math.max(p.inv, .1); p.vx = p.vy = 0;
+  p.x = o.x + o.dir * -26 * o.t; p.y = o.y + o.vy * o.t + 480 * o.t * o.t;
+  if (o.t < OOPS) return;
+  burst(p.x + p.w / 2, p.y + p.h / 2, '#fff', 12, 90);
+  p.oops = null; p.x = p.safeX; p.y = p.safeY; p.vx = p.vy = 0; p.inv = 1.5; p.squash = .3; p.leapt = false;
+  burst(p.x + p.w / 2, p.y + p.h / 2, '#bfe9ff', 20, 110); Sound.play('release');
+}
+
+function startOops(p, pit) {
+  p.oops = { t: 0, x: p.x, y: pit ? Math.min(p.y, G.cam.y + viewH() - 6) : p.y, vy: pit ? -430 : -260, dir: p.dir };
+  p.under = null; p.riding = null; p.climbing = false; p.diving = false; p.dashTime = 0;
+}
+
+/* losing a life: everything stops, Orion hops off the screen, the light closes */
+function startFall() {
+  const p = G.player;
+  G.dying = { t: 0, x: p.x + p.w / 2, y: Math.min(p.y + p.h, G.cam.y + viewH() - 2), dir: p.dir };
+  p.oops = null; p.under = null; p.stun = 0;
+  G.hitStop = 0; shake(8);
+}
+
+function updatePlay__fallen(previous, dt) {
+  const d = G.dying;
+  if (!d || G.screen !== 'play' || G.paused || G.confirmLeave || G.cine) { previous(dt); return; }
+  d.t += dt; G.player.t += dt;
+  if (d.t > FALL_FREEZE) updateEffects(dt);
+  if (d.t - dt <= FALL_FREEZE && d.t > FALL_FREEZE) burst(d.x, d.y - 10, '#fff59a', 18, 140);
+  if (d.t < FALL_FREEZE + FALL_TIME) return;
+  G.dying = null; Keys.clear();
+  if (G.lives <= 0) { writeSave(); jumpTo('gameover', ['title', 'gallery']); }
+  else respawnPlayer();
+}
+
+const fallY = d => { const k = Math.max(0, d.t - FALL_FREEZE); return d.y - 300 * k + 470 * k * k; };
+
+function hitStar(x, y, r) {                             // the comic-book flash behind a hit
+  const spikes = (n, R, c) => { const pts = []; for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, q = i % 2 ? R * .45 : R; pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } poly(ctx, pts, c); };
+  spikes(8, r + 3, '#2b1b4a'); spikes(8, r, '#ffe45c'); spikes(8, r * .6, '#fff');
+}
+
+function drawOuch(p, cx, by, spin) {                    // the key pose, for Orion and for every animal
+  ctx.save(); ctx.translate(cx, by - 11); ctx.rotate(spin); ctx.translate(-cx, -by + 11);
+  if (p.form === 'owl') drawOwl(cx, by, 1.25, p.dir < 0, 0, 'orion', 'flap', 2);
+  else if (p.form) drawAnimal(p.form, cx, by, 1.25, p.dir < 0, 0, 'orion', false, 1.12, .9);
+  else drawSprite(orionSprites.ouch, cx, by, 1, p.dir < 0);
+  ctx.restore();
+}
+
+function drawTunnel(p) {                                // a cutaway, so you can see the rabbit under the turf
+  const u = p.under, y = u.row * T + 10, cx = p.x + p.w / 2;
+  for (let i = u.trail.length - 1; i > 0; i -= 2) { ctx.globalAlpha = 1 - i / 27; disc(ctx, u.trail[i], y, 9 - i * .15, 8 - i * .15, shadeHex(G.biome.groundDark, -34)); }
+  ctx.globalAlpha = 1;
+  disc(ctx, cx, y, 13, 10.5, shadeHex(G.biome.groundDark, -58)); disc(ctx, cx, y, 11.5, 9, shadeHex(G.biome.groundDark, -34));
+  drawAnimal('rabbit', cx, y + 8, .95, p.dir < 0, p.t * 1.6, 'orion', true);
+  const m = u.row * T, k = Math.sin(p.t * 24) * 1;      // the turf humps up overhead
+  if (!isSolidTile(tileAt(Math.floor(cx / T), u.row - 1))) { disc(ctx, cx, m + 1, 11, 5 + k, G.biome.groundDark); disc(ctx, cx, m, 9, 4 + k, G.biome.top); }
+  const left = 1 - u.t / DIG.air;
+  if (left > 0 && left < .75) { ctx.fillStyle = 'rgba(12,10,24,.8)'; ctx.fillRect(cx - 13, m - 20, 26, 5); ctx.fillStyle = left > .3 ? '#bfe2ff' : '#ff7b7b'; ctx.fillRect(cx - 12, m - 19, 24 * left, 3); }
+}
+
+function Player_draw__feel(previous) {
+  if (this !== G.player) return previous.call(this);
+  const cx = this.x + this.w / 2, by = this.y + this.h + 1;
+  const d = G.dying;
+  if (d) {
+    if (d.t < FALL_FREEZE) hitStar(d.x, d.y - 11, 25);
+    const k = Math.max(0, d.t - FALL_FREEZE);
+    drawOuch(this, d.x, fallY(d), k ? Math.sin(k * 9) * .25 : -.12 * d.dir);
+    return;
+  }
+  if (this.oops) {
+    const o = this.oops;
+    if (o.t < .05) hitStar(cx, by - 11, 21);
+    drawOuch(this, cx, by, -o.dir * (o.t < .05 ? .15 : o.t * 9));
+    return;
+  }
+  if (this.under) { drawTunnel(this); return; }
+  if (this.stun > 0) {
+    if (this.stun > HURT_STUN - .03) hitStar(cx, by - 11, 21);
+    drawOuch(this, cx, by, -this.dir * .3);
+    return;
+  }
+  /* attacks wind up, strike and settle; hugging a wall leans into it */
+  const a = this.form && this.stats.attack, len = a === 'roar' ? .45 : .25;
+  let ox = 0, sx = 1, sy = 1;
+  if (this.attackTime > 0 && this.form && 'melee kick roar'.includes(a)) {
+    const k = clamp(1 - this.attackTime / len, 0, 1), way = a === 'kick' ? -this.dir : this.dir;
+    const push = k < .18 ? -2.5 * k / .18 : k < .45 ? -2.5 + 8 * (k - .18) / .27 : 5.5 * (1 - (k - .45) / .55);
+    ox = push * way; sx = 1 + push * .025; sy = 1 - push * .02;
+  }
+  if (this.leapt && !this.form && Math.abs(this.vy) < 60) { sx *= 1.03; sy *= .98; }
+  if (ox || sx !== 1 || sy !== 1) {
+    ctx.save(); ctx.translate(cx + ox, by); ctx.scale(sx, sy); ctx.translate(-cx, -by);
+    previous.call(this); ctx.restore();
+  } else previous.call(this);
+  if (this.pound && this.diving) for (const k of [-1, 1]) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(cx + k * 9, by - 34, 1.5, 14); }
+}
+
+function drawHUD__fallen(previous) {                    // the light closes on him before the restart
+  previous();
+  const d = G.dying, left = d ? FALL_FREEZE + FALL_TIME - d.t : 9;
+  if (left > FALL_SHUT) return;
+  const z = zoomNow(), x = (d.x - G.cam.x) * z, y = clamp((d.y - 20 - G.cam.y) * z, 20, H - 20), r = Math.max(0, (left - .05) / FALL_SHUT) * (VW + 60);
+  ctx.fillStyle = '#05020c'; ctx.beginPath(); ctx.rect(-OX, -OY, VW, VH); if (r > 0) ctx.arc(x, y, r, 0, TAU, true); ctx.fill('evenodd');
+}
+
+/* ---------- animals warn before they strike ---------- */
+function Enemy_draw__warning(previous) {
+  const shoot = this.state === 'active' && this.a.ai === 'shooter' && this.saw && this.cool < .42;
+  const spot = this.state === 'active' && this.alert > 0;
+  if (!shoot && !spot) return previous.call(this);
+  const cx = this.x + this.w / 2, by = this.y + this.h, k = shoot ? 1 - this.cool / .42 : 0;
+  ctx.save(); ctx.translate(cx - this.dir * k * 3, by); ctx.scale(1 - k * .12, 1 + k * .1 - (spot ? Math.sin(this.alert * 20) * .06 : 0)); ctx.translate(-cx, -by);
+  previous.call(this); ctx.restore();
+  const y = this.y - 17 - (spot ? this.alert * 8 : 0);
+  poly(ctx, [[cx - 3, y - 9], [cx + 3, y - 9], [cx + 1.6, y], [cx - 1.6, y]], '#2b1b4a'); poly(ctx, [[cx - 2, y - 8], [cx + 2, y - 8], [cx + .8, y - 1], [cx - .8, y - 1]], '#ffe45c');
+  ctx.fillStyle = '#2b1b4a'; ctx.fillRect(cx - 2, y + 1, 4, 4); ctx.fillStyle = '#ffe45c'; ctx.fillRect(cx - 1, y + 2, 2, 2);
+}
+
+/* ---------- air between the scenery and the ground you play on ---------- */
+function drawHaze(b) {
+  if (b.cave || TW.kind === 'dark') return;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.45, 'rgba(255,255,255,0)');
+  g.addColorStop(1, hexA(b.sky[1], isNight() ? .10 : .26));
+  ctx.fillStyle = g; fillScreen();
+}
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }

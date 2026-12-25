@@ -1,6 +1,7 @@
 /* ---------------------------------------------------------------------
    06  PLAYER  -  Orion and every animal form
    --------------------------------------------------------------------- */
+const HURT_STUN = .26;
 const ORION_STATS = { speed: 122, jump: 335 };
 
 class Player {
@@ -42,6 +43,10 @@ class Player {
     this.speedTime = 0;
     this.starTime = 0;
     this.morph = 0;
+    this.stun = 0;                               // seconds of reeling after a hit
+    this.leapt = false;                          // in the air because of a jump of his own
+    this.gallop = 0;
+    this.leapLock = 0;
     if (form) this.setForm(form, true);
   }
   get stats() {
@@ -77,6 +82,7 @@ class Player {
       return false;
     }
     this.form = form;
+    this.gallop = 0;
     this.sliding = false;
     this.diving = false;
     this.climbing = false;
@@ -124,7 +130,7 @@ class Player {
     floatText(this.x, this.y - 16, ANIMALS[best.kind].name + ' freed!', '#9dff8a');
   }
   hurt(fromX) {
-    if (this.inv > 0 || this.starTime > 0 || G.ending) return;
+    if (this.inv > 0 || this.starTime > 0 || G.ending || this.oops || this.under || G.dying) return;
     if (this.shield) {
       this.shield = false;
       this.inv = 1.2;
@@ -134,20 +140,20 @@ class Player {
     }
     this.hp--;
     this.inv = Save.settings.easy ? 2 : isHard() ? 1.05 : 1.4;
-    this.vx = (this.x < fromX ? -1 : 1) * 150;
-    this.vy = -180;
+    this.vx = (this.x < fromX ? -1 : 1) * 135;
+    this.vy = -190;
+    this.stun = HURT_STUN;
+    this.leapt = false;
     this.dashTime = 0;
     this.diving = false;
     Sound.play('hurt');
-    G.hitStop = 0.09;
+    G.hitStop = 0.15;
     shake(7);
     burst(this.x + 5, this.y + 8, '#ff3b5c', 14);
     if (this.hp <= 0) loseLife();
   }
-  fallOut() {
-    if (G.ending) return;
-    this.x = this.safeX;
-    this.y = this.safeY;
+  fallOut(pit) {
+    if (G.ending || this.oops || G.dying) return;
     this.vx = 0;
     this.vy = 0;
     this.sink = 0;
@@ -160,7 +166,9 @@ class Player {
     this.starTime = star;
     this.vx = 0;
     this.vy = 0;
+    this.stun = 0;
     this.inv = Math.max(before, 1.5);
+    if (!G.dying) startOops(this, pit);          // a beat to see what happened, then back to safe ground
   }
   attack() {
     if (!this.form) {
@@ -284,9 +292,13 @@ class Player {
     this.starTime = Math.max(0, this.starTime - dt);
     if (this.attackTime > 0) this.attackTime -= dt;
     const a = this.stats;
-    const left = Keys.is('left'), right = Keys.is('right');
+    this.stun = Math.max(0, this.stun - dt);
+    this.leapLock = Math.max(0, this.leapLock - dt);
+    const reeling = this.stun > 0;
+    const planted = this.form === 'rabbit' && this.dig >= 0 && this.dig !== null;      // about to dig: feet still
+    const left = !reeling && !planted && Keys.is('left'), right = !reeling && !planted && Keys.is('right');
     const jumpKey = Keys.is('jump') || (Keys.is('jumpAlt') && !this.nearClimbable());
-    const jumpHit = Keys.pressed('jump') || (Keys.pressed('jumpAlt') && !this.nearClimbable());
+    const jumpHit = !reeling && Keys.pressed('jump') || (!reeling && Keys.pressed('jumpAlt') && !this.nearClimbable());
     let dir = (right ? 1 : 0) - (left ? 1 : 0);
 
     if (Keys.pressed('possess')) this.tryPossess();
@@ -309,8 +321,15 @@ class Player {
       burst(this.x + 6, this.y + this.h, '#bfe9ff', 12);
     }
     const under = tileAt(midX, Math.floor((this.y + this.h + 2) / T));
-    const onIce = this.onGround && under === 'i';
+    const onIce = this.onGround && under === 'i' && this.form !== 'polarbear';   // claws
+    const arc = arcOf(this.form);
     let maxSpeed = a.speed * 0.92 * (this.speedTime > 0 ? 1.45 : 1);
+    if (GALLOP[this.form]) {
+      if (this.onGround) this.gallop = dir && dir === this.dir && !this.hitWall ? Math.min(1, this.gallop + dt * 1.2) : Math.max(0, this.gallop - dt * 4);
+      maxSpeed *= 1 + GALLOP[this.form] * this.gallop;
+    }
+    if (this.leapt && arc.reach) maxSpeed *= arc.reach;
+    if (this.sliding && under === 'i' && Keys.is('attack')) this.attackTime = Math.max(this.attackTime, .1);   // ice never slows a belly slide
     if (this.sliding) maxSpeed = 215;
 
     /* quicksand */
@@ -368,10 +387,15 @@ class Player {
       this.vy = vd * 100;
       this.vx = dir * 70;
     } else {
-      let accel = this.onGround ? (dir === 0 ? 1450 : 820) : (dir === 0 ? 520 : 620);
+      const back = dir * this.vx < 0, high = this.leapt && Math.abs(this.vy) < arc.apex;
+      let accel = this.onGround ? (dir === 0 ? 1450 : back ? 1700 : 950) : (dir === 0 ? 480 : back ? 1000 : 700) * (high ? 1.25 : 1);
+      if (reeling) accel = 90;
+      if (this.leapLock > 0) accel = 0;
       if (onIce) accel = dir === 0 ? 125 : 300;
       this.vx = approach(this.vx, dir * maxSpeed, accel * dt);
       let g = GRAV;
+      if (this.springing || this.riding || this.inWind) this.leapt = false;
+      if (this.leapt) g *= high && jumpKey ? arc.hang : this.vy < 0 ? arc.up : arc.down;
       const canGlide = (this.form && a.glide) || Save.upgrades.cloak;
       this.vy += g * dt;
       this.flapping = false;
@@ -387,31 +411,43 @@ class Player {
           burst(this.x + this.w / 2, this.y + this.h, '#f3e6cf', 4, 40);
         }
       } else if (canGlide && jumpKey && this.vy > 70) this.vy = 70;
+      else if (arc.tail && jumpKey && this.vy > arc.tail) this.vy = arc.tail;
+      this.cling = clingWall(this, dir);
+      if (this.cling && this.vy > 24) { this.vy = 24; this.leapt = false; }
       if (!jumpKey && this.vy < -120 && !this.springing) this.vy += g * dt * 0.9;
       this.vy = Math.min(this.vy, 520);
     }
     if (this.vy >= 0) this.springing = false;
 
     /* jumping with coyote time and input buffering */
-    this.coyote = this.onGround ? (Save.settings.easy ? 0.1 : 0.08) : this.coyote - dt;
-    this.buffer = jumpHit ? 0.12 : this.buffer - dt;
+    this.coyote = this.onGround ? (Save.settings.easy ? 0.13 : 0.1) : this.coyote - dt;
+    this.buffer = jumpHit ? 0.14 : this.buffer - dt;
     if (this.buffer > 0 && !this.inWater && !this.diving && !this.sliding) {
-      if (this.coyote > 0 || this.sandHeld || this.climbing) {
-        this.vy = -a.jump * (inSand && !sandSafe ? 0.82 : 1);
+      const wall = this.cling || (this.climbing && !onVine ? this.dir : 0);
+      if (wall && jumpHit && !this.onGround) {   // kick away from the wall
+        this.vy = -leapSpeed(a.jump * .92, arc); this.vx = -wall * 175; this.dir = -wall;
+        this.leapt = true; this.leapLock = .16; this.climbing = false; this.cling = 0;
+        this.coyote = 0; this.buffer = 0; this.squash = -0.25;
+        Sound.play('jump'); burst(this.x + (wall > 0 ? this.w : 0), this.y + this.h * .7, '#e8dcc0', 8, 70);
+      } else if (this.coyote > 0 || this.sandHeld || this.climbing) {
+        this.vy = -leapSpeed(a.jump, arc) * (inSand && !sandSafe ? 0.82 : 1);
+        this.leapt = true;
         this.coyote = 0;
         this.buffer = 0;
         this.riding = null;
         this.squash = -0.25;
         Sound.play('jump');
       } else if (jumpHit && this.form && a.flaps && this.flaps < a.flaps) {
-        this.flaps++;
+        if (!inOpenSky(this)) this.flaps++;
+        this.leapt = false;
         this.vy = -265;
         this.buffer = 0;
         Sound.play('flap');
         burst(this.x + 6, this.y + this.h, '#fff', 5, 50);
       } else if (jumpHit && Save.upgrades.boots && this.airJump) {
         this.airJump = false;
-        this.vy = -a.jump * 0.88;
+        this.leapt = true;
+        this.vy = -leapSpeed(a.jump * 0.88, arc);
         this.buffer = 0;
         Sound.play('jump');
         burst(this.x + 6, this.y + this.h, '#ff9f1c', 10, 70);
@@ -441,6 +477,8 @@ class Player {
       this.y = top * T - this.h + 1;
       this.vy = 0;
       this.onGround = true;
+      const step = this.hitWall;                 // walk up onto the bank instead of bumping its edge
+      if (step && !boxHitsSolid(this.x + step * 3, top * T - this.h - .5, this.w, this.h)) { this.x += step * 3; this.y = top * T - this.h - .5; }
     }
     if (this.riding) {
       const m = this.riding;
@@ -455,6 +493,7 @@ class Player {
       for (const m of G.movers) if (m.carry(this, prevBottom)) break;
     }
     if (this.onGround && !wasGround && fallSpeed > 210) Sound.play('land');
+    if (this.onGround || this.inWater || this.climbing) this.leapt = false;
     if (this.onGround) {
       this.flaps = 0;
       this.flapping = false;
@@ -523,7 +562,7 @@ class Player {
       loseLife();
       return;
     }
-    if (!this.quicksandSinking && this.y > (SURFACE + 5) * T && !this.inWater && tileAt(Math.floor((this.x + this.w / 2) / T), Math.floor((this.y + this.h) / T)) !== '~') this.fallOut();
+    if (!this.quicksandSinking && this.y > (SURFACE + 5) * T && !this.inWater && tileAt(Math.floor((this.x + this.w / 2) / T), Math.floor((this.y + this.h) / T)) !== '~') this.fallOut(true);
   }
   nearClimbable() {
     const midX = Math.floor((this.x + this.w / 2) / T);

@@ -421,7 +421,11 @@ const ORION_POSES = {
   jump: [
     'rrrtttgtttttss..', 'rrrttgggttt.....', 'rrrtttgtttt.....', 'rr.tttttttt.....',
     'r..oooooooo.....', 'r..ppppppppp....', '...ppp...ppp....', '..ppp....ppp....',
-    '..pp.....kkk....', '.kkk.....kkkk...', '.kkkk...........', '................']
+    '..pp.....kkk....', '.kkk.....kkkk...', '.kkkk...........', '................'],
+  ouch: [                                        // arms and legs thrown wide
+    '.srrttgttrrrs...', 'ss.ttgggttt.ss..', 's..tttgtttt..s..', '...tttttttt.....',
+    '..roooooooo.r...', '..pppppppppp....', '.ppp......ppp...', '.pp........pp...',
+    'kpp........ppk..', 'kk..........kk..', 'kk..........kk..', '................']
 };
 
 const ORION_COLORS = {
@@ -492,7 +496,7 @@ const MASKS = [
     rows: { 0: '....121..121....', 1: '....121..121....', 2: '....121111121...', 3: '...1111111111...' } }
 ];
 
-const SKIN_POSES = ['idle', 'run1', 'run2', 'jump'];
+const SKIN_POSES = ['idle', 'run1', 'run2', 'jump', 'ouch'];
 
 function makeOrion(pose, outfit, mask) {
   const o = OUTFITS.find(x => x.id === outfit) || OUTFITS[0];

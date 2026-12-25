@@ -131,9 +131,12 @@ function drawTiles(t) {
           ctx.fillRect(x + r * 10, y + 8 + r * 4, 4, 3);
           ctx.fillRect(x + (1 - r) * 11, y + 3 + r * 3, 3, 2);
           shadeGround(L, tx, ty, x, y, r, b);
-          if (ty > 0 && !isSolidTile(L.grid[ty - 1][tx])) {
+          if (ty > 0 && L.grid[ty - 1][tx] === '^') {      // nothing grows where thorns do
+            ctx.fillStyle = shadeHex(b.groundDark, -30); ctx.fillRect(x, y, T, 4);
+          } else if (ty > 0 && !isSolidTile(L.grid[ty - 1][tx])) {
             ctx.fillStyle = b.top;
             ctx.fillRect(x, y, T, 5);
+            ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x, y, T, 1.5);          // light catches the edge you stand on
             ctx.fillStyle = b.topDark;
             ctx.fillRect(x, y + 5, T, 2);
             ctx.fillRect(x + r * 12, y + 7, 3, 3);
@@ -145,8 +148,9 @@ function drawTiles(t) {
               if (r > 0.8) {
                 ctx.fillStyle = '#2f7a28';
                 ctx.fillRect(x + 7, y - 7, 1.5, 7);
-                ctx.fillStyle = r > 0.9 ? '#ff6f91' : '#ffe45c';
-                ctx.fillRect(x + 5 + sw, y - 11, 6, 5);
+                const petal = r > 0.93 ? '#ff7d9c' : r > 0.86 ? '#ffe45c' : '#f6f2ff';      // petals round a heart, not a block
+                ctx.fillStyle = petal; ctx.fillRect(x + 4 + sw, y - 11, 8, 3); ctx.fillRect(x + 6.5 + sw, y - 13.5, 3, 8);
+                ctx.fillStyle = r > 0.86 && r <= 0.93 ? '#e08a2c' : '#ffcf4d'; ctx.fillRect(x + 6.5 + sw, y - 11, 3, 3);
               }
             }
           }
@@ -276,6 +280,7 @@ function drawPlay() {
   G.cam.y = clamp(G.cam.y, 0, ROWS * T - VH / Z);
   pixelText = []; backdropHeld = false;
   drawBackground(b, G.cam.x, G.cam.y, t);
+  drawHaze(b);
   ctx.save(); ctx.scale(Z, Z); W = VW / Z; H = VH / Z;
   ctx.save();
   let ox = -Math.round(G.cam.x), oy = -Math.round(G.cam.y);
@@ -285,6 +290,7 @@ function drawPlay() {
   }
   ctx.translate(ox, oy);
   drawTiles(t);
+  drawOpenSky(t);
   if (G.tutorial) {
     for (const s of TUTORIAL_SIGNS) {
       const x = s.x * T, y = 20 * T;
@@ -392,11 +398,11 @@ function drawRelicPointer() {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  rabbit: 'kicks whatever is behind you', bird: 'dives beak-first', squirrel: 'hits foes and switches',
+  rabbit: 'tap to kick, hold to burrow under walls', bird: 'dives beak-first', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
-  owl: 'dazes foes, wakes moon bridges', bear: 'breaks cracked stone', monkey: 'hits foes and switches',
-  gorilla: 'smashes obstacles', hawk: 'dives from the air', penguin: 'slides under low gaps',
+  owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'hits foes and switches',
+  gorilla: 'smashes stone; in the air, ground pound', hawk: 'dives from the air', penguin: 'slides under low gaps',
   seal: 'hits foes and switches', polarbear: 'smashes ice', camel: 'hits foes and switches',
   scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps forward at a foe',
   hedgehog: 'rolls forward fast', bat: 'swoops down from the air', hyena: 'stuns nearby foes'
@@ -404,12 +410,14 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice'], lynx: ['Very high jump'], cheetah: ['Fast runner'],
-  wolf: ['Fast runner'], fox: ['Fast runner, high leap'], owl: ['[SPACE] hold in air: fly'], monkey: ['[\u2191] Climb walls'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  elephant: ['Heavy landings daze foes'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
+  wolf: ['Keep running to speed up'], fox: ['Low leaps that carry far'], owl: ['[SPACE] hold in air: fly'], monkey: ['Push into a wall to cling   [\u2191] Climb'],
   hawk: ['[SPACE] in air: 6 flaps, hold to glide'], bat: ['[SPACE] in air: 4 flaps, hold to glide', 'Fits narrow gaps'],
-  seal: ['[\u2193] Dive: swims freely'], polarbear: ['Immune to cold'], camel: ['Walks on quicksand'],
+  polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
+const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
 const touchWords = l => l.replace('[SPACE]', 'Jump').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
@@ -422,11 +430,11 @@ const SHEEP_CARD = [
 
 /* bottom-left card on keyboard: an animal shows what its Z does, all the time, and nothing that
    every animal shares. Orion keeps a fuller card for the first seconds. */
-const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
+const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: kick behind. Hold: burrow under walls' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
 
 function controlsCard(p, t) {
   if (p.form) {
-    const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...(TRAITS[p.form] || [])])];
+    const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...traitsNow(p)])];
     ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36; ctx.restore();
     const h = 9 + lines.length * 9, y = H - 4 - h;
     panel(4, y, w, h, 'rgba(20,16,40,.6)');
@@ -497,7 +505,7 @@ function drawHUD() {
     if (p.form) {
       const lines = p.form === 'goldsheep'
         ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb walls. Down: dive', 'No cold. Fleece shield (not in bosses)']
-        : [Z_EFFECT[p.form], ...(TRAITS[p.form] || []).map(touchWords)];
+        : [Z_EFFECT[p.form], ...traitsNow(p).map(touchWords)];
       ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(128, ...lines.map(l => ctx.measureText(l).width + 46))); ctx.restore();
       panel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
       drawAnimal(p.form, 22, 94, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');

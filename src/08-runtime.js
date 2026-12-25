@@ -168,6 +168,7 @@ function loadStage(s, form, hp) {
   G.orbs = [];
   G.icicles = [];
   G.cine = null;
+  G.dying = null;
   G.boss = null;
   G.portal = null;
   G.cold = 0;
@@ -258,16 +259,12 @@ function loadStage(s, form, hp) {
   playOpeningScene();
 }
 
-function loseLife() {
+function loseLife() {                               // the fall plays first; 28-feel.js then restarts or ends the run
+  if (G.dying) return;
   Save.falls = (Save.falls || 0) + 1;
   if (!G.tutorial) G.lives--;
   Sound.play('lose');
-  if (G.lives <= 0) {
-    writeSave();
-    jumpTo('gameover', ['title', 'gallery']);
-    return;
-  }
-  G.respawn = true;
+  startFall();
 }
 
 function respawnPlayer() {
@@ -439,7 +436,7 @@ function updatePlay(dt) {
   const x0 = Math.floor(p.x / T), x1 = Math.floor((p.x + p.w) / T);
   const y0 = Math.floor(p.y / T), y1 = Math.floor((p.y + p.h) / T);
   let spiked = false;
-  for (let tx = x0; tx <= x1; tx++) {
+  if (!p.under && !p.oops) for (let tx = x0; tx <= x1; tx++) {
     for (let ty = y0; ty <= y1; ty++) {
       const ch = tileAt(tx, ty);
       if (ch === 'j' && p.vy >= 0 && p.y + p.h > ty * T + 6) {
@@ -454,7 +451,7 @@ function updatePlay(dt) {
       }
     }
   }
-  if (spiked) {
+  if (spiked && !p.under && !p.oops) {
     if (DevTools.invincible || p.dashTime > 0) {
       if (p.onGround && p.y > (ROWS - 3) * T) p.fallOut();
     } else {
@@ -468,7 +465,7 @@ function updatePlay(dt) {
     e.update(dt);
     if (e.dead) continue;
     if (Math.abs(e.x - p.x) < vw * 0.6) Save.seen[e.kind] = true;
-    if (e.state === 'active' && overlap(p, e)) {
+    if (e.state === 'active' && !p.under && !p.oops && overlap(p, e)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < e.y + e.h * 0.75) {
         e.takeHit('stomp', Math.sign(e.x - p.x) || 1);
         p.vy = Keys.is('jump') ? -330 : -250;
@@ -492,7 +489,7 @@ function updatePlay(dt) {
     boss.update(dt);
     Save.seen[boss.kind || 'wolf'] = true;
     const core = { x: boss.x + 5, y: boss.y + 4, w: boss.w - 10, h: boss.h - 4 };
-    if (boss.state !== 'dazed' && overlap(p, core)) {
+    if (boss.state !== 'dazed' && !p.oops && overlap(p, core)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < boss.y + boss.h * 0.5) {
         if (!p.diving || !stompOpen(boss)) deflect(boss, p);
         else {
@@ -553,12 +550,9 @@ function updatePlay(dt) {
   updateHazards(dt);
   if (G.screen !== 'play') return;
 
-  if (G.portal && overlap(p, G.portal)) {
+  if (G.dying) return;
+  if (G.portal && !p.oops && overlap(p, G.portal)) {
     usePortal();
-    return;
-  }
-  if (G.respawn) {
-    respawnPlayer();
     return;
   }
 
