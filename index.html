@@ -299,7 +299,7 @@ function attackIconKind(form) {
       if (form === 'giraffe' || form === 'elephant') return 'swing';
       return 'fist';
     case 'lunge': return 'pounce';
-    case 'dive': return 'dive';
+    case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', bat: 'echo' }[form] || 'dive';
     case 'shot': return 'shot';
     case 'dash': return 'dash';
     case 'roar': return 'roar';
@@ -326,15 +326,17 @@ const ATTACK_ICONS = {
   z: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-13h-7z" fill="currentColor"/></svg>'
 };
 
-const ATTACK_LABELS = { moonbeam: 'Moon', slash: 'Swipe', fist: 'Punch', kick: 'Kick', swing: 'Swing', teeth: 'Bite', pounce: 'Pounce', shot: 'Throw', dive: 'Dive', dash: 'Dash', roar: 'Roar', pulse: 'Pulse', slide: 'Slide', z: 'Attack' };
+ATTACK_ICONS.song = ATTACK_ICONS.pulse; ATTACK_ICONS.gust = ATTACK_ICONS.dash; ATTACK_ICONS.echo = ATTACK_ICONS.roar;
+const ATTACK_LABELS = { song: 'Song', gust: 'Gust', echo: 'Echo', moonbeam: 'Moon', slash: 'Swipe', fist: 'Punch', kick: 'Kick', swing: 'Swing', teeth: 'Bite', pounce: 'Pounce', shot: 'Throw', dive: 'Dive', dash: 'Dash', roar: 'Roar', pulse: 'Pulse', slide: 'Slide', z: 'Attack' };
 
 let shownAbility = null;
 
 function updateTouchAbilityIcon() {
   const b = touchRoot.querySelector('[data-key="attack"]');
   const form = typeof G === 'undefined' ? '' : G.screen === 'mini' ? GAMES[MINI.b].animal : (G.player && G.player.form) || '';
-  if (!b || form === shownAbility) return; // only rebuild when the form changes
-  shownAbility = form;
+  const shown = form + '|' + (typeof G !== 'undefined' && G.screen === 'mini');
+  if (!b || shown === shownAbility) return; // only rebuild when the form changes
+  shownAbility = shown;
   const kind = attackIconKind(form);
   b.innerHTML = (ATTACK_ICONS[kind] || ATTACK_ICONS.z) + '<span>' + (ATTACK_LABELS[kind] || 'Attack') + '</span>';
   const a = form && ANIMALS[form];
@@ -371,7 +373,7 @@ function updateTouchControls() {
   const show = { up: verticalNeeded, down: verticalNeeded || onLedge || !!TouchKeys.active.down, possess: possessNeeded, attack: attackNeeded, release: releaseNeeded };
   // Seals need Up and Down to swim.
   if (form === 'seal') show.up = show.down = true;
-  if (form === 'goldsheep' || form === 'owl' && !G.player.onGround) show.down = true;      // tuck, and talon drop
+  if (form === 'goldsheep' || 'owl bird hawk bat'.split(' ').includes(form) && !G.player.onGround) show.down = true;      // tuck, and talon drop
   for (const name in show) {
     const button = touchRoot.querySelector('[data-key="' + name + '"]');
     if (button.hidden === !show[name]) continue;
@@ -2050,7 +2052,7 @@ function drawItemIcon(kind, x, y, t) {
 const ANIMALS = {
   goldsheep: { name: 'Golden Sheep', rare: true, biome: 0, ai: 'hopper', speed: 170, jump: 440, attack: 'melee', reach: 36, breaker: true, heavy: true, flaps: 3, glide: true, swim: true, climb: true, warm: true, ability: 'Everything: triple air jump, glide, swim, climb, smash, tuck under low gaps, golden fleece shield', z: 'Golden headbutt', lore: 'Coveted by every traveler. Most only ever hear the bell.' },
   rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'High hops. Hold Z for a short burrow under thin walls', z: 'Tap: back kick. Hold: burrow', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
-  bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps. Its song dazes foes', z: 'Peck dive (in air)', lore: 'Their morning song is said to keep nightmares away.' },
+  bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps. Down in air: dive', z: 'Song (dazes foes)', lore: 'Their morning song is said to keep nightmares away.' },
   squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Hold jump to float down on its tail', z: 'Throw acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
   lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump', z: 'Claw swipe', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
   cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Gallops faster the longer it runs. Air dash over huge gaps', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
@@ -2062,7 +2064,7 @@ const ANIMALS = {
   bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
   monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Clings to walls, climbs them and leaps off', z: 'Banana toss', lore: 'Considers gravity to be more of a suggestion.' },
   gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Punch in the air for a ground pound', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
-  hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps), glide and ride a gust', z: 'Sky dive (in air)', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
+  hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide. Down in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
   penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
   seal:      { name: 'Seal',       biome: 3, ai: 'hopper',  speed: 108, jump: 340, attack: 'shot',  shot: 'bubble', swim: true, ability: 'Swims freely; hold jump to leap out of the water', z: 'Bubble blast', lore: 'Sings to the aurora, and on good nights it answers.' },
   polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Smashes ice, never slips, immune to cold', z: 'Frost swipe', lore: 'Patient as a glacier, and about as easy to move.' },
@@ -2071,7 +2073,7 @@ const ANIMALS = {
   snake:     { name: 'Snake',      biome: 4, ai: 'walker',  speed: 130, jump: 335, attack: 'melee', small: true, ability: 'Slithers through narrow tunnels', z: 'Fang strike', lore: 'Keeper of the passages beneath the dunes.' },
   fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 350, attack: 'lunge', ability: 'Low leaps that carry very far', z: 'Pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
   hedgehog:  { name: 'Hedgehog',   biome: 0, night: true, ai: 'walker',  speed: 120, jump: 345, attack: 'dash',  small: true, ability: 'Tiny; fits narrow gaps', z: 'Spin roll', lore: 'Five thousand spines and not one of them sorry.' },
-  bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide. Its echo dazes foes ahead', z: 'Swoop (in air)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
+  bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide. Down in air: dive', z: 'Echo (dazes foes)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
   hyena:     { name: 'Hyena',      biome: 1, night: true, ai: 'walker',  speed: 150, jump: 380, attack: 'roar',  ability: 'Sturdy night runner', z: 'Laugh (stuns nearby foes)', lore: 'Nobody has ever heard the joke. It must be very good.' }
 };
 
@@ -4254,7 +4256,7 @@ class Boss {
 const UMBRA_PHASES = [
   { name: 'The Shell', hint: 'Its armour only cracks under STRONG melee. Become the Gorilla!', hp: 6, accepts: ['heavy'] },
   { name: 'The Storm', hint: 'It floats out of reach. Hit it with PROJECTILES: Squirrel or Scorpion!', hp: 7, accepts: ['shot'] },
-  { name: 'The Heart', hint: 'Right after it lands, strike its heart: Gorilla or Hawk DIVE!', hp: 6, accepts: ['heavy', 'melee', 'dive'] }
+  { name: 'The Heart', hint: 'Right after it lands, strike its heart: Gorilla, or Hawk DIVE (Down)!', hp: 6, accepts: ['heavy', 'melee', 'dive'] }
 ];
 
 UMBRA_PHASES[2].hp = 6;
@@ -5576,28 +5578,28 @@ function drawRelicPointer() {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  rabbit: 'tap: back kick, hold: short burrow', bird: 'dives beak-first', squirrel: 'hits foes and switches',
+  rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
   owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'hits foes and switches',
-  gorilla: 'smashes stone; in the air, ground pound', hawk: 'dives from the air', penguin: 'slides under low gaps',
+  gorilla: 'smashes stone; in the air, ground pound', hawk: 'bursts forward, claws out', penguin: 'slides under low gaps',
   seal: 'hits foes and switches', polarbear: 'smashes ice', camel: 'hits foes and switches',
   scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps forward at a foe',
-  hedgehog: 'rolls forward fast', bat: 'swoops down from the air', hyena: 'stuns nearby foes'
+  hedgehog: 'rolls forward fast', bat: 'dazes foes ahead, rings switches', hyena: 'stuns nearby foes'
 };
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] flap twice, or swoop up from a dive', '[SPACE] held + [Z]: song dazes foes'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[\u2193] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[\u2193] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
-  hawk: ['[SPACE] 6 flaps, glide, or swoop up from a dive', '[SPACE] held + [Z]: ride a gust'],
-  bat: ['[SPACE] 4 flaps, glide, or swoop up from a dive', '[SPACE] held + [Z]: echo dazes foes ahead', 'Fits narrow gaps'],
+  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up'],
+  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up', 'Fits narrow gaps'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
 const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
-const touchWords = l => l.replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
+const touchWords = l => l.replace('[\u2193] in air', 'Down in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
 const SHEEP_CARD = [
@@ -15584,12 +15586,10 @@ function buried(tx, ty, x, y, depth, b) {
 const WINGS = { bird: 'song', hawk: 'gust', bat: 'echo', goldsheep: null, owl: null };
 const SONG_R = 74, ECHO_R = 135;
 
-const holdsJump = () => Keys.is('jump') || Keys.is('jumpAlt');
-
-/* hold Jump and press Z while gliding or falling: each bird has a trick of its own */
+/* Z is the bird's own trick; Down in the air is the dive, the same for all of them */
 function skyTrick(p) {
   const trick = WINGS[p.form];
-  if (!trick || p.onGround || p.inWater || p.climbing || p.diving || !holdsJump() || p.vy < -70) return false;
+  if (!trick || p.inWater || p.climbing || p.diving || p.onGround && bossFight()) return false;       // toe to toe with a boss, Z pecks
   if (p.trickCool > 0) { Sound.play('deny'); return true; }
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
   if (trick === 'song') {                                 // everyone who hears it stops to listen
@@ -15617,8 +15617,8 @@ function skyMoves(p, dt) {
   if (p.ringAt && (p.ringAt.t += dt) > .5) p.ringAt = null;
   if (p.onGround || p.inWater) p.swooped = false;
   if (!(p.form in WINGS) || p.stun > 0) return;
-  if (p.form === 'owl' && !p.onGround && !p.inWater && !p.diving && !p.inWind && Keys.pressed('downk')) {   // the owl drops without a sound
-    p.diving = true; p.flapping = false; Sound.play('whoosh');
+  if (p.form !== 'goldsheep' && !p.onGround && !p.inWater && !p.diving && !p.inWind && Keys.pressed('downk')) {   // fold the wings and drop
+    p.diving = true; p.flapping = false; Sound.play('whoosh'); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#d7f4ff');
   }
   if (p.diving && !p.pound && !p.swooped && (Keys.pressed('jump') || Keys.pressed('jumpAlt'))) {
     p.diving = false; p.swooped = true; p.vy = -315; p.vx = p.dir * 265; p.leapLock = .28; p.leapt = false; p.buffer = 0; p.coyote = 0; p.springing = true;

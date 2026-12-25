@@ -200,7 +200,7 @@ function attackIconKind(form) {
       if (form === 'giraffe' || form === 'elephant') return 'swing';
       return 'fist';
     case 'lunge': return 'pounce';
-    case 'dive': return 'dive';
+    case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', bat: 'echo' }[form] || 'dive';
     case 'shot': return 'shot';
     case 'dash': return 'dash';
     case 'roar': return 'roar';
@@ -227,15 +227,17 @@ const ATTACK_ICONS = {
   z: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-13h-7z" fill="currentColor"/></svg>'
 };
 
-const ATTACK_LABELS = { moonbeam: 'Moon', slash: 'Swipe', fist: 'Punch', kick: 'Kick', swing: 'Swing', teeth: 'Bite', pounce: 'Pounce', shot: 'Throw', dive: 'Dive', dash: 'Dash', roar: 'Roar', pulse: 'Pulse', slide: 'Slide', z: 'Attack' };
+ATTACK_ICONS.song = ATTACK_ICONS.pulse; ATTACK_ICONS.gust = ATTACK_ICONS.dash; ATTACK_ICONS.echo = ATTACK_ICONS.roar;
+const ATTACK_LABELS = { song: 'Song', gust: 'Gust', echo: 'Echo', moonbeam: 'Moon', slash: 'Swipe', fist: 'Punch', kick: 'Kick', swing: 'Swing', teeth: 'Bite', pounce: 'Pounce', shot: 'Throw', dive: 'Dive', dash: 'Dash', roar: 'Roar', pulse: 'Pulse', slide: 'Slide', z: 'Attack' };
 
 let shownAbility = null;
 
 function updateTouchAbilityIcon() {
   const b = touchRoot.querySelector('[data-key="attack"]');
   const form = typeof G === 'undefined' ? '' : G.screen === 'mini' ? GAMES[MINI.b].animal : (G.player && G.player.form) || '';
-  if (!b || form === shownAbility) return; // only rebuild when the form changes
-  shownAbility = form;
+  const shown = form + '|' + (typeof G !== 'undefined' && G.screen === 'mini');
+  if (!b || shown === shownAbility) return; // only rebuild when the form changes
+  shownAbility = shown;
   const kind = attackIconKind(form);
   b.innerHTML = (ATTACK_ICONS[kind] || ATTACK_ICONS.z) + '<span>' + (ATTACK_LABELS[kind] || 'Attack') + '</span>';
   const a = form && ANIMALS[form];
@@ -272,7 +274,7 @@ function updateTouchControls() {
   const show = { up: verticalNeeded, down: verticalNeeded || onLedge || !!TouchKeys.active.down, possess: possessNeeded, attack: attackNeeded, release: releaseNeeded };
   // Seals need Up and Down to swim.
   if (form === 'seal') show.up = show.down = true;
-  if (form === 'goldsheep' || form === 'owl' && !G.player.onGround) show.down = true;      // tuck, and talon drop
+  if (form === 'goldsheep' || 'owl bird hawk bat'.split(' ').includes(form) && !G.player.onGround) show.down = true;      // tuck, and talon drop
   for (const name in show) {
     const button = touchRoot.querySelector('[data-key="' + name + '"]');
     if (button.hidden === !show[name]) continue;

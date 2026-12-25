@@ -430,28 +430,28 @@ function drawRelicPointer() {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  rabbit: 'tap: back kick, hold: short burrow', bird: 'dives beak-first', squirrel: 'hits foes and switches',
+  rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
   owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'hits foes and switches',
-  gorilla: 'smashes stone; in the air, ground pound', hawk: 'dives from the air', penguin: 'slides under low gaps',
+  gorilla: 'smashes stone; in the air, ground pound', hawk: 'bursts forward, claws out', penguin: 'slides under low gaps',
   seal: 'hits foes and switches', polarbear: 'smashes ice', camel: 'hits foes and switches',
   scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps forward at a foe',
-  hedgehog: 'rolls forward fast', bat: 'swoops down from the air', hyena: 'stuns nearby foes'
+  hedgehog: 'rolls forward fast', bat: 'dazes foes ahead, rings switches', hyena: 'stuns nearby foes'
 };
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] flap twice, or swoop up from a dive', '[SPACE] held + [Z]: song dazes foes'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[\u2193] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[\u2193] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
-  hawk: ['[SPACE] 6 flaps, glide, or swoop up from a dive', '[SPACE] held + [Z]: ride a gust'],
-  bat: ['[SPACE] 4 flaps, glide, or swoop up from a dive', '[SPACE] held + [Z]: echo dazes foes ahead', 'Fits narrow gaps'],
+  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up'],
+  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up', 'Fits narrow gaps'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
 const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
-const touchWords = l => l.replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
+const touchWords = l => l.replace('[\u2193] in air', 'Down in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
 const SHEEP_CARD = [

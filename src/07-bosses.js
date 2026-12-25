@@ -249,7 +249,7 @@ class Boss {
 const UMBRA_PHASES = [
   { name: 'The Shell', hint: 'Its armour only cracks under STRONG melee. Become the Gorilla!', hp: 6, accepts: ['heavy'] },
   { name: 'The Storm', hint: 'It floats out of reach. Hit it with PROJECTILES: Squirrel or Scorpion!', hp: 7, accepts: ['shot'] },
-  { name: 'The Heart', hint: 'Right after it lands, strike its heart: Gorilla or Hawk DIVE!', hp: 6, accepts: ['heavy', 'melee', 'dive'] }
+  { name: 'The Heart', hint: 'Right after it lands, strike its heart: Gorilla, or Hawk DIVE (Down)!', hp: 6, accepts: ['heavy', 'melee', 'dive'] }
 ];
 
 UMBRA_PHASES[2].hp = 6;

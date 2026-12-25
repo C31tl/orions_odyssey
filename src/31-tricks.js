@@ -7,12 +7,10 @@
 const WINGS = { bird: 'song', hawk: 'gust', bat: 'echo', goldsheep: null, owl: null };
 const SONG_R = 74, ECHO_R = 135;
 
-const holdsJump = () => Keys.is('jump') || Keys.is('jumpAlt');
-
-/* hold Jump and press Z while gliding or falling: each bird has a trick of its own */
+/* Z is the bird's own trick; Down in the air is the dive, the same for all of them */
 function skyTrick(p) {
   const trick = WINGS[p.form];
-  if (!trick || p.onGround || p.inWater || p.climbing || p.diving || !holdsJump() || p.vy < -70) return false;
+  if (!trick || p.inWater || p.climbing || p.diving || p.onGround && bossFight()) return false;       // toe to toe with a boss, Z pecks
   if (p.trickCool > 0) { Sound.play('deny'); return true; }
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
   if (trick === 'song') {                                 // everyone who hears it stops to listen
@@ -40,8 +38,8 @@ function skyMoves(p, dt) {
   if (p.ringAt && (p.ringAt.t += dt) > .5) p.ringAt = null;
   if (p.onGround || p.inWater) p.swooped = false;
   if (!(p.form in WINGS) || p.stun > 0) return;
-  if (p.form === 'owl' && !p.onGround && !p.inWater && !p.diving && !p.inWind && Keys.pressed('downk')) {   // the owl drops without a sound
-    p.diving = true; p.flapping = false; Sound.play('whoosh');
+  if (p.form !== 'goldsheep' && !p.onGround && !p.inWater && !p.diving && !p.inWind && Keys.pressed('downk')) {   // fold the wings and drop
+    p.diving = true; p.flapping = false; Sound.play('whoosh'); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#d7f4ff');
   }
   if (p.diving && !p.pound && !p.swooped && (Keys.pressed('jump') || Keys.pressed('jumpAlt'))) {
     p.diving = false; p.swooped = true; p.vy = -315; p.vx = p.dir * 265; p.leapLock = .28; p.leapt = false; p.buffer = 0; p.coyote = 0; p.springing = true;
