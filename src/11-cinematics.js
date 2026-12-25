@@ -195,7 +195,7 @@ const CREDITS = [
   ['The Animals', 10, '#8fd6f5'], ['Rabbit, Songbird, Squirrel, Lynx', 10, '#fff'], ['Cheetah, Lion, Elephant, Giraffe', 10, '#fff'], ['Wolf, Owl, Bear, Monkey, Gorilla, Hawk', 10, '#fff'], ['Penguin, Seal, Polar Bear', 10, '#fff'], ['Camel, Scorpion, Snake', 10, '#fff'], ['Fox, Hedgehog, Bat, Hyena', 10, '#fff'], ['and the coveted Golden Sheep', 10, '#ffd23f'], ['', 22],
   ['And Umbra', 10, '#8fd6f5'], ['who waits in the dark', 11, '#fff'], ['', 26],
   ['Game Testing and Review Feedback', 10, '#8fd6f5'], ['AL', 12, '#fff'], ['', 30],
-  ['Thank you for playing', 16, '#9dff8a'], ['', 20], ['THE END', 20, '#ffcf4d']
+  ['Thank you for playing', 16, '#9dff8a'], ['', 20], ['THE END', 20, '#ffcf4d'], ['', 24], ['\u00a9 2026 TL Studios. All rights reserved.', 9, '#c8bfe6']
 ];
 
 function drawCredits() {
