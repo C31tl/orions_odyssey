@@ -52,6 +52,7 @@ class Boss {
       this.hp = 0;
       this.state = 'dazed';
       this.vx = 0;
+      Sound.play('bossdown');
       floatText(this.x + this.w / 2, this.y - 20, DeviceInfo.mobile ? 'DAZED! Tap Possess' : 'DAZED! Press [E]', '#fff59a');
       G.shots = G.shots.filter(s => s.friendly);
     }
@@ -307,6 +308,7 @@ class Umbra {
       } else {
         this.hp = 0;
         this.state = 'dazed';
+        Sound.play('bossdown');
         G.shots = G.shots.filter(s => s.friendly);
         floatText(this.x + this.w / 2, this.y - 20, DeviceInfo.mobile ? 'Now! Tap Possess to purify it' : 'Now! Press [E] to purify it', '#fff59a');
       }

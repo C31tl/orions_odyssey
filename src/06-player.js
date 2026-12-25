@@ -454,6 +454,7 @@ class Player {
     if (!this.riding) {
       for (const m of G.movers) if (m.carry(this, prevBottom)) break;
     }
+    if (this.onGround && !wasGround && fallSpeed > 210) Sound.play('land');
     if (this.onGround) {
       this.flaps = 0;
       this.flapping = false;

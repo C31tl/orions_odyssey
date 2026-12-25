@@ -18,7 +18,9 @@ const Sound = {
         this.ac = new AC();
         this.master = this.ac.createGain();
         this.master.gain.value = 0.5;
-        this.master.connect(this.ac.destination);
+        const limit = this.ac.createDynamicsCompressor();           // keeps busy moments from crackling
+        limit.threshold.value = -10; limit.ratio.value = 6; limit.attack.value = .003; limit.release.value = .2;
+        this.master.connect(limit); limit.connect(this.ac.destination);
         this.musicGain = this.ac.createGain();
         this.sfxGain = this.ac.createGain();
         this.musicGain.connect(this.master);
@@ -69,44 +71,5 @@ const Sound = {
     g.connect(dest || this.sfxGain);
     s.start(t0);
     s.stop(t0 + dur + 0.02);
-  },
-  play(name) {
-    if (!this.ac || this.ac.state !== 'running') return;
-    const t = this.ac.currentTime;
-    switch (name) {
-      case 'jump': this.tone(260, 0.16, 'square', 0.12, 330); break;
-      case 'flap': this.noise(0.14, 0.18, 1400); this.tone(420, 0.1, 'triangle', 0.1, 200); break;
-      case 'stomp': this.tone(320, 0.18, 'square', 0.18, -220); this.noise(0.12, 0.2, 900); break;
-      case 'coin': this.tone(988, 0.07, 'square', 0.1); this.tone(1319, 0.18, 'square', 0.1, 0, t + 0.07); break;
-      case 'star': [659, 831, 988, 1319].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.16, 0, t + i * 0.08)); break;
-      case 'heart': [523, 659, 784].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.16, 0, t + i * 0.07)); break;
-      case 'hurt': this.tone(300, 0.3, 'sawtooth', 0.16, -220); break;
-      case 'possess': [330, 415, 523, 659, 831].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.15, 120, t + i * 0.06)); break;
-      case 'release': [659, 523, 392].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.12, 0, t + i * 0.06)); break;
-      case 'shoot': this.tone(720, 0.12, 'square', 0.1, -420); break;
-      case 'punch': this.noise(0.18, 0.3, 700); this.tone(140, 0.16, 'square', 0.16, -90); break;
-      case 'slash': this.noise(0.20, 0.22, 2600); this.tone(520, 0.16, 'sawtooth', 0.10, -390); this.tone(180, 0.10, 'triangle', 0.08, -80, t + 0.035); break;
-      case 'thump': this.noise(0.22, 0.32, 480); this.tone(95, 0.22, 'sine', 0.20, -45); break;
-      case 'whoosh': this.noise(0.28, 0.19, 3200); this.tone(260, 0.22, 'triangle', 0.09, 460); break;
-      case 'magic': [440, 660, 880].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.09, 240, t + i * 0.045)); break;
-      case 'dash': this.noise(0.35, 0.25, 2400); this.tone(200, 0.3, 'sawtooth', 0.08, 500); break;
-      case 'roar': this.noise(0.6, 0.35, 500); this.tone(120, 0.55, 'sawtooth', 0.2, -60); break;
-      case 'break': this.noise(0.3, 0.35, 1500); break;
-      case 'splash': this.noise(0.28, 0.2, 1900); break;
-      case 'spring': this.tone(200, 0.28, 'triangle', 0.18, 700); break;
-      case 'switch': this.tone(440, 0.1, 'square', 0.12); this.tone(880, 0.2, 'square', 0.12, 0, t + 0.1); break;
-      case 'portal': [262, 330, 392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.14, 80, t + i * 0.07)); break;
-      case 'bosshit': this.tone(200, 0.25, 'sawtooth', 0.2, -120); this.noise(0.2, 0.25, 1200); break;
-      case 'slam': this.noise(0.45, 0.4, 420); this.tone(90, 0.4, 'square', 0.2, -50); break;
-      case 'warn': this.tone(600, 0.16, 'square', 0.1); this.tone(600, 0.16, 'square', 0.1, 0, t + 0.24); break;
-      case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, 0.28, 'square', 0.13, 0, t + i * 0.13)); break;
-      case 'lose': [392, 349, 311, 262, 196].forEach((f, i) => this.tone(f, 0.38, 'triangle', 0.18, 0, t + i * 0.2)); break;
-      case 'click': this.tone(660, 0.08, 'square', 0.08, 220); break;
-      case 'tick': this.tone(520, 0.04, 'square', 0.05); break;
-      case 'deny': this.tone(160, 0.2, 'square', 0.1, -50); break;
-      case 'buy': [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, 'square', 0.1, 0, t + i * 0.06)); break;
-      case 'power': this.tone(330, 0.5, 'triangle', 0.16, 660); break;
-      case 'logo': this.playLogo(); break;
-    }
   }
 };
