@@ -141,7 +141,7 @@ function drawScene__parley(previous) {
   ctx.fillStyle = '#241234'; ctx.fillRect(-OX, 188, VW, VH);
   softGlow(dark ? 350 : 110, 140, 90, dark ? '#a03cff' : '#ffd86b', .35);
   drawSprite(orionSprites.idle, 110, 188, 3.4, false);
-  drawUmbraBeast(350, 188, 1.7, { phase: 0, t: c.t, look: -1, roar: dark ? Math.abs(Math.sin(c.t * 5)) * .5 : 0 });
+  drawUmbraBeast(350, 188, 1.3, { phase: 0, t: c.t, look: -1, roar: dark ? Math.abs(Math.sin(c.t * 5)) * .5 : 0 });
   const f = fitLines(line, 10, 340), bw = Math.ceil(Math.max(f.w, 90)) + 24, bh = 32 + f.rows.length * 13, bx = W / 2 - bw / 2;
   panel(bx, 202, bw, bh, 'rgba(14,6,28,.92)', dark ? '#c04bff' : '#ffd86b');
   text(who, bx + 10, 207, 9, dark ? '#e58bff' : '#ffd86b');

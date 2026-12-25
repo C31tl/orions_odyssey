@@ -561,12 +561,16 @@ function updatePlay(dt) {
   }
 
   /* camera */
-  const tx = p.x + p.w / 2 - vw / 2 + p.dir * 36;
-  const ty = p.y + p.h / 2 - vh * 0.58;
+  /* it looks ahead only as far as you are really moving, and eases into it, so turning round never swings the view */
+  G.cam.lead = lerp(G.cam.lead || 0, clamp(p.vx * .42, -110, 110), 1 - Math.pow(.06, dt));
+  const tx = p.x + p.w / 2 - vw / 2 + G.cam.lead;
+  let ty = p.y + p.h / 2 - vh * 0.58;
+  if (!p.onGround && !p.climbing && !p.inWater && p.y + p.h < (SURFACE + 1) * T) ty = clamp(G.cam.y, ty - 26, ty + 26);      // an ordinary hop leaves the view level
   G.cam.x = lerp(G.cam.x, tx, 1 - Math.pow(0.012, dt));
   G.cam.y = lerp(G.cam.y, ty, 1 - Math.pow(0.016, dt));
   G.cam.x = clamp(G.cam.x, 0, Math.max(0, G.level.w * T - vw));
-  G.cam.y = clamp(G.cam.y, 0, (p.inWater || p.y > (SURFACE + 2) * T ? ROWS : SURFACE + 4) * T - vh);
+  const low = (p.inWater || p.y > (SURFACE + 2) * T ? ROWS : SURFACE + 4) * T; G.cam.low = G.cam.low ? approach(G.cam.low, low, 170 * dt) : low;      // the floor of the view slides, never jumps
+  G.cam.y = clamp(G.cam.y, 0, G.cam.low - vh);
 }
 
 /* ---------- 7. phones held upright are asked to turn ---------- */

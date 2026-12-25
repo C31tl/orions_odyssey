@@ -150,6 +150,19 @@ const MECH = [
     for (const x of perch) { g.plat(x, 3 + k % 2, 3); g.coins(x, 5 + k % 2, 3); }
     g.coins(5, 2, 3); g.put(36, 4, 'h');
   },
+  log() {                                              // what launches them: drawn over the acorns inside it, but behind anyone passing
+    const gap = SIG.s.k % 2 ? 2.4 : 3;
+    for (const o of sigObjs('5')) {
+      const since = (G.time + o.x * .01) % gap, kick = since < .25 ? (1 - since / .25) * 4 : 0, x = o.x + kick;
+      ctx.fillStyle = '#4a2c14'; ctx.fillRect(x - 8, GY - 21, 46, 21);
+      ctx.fillStyle = '#7a4a21'; ctx.fillRect(x - 8, GY - 20, 46, 18);
+      ctx.fillStyle = '#946034'; ctx.fillRect(x - 6, GY - 18, 42, 3); ctx.fillRect(x, GY - 9, 30, 2);
+      disc(ctx, x - 8, GY - 11, 7, 11, '#c99a62'); disc(ctx, x - 8, GY - 11, 5, 8.5, '#1e1008');
+      disc(ctx, x + 38, GY - 11, 6, 10.5, '#d9a968'); disc(ctx, x + 38, GY - 11, 3, 6, '#a8743c');
+      disc(ctx, x + 14, GY - 21, 9, 3, '#4f8a34');
+      if (since < .25) for (let i = 0; i < 3; i++) disc(ctx, x - 16 - since * 50 - i * 5, GY - 14 + (i - 1) * 6, 4 - since * 10, 4 - since * 10, 'rgba(240,230,200,.8)');
+    }
+  },
   rocks(o) {
     const gap = SIG.s.k % 2 ? 2.4 : 3, sp = 82, span = 33 * T, out = [];
     for (let i = 0; i < 5; i++) {
@@ -168,19 +181,7 @@ const MECH = [
         ctx.restore();
       }
     }
-  },
-  front() {                                            // the log that launches them, lying on its side
-    const gap = SIG.s.k % 2 ? 2.4 : 3;
-    for (const o of sigObjs('5')) {
-      const since = (G.time + o.x * .01) % gap, kick = since < .25 ? (1 - since / .25) * 4 : 0, x = o.x + kick;
-      ctx.fillStyle = '#4a2c14'; ctx.fillRect(x - 8, GY - 21, 46, 21);
-      ctx.fillStyle = '#7a4a21'; ctx.fillRect(x - 8, GY - 20, 46, 18);
-      ctx.fillStyle = '#946034'; ctx.fillRect(x - 6, GY - 18, 42, 3); ctx.fillRect(x, GY - 9, 30, 2);
-      disc(ctx, x - 8, GY - 11, 7, 11, '#c99a62'); disc(ctx, x - 8, GY - 11, 5, 8.5, '#1e1008');
-      disc(ctx, x + 38, GY - 11, 6, 10.5, '#d9a968'); disc(ctx, x + 38, GY - 11, 3, 6, '#a8743c');
-      disc(ctx, x + 14, GY - 21, 9, 3, '#4f8a34');
-      if (since < .25) for (let i = 0; i < 3; i++) disc(ctx, x - 16 - since * 50 - i * 5, GY - 14 + (i - 1) * 6, 4 - since * 10, 4 - since * 10, 'rgba(240,230,200,.8)');
-    }
+    this.log();
   } },
 { key: 'gale', name: 'Ridge Winds', line: 'Watch the flags: leap the wide gaps while the wind is behind you.', mk: '6', w: 38, period: 6,
   make(g, k) {
@@ -1195,7 +1196,13 @@ function buildStage(b, l, s) {
     o: () => own(s * 2), O: () => own(s * 2 + 1), F: flag, M: moon, R: ride, 4: () => own(4), 5: () => own(5),
     E: () => { if (relay) addRelay(st, relay, hard); else { step.C(); secondGate(); } }
   };
-  for (const ch of COURSES[s][l]) step[ch]();
+  const runs = [];                                         // stretches of ordinary ground, where a stage may go indoors
+  for (const ch of COURSES[s][l]) {
+    const from = st.w; step[ch]();
+    if (!'cCg'.includes(ch) && ch !== 'G' || st.w === from) continue;
+    if (runs.length && runs[runs.length - 1][1] === from) runs[runs.length - 1][1] = st.w; else runs.push([from, st.w]);
+  }
+  st.places = placeFor(b, l, s, runs);
   if (s === 2) { flag(); appendChunk(st, sigArena(b, l)); st.guardian = true; }
   else appendChunk(st, CHUNK_END);
   const candidates = [];

@@ -5,99 +5,14 @@ const UMBRA_TINT = ['#7b2cbf', '#2f6fe0', '#e0246f'];
 
 function softGlow(x, y, r, color, alpha) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(0, color); g.addColorStop(1, color[0] === '#' ? hexA(color, 0) : color.replace(/[\d.]+\)$/, '0)'));      // fades out in its own colour, not through grey
   ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
 }
 
 /* cx = centre, gy = feet. o: { phase, t, look, hurt (0..1 cracks), pure, squash, flash } */
-function drawUmbraBeast(cx, gy, s, o) {
-  const t = o.t, ph = o.phase, pure = !!o.pure;
-  const tint = pure ? '#ffd86b' : UMBRA_TINT[ph];
-  ctx.save();
-  ctx.translate(cx, gy); ctx.scale(s * (1 + (o.squash || 0)), s * (1 - (o.squash || 0)));
-  const alpha = ctx.globalAlpha;
-  softGlow(0, -30, 62, tint, .55);
-  /* smoke tendrils */
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 9; i++) {
-    const side = i - 4, sway = Math.sin(t * 2.2 + i * 1.7) * 9;
-    ctx.strokeStyle = i % 2 ? '#1c0730' : '#2b0b47';
-    ctx.lineWidth = 7 - Math.abs(side);
-    ctx.beginPath(); ctx.moveTo(side * 6, -22);
-    ctx.bezierCurveTo(side * 11, -14 + sway * .4, side * 9 + sway, -4, side * 12 + sway, ph === 1 ? 12 + Math.abs(sway) : 0);
-    ctx.stroke();
-  }
-  if (ph === 1 && !pure) {                       // storm wings
-    for (const d of [-1, 1]) {
-      const beat = Math.sin(t * 5) * 9;
-      poly(ctx, [[d * 16, -40], [d * 50, -66 + beat], [d * 64, -38 + beat], [d * 50, -36 + beat * .5], [d * 52, -20 + beat * .5], [d * 36, -28], [d * 34, -14], [d * 18, -26]], '#24093d');
-      ctx.strokeStyle = '#7aa8ff'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(d * 18, -40); ctx.lineTo(d * 50, -66 + beat); ctx.lineTo(d * 64, -38 + beat); ctx.stroke();
-    }
-  }
-  /* body: a breathing, ragged mass */
-  ctx.fillStyle = pure ? '#4a2c55' : '#150524';
-  ctx.beginPath();
-  for (let i = 0; i <= 26; i++) {
-    const a = i / 26 * TAU, rough = 1 + (i % 2 ? .1 : -.03) + Math.sin(t * 3 + i * 2.3) * .04;
-    const x = Math.cos(a) * 30 * rough, y = -28 + Math.sin(a) * 26 * rough;
-    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-  }
-  ctx.fill();
-  ctx.strokeStyle = tint; ctx.lineWidth = 1.2; ctx.globalAlpha = alpha * .6; ctx.stroke(); ctx.globalAlpha = alpha;
-  /* horns */
-  for (const d of [-1, 1]) {
-    ctx.fillStyle = pure ? '#e8d6a8' : '#3d1560';
-    ctx.beginPath(); ctx.moveTo(d * 10, -49);
-    ctx.quadraticCurveTo(d * 36, -56, d * 31, -80);
-    ctx.quadraticCurveTo(d * 27, -62, d * 21, -43);
-    ctx.fill();
-    disc(ctx, d * 31, -79, 1.8, 1.8, tint);
-  }
-  const look = clamp(o.look || 0, -1, 1) * 3;
-  /* eyes */
-  for (const d of [-1, 1]) {
-    const ex = d * 10 + look, ey = -37;
-    if (pure) {
-      ctx.strokeStyle = '#fff0b8'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(ex, ey - 1, 4, .2, Math.PI - .2); ctx.stroke();
-    } else {
-      softGlow(ex, ey, 11, tint, .9);
-      poly(ctx, [[ex - 6, ey - 3 - d * 2.5], [ex + 6, ey - 3 + d * 2.5], [ex + 3, ey + 3], [ex - 3, ey + 3]], '#fff');
-      disc(ctx, ex + look * .5, ey, 1.6, 2.6, tint);
-    }
-  }
-  if (!pure) {                                   // maw
-    const open = 4 + (o.roar || 0) * 8 + Math.sin(t * 4);
-    disc(ctx, look, -22, 13, open * .7, '#05010a');
-    for (let i = -2; i <= 2; i++) {
-      poly(ctx, [[look + i * 5 - 2, -22 - open * .6], [look + i * 5 + 2, -22 - open * .6], [look + i * 5, -22 - open * .6 + 4]], '#e9dcff');
-      poly(ctx, [[look + i * 5 - 2, -22 + open * .6], [look + i * 5 + 2, -22 + open * .6], [look + i * 5, -22 + open * .6 - 3]], '#e9dcff');
-    }
-  }
-  if (ph === 0 && !pure) {                       // armour that cracks as it takes hits
-    for (const [x, y, w] of [[-22, -16, 13], [22, -16, 13], [0, -51, 15], [0, -8, 16]]) {
-      poly(ctx, [[x - w, y], [x - w * .5, y - 8], [x + w * .5, y - 8], [x + w, y], [x, y + 6]], '#5d5a7a');
-      poly(ctx, [[x - w * .5, y - 8], [x + w * .5, y - 8], [x, y - 3]], '#8d89ad');
-    }
-    const cracks = Math.round((o.hurt || 0) * 8);
-    ctx.strokeStyle = '#ffb3f5'; ctx.lineWidth = 1;
-    for (let i = 0; i < cracks; i++) {
-      const x = [-22, 22, 0, 0][i % 4] + (hash2(i, 2) - .5) * 14, y = [-18, -18, -54, -10][i % 4];
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 4, y + 4); ctx.lineTo(x + 1, y + 7); ctx.lineTo(x + 6, y + 11); ctx.stroke();
-    }
-  }
-  if (ph === 2 && !pure) {                       // the exposed heart, on top: the target
-    const beat = 1 + Math.pow(Math.abs(Math.sin(t * 5)), 6) * .35;
-    softGlow(0, -55, 22 * beat, '#ff2bd6', .9);
-    disc(ctx, -4 * beat, -57, 5 * beat, 5 * beat, '#ff4fd8'); disc(ctx, 4 * beat, -57, 5 * beat, 5 * beat, '#ff4fd8');
-    poly(ctx, [[-9 * beat, -55], [9 * beat, -55], [0, -55 + 10 * beat]], '#ff4fd8');
-    disc(ctx, -4, -58, 1.6, 1.6, '#fff');
-  }
-  if (o.flash > 0) softGlow(0, -30, 48, '#ffffff', o.flash);
-  ctx.restore();
-}
+/* drawUmbraBeast itself is with the other pixel art, in 37-finish.js */
+
 
 Umbra.prototype.draw = function() {
   if (this.gone) return;
@@ -128,7 +43,7 @@ Umbra.prototype.draw = function() {
   }
   ctx.save();
   if (this.inv > 0 && this.inv < 1 && Math.floor(t * 16) % 2) ctx.globalAlpha = .65;
-  drawUmbraBeast(cx, gy, 1, { phase: this.phase, t, look: (p.x - cx) / 90, hurt: 1 - this.hp / this.maxHp, pure: dz, squash, roar, flash: clamp((this.inv - .15) * 1.2, 0, .5) * (this.hp < this.maxHp ? 1 : 0) });
+  drawUmbraBeast(cx, gy, .82, { phase: this.phase, t, look: (p.x - cx) / 90, hurt: 1 - this.hp / this.maxHp, pure: dz, squash, roar, flash: clamp((this.inv - .15) * 1.2, 0, .5) * (this.hp < this.maxHp ? 1 : 0) });
   ctx.restore();
   if (dz) {
     for (let i = 0; i < 10; i++) { const k = (t * .5 + i * .1) % 1; fourPoint(cx + Math.sin(i * 2.4 + t) * 40, gy - k * 90, 3 * (1 - k) + 1, '#fff3b0'); }

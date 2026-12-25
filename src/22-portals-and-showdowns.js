@@ -29,12 +29,12 @@ function drawPortal(p, t) {
   ctx.lineTo(cx + 17, floor); ctx.closePath(); ctx.clip();
   ctx.fillStyle = '#140a38'; ctx.fillRect(cx - 18, cy - 28, 36, 56);
   for (let i = 7; i >= 1; i--) {
-    const a = t * (1.2 + near) + i * .8;
+    const a = t * 1.2 + i * .8;                                // steady: getting closer brightens it, never spins it up
     disc(ctx, cx + Math.cos(a) * (8 - i) * .7, cy - 2 + Math.sin(a) * (8 - i) * .7, i * 2.9, i * 3.8,
       'hsla(' + (262 - i * 11 + Math.sin(t) * 14) + ',85%,' + (68 - i * 6 + near * 8) + '%,.9)', a * .25);
   }
   for (let arm = 0; arm < 3; arm++) for (let j = 2; j < 14; j++) {        // spiral arms
-    const a = t * (2.4 + near * 2) + arm * TAU / 3 + j * .34, r = j * 1.55;
+    const a = t * 2.4 + arm * TAU / 3 + j * .34, r = j * 1.55;
     ctx.fillStyle = 'rgba(220,250,255,' + (.85 - j * .055) + ')';
     ctx.fillRect(cx + Math.cos(a) * r * .8 - 1, cy - 2 + Math.sin(a) * r * 1.15 - 1, 2, 2);
   }
@@ -69,7 +69,7 @@ function drawPortal(p, t) {
 
   // motes drawn in from all around
   for (let i = 0; i < 14; i++) {
-    const k = 1 - ((t * (.45 + near * .5) + i * .137) % 1), a = i * 2.4 + t * .6;
+    const k = 1 - ((t * .5 + i * .137) % 1), a = i * 2.4 + t * .6;
     ctx.fillStyle = 'rgba(' + (i % 3 ? '190,245,255,' : '255,240,160,') + (1 - k) * glow + ')';
     ctx.fillRect(cx + Math.cos(a) * k * 40, cy + Math.sin(a) * k * 36, 2, 2);
   }

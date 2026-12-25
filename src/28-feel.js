@@ -128,7 +128,7 @@ function Player_attack__tricks(previous) {
 
 function Player_update__tricks(previous, dt) {
   this.digRest = Math.max(0, (this.digRest || 0) - dt);
-  skyMoves(this, dt); tuckTick(this);
+  skyMoves(this, dt); tuckTick(this); tickRings(this);
   if (this.oops) { oopsTick(this, dt); return; }
   if (this.under) { digTick(this, dt); return; }
   if (this.form !== 'rabbit') this.dig = null;
@@ -263,7 +263,7 @@ function Player_draw__feel(previous) {
     ctx.save(); ctx.translate(cx + ox, by); ctx.scale(sx, sy); ctx.translate(-cx, -by);
     previous.call(this); ctx.restore();
   } else previous.call(this);
-  drawMeters(this); drawSkyRing(this);
+  drawMeters(this); drawPowerBars(this); drawSkyRing(this);
   if (this.pound && this.diving) for (const k of [-1, 1]) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(cx + k * 9, by - 34, 1.5, 14); }
 }
 

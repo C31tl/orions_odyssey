@@ -187,8 +187,8 @@ function drawMap() {
 
   const kings = [0, 1, 2, 3, 4].filter(b => levelDone(b, 6)).length, ux = 438, uy = 52, ready = allKingsFreed();
   softGlow(ux, uy, ready ? 34 + Math.sin(t * 4) * 4 : 24, '#b44dff', ready ? .9 : .45);
-  for (let i = 0; i < 3; i++) { ctx.strokeStyle = ['#3b0b52', '#6a1f9a', '#a24be0'][i]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ux, uy, 17 - i * 4.5, t * (1.2 + i * .6), t * (1.2 + i * .6) + 4.4); ctx.stroke(); }
-  disc(ctx, ux - 4, uy - 1, 2, 1.4, '#ff3df0'); disc(ctx, ux + 4, uy - 1, 2, 1.4, '#ff3df0');
+  poly(ctx, [[ux - 27, uy + 20], [ux - 14, uy + 12], [ux + 6, uy + 14], [ux + 27, uy + 19], [ux + 12, uy + 25], [ux - 14, uy + 26]], '#1d0c30');     // a bare black rock, and the one who waits there
+  drawUmbraBeast(ux, uy + 19, .42, { phase: 0, t, look: -.8 });
   for (let i = 0; i < 5; i++) disc(ctx, ux - 16 + i * 8, uy + 23, 2.6, 2.6, i < kings ? '#ffd23f' : '#3b3f63');
   if (ready) UI.button(ux - 40, uy + 29, 80, 18, Save.finalDone ? 'Rematch' : 'Face Umbra', () => startUmbra(), { size: 9, color: '#7a1fa2' });
   else text('Umbra: free 5 Kings', ux, uy + 29, 6, '#d9c4ff', 'center');
@@ -217,7 +217,7 @@ function shopStock(b) {
       sold: owned >= 3, buy: () => { Save.upgrades.hearts = owned + 1; } },
     { icon: s.id, name: s.name, desc: s.desc, price: s.price, relic: true,
       sold: !!Save.upgrades[s.id], buy: () => { Save.upgrades[s.id] = true; } },
-    { icon: 'star', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 10, relic: true,
+    { icon: 'daze', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 10, relic: true,
       sold: !!Save.upgrades.daze, buy: () => { Save.upgrades.daze = true; } },
     { icon: 'speed', name: 'Speed Berry  \u00d7' + Save.items.speed, desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.speed += 2; } },
@@ -599,12 +599,7 @@ function drawGameOver() {                              // night falls, the shado
   /* the shadow itself, rising out of the hills */
   const cx = W / 2, hy = 126 + (1 - rise) * 60 + Math.sin(t * .6) * 3;
   softGlow(cx, hy - 8, 150, '#c04bff', .34);
-  for (let i = 0; i < 9; i++) { const a = -Math.PI + i / 8 * Math.PI, w = Math.sin(t * .9 + i * 1.7) * 9; disc(ctx, cx + Math.cos(a) * (98 + w), hy + 34 + Math.sin(a) * (44 + w * .6), 42, 32, '#1a0830'); }
-  const head = [[-88, 110], [-80, 24], [-62, -8], [-70, -64], [-36, -30], [-14, -38], [14, -38], [36, -30], [70, -64], [62, -8], [80, 24], [88, 110]].map(([x, y]) => [cx + x + Math.sin(t * .8 + y * .05) * 2, hy + y]);
-  poly(ctx, head, '#12051f');
-  ctx.strokeStyle = 'rgba(208,110,255,.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); head.slice(1, -1).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-  const blink = Math.sin(t * .8) > .985 ? .12 : 1;
-  for (const d of [-1, 1]) { softGlow(cx + d * 30, hy + 4, 32, '#ff4bd8', .75); poly(ctx, [[cx + d * 12, hy + 8], [cx + d * 28, hy + 4 - 7 * blink], [cx + d * 50, hy - 9 * blink], [cx + d * 37, hy + 4 + 6 * blink]], '#ff8cf0'); poly(ctx, [[cx + d * 19, hy + 6], [cx + d * 29, hy + 4 - 4 * blink], [cx + d * 42, hy - 5 * blink], [cx + d * 33, hy + 4 + 3 * blink]], '#fff'); }
+  drawUmbraBeast(cx, hy + 126, 1.72, { phase: 0, t: t * .7, look: Math.sin(t * .3) * .5, shade: true });      // Umbra itself, watching over the hills
 
   /* the land you were fighting for, in silhouette */
   const range = (seed, y0, amp, c, plants) => {
@@ -726,7 +721,7 @@ function drawDownload() {
   text('Version ' + GAME_VERSION + '  \u2022  updates itself, plays offline too', W / 2, 42, 8, '#e8dcff', 'center');
   BUILDS.forEach((b, i) => {
     const x = W / 2 - 214 + i * 222;
-    panel(x, 58, 206, 172, 'rgba(24,14,48,.94)', '#8a5cff');
+    panel(x, 58, 206, 172);
     drawComputer(x + 103, 68, b.os === 'Mac');
     text(b.os, x + 103, 110, 14, '#fff', 'center');
     text(b.need, x + 103, 128, 7, '#cfd8ff', 'center');

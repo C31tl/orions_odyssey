@@ -13,7 +13,8 @@ const LEGS = {
         const x = 10 + i * 8;
         for (let h = -3; h <= low; h++) g.run(x, h, 2, '#');
         for (let h = low + gap + 1; h <= 14; h++) g.run(x, h, 2, '#');
-        g.coins(x, low + 3, 2);
+        g.put(x - 1, low + 3, '9');
+        g.coins(x + 1, low + 3, 1);
       });
     }];
   },
@@ -73,11 +74,40 @@ function addRelay(st, legs, hard) {
   });
 }
 
-/* open sky: small wings never tire here */
+/* open sky: a warm ring hangs before every gap, and flying through it rests tired wings */
 const inOpenSky = p => !!(G.level && G.level.skies && G.level.skies.some(([a, b]) => p.x > a * T && p.x < b * T));
+
+const SKY_FLAPS = 6;
+const wingBeats = p => inOpenSky(p) ? Math.max(SKY_FLAPS, ANIMALS[p.form].flaps) : ANIMALS[p.form].flaps;
+
+function skyRings() {                                      // read out of the map once, on arrival
+  const L = G.level; if (L.rings) return L.rings;
+  L.rings = [];
+  for (const [a, b] of L.skies || []) for (let x = a - 4; x < b + 3; x++) for (let y = 0; y < ROWS; y++) if (L.grid[y] && L.grid[y][x] === '9') { L.grid[y][x] = ' '; L.rings.push({ x: x * T + 8, y: y * T + 8, lit: -9 }); }
+  return L.rings;
+}
+
+function tickRings(p) {
+  if (!G.level || !G.level.skies) return;
+  for (const r of skyRings()) {
+    if (Math.abs(mid(p) - r.x) > 11 || Math.abs(p.y + p.h / 2 - r.y) > 34 || G.time - r.lit < 1.5) continue;
+    r.lit = G.time; p.flaps = 0; Sound.play('coin'); burst(r.x, r.y, '#ffe9a0', 10, 70);
+  }
+}
+
+function drawRings(t) {
+  for (const r of skyRings()) {
+    const k = clamp((G.time - r.lit) / .5, 0, 1), s = 1 + (1 - k) * .3, pale = G.time - r.lit < 1.5 ? .35 : 1;
+    ctx.globalAlpha = pale; softGlow(r.x, r.y, 26, '#ffe08a', .35);
+    for (const [w, c] of [[3.4, '#b9791e'], [1.8, '#ffe08a']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(r.x, r.y, 8 * s, 25 * s + Math.sin(t * 3 + r.x), 0, 0, TAU); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) { const u = (t * .7 + i / 3) % 1; ctx.fillStyle = 'rgba(255,240,190,' + (1 - u) + ')'; ctx.fillRect(r.x - 5 + i * 4, r.y + 22 - u * 44, 2, 3); }
+    ctx.globalAlpha = 1;
+  }
+}
 
 function drawOpenSky(t) {
   if (!G.level || !G.level.skies) return;
+  drawRings(t);
   for (const [a, b] of G.level.skies) for (let i = 0; i < 16; i++) {
     const w = (b - a) * T, k = (t * (.10 + hash2(i, 3) * .08) + hash2(i, 1)) % 1, x = a * T + k * w, y = (SURFACE - 13 + hash2(i, 2) * 13) * T + Math.sin(t * 2 + i) * 5;
     if (isSolidTile(tileAt(Math.floor(x / T), Math.floor(y / T)))) continue;

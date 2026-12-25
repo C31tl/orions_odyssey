@@ -405,8 +405,8 @@ function drawMapOrion(t) {
     lift = Math.sin(k * Math.PI) * 34 - (k > .5 ? (k - .5) * 8 : 0); spin = k * TAU; size = 1 - clamp((k - .7) / .3, 0, 1) * .8;
   }
   const walking = map.moving && !map.enter;
-  const pose = map.enter ? 'jump' : walking ? ['run1', 'idle', 'run2', 'idle'][Math.floor(t * 12) % 4] : 'idle';
-  const bob = walking ? Math.abs(Math.sin(t * 19)) * 2 : Math.sin(t * 3) * .5 + .5;
+  const pose = map.enter ? 'jump' : walking ? walkPose(t * 20) : 'idle';
+  const bob = walking ? 0 : Math.sin(t * 3) * .5 + .5;
   disc(ctx, x, y + 3, 8 - lift * .1, 3, 'rgba(0,0,0,.35)');
   ctx.save();
   ctx.translate(x, y + 3 - lift - bob - 14);

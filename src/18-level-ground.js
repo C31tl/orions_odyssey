@@ -382,7 +382,10 @@ const MARKS = {
   caravan: [330, (i) => { disc(ctx, 0, 30, 210, 66, '#b98c50'); for (let k = 0; k < 3; k++) { const x = -60 + k * 54, y = -36 + Math.abs(k - 1) * 4; disc(ctx, x, y - 20, 17, 9, '#5c3c24'); disc(ctx, x - 3, y - 29, 8, 7, '#5c3c24'); ctx.fillStyle = '#5c3c24'; ctx.fillRect(x + 12, y - 38, 5, 18); ctx.fillRect(x + 12, y - 40, 11, 6); for (const d of [-13, -6, 5, 11]) ctx.fillRect(x + d, y - 14, 3, 16); ctx.fillStyle = '#b8442c'; ctx.fillRect(x - 10, y - 30, 14, 6); } }]
 };
 
-function drawLandmarks(b, camX, t) {
+/* how far the view has risen above its resting height: distance sinks by its share of that */
+const sceneLift = camY => G.screen === 'play' && G.cam ? clamp(((SURFACE + 4) * T - VH / zoomNow()) - camY, 0, 240) * zoomNow() : 0;
+
+function drawLandmarks(b, camX, camY, t) {
   const [gap, paint] = MARKS[b.landmark];
   ctx.save();
   ctx.translate(-OX, -OY);
@@ -391,7 +394,7 @@ function drawLandmarks(b, camX, t) {
     g.addColorStop(0, b.grade[0]); g.addColorStop(1, b.grade[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   }
-  const scroll = camX * .28, first = Math.floor((scroll - gap) / gap), base = VH - BASE_H + 244;
+  const scroll = camX * DEPTH[2], first = Math.floor((scroll - gap) / gap), base = VH - BASE_H + 244 + sceneLift(camY) * DEPTH[2];
   for (let i = first; i * gap - scroll < VW + gap; i++) {
     ctx.save();
     ctx.translate(i * gap - scroll + gap * .5, base);
@@ -468,7 +471,7 @@ function drawCave(b, camX, t) {
 function drawBackground__scenery(previous, b, camX, camY, t) {
   if (b.cave) { drawCave(b, camX, t); return; }
   previous(b, camX, camY, t);
-  if (b.landmark) drawLandmarks(b, camX, t);
+  if (b.landmark) drawLandmarks(b, camX, camY, t);
 }
 
 function drawDesertCycle__scenery(previous) { if (!G.biome || !G.biome.cave) previous(); }

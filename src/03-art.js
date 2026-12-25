@@ -506,7 +506,8 @@ function makeOrion(pose, outfit, mask) {
       if (over) row = [...row].map((ch, x) => over[x] && over[x] !== '.' ? over[x] : ch).join('');
     return row;
   });
-  return rasterize(rows, Object.assign({}, ORION_COLORS, o.colors, m.colors || {}));
+  const cols = Object.assign({}, ORION_COLORS, o.colors, m.colors || {}); cols.P = shadeHex(cols.p, -12); cols.K = shadeHex(cols.k, -26);
+  return rasterize(rows, cols);
 }
 
 let wornKey = 'classic|none';
@@ -552,7 +553,7 @@ function drawWardrobe() {
   drawCoin(W - 70, 16, G.time);
   text(String(Save.coins), W - 60, 10, 11, '#ffd23f');
   panel(10, 34, 100, 196, 'rgba(25,18,50,.93)');
-  drawSprite(orionSprites[Math.floor(G.time * 6) % 2 ? 'run1' : 'run2'], 60, 196, 4.6, false);
+  drawSprite(orionSprites[walkPose(G.time * 15)], 60, 196, 4.6, false);
   text('Wearing', 60, 208, 8, '#bfe9ff', 'center');
   const card = (slot, item, x, y, w) => {
     const worn = Save[slot] === item.id, owned = ownsSkin(item);
@@ -702,70 +703,3 @@ function drawLock(x, y) {
   ctx.fillRect(x - 2, y + 1, 4, 8);
 }
 
-function drawItemIcon(kind, x, y, t) {
-  switch (kind) {
-    case 'speed':
-      ctx.fillStyle = '#ffe45c';
-      ctx.beginPath();
-      ctx.moveTo(x + 2, y - 8); ctx.lineTo(x - 5, y + 2); ctx.lineTo(x, y + 2);
-      ctx.lineTo(x - 2, y + 9); ctx.lineTo(x + 6, y - 2); ctx.lineTo(x + 1, y - 2);
-      ctx.fill();
-      break;
-    case 'shield':
-      ctx.fillStyle = '#5ac8ff';
-      ctx.beginPath();
-      ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y - 7); ctx.lineTo(x + 7, y + 1);
-      ctx.lineTo(x, y + 9); ctx.lineTo(x - 7, y + 1);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(x - 1, y - 4, 2, 8);
-      ctx.fillRect(x - 4, y - 1, 8, 2);
-      break;
-    case 'star':
-      drawStar(x, y, 9, t, '#ff8df2');
-      break;
-    case 'heart':
-      drawHeart(x - 4, y - 4, true);
-      break;
-    case 'magnet':
-      ctx.strokeStyle = '#ff4d4d';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI);
-      ctx.stroke();
-      ctx.fillStyle = '#ddd';
-      ctx.fillRect(x - 8, y - 7, 4, 7);
-      ctx.fillRect(x + 4, y - 7, 4, 7);
-      break;
-    case 'boots':
-      ctx.fillStyle = '#ff9f1c';
-      ctx.fillRect(x - 5, y - 8, 7, 12);
-      ctx.fillRect(x - 5, y + 1, 13, 6);
-      ctx.fillStyle = '#fff6b0';
-      ctx.fillRect(x - 5, y - 5, 7, 2);
-      break;
-    case 'cloak':
-      ctx.fillStyle = '#3fae49';
-      ctx.beginPath();
-      ctx.moveTo(x, y - 9); ctx.quadraticCurveTo(x + 13, y, x, y + 9);
-      ctx.quadraticCurveTo(x - 13, y, x, y - 9);
-      ctx.fill();
-      ctx.fillStyle = '#c9f7a1';
-      ctx.fillRect(x - 0.5, y - 7, 1, 14);
-      break;
-    case 'scarf':
-      ctx.fillStyle = '#e63946';
-      ctx.fillRect(x - 8, y - 6, 16, 6);
-      ctx.fillRect(x + 1, y, 6, 10);
-      ctx.fillStyle = '#ffba08';
-      ctx.fillRect(x + 1, y + 6, 6, 2);
-      break;
-    case 'soles':
-      ctx.fillStyle = '#d9a35b';
-      ctx.fillRect(x - 8, y - 1, 16, 7);
-      ctx.fillStyle = '#7a4a21';
-      ctx.fillRect(x - 8, y + 5, 16, 3);
-      ctx.fillRect(x - 3, y - 7, 6, 6);
-      break;
-  }
-}

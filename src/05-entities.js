@@ -470,6 +470,7 @@ class Enemy {
       this.vx = approach(this.vx, 0, 300 * dt);
       this.vy = Math.min(this.vy + GRAV * dt, 500);
       moveBody(this, dt, false);
+      this.offThorns(dt);
       if (this.daze <= 0) {
         this.state = 'active';
         this.inv = 0.6;
@@ -491,6 +492,7 @@ class Enemy {
       this.vx = approach(this.vx, 0, 240 * dt);
       this.vy = Math.min(this.vy + GRAV * dt, 500);
       moveBody(this, dt, false);
+      this.offThorns(dt);
       this.checkFall();
       return;
     }
@@ -517,16 +519,9 @@ class Enemy {
     switch (this.a.ai) {
       case 'hopper':
         if (this.onGround) {
-          this.vx = approach(this.vx, 0, 500 * dt);
+          this.vx = approach(this.vx, 0, 1400 * dt);          // lands and stays put
           this.cool -= dt;
-          if (this.cool <= 0) {
-            let nextDir = see ? (Math.sign(dx) || this.dir) : (Math.random() < 0.7 ? this.dir : -this.dir);
-            this.dir = nextDir;
-            if (this.edgeAhead(3)) this.dir = -this.dir;
-            this.vx = this.edgeAhead(3) ? 0 : this.dir * 70 * hard;
-            this.vy = -250;
-            this.cool = rand(1.1, 1.9);
-          }
+          if (this.cool <= 0) this.hop(see ? Math.sign(dx) || this.dir : Math.random() < 0.7 ? this.dir : -this.dir, see, hard);
         }
         break;
       case 'charger':
@@ -562,6 +557,7 @@ class Enemy {
       this.rushFx = .55;
       enemyFX(this, 'dash', this.x + this.w / 2, this.y + this.h * .55, this.dir, '#ffcf66');
     }
+    if ((this.thrown = Math.max(0, (this.thrown || 0) - dt)) > 0 && !this.onGround) this.vx = this.dir * 120;
     const oldX = this.x;
     if (this.rest > 0) { this.rest -= dt; if (this.onGround) this.vx = 0; }
     this.vy = Math.min(this.vy + GRAV * dt, 500);
@@ -586,6 +582,7 @@ class Enemy {
       }
     } else this.stuckTime = Math.max(0, this.stuckTime - dt * 2);
     this.lastMoveX = this.x;
+    this.offThorns(dt);
     this.checkFall();
   }
   edgeAhead(tiles) {
@@ -673,6 +670,36 @@ Enemy.prototype.turn = function (d) {
   return true;
 };
 
+/* a hopper looks at where it will come down, not just at the next step: every tile on the way must be good ground */
+Enemy.prototype.clearHop = function (dir, reach) {
+  const row = Math.floor((this.y + this.h + 4) / T);
+  for (let d = 6; d <= reach + 12; d += 6) {
+    const tx = Math.floor((this.x + this.w / 2 + dir * d) / T), under = tileAt(tx, row), here = tileAt(tx, row - 1);
+    if (!(isSolidTile(under) || ONEWAY[under]) || here === '^' || here === 'T' || isSolidTile(here) || here === '~' || here === 'q') return false;
+  }
+  return true;
+};
+Enemy.prototype.hop = function (want, see, hard) {
+  const lift = see ? 235 : 185, air = lift * 2 / GRAV;                                  // small hops when at ease, bigger ones after you
+  for (const speed of [70 * hard, 40]) for (const d of [want, -want]) {
+    if (!this.clearHop(d, speed * air)) continue;
+    this.dir = d; this.vx = d * speed; this.vy = -lift; this.hopVx = this.vx;
+    this.bouts = (this.bouts || 0) + 1; this.cool = see ? rand(.8, 1.3) : this.bouts % 3 ? rand(.12, .3) : rand(1.2, 2.6);   // two or three hops, then a rest
+    return;
+  }
+  this.dir = want; this.vx = 0; this.cool = rand(.8, 1.6);                              // hemmed in: just look the other way
+};
+
+/* nobody stands about on thorns: jump clear, and if that fails, come back at home */
+Enemy.prototype.offThorns = function (dt) {
+  const tx = Math.floor((this.x + this.w / 2) / T), ty = Math.floor((this.y + this.h - 2) / T);
+  if (!this.onGround || tileAt(tx, ty) !== '^') { if (this.onGround) this.pricked = 0; return; }
+  this.pricked = (this.pricked || 0) + 1;
+  if (this.pricked > 3) { burst(this.x + 7, this.y + 6, '#cbb6ff', 10, 70); this.x = this.hx; this.y = this.hy; this.vx = this.vy = 0; this.pricked = 0; this.onGround = false; return; }
+  let way = Math.sign(this.hx - this.x) || 1;
+  for (let k = 1; k < 9; k++) { const free = d => { const u = tileAt(tx + d * k, ty); return u !== '^' && !isSolidTile(u) && isSolidTile(tileAt(tx + d * k, ty + 1)); }; if (free(way)) break; if (free(-way)) { way = -way; break; } }
+  this.dir = way; this.vx = way * 120; this.vy = -290; this.onGround = false; this.thrown = .5;
+};
 Enemy.prototype.patrol = function () {
   if (!this.onGround || !this.edgeAhead(1)) return;
   this.turn(-this.dir);

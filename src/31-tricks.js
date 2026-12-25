@@ -106,17 +106,41 @@ function drawMeters(p) {
   if (p.form === 'owl') { const k = p.owlLiftEnergy / OWL.energy; if (!p.onGround || k < 1) thinBar(cx, p.y - 20, 24, k, k > .3 ? '#bfe2ff' : low); }
   else if (a.climb && p.grip < GRIP) { const k = p.grip / GRIP; thinBar(cx, p.y - 20, 20, k, k > .3 ? '#9dff8a' : low); }
   else if (p.form === 'rabbit' && p.digRest > 0) thinBar(cx, p.y - 20, 16, 1 - p.digRest / DIG.rest, '#ffd29a');
-  else if (a.flaps && !p.onGround && !p.inWater) for (let i = 0; i < a.flaps; i++) {      // one dot for each flap left
-    ctx.fillStyle = i < a.flaps - p.flaps ? '#fff' : 'rgba(255,255,255,.25)';
-    ctx.fillRect(Math.round(cx - a.flaps * 2) + i * 4, Math.round(p.y - 20), 3, 3);
+  else if (a.flaps && !p.onGround && !p.inWater) for (let i = 0; i < wingBeats(p); i++) {      // one dot for each flap left
+    ctx.fillStyle = i < wingBeats(p) - p.flaps ? '#fff' : 'rgba(255,255,255,.25)';
+    ctx.fillRect(Math.round(cx - wingBeats(p) * 2) + i * 4, Math.round(p.y - 20), 3, 3);
+  }
+}
+
+/* ---------- how long a power-up has left ---------- */
+const POWER_LASTS = { speed: 10, star: 8 };
+const powerSecs = (p, k) => k === 'shield' ? null : k === 'speed' ? p.speedTime : DevTools.invincible ? 999 : p.starTime;          // a shield lasts until it is hit
+const powerColor = s => s === null || s > 3 ? '#7dffb0' : Math.floor(G.time * 6) % 2 ? '#fff' : '#ff8a6a';
+
+/* the same bar follows you, so there is no need to look away; it counts the last three seconds aloud */
+function drawPowerBars(p) {
+  if (DevTools.invincible) return;
+  let y = p.y - 26;
+  for (const k of ['speed', 'star']) {
+    const s = powerSecs(p, k); if (!(s > 0) || s > 99) continue;
+    thinBar(p.x + p.w / 2, y, 24, s / POWER_LASTS[k], s > 3 ? (k === 'speed' ? '#ffe45c' : '#ff9af0') : powerColor(s)); y -= 5;
+  }
+}
+
+function tickPowers(p, dt) {
+  for (const k of ['speed', 'star']) {
+    if (DevTools.invincible) return;
+    const s = powerSecs(p, k), after = s - dt; if (!(s > 0) || s > 99) continue;
+    if (after <= 0) { Sound.play('deny'); floatText(p.x, p.y - 14, k === 'speed' ? 'Speed is over' : 'Comet is over', '#ffd29a'); }
+    else if (s <= 3.02 && Math.ceil(after) < Math.ceil(s)) Sound.play('tick');
   }
 }
 
 /* ---------- power-up slots: a slot never moves or changes hands while you are in a stage ---------- */
 function powerSlots() {
   const key = [G.biomeIndex, G.levelIndex, G.stageIndex, G.umbraFight ? 1 : 0].join('.');
-  if (G.slotKey !== key || !G.slots) { G.slotKey = key; G.slots = POWER_UPS.filter(powerHeld).reverse(); }
-  for (const k of POWER_UPS) if (powerHeld(k) && !G.slots.includes(k)) G.slots.push(k);
+  if (G.slotKey !== key || !G.slots) { G.slotKey = key; G.slots = []; }
+  G.slots = POWER_UPS.filter(k => powerHeld(k) || G.slots.includes(k));                                  // always in the order of their keys: 1, 2, 3
   return G.slots;
 }
 

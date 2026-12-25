@@ -7,8 +7,13 @@ const Pad = { was: {}, seen: false, at: 0 };
 const PAD_BUTTONS = { 0: 'PadA', 1: 'PadB', 2: 'PadX', 3: 'PadY', 4: 'PadL1', 5: 'PadR1', 6: 'PadL2', 7: 'PadR2', 8: 'PadSelect', 9: 'PadStart', 12: 'PadUp', 13: 'PadDown', 14: 'PadLeft', 15: 'PadRight' };
 for (const [name, ...codes] of [['left', 'PadLeft'], ['right', 'PadRight'], ['up', 'PadUp'], ['downk', 'PadDown'], ['jump', 'PadA'], ['ok', 'PadA'], ['attack', 'PadX', 'PadR2'], ['possess', 'PadY'], ['release', 'PadB'], ['pause', 'PadStart'], ['item1', 'PadL1'], ['item2', 'PadR1'], ['item3', 'PadL2']]) Keys.map[name].push(...codes);
 
+function padList() {                                       // some pages that embed the game forbid controllers: then there are none
+  if (Pad.barred || !navigator.getGamepads) return [];
+  try { return navigator.getGamepads() || []; } catch (e) { Pad.barred = true; return []; }
+}
+
 function pollPad() {
-  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  const list = padList();
   const pad = [...list].find(p => p && p.connected && p.buttons.length >= 10);
   const now = {};
   if (pad) {

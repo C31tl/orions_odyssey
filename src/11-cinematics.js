@@ -164,7 +164,7 @@ const STORY = [
       ctx.arc(360, 185, 92, Math.PI, 0);
       ctx.fill();
       const x = lerp(30, 320, clamp(t / 6.5, 0, 1));
-      drawSprite(orionSprites[Math.floor(t * 7) % 2 ? 'run1' : 'run2'], x, 188, 3.2, false);
+      drawSprite(orionSprites[walkPose(t * 16)], x, 188, 3.2, false);
     } }
 ];
 
@@ -187,7 +187,7 @@ function startEnding() {
 
 /* ---------- credits ---------- */
 const CREDITS = [
-  ['ORION\u2019S ODYSSEY', 22, '#ffcf4d'], ['', 10], ['A TL Studios Game', 12, '#fff'], ['', 26],
+  ['logo', 60, ''], ['A TL Studios Game', 12, '#fff'], ['', 26],
   ['Starring', 10, '#8fd6f5'], ['Orion, the Spiritwalker', 12, '#fff'], ['Juniper, a very good lynx', 12, '#fff'], ['', 22],
   ['The Kings', 10, '#8fd6f5'], ['King Thistlefoot', 11, '#fff'], ['King Aurelion', 11, '#fff'], ['King Oakenpaw', 11, '#fff'], ['Emperor Waddleton', 11, '#fff'], ['King Sandsting', 11, '#fff'], ['', 22],
   ['The Animals', 10, '#8fd6f5'], ['Rabbit, Songbird, Squirrel, Lynx', 10, '#fff'], ['Cheetah, Lion, Elephant, Giraffe', 10, '#fff'], ['Wolf, Owl, Bear, Monkey, Gorilla, Hawk', 10, '#fff'], ['Penguin, Seal, Polar Bear', 10, '#fff'], ['Camel, Scorpion, Snake', 10, '#fff'], ['Fox, Hedgehog, Bat, Hyena', 10, '#fff'], ['and the coveted Golden Sheep', 10, '#ffd23f'], ['', 22],
@@ -205,7 +205,8 @@ function drawCredits() {
   for (const c of CREDITS) total += c[1] + 7;
   let y = H - Math.min(t * 30, total + H * 0.55);
   for (const [str, size, color] of CREDITS) {
-    if (str && y > -30 && y < H) text(str, W / 2, y, size, color, 'center');
+    if (str === 'logo') { if (y > -80 && y < H + OY) ctx.drawImage(nameArt(), W / 2 - 190, y - 8, 380, 74); }
+    else if (str && y > -30 && y < H) text(str, W / 2, y, size, color, 'center');
     y += size + 7;
   }
   if (Keys.is('jump')) G.screenTime += STEP * 3;

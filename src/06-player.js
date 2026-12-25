@@ -135,7 +135,7 @@ class Player {
   hurt(fromX) {
     if (this.inv > 0 || this.starTime > 0 || G.ending || this.oops || this.under || G.dying) return;
     if (this.shield) {
-      this.shield = false;
+      this.shield = false; shieldBreaks(this);
       this.inv = 1.2;
       floatText(this.x, this.y - 12, 'Shield broke!', '#5ac8ff');
       Sound.play('break');
@@ -291,6 +291,7 @@ class Player {
     this.attackCool -= dt;
     this.morph = Math.max(0, this.morph - dt);
     this.squash = approach(this.squash, 0, dt * 3);
+    tickPowers(this, dt);
     this.speedTime = Math.max(0, this.speedTime - dt);
     this.starTime = Math.max(0, this.starTime - dt);
     if (this.attackTime > 0) this.attackTime -= dt;
@@ -436,8 +437,8 @@ class Player {
         this.riding = null;
         this.squash = -0.25;
         Sound.play('jump');
-      } else if (jumpHit && this.form && a.flaps && this.flaps < a.flaps) {
-        if (!inOpenSky(this)) this.flaps++;
+      } else if (jumpHit && this.form && a.flaps && this.flaps < wingBeats(this)) {
+        this.flaps++;
         this.leapt = false;
         this.vy = -265;
         this.buffer = 0;
@@ -573,22 +574,14 @@ class Player {
     return false;
   }
   draw() {
-    if (this.inv > 0 && Math.floor(this.t * 16) % 2 && this.morph <= 0) return;
+    if (this.inv > 0 && !(this.starTime > 0) && Math.floor(this.t * 16) % 2 && this.morph <= 0) return;
     const cx = this.x + this.w / 2, by = this.y + this.h + 1;
     const moving = Math.abs(this.vx) > 20;
     const sx = 1 + this.squash * 0.6, sy = 1 - this.squash * 0.6;
-    if (this.starTime > 0) {
-      ctx.fillStyle = 'hsla(' + (this.t * 300 % 360) + ',100%,65%,.35)';
-      ctx.beginPath();
-      ctx.arc(cx, this.y + this.h / 2, 20, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawBehindPowers(this);
     if (this.form) {
       const a = this.stats;
-      ctx.fillStyle = 'rgba(61,245,255,.18)';
-      ctx.beginPath();
-      ctx.arc(cx, this.y + this.h / 2, 16 + Math.sin(this.t * 4) * 2, 0, Math.PI * 2);
-      ctx.fill();
+      softGlow(cx, this.y + this.h / 2, 21 + Math.sin(this.t * 4) * 1.5, '#3df5ff', .32);          // the spirit within, a soft light rather than a bubble
       let scx = sx, scy = sy;
       if (this.sliding || this.tuck) {
         scx = 1.25;
@@ -601,20 +594,13 @@ class Player {
       } else drawAnimal(this.form, cx, by, 1.25, this.dir < 0, this.inWater ? (this.swim || 0) * .5 : this.t, 'orion', moving || this.climbing || this.inWater, scx, scy);
       drawStar(cx, this.y - (this.form === 'owl' ? 11 : a.small || this.sliding ? 12 : 11), 3.5, this.t, '#ffcf4d');
     } else {
-      let pose = 'idle';
+      let pose = 'idle'; const steps = strideOf(this);
       if (!this.onGround && !this.inWater) pose = 'jump';
       else if (this.inWater) pose = ['run1', 'jump', 'run2', 'jump'][Math.floor((this.swim || 0) * 2.6) % 4];     // kicking
-      else if (moving) pose = ['run1', 'idle', 'run2', 'idle'][Math.floor(this.t * 13) % 4];
-      const bob = this.inWater ? 0 : pose === 'run1' || pose === 'run2' ? 1 : !moving && this.onGround && Math.sin(this.t * 3) > .6 ? .5 : 0;
-      drawSprite(orionSprites[pose], cx + this.dir * 1, by - bob, 1, this.dir < 0, sx, sy);
+      else if (moving) pose = walkPose(steps);
+      drawSprite(orionSprites[pose], cx + this.dir * 1, by, 1, this.dir < 0, sx, sy);
     }
-    if (this.shield) {
-      ctx.strokeStyle = 'rgba(90,200,255,.85)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(cx, this.y + this.h / 2, 19, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    drawBeforePowers(this);
   }
 }
 

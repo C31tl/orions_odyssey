@@ -60,6 +60,7 @@ Umbra.prototype.draw = layered(Umbra.prototype.draw,
 drawBackground = layered(drawBackground,
   drawBackground__finale,
   drawBackground__scenery,
+  drawBackground__places,
   drawBackground__sharpScenery);
 Umbra.prototype.takeHit = layered(Umbra.prototype.takeHit,
   Umbra_takeHit__umbraHits,
@@ -189,3 +190,9 @@ drawHUD = layered(drawHUD,
   drawHUD__task);
 drawComplete = layered(drawComplete,
   drawComplete__task);
+drawEffects = layered(drawEffects,
+  drawEffects__places);
+drawAmbient = layered(drawAmbient,
+  drawAmbient__places);
+useItem = layered(useItem,
+  useItem__pop);

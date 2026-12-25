@@ -22,13 +22,15 @@ function drawAmbient(b, t, subtle = false) {
   ctx.restore();
 }
 
+const drift = (v, by) => ((v + by) % 1 + 1) % 1;
 function paintAmbient(b, t, subtle) {
+  const live = G.screen === 'play' && G.cam, cx = live ? G.cam.x * .9 : 0, cy = live ? G.cam.y * .9 : 0;       // they hang in the air you walk through, not on the glass
   const kind = b.particle;
   // Gameplay ambience stays restrained so it does not compete with hazards,
   // enemies, or ability effects. Title/results screens retain the richer pass.
   const count = kind === 'petal' ? (subtle ? 0 : 8) : subtle ? 8 : 28;
   for (let i = 0; i < count; i++) {
-    const sx = hash2(i, 41), sy = hash2(i, 42), sp = 0.5 + hash2(i, 43);
+    const sx = drift(hash2(i, 41), -cx / W), sy = drift(hash2(i, 42), -cy / H), sp = 0.5 + hash2(i, 43);
     let x, y;
     if (kind === 'snow') {
       x = (sx * W + Math.sin(t + i) * (subtle ? 7 : 14) + W) % W;
@@ -140,10 +142,11 @@ function drawJuniper(x, y, scale, flip, t, mode, moving) {
 }
 
 function drawTiles(t) {
-  const b = G.biome, L = G.level;
+  const home = G.biome, L = G.level;
   const c0 = Math.max(0, Math.floor(G.cam.x / T) - 1);
   const c1 = Math.min(L.w - 1, c0 + Math.ceil(W / T) + 3);
   for (let tx = c0; tx <= c1; tx++) {
+    const b = L.places && L.places.length ? groundLook(tx) : home;
     for (let ty = 0; ty < ROWS; ty++) {
       const rawCh = L.grid[ty][tx];
       // Once a column contains quicksand, render any mapped solid terrain
@@ -170,7 +173,7 @@ function drawTiles(t) {
             ctx.fillStyle = b.topDark;
             ctx.fillRect(x, y + 5, T, 2);
             ctx.fillRect(x + r * 12, y + 7, 3, 3);
-            if (b.key === 'grass' || b.key === 'forest') {
+            if (!b.bare && (b.key === 'grass' || b.key === 'forest')) {
               const sw = Math.sin(t * 2 + tx) * 1.2;
               ctx.fillStyle = b.top;
               ctx.fillRect(x + 3 + sw, y - 3, 2, 3);
@@ -309,11 +312,12 @@ function drawPlay() {
   G.cam.x = clamp(G.cam.x, 0, Math.max(0, G.level.w * T - VW / Z));
   G.cam.y = clamp(G.cam.y, 0, ROWS * T - VH / Z);
   pixelText = []; backdropHeld = false;
-  drawBackground(b, G.cam.x, G.cam.y, t);
+  const [viewX, viewY] = viewAt();
+  drawBackground(b, viewX, viewY, t);                    // in step with the ground, which moves by whole pixels
   drawHaze(b);
   ctx.save(); ctx.scale(Z, Z); W = VW / Z; H = VH / Z;
   ctx.save();
-  let ox = -Math.round(G.cam.x), oy = -Math.round(G.cam.y);
+  let ox = -viewX, oy = -viewY;
   if (G.shake > 0 && !G.paused) {
     ox += rand(-G.shake, G.shake) * 0.4;
     oy += rand(-G.shake, G.shake) * 0.4;
@@ -404,7 +408,7 @@ function powerUpRect(i) {
   const at = powerSlots().indexOf(POWER_UPS[i]);
   if (at < 0) return { x: -99, y: -99, w: 0, h: 0 };
   const m = DeviceInfo.mobile, w = m ? 36 : 32;
-  return { x: W - 4 - w - at * (w + 3), y: m ? 31 : 27, w, h: m ? 36 : 41 };
+  return { x: W - 4 - (powerSlots().length - at) * (w + 3) + 3, y: m ? 31 : 27, w, h: m ? 36 : 41 };
 }
 const POWER_NAMES = { speed: 'SPEED', shield: 'SHIELD', star: 'COMET' };
 
@@ -450,7 +454,7 @@ const TRAITS = {
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
-const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
+const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: ' + SKY_FLAPS + ' flaps. Rings refill them'] : TRAITS[p.form] || [];
 const touchWords = l => l.replace('[Z] in air', 'Same button in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
@@ -536,12 +540,18 @@ function drawHUD() {
     const left = k === 'speed' ? p.speedTime / 10 : k === 'star' ? p.starTime / 8 : p.shield ? 1 : 0, on = left > 0, spent = !n && !on;
     panel(r.x, r.y, r.w, r.h, on ? 'rgba(30,70,60,.88)' : 'rgba(20,16,40,.78)', on ? '#7dffb0' : spent ? '#6a6480' : '#f5d67b');
     if (spent) ctx.globalAlpha = .4;
-    drawItemIcon(k, cx - 3, r.y + 13, t);
-    text('\u00d7' + n, r.x + r.w - 3, r.y + 3, 8, '#fff', 'right');
-    text(POWER_NAMES[k], cx, r.y + 22, 6, on ? '#fff' : '#f5d67b', 'center');
-    if (!m) text('[' + (i + 1) + ']', cx, r.y + 30, 6, '#9ff6ff', 'center');
+    drawItemIcon(k, cx - 3, r.y + 12);
+    if (n || !on) text('\u00d7' + n, r.x + r.w - 3, r.y + 3, 8, '#fff', 'right');
+    if (on) {                                              // running: seconds left, over a bar that empties
+      const secs = powerSecs(p, k), col = powerColor(secs);
+      text(secs === null ? 'ON' : secs > 99 ? '\u221e' : Math.ceil(secs) + 's', cx, r.y + 21, 11, col, 'center');
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(r.x + 3, r.y + r.h - 6, r.w - 6, 3);
+      ctx.fillStyle = col; ctx.fillRect(r.x + 3, r.y + r.h - 6, (r.w - 6) * Math.min(1, left), 3);
+    } else {
+      text(POWER_NAMES[k], cx, r.y + 22, 6, '#f5d67b', 'center');
+      if (!m) text('[' + (i + 1) + ']', cx, r.y + 30, 6, '#9ff6ff', 'center');
+    }
     ctx.globalAlpha = 1;
-    if (on) { ctx.fillStyle = '#7dffb0'; ctx.fillRect(r.x + 2, r.y + r.h - 3, (r.w - 4) * Math.min(1, left), 2); }
   });
 
   /* form card (moved up on touchscreens, where thumbs cover the bottom) */
@@ -968,6 +978,9 @@ const PAINTERS = {
   }
 };
 
+/* one set of distances for everything out there: whatever stands on a ridge moves with that ridge,
+   and the same share of the camera's climb moves it up and down */
+const DEPTH = [.05, .12, .25];
 function prepareScenery(key, light, id) {
   const want = key + (light ? id : '');
   if (Scenery.key === want) return;
@@ -975,7 +988,8 @@ function prepareScenery(key, light, id) {
   if (Scenery.art !== key) { Scenery.art = key; Scenery.base = art.layers.map(([, paint]) => bgLayer(paint)); }
   Scenery.key = want;
   const far = light ? light.sky[2] : null;
-  Scenery.layers = art.layers.map(([speed], i) => {
+  Scenery.layers = art.layers.map((_, i) => {
+    const speed = DEPTH[i];
     if (!light) return { speed, img: Scenery.base[i] };
     const c = document.createElement('canvas'), base = Scenery.base[i]; c.width = base.width; c.height = base.height;
     const g = c.getContext('2d'); g.drawImage(base, 0, 0); g.globalCompositeOperation = 'source-atop';
@@ -1090,7 +1104,7 @@ function paintBackground(b, camX, camY, t, pad) {
 
   const drawLayer = layer => {
     let off = -(((camX * layer.speed + slide) % BG_P + BG_P) % BG_P);
-    for (; off < W; off += BG_P) ctx.drawImage(layer.img, off, -BG_TOP, BG_P + .5, BG_H);
+    for (; off < W; off += BG_P) ctx.drawImage(layer.img, off, -BG_TOP + sceneLift(camY) * layer.speed, BG_P + .5, BG_H);
   };
   const air = light ? mixHex(light.sky[3], light.sky[2], .3) : key === 'void' ? null : art.sky[art.sky.length - 1][1];
   drawLayer(Scenery.layers[0]);
@@ -1098,7 +1112,7 @@ function paintBackground(b, camX, camY, t, pad) {
   drawBirds(key, camX, t);
   drawLayer(Scenery.layers[1]);
   if (air) hazeBand(air, 160, 232, .30 * (1 - dk * .8));
-  if (key === 'grass') drawWindmill(((520 - slide - camX * .16) % 760 + 760) % 760 - 80, 178, t);
+  if (key === 'grass') drawWindmill(((520 - slide - camX * DEPTH[1]) % 760 + 760) % 760 - 80, 178 + sceneLift(camY) * DEPTH[1], t);
   if (key === 'forest') {
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 5; i++) {

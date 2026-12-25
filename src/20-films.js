@@ -147,13 +147,13 @@ function drawActor(c, a) {
   const floor = !['star', 'crown', 'paws', 'dust'].includes(a.kind) && a.mode !== 'none' && a.mode !== 'shadow' && a.y > GROUND - 6;
   if (floor && (a.kind === 'orion' || ANIMALS[a.kind] || a.kind === 'lyra' || a.kind === 'umbra')) disc(ctx, a.x, GROUND + 1, 4.5 * a.s * (a.kind === 'umbra' ? 4 : 1), 2.4, 'rgba(0,0,0,.28)');
   if (a.kind === 'orion') {
-    const pose = a.hop ? 'jump' : a.moving ? (Math.floor(T * 9) % 2 ? 'run1' : 'run2') : a.pose;
+    const pose = a.hop ? 'jump' : a.moving ? walkPose(T * 17) : a.pose;
     drawSprite(orionSprites[pose] || orionSprites.idle, a.x, a.y, a.s, a.flip, sx, sy);
   } else if (ANIMALS[a.kind]) {
     drawAnimal(a.kind, a.x, a.y, a.s, a.flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap', sx, sy);
     if (a.crown) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
   } else if (a.kind === 'umbra') {
-    drawUmbraBeast(a.x, a.y + Math.sin(T * 1.8) * 2.5 - 2, a.s, { phase: a.phase || 0, t: T, look: -1, roar: a.pose === 'roar' ? Math.abs(Math.sin(T * 9)) * .6 : 0 });
+    drawUmbraBeast(a.x, a.y + Math.sin(T * 1.8) * 2.5 - 2, a.s * .72, { phase: a.phase || 0, t: T, look: -1, roar: a.pose === 'roar' ? Math.abs(Math.sin(T * 9)) * .6 : 0 });
   } else if (a.kind === 'lyra') drawLyra(a.x, a.y - (a.moving ? Math.abs(Math.sin(T * 10)) * 3 : 0), a.s * (sy > .9 ? 1 : sy), a.flip);
   else drawProp(a, T);
   ctx.restore();
@@ -274,7 +274,7 @@ function drawFilm(c) {
       panel(10, by, 44, 46, 'rgba(40,26,70,.96)', info[0]);
       ctx.save(); ctx.beginPath(); ctx.rect(12, by + 2, 40, 42); ctx.clip();
       if (who === 'Orion') drawSprite(orionSprites.idle, 32, by + 80, 3.4, false);
-      else if (who === 'Umbra') drawUmbraBeast(32, by + 40, .44, { phase: 0, t: c.T, look: -1 });
+      else if (who === 'Umbra') drawUmbraBeast(32, by + 92, .95, { phase: 0, t: c.T, look: -1 });
       else if (who === 'Lyra') drawLyra(32, by + 52, 2.6, false);
       ctx.restore();
       panel(bx + 8, by - 9, 44, 13, info[0], info[0]); text(who, bx + 30, by - 7, 8, '#1a0e30', 'center', false);
