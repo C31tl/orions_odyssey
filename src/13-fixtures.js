@@ -193,46 +193,31 @@ function hazardLook(key) {
   }[key] || { base: '#1d0830', stem: '#4a1a6e', tip: '#d9a6ff', soil: '#2c0c44', cap: '#7b32a8', shade: '#4e1268', spot: '#e9b3ff' };
 }
 
-/* Every hazard is the same sign in local dress: curved points, a dark outline and a pale bite at the end.
-   What they are made of belongs to the land: briar, acacia, splintered root, ice, devil's claw. */
+/* Thorns: one clean point to a tile and low ones between, cut from whatever grows (or freezes) in that land */
 const BARBS = {
-  grass:   { line: '#24101c', body: '#7a3350', lit: '#a9506e', tip: '#f6e7c0', cane: '#4d2035' },
-  savanna: { line: '#3a1f0e', body: '#d9bd84', lit: '#f3e2b4', tip: '#fffbe8', cane: '#6a4122' },
-  forest:  { line: '#150d08', body: '#7b5233', lit: '#a97a4c', tip: '#f7e3b2', cane: '#3c2616' },
-  ice:     { line: '#1d4c84', body: '#7cc4ee', lit: '#c9ecff', tip: '#ffffff', cane: '#4a90c6' },
-  desert:  { line: '#2e1410', body: '#8f4a30', lit: '#c4774a', tip: '#ffeec4', cane: '#5c2c1c' },
-  dark:    { line: '#0d0416', body: '#5a2386', lit: '#8a45bd', tip: '#f0c9ff', cane: '#2c0c44' }
+  grass:   { line: '#4a2c1c', body: '#8b5a3c', lit: '#bd8759', tip: '#f3dfb6', foot: ['#2f7d34', '#4fae45'] },
+  savanna: { line: '#6b4520', body: '#c9a566', lit: '#ead29c', tip: '#fff8e0', foot: ['#a9822f', '#dcb54e'] },
+  forest:  { line: '#2c1a10', body: '#6d4a30', lit: '#99703f', tip: '#ecd49e', foot: ['#235c33', '#3c8a4a'] },
+  ice:     { line: '#3c78b0', body: '#8fcdf0', lit: '#dff5ff', tip: '#ffffff', foot: ['#bfe0f2', '#f4fbff'] },
+  desert:  { line: '#70401f', body: '#b87d4b', lit: '#e3b27a', tip: '#fff0c8', foot: ['#c9a05c', '#ecd08c'] },
+  dark:    { line: '#1d0830', body: '#5a2386', lit: '#9a55cc', tip: '#f0c9ff', foot: ['#2c0c44', '#4e1a70'] }
 };
 
-function barb(x, y, tall, lean, w, c, straight) {        // one curved point, outlined, lit from the left
-  const tx = x + lean, ty = y - tall, bend = straight ? .5 : .12;
-  const shape = (g, up) => { ctx.beginPath(); ctx.moveTo(x - w - g, y); ctx.quadraticCurveTo(x - w * .7 - g + lean * bend, y - tall * .6, tx, ty - up); ctx.quadraticCurveTo(x + w * .9 + g + lean * bend, y - tall * .45, x + w + g, y); ctx.closePath(); ctx.fill(); };
-  ctx.fillStyle = c.line; shape(1.1, 2.2);
-  ctx.fillStyle = c.body; shape(0, 0);
-  ctx.fillStyle = c.lit; ctx.beginPath(); ctx.moveTo(x - w * .8, y); ctx.quadraticCurveTo(x - w * .6 + lean * bend, y - tall * .6, tx, ty); ctx.quadraticCurveTo(x - w * .1 + lean * bend, y - tall * .5, x - w * .15, y); ctx.fill();
-  const k = .36, px = lerp(x, tx, 1 - k * .62), py = y - tall * (1 - k);
-  poly(ctx, [[px - w * .42, py], [tx, ty], [px + w * .42, py]], c.tip);
+function thorn(x, y, rows, wide, c, back) {              // placed a pixel at a time, so the slope is even and the point is sharp
+  x = Math.round(x); y = Math.round(y); rows = Math.round(rows);
+  for (let i = 0; i < rows; i++) {                       // i counts down from the point
+    const r = Math.floor((i + 1) / rows * wide), yy = y - rows + i, w = r * 2 + 1;
+    ctx.fillStyle = c.line; ctx.fillRect(x - r - 1, yy, w + 2, 1);
+    ctx.fillStyle = back ? c.body : i < rows * .3 ? c.tip : c.body; ctx.fillRect(x - r, yy, w, 1);
+    if (i >= rows * .3 || back) { ctx.fillStyle = back ? c.line : c.lit; if (back) continue; ctx.fillRect(x - r, yy, Math.max(1, r), 1); }
+  }
 }
 
 function drawThorns(key, x, y, h, seed) {
-  const c = BARBS[key] || BARBS.dark, k = h / 11, j = i => hash2(seed, i) - .5;
-  disc(ctx, x + 8, y, 8.5, 2 * k, c.line);                // bare earth under them
-  if (key === 'grass' || key === 'forest' || !BARBS[key]) {   // canes or roots looping along the ground
-    ctx.lineCap = 'round';
-    for (const [w, col] of [[4, c.line], [2, c.cane]]) {
-      ctx.strokeStyle = col; ctx.lineWidth = w * Math.max(.5, k);
-      ctx.beginPath(); ctx.moveTo(x, y - 1); ctx.quadraticCurveTo(x + 4, y - (5 + j(9) * 3) * k, x + 8, y - 1.5); ctx.quadraticCurveTo(x + 12, y - (4 + j(8) * 3) * k, x + 16, y - 1); ctx.stroke();
-    }
-  }
-  if (key === 'desert') {                                 // devil's claw: hooks crossing over one another
-    for (const [dx, lean, t, w] of [[3.4, 5, 9.5, 2.4], [12.6, -5, 9.5, 2.4], [8, seed % 2 ? 2 : -2, 14, 3]]) barb(x + dx, y, (t + j(dx) * 2) * k, lean, w, c);
-    return;
-  }
-  /* two big points and a small one to a tile: few enough to count, so they never read as grass */
-  const straight = key === 'ice' || key === 'savanna', bend = key === 'ice' ? 1.2 : key === 'savanna' ? 2.6 : 4.4, tallFirst = seed % 2;
-  barb(x + 8, y, (7 + j(1) * 2) * k, j(2) * 3, 2, c, straight);
-  barb(x + 4.2, y, ((tallFirst ? 14 : 11) + j(3) * 2) * k, -bend * (.7 + hash2(seed, 6) * .5), 3, c, straight);
-  barb(x + 11.8, y, ((tallFirst ? 11 : 14) + j(4) * 2) * k, bend * (.7 + hash2(seed, 7) * .5), 3, c, straight);
+  const c = BARBS[key] || BARBS.dark, k = h / 11;
+  thorn(x, y, 8 * k, 3, c, true); thorn(x + 16, y, 8 * k, 3, c, true);      // low ones behind, shared with the tile next door
+  thorn(x + 8, y, 15 * k, 5, c);
+  for (let i = 0; i < 4; i++) disc(ctx, x + 1 + i * 4.6, y, 3, (1.4 + hash2(seed, i)) * Math.min(1, k + .3), c.foot[i % 2]);      // they grow out of the land itself
 }
 
 function drawBouncer(key, x, y, t, seed) {   // a springy mushroom

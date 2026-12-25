@@ -611,22 +611,59 @@ function drawComplete() {
   });
 }
 
-function drawGameOver() {
-  const t = G.time;
-  ctx.fillStyle = '#0d0618';
-  fillScreen();
-  for (let i = 0; i < 40; i++) {
-    ctx.fillStyle = 'rgba(190,60,255,' + (0.15 + 0.25 * Math.abs(Math.sin(t + i))) + ')';
-    ctx.fillRect(hash2(i, 7) * W, (hash2(i, 8) * H - t * 20 * (0.5 + hash2(i, 9)) % H + H) % H, 3, 3);
-  }
-  text('The shadows won this time', W / 2, 45, 20, '#e58bff', 'center');
-  drawSprite(orionSprites.idle, W / 2, 162, 3.2, false, 1, 0.94);
-  text('All three lives were lost. The animals are still counting on you.', W / 2, 176, 9, '#fff', 'center');
-  UI.button(95, 205, 140, 30, 'Try Again', () => {
+function drawGameOver() {                              // night falls, the shadow looms, and nobody is left alone
+  const t = G.time, age = G.screenTime, b = G.umbraFight ? null : G.biome || BIOMES[0], key = b ? b.key : 'void', L = -OX, R = -OX + VW, top = -OY, full = VW, rise = easeOut(clamp(age / 1.4, 0, 1));
+  const sky = ctx.createLinearGradient(0, top, 0, 215);
+  for (const [p, c] of [[0, '#080418'], [.4, '#25104a'], [.72, '#6a2478'], [1, '#d0587c']]) sky.addColorStop(p, c);
+  ctx.fillStyle = sky; fillScreen();
+  for (let i = 0; i < 70; i++) { ctx.globalAlpha = .25 + .6 * Math.abs(Math.sin(t * (.5 + hash2(i, 3)) + i)); ctx.fillStyle = i % 9 ? '#fff' : '#ffd9f4'; const s = i % 11 ? 1 : 1.8; ctx.fillRect(L + hash2(i, 1) * full, top + hash2(i, 2) * 140, s, s); }
+  ctx.globalAlpha = 1;
+  const st = t * .22 % 1; if (st < .16) { const k = st / .16, x = L + full * (.15 + hash2(Math.floor(t * .22), 5) * .6) + k * 90, y = 18 + k * 30; ctx.strokeStyle = 'rgba(255,255,255,' + Math.sin(k * Math.PI) * .9 + ')'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 26, y - 9); ctx.stroke(); }
+
+  /* the shadow itself, rising out of the hills */
+  const cx = W / 2, hy = 126 + (1 - rise) * 60 + Math.sin(t * .6) * 3;
+  softGlow(cx, hy - 8, 150, '#c04bff', .34);
+  for (let i = 0; i < 9; i++) { const a = -Math.PI + i / 8 * Math.PI, w = Math.sin(t * .9 + i * 1.7) * 9; disc(ctx, cx + Math.cos(a) * (98 + w), hy + 34 + Math.sin(a) * (44 + w * .6), 42, 32, '#1a0830'); }
+  const head = [[-88, 110], [-80, 24], [-62, -8], [-70, -64], [-36, -30], [-14, -38], [14, -38], [36, -30], [70, -64], [62, -8], [80, 24], [88, 110]].map(([x, y]) => [cx + x + Math.sin(t * .8 + y * .05) * 2, hy + y]);
+  poly(ctx, head, '#12051f');
+  ctx.strokeStyle = 'rgba(208,110,255,.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); head.slice(1, -1).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  const blink = Math.sin(t * .8) > .985 ? .12 : 1;
+  for (const d of [-1, 1]) { softGlow(cx + d * 30, hy + 4, 32, '#ff4bd8', .75); poly(ctx, [[cx + d * 12, hy + 8], [cx + d * 28, hy + 4 - 7 * blink], [cx + d * 50, hy - 9 * blink], [cx + d * 37, hy + 4 + 6 * blink]], '#ff8cf0'); poly(ctx, [[cx + d * 19, hy + 6], [cx + d * 29, hy + 4 - 4 * blink], [cx + d * 42, hy - 5 * blink], [cx + d * 33, hy + 4 + 3 * blink]], '#fff'); }
+
+  /* the land you were fighting for, in silhouette */
+  const range = (seed, y0, amp, c, plants) => {
+    const y = x => y0 + Math.sin(x * .017 + seed) * amp + Math.sin(x * .041 + seed * 2) * amp * .4;
+    for (let i = 0; i < 13; i++) { const x = L + (i + .2 + hash2(i, seed) * .6) * full / 13; if (Math.abs(x - cx) < plants.clear) continue; const s = plants.size * (.75 + hash2(seed, i) * .5), yy = y(x) + 3;
+      if (key === 'savanna') acacia(ctx, x, yy, s * 1.1, c); else if (key === 'desert') poly(ctx, i % 3 ? [[x - 3 * s, yy], [x - 3 * s, yy - 30 * s], [x + 3 * s, yy - 30 * s], [x + 3 * s, yy]] : [[x - 40 * s, yy + 8], [x, yy - 34 * s], [x + 40 * s, yy + 8]], c); else if (key === 'void') poly(ctx, [[x - 8 * s, yy], [x + 3 * s, yy - 52 * s], [x + 9 * s, yy]], c); else if (key === 'grass') { ctx.fillStyle = c; ctx.fillRect(x - 2 * s, yy - 26 * s, 4 * s, 28 * s); for (const [dx, dy, r] of [[0, -38, 15], [-10, -30, 11], [10, -31, 11]]) disc(ctx, x + dx * s, yy + dy * s, r * s, r * s * .85, c); } else pine(ctx, x, yy, 58 * s, c, c); }
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(L, H + OY + 2); for (let x = L; x <= R + 8; x += 8) ctx.lineTo(x, y(x)); ctx.lineTo(R + 8, H + OY + 2); ctx.fill();
+  };
+  range(1.3, 172, 6, '#3d1552', { size: .75, clear: 64 }); range(4.1, 190, 5, '#240c38', { size: 1.05, clear: 112 });
+  for (let i = 0; i < 5; i++) softGlow(L + ((i * 137 + t * 9) % (full + 200)) - 60, 186 + Math.sin(t * .4 + i) * 4, 70, '#b86ad0', .16);
+
+  /* the knoll, the fire, and the friends who stayed */
+  disc(ctx, cx, 236, 200, 42, '#220d36'); disc(ctx, cx, 238, 176, 36, '#1f0c30');
+  const gy = 203, fx = cx + 6, flick = .85 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05;
+  softGlow(fx, gy - 8, 118 * rise, '#ff9a3c', .55 * flick); softGlow(fx, gy - 6, 48 * rise, '#ffd98a', .7 * flick);
+  disc(ctx, fx, gy + 2, 74, 7, 'rgba(255,170,80,.16)');
+  const kinds = b ? b.animals : ['rabbit', 'elephant', 'monkey', 'penguin'], seats = [[-98, 1.7, false], [-66, 1.85, false], [60, 1.85, true], [94, 1.7, true]];
+  seats.forEach(([dx, s, flip], i) => { const k = clamp((age - .5 - i * .22) * 2.4, 0, 1); if (k <= 0) return; const x = cx + dx + (flip ? 1 : -1) * (1 - easeOut(k)) * 46, hop = k < 1 ? Math.abs(Math.sin(k * 9)) * 4 : 0; ctx.globalAlpha = k; disc(ctx, x, gy + 2, 15, 3, 'rgba(0,0,0,.4)'); drawAnimal(kinds[i % kinds.length], x, gy + 2 - hop + Math.sin(t * 2 + i) * .6, s, flip, t, 'free', k < 1); ctx.globalAlpha = 1; });
+  disc(ctx, cx - 27, gy + 2, 14, 3, 'rgba(0,0,0,.4)'); drawSprite(orionSprites.idle, cx - 27, gy + 2 + Math.sin(t * 1.8) * .5, 1.7, false, 1, .97);
+  for (const [a, c] of [[.32, '#4a2c18'], [-.32, '#6d4526']]) { ctx.save(); ctx.translate(fx, gy); ctx.rotate(a); ctx.fillStyle = c; ctx.fillRect(-13, -2.5, 26, 5); ctx.restore(); }
+  for (const [w, h, c, o] of [[9, 25, '#ff6a2a', 0], [6.4, 18, '#ffae34', 1.3], [3.6, 11, '#fff0a0', 2.1]]) { const s = Math.sin(t * 9 + o) * 2.4; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx - w, gy - 2); ctx.quadraticCurveTo(fx - w, gy - h * .55, fx + s, gy - h * flick * 1.1); ctx.quadraticCurveTo(fx + w, gy - h * .5, fx + w, gy - 2); ctx.quadraticCurveTo(fx, gy + 3, fx - w, gy - 2); ctx.fill(); }
+  for (let i = 0; i < 16; i++) { const k = (t * (.22 + hash2(i, 6) * .2) + hash2(i, 7)) % 1; ctx.fillStyle = 'rgba(255,' + (150 + 90 * (1 - k) | 0) + ',90,' + (1 - k) + ')'; ctx.fillRect(fx + Math.sin(k * 7 + i) * (6 + k * 26), gy - 14 - k * 105, 1.7, 1.7); }
+
+  const vg = ctx.createRadialGradient(cx, 150, 130, cx, 150, 330); vg.addColorStop(0, 'rgba(5,2,14,0)'); vg.addColorStop(1, 'rgba(5,2,14,.78)'); ctx.fillStyle = vg; fillScreen();
+  ctx.globalAlpha = clamp(age * 1.6, 0, 1);
+  for (const [o, c] of [[2, '#1a0530'], [0, '#ffd3f5']]) text('The shadows won this time', cx, 14 + o - (1 - rise) * 10, 24, c, 'center', false);
+  text('But your friends are still by the fire.', cx, 43, 10, '#ffe0a8', 'center');
+  ctx.globalAlpha = 1;
+  const where = G.umbraFight ? 'The final battle' : b.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1) + '  \u2022  ' + b.levels[G.levelIndex];
+  text(where + (G.coinsEarned ? '  \u2022  ' + G.coinsEarned + ' coins kept' : ''), cx, 217, 8, '#e6cdf5', 'center');
+  UI.button(cx - 146, 232, 140, 28, 'Try Again', () => {
     if (G.umbraFight) startUmbra();
     else startLevel(G.biomeIndex, G.levelIndex);
   }, { color: '#e0364f' });
-  UI.button(245, 205, 140, 30, 'Biome Menu', () => {
+  UI.button(cx + 6, 232, 140, 28, 'Biome Menu', () => {
     if (G.umbraFight) jumpTo('map', ['title']);
     else {
       galleryBiome = G.biomeIndex;
@@ -676,7 +713,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.1';
+const GAME_VERSION = '3.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

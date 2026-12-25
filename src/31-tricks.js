@@ -89,22 +89,23 @@ function tuckTick(p) {
   else if (p.tuck && !want) { const [w, h] = p.dims(p.form, false); if (p.resize(w, h)) p.tuck = false; }      // stays small until there is headroom
 }
 
-/* ---------- meters over his head, always level however he leans ---------- */
-function meter(x, y, w, k, color, ticks) {
-  x = Math.round(x - w / 2); y = Math.round(y);
-  ctx.fillStyle = 'rgba(12,10,24,.88)'; ctx.fillRect(x - 2, y - 2, w + 4, 8);
-  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x, y, w, 4);
-  ctx.fillStyle = color; ctx.fillRect(x, y, Math.round(w * clamp(k, 0, 1)), 4);
-  ctx.fillStyle = 'rgba(12,10,24,.7)'; for (let i = 1; i < (ticks || 1); i++) ctx.fillRect(x + Math.round(i * w / ticks), y, 1, 4);
+/* ---------- meters over his head: small, and always level however he leans ---------- */
+function thinBar(cx, y, w, k, color) {
+  const x = Math.round(cx - w / 2); y = Math.round(y);
+  ctx.fillStyle = 'rgba(12,10,24,.6)'; ctx.fillRect(x - 1, y - 1, w + 2, 4);
+  ctx.fillStyle = color; ctx.fillRect(x, y, w * clamp(k, 0, 1), 2);
 }
 
 function drawMeters(p) {
-  const cx = p.x + p.w / 2, y = p.y - 21, a = p.form && ANIMALS[p.form], low = Math.floor(p.t * 10) % 2 ? '#ff7b7b' : '#ffd0d0';
+  const cx = p.x + p.w / 2, a = p.form && ANIMALS[p.form], low = Math.floor(p.t * 10) % 2 ? '#ff7b7b' : '#ffd0d0';
   if (!a || p.neck) return;
-  if (p.form === 'owl') { const k = p.owlLiftEnergy / OWL.energy; if (!p.onGround || k < 1) meter(cx, y, 32, k, k > .3 ? '#bfe2ff' : low, 4); }
-  else if (a.climb && p.grip < GRIP) { const k = p.grip / GRIP; meter(cx, y, 32, k, k > .3 ? '#9dff8a' : low); }
-  else if (p.form === 'rabbit' && p.digRest > 0) meter(cx, y, 22, 1 - p.digRest / DIG.rest, '#ffd29a');
-  else if (a.flaps && !p.onGround) meter(cx, y, a.flaps * 6, 1 - p.flaps / a.flaps, '#ffffff', a.flaps);
+  if (p.form === 'owl') { const k = p.owlLiftEnergy / OWL.energy; if (!p.onGround || k < 1) thinBar(cx, p.y - 20, 24, k, k > .3 ? '#bfe2ff' : low); }
+  else if (a.climb && p.grip < GRIP) { const k = p.grip / GRIP; thinBar(cx, p.y - 20, 20, k, k > .3 ? '#9dff8a' : low); }
+  else if (p.form === 'rabbit' && p.digRest > 0) thinBar(cx, p.y - 20, 16, 1 - p.digRest / DIG.rest, '#ffd29a');
+  else if (a.flaps && !p.onGround && !p.inWater) for (let i = 0; i < a.flaps; i++) {      // one dot for each flap left
+    ctx.fillStyle = i < a.flaps - p.flaps ? '#fff' : 'rgba(255,255,255,.25)';
+    ctx.fillRect(Math.round(cx - a.flaps * 2) + i * 4, Math.round(p.y - 20), 3, 3);
+  }
 }
 
 /* ---------- power-up slots: a slot never moves or changes hands while you are in a stage ---------- */

@@ -140,9 +140,15 @@ const NEW_MARKS = {
     foliage(g, 27, -76, 26, 20, c, i + 5); foliage(g, -27, -80, 28, 22, c, i + 9); foliage(g, 2, -98, 34, 26, c, i + 2);
     for (let k = 0; k < 16; k++) disc(g, -46 + hash2(i, k) * 92, -4 + hash2(k, i) * 4, 2.2, 1, '#ffc6dc');
   },
-  flowerhills: (g, i) => {
-    const h = 56 + i % 3 * 14; disc(g, 0, 8, 100, h, '#c9a421'); disc(g, -10, 10, 92, h - 4, '#e6c433'); disc(g, -26, 6, 60, h - 14, '#f4da5c');
-    for (let r = 0; r < 7; r++) for (let k = 0; k < 26; k++) { const x = -88 + k * 7 + r % 2 * 3.5, y = 6 - Math.sqrt(Math.max(0, 1 - x * x / 9800)) * h * (.98 - r * .13); if (y > 0) continue; disc(g, x, y + 3, 1.5 + r * .22, 1.3 + r * .18, ['#fff6b0', '#ffb14a', '#fff', '#ff8a5c'][(k * 3 + r + i) % 4]); }
+  flowerhills: (g, i) => {                              // a stand of tall sunflowers behind a rail fence
+    const bloom = (x, h, s, lean) => {
+      g.strokeStyle = '#3f7a34'; g.lineWidth = 3.4 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + lean * .2, -h * .6, x + lean, -h); g.stroke(); g.strokeStyle = '#6cab4a'; g.lineWidth = 1.2 * s; g.beginPath(); g.moveTo(x - 1, 0); g.quadraticCurveTo(x + lean * .2 - 1, -h * .6, x + lean - 1, -h); g.stroke();
+      for (const [k, d] of [[.28, -1], [.42, 1], [.58, -1]]) { const px = x + lean * k * k, py = -h * k; disc(g, px + d * 7 * s, py - 2, 8 * s, 3.4 * s, '#3f8a3a', d * -.45); disc(g, px + d * 6.4 * s, py - 3, 6 * s, 1.8 * s, '#74b850', d * -.45); }
+      const cx = x + lean, cy = -h; for (const [n, r, c, o] of [[14, 12.5, '#d98a14', 0], [14, 11.4, '#ffc62e', .22], [10, 8.6, '#ffe06a', .1]]) for (let k = 0; k < n; k++) { const a = k / n * TAU + o; disc(g, cx + Math.cos(a) * r * s * .72, cy + Math.sin(a) * r * s * .72, r * s * .42, 2.5 * s, c, a); }
+      disc(g, cx, cy, 6.4 * s, 6.4 * s, '#5a3214'); disc(g, cx - 1.2 * s, cy - 1.2 * s, 4.6 * s, 4.6 * s, '#7d4a20'); for (let k = 0; k < 9; k++) disc(g, cx + Math.cos(k * 2.4) * k * .5 * s, cy + Math.sin(k * 2.4) * k * .5 * s, .8 * s, .8 * s, '#c98a3c');
+    };
+    for (const [dx, h, s] of [[-60, 52, .8], [58, 48, .78], [-34, 78, 1], [30, 72, .95], [-2, 92 + i % 3 * 8, 1.12]]) bloom(dx + hash2(i, dx + 70) * 8, h + hash2(dx + 70, i) * 8, s, (hash2(i, dx + 71) - .5) * 14);
+    for (const y of [-22, -11]) { g.fillStyle = '#a57a4a'; g.fillRect(-76, y, 152, 3.4); g.fillStyle = '#d0a670'; g.fillRect(-76, y, 152, 1.1); } for (let x = -70; x <= 70; x += 28) { g.fillStyle = '#8a6238'; g.fillRect(x, -28, 5, 28); g.fillStyle = '#c4975e'; g.fillRect(x, -28, 1.7, 28); }
   },
   oaks: (g, i) => {
     trunk(g, 0, 0, 14, 100, ['#432814', '#74491f']); g.strokeStyle = '#432814'; g.lineCap = 'round';

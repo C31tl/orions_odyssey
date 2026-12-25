@@ -82,12 +82,41 @@ function drawCracked(x, y, tx, ty, b) {
   ctx.stroke();
 }
 
-function drawGate(x, y, tx, ty, b) {                  // an iron portcullis you can see through
-  ctx.fillStyle = 'rgba(12,8,20,.55)'; ctx.fillRect(x, y, T, T);
-  for (const dx of [2, 7, 12]) { ctx.fillStyle = '#4c4a5c'; ctx.fillRect(x + dx, y, 3, T); ctx.fillStyle = '#9a97ad'; ctx.fillRect(x + dx, y, 1, T); }
-  ctx.fillStyle = '#5d5a70'; ctx.fillRect(x, y + 6, T, 3); ctx.fillStyle = '#a9a6bd'; ctx.fillRect(x, y + 6, T, 1);
-  for (const dx of [3, 8, 13]) disc(ctx, x + dx, y + 7.5, 1, 1, '#ffd45c');
-  if (tileAt(tx, ty + 1) !== 'D') for (const dx of [2, 7, 12]) poly(ctx, [[x + dx, y + T], [x + dx + 1.5, y + T + 3], [x + dx + 3, y + T]], '#6a677e');
+function drawGate(x, y, tx, ty, b) {                  // a door built by whoever lives here, keyed to the red crystal
+  const left = tileAt(tx - 1, ty) !== 'D', right = tileAt(tx + 1, ty) !== 'D', top = tileAt(tx, ty - 1) !== 'D', foot = tileAt(tx, ty + 1) !== 'D', k = b.key;
+  const box = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, w, h); };
+  if (k === 'ice') {                                     // a slab of clear ice under a lip of snow
+    box(0, 0, T, T, '#8ccaea'); box(0, 0, 6, T, '#b4e2f6'); box(11, 0, 5, T, '#6fb2da');
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + 3, y + 13); ctx.lineTo(x + 9, y + 4); ctx.moveTo(x + 7, y + 14); ctx.lineTo(x + 11, y + 8); ctx.stroke();
+    if (top) for (let i = 0; i < 3; i++) disc(ctx, x + 3 + i * 5, y + 1, 4, 3.4, '#ffffff');
+    if (foot) box(0, 13, T, 3, '#f4fbff');
+  } else if (k === 'desert') {                           // a carved sandstone slab
+    box(0, 0, T, T, '#cf9f60'); box(0, 0, T, 2, '#e8c488'); box(0, 14, T, 2, '#a87840');
+    if (left) box(3, 0, 1.5, T, '#a87840'); if (right) box(11.5, 0, 1.5, T, '#a87840');
+    ctx.fillStyle = '#8d6030'; const g = (tx + ty) % 3, gx = x + (left ? 9 : 6), gy = y + 8;
+    if (g === 0) { disc(ctx, gx, gy, 3.6, 2.4, '#8d6030'); disc(ctx, gx, gy, 1.3, 1.3, '#f2d8a0'); } else if (g === 1) { ctx.fillRect(gx - 3, gy - 3, 6, 1.6); ctx.fillRect(gx - 1, gy - 3, 2, 7); } else poly(ctx, [[gx - 4, gy + 3], [gx, gy - 4], [gx + 4, gy + 3]], '#8d6030');
+    if (top) box(0, 0, T, 4, '#e0b04a');
+  } else if (k === 'forest') {                           // living roots knotted shut
+    box(0, 0, T, T, '#2a1c12');
+    for (const [o, w, c] of [[0, 5, '#4e3420'], [-1.2, 2.2, '#86603a']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'butt'; for (let i = 0; i < 3; i++) { const q = (i + tx) % 2 ? 4 : -4; ctx.beginPath(); ctx.moveTo(x + 3 + i * 5 + o, y - .5); ctx.quadraticCurveTo(x + 3 + i * 5 + q + o, y + 8, x + 3 + i * 5 + o, y + 16.5); ctx.stroke(); } }
+    if (top || foot) for (let i = 0; i < 4; i++) disc(ctx, x + 2 + i * 4, y + (top ? 1 : 15), 3, 2.2, i % 2 ? '#3c8a4a' : '#5cae58');
+    if ((tx + ty) % 2) { disc(ctx, x + 5, y + 9, 2.6, 1.5, '#5cae58', .6); disc(ctx, x + 11, y + 5, 2.4, 1.4, '#3c8a4a', -.6); }
+  } else {                                               // planks in the meadow, lashed poles on the plains
+    const [d, m, l] = k === 'savanna' ? ['#6e4720', '#b07f42', '#d9ac68'] : ['#5b3a1e', '#96663a', '#c08e58'];
+    box(0, 0, T, T, d);
+    for (const dx of [0, 5.5, 11]) { box(dx, 0, 4.8, T, m); box(dx, 0, 1.5, T, l); if (hash2(tx * 3 + dx, ty) > .5) box(dx + 2.4, 4 + hash2(ty, dx) * 6, 1.2, 4, d); }
+    if (k === 'savanna') { for (const dy of [3, 11]) { box(0, dy, T, 3, '#e6d3a0'); box(0, dy + 2, T, 1, '#a88f58'); ctx.strokeStyle = '#a88f58'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 1; i < 16; i += 4) { ctx.moveTo(x + i, y + dy); ctx.lineTo(x + i + 2, y + dy + 3); } ctx.stroke(); } }
+    else {
+      if (top || foot) { box(0, top ? 3 : 9, T, 4, '#7a5230'); box(0, top ? 3 : 9, T, 1.2, '#b58350'); for (const dx of [3, 12]) disc(ctx, x + dx, y + (top ? 5 : 11), 1.1, 1.1, '#4a2e16'); }
+      if (top) for (let i = 0; i < 5; i++) disc(ctx, x + i * 4, y + 1, 3, 2.4, i % 2 ? '#3f8f3a' : '#63bb4c');
+      if (left) for (let i = 0; i < 3; i++) disc(ctx, x + 1 + Math.sin(ty * 2 + i) * 1.4, y + 2 + i * 5.5, 2.5, 1.7, i % 2 ? '#3f8f3a' : '#63bb4c', .6);
+    }
+  }
+  if (left) box(0, 0, 1, T, 'rgba(20,8,20,.4)'); if (right) box(15, 0, 1, T, 'rgba(20,8,20,.45)');
+  if (!top && !foot && (right || left && right)) {       // the crystal says which switch it answers to
+    const cx = left ? x + 8 : x, g = .6 + Math.sin(G.time * 3) * .25; softGlow(cx, y + 8, 11, '#ff4a5e', g * .5);
+    disc(ctx, cx, y + 8, 6, 6, 'rgba(30,12,20,.75)'); poly(ctx, [[cx, y + 3], [cx + 4, y + 8], [cx, y + 13], [cx - 4, y + 8]], '#d92f4a'); poly(ctx, [[cx, y + 3], [cx - 4, y + 8], [cx, y + 8]], '#ff8292');
+  }
 }
 
 function drawSwitch(x, y, t, b) {                     // a red spirit crystal set in carved stone
@@ -133,7 +162,7 @@ function drawTiles(t) {
           ctx.fillRect(x + (1 - r) * 11, y + 3 + r * 3, 3, 2);
           shadeGround(L, tx, ty, x, y, r, b);
           if (ty > 0 && L.grid[ty - 1][tx] === '^') {      // nothing grows where thorns do
-            ctx.fillStyle = shadeHex(b.groundDark, -30); ctx.fillRect(x, y, T, 4);
+            ctx.fillStyle = b.topDark; ctx.fillRect(x, y, T, 3); ctx.fillStyle = b.groundDark; ctx.fillRect(x, y + 3, T, 2);
           } else if (ty > 0 && !isSolidTile(L.grid[ty - 1][tx])) {
             ctx.fillStyle = b.top;
             ctx.fillRect(x, y, T, 5);
@@ -204,7 +233,7 @@ function drawTiles(t) {
           break;
         case '~': {
           const top = ty === 0 || L.grid[ty - 1][tx] === ' ';
-          ctx.fillStyle = 'rgba(70,160,230,.55)';
+          ctx.fillStyle = 'rgba(66,156,228,.48)';               // the rest of its colour lies in front of the swimmers
           const wv = top ? Math.sin(t * 2.5 + tx * 0.9) * 2 + 2 : 0;
           ctx.fillRect(x, y + wv, T, T - wv);
           if (top) {
@@ -318,6 +347,7 @@ function drawPlay() {
   if (G.boss) G.boss.draw();
   for (const h of G.herd) drawBuffalo(h, t);
   if (!G.ending || !G.player.hidden) G.player.draw();
+  drawWaterFront(t);
   for (const s of G.shots) s.draw();
   drawEffects();
   drawMoonFx();
@@ -412,11 +442,11 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[SPACE] held + [Z] falling: song dazes foes', '[SPACE] in a dive: swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  rabbit: ['High hops'], bird: ['[SPACE] flap twice, or swoop up from a dive', '[SPACE] held + [Z]: song dazes foes'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[\u2193] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
-  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[SPACE] held + [Z]: ride a gust', '[SPACE] in a dive: swoop up'],
-  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[SPACE] held + [Z]: echo dazes foes ahead', '[SPACE] in a dive: swoop up', 'Fits narrow gaps'],
+  hawk: ['[SPACE] 6 flaps, glide, or swoop up from a dive', '[SPACE] held + [Z]: ride a gust'],
+  bat: ['[SPACE] 4 flaps, glide, or swoop up from a dive', '[SPACE] held + [Z]: echo dazes foes ahead', 'Fits narrow gaps'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };

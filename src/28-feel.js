@@ -141,6 +141,7 @@ function Player_update__tricks(previous, dt) {
     }
   }
   if (!this.diving) this.pound = false;
+  swimTick(this, dt);
   const falling = this.vy, wasAir = !this.onGround, wet = this.inWater, pound = this.pound;
   previous.call(this, dt);
   if (this.oops) return;
@@ -256,7 +257,8 @@ function Player_draw__feel(previous) {
     ox = push * way; sx = 1 + push * .025; sy = 1 - push * .02;
   }
   if (this.leapt && !this.form && Math.abs(this.vy) < 60) { sx *= 1.03; sy *= .98; }
-  if (ox || sx !== 1 || sy !== 1) {
+  if (this.inWater && !G.warp) drawSwimmer(this, () => previous.call(this));
+  else if (ox || sx !== 1 || sy !== 1) {
     ctx.save(); ctx.translate(cx + ox, by); ctx.scale(sx, sy); ctx.translate(-cx, -by);
     previous.call(this); ctx.restore();
   } else previous.call(this);

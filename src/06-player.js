@@ -373,15 +373,9 @@ class Player {
       this.vx = this.dir * 110;
       this.vy = 470;
     } else if (this.inWater) {
-      if (this.form && a.swim) {
-        const vd = (Keys.is('downk') ? 1 : 0) - (Keys.is('up') || Keys.is('jump') ? 1 : 0);
-        this.vx = approach(this.vx, dir * 135, 700 * dt);
-        this.vy = approach(this.vy, vd * 135 + 8, 700 * dt);
-      } else {
-        this.vx = approach(this.vx, dir * maxSpeed * 0.7, 500 * dt);
-        this.vy = approach(this.vy, -90, 900 * dt);
-        const headTile = tileAt(midX, Math.floor((this.y + 2) / T));
-        if (headTile !== '~') this.vy = Math.max(this.vy, 0);
+      if (this.form && a.swim) swimPhysics(this, dt, dir, maxSpeed, true);
+      else {
+        swimPhysics(this, dt, dir, maxSpeed, false);
         if (jumpHit) {
           this.vy = -315;
           Sound.play('splash');
@@ -604,13 +598,14 @@ class Player {
         const pose = this.onGround ? (moving ? 'walk' : 'perch') : this.flapping || this.vy < -40 ? 'flap' : 'glide';
         const frame = this.flapping ? Math.floor((this.owlFlapPhase + 0.25) * 8) % 8 : undefined;
         drawOwl(cx, by, 1.25, this.dir < 0, this.t, 'orion', pose, frame, scx, scy);
-      } else drawAnimal(this.form, cx, by, 1.25, this.dir < 0, this.t, 'orion', moving || this.climbing, scx, scy);
+      } else drawAnimal(this.form, cx, by, 1.25, this.dir < 0, this.inWater ? (this.swim || 0) * .5 : this.t, 'orion', moving || this.climbing || this.inWater, scx, scy);
       drawStar(cx, this.y - (this.form === 'owl' ? 11 : a.small || this.sliding ? 12 : 11), 3.5, this.t, '#ffcf4d');
     } else {
       let pose = 'idle';
       if (!this.onGround && !this.inWater) pose = 'jump';
+      else if (this.inWater) pose = ['run1', 'jump', 'run2', 'jump'][Math.floor((this.swim || 0) * 2.6) % 4];     // kicking
       else if (moving) pose = ['run1', 'idle', 'run2', 'idle'][Math.floor(this.t * 13) % 4];
-      const bob = pose === 'run1' || pose === 'run2' ? 1 : !moving && this.onGround && Math.sin(this.t * 3) > .6 ? .5 : 0;
+      const bob = this.inWater ? 0 : pose === 'run1' || pose === 'run2' ? 1 : !moving && this.onGround && Math.sin(this.t * 3) > .6 ? .5 : 0;
       drawSprite(orionSprites[pose], cx + this.dir * 1, by - bob, 1, this.dir < 0, sx, sy);
     }
     if (this.shield) {

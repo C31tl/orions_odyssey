@@ -111,8 +111,9 @@ function buildTesterStage() {
     appendChunk(st, rows, null, c.ceiling, c.depth);
   }
   appendChunk(st, piece(40, g => {
-    tallWall(g, 8, 8, 2);                                          // for climbers and fliers
-    g.run(16, 1, 4, '^'); g.run(25, 1, 7, '^');                    // thorn runs, short and long
+    g.hill(10, 2, 8);                                              // a wall to climb, dig under or fly over...
+    g.plat(3, 3, 3); g.plat(6, 6, 3);                              // ...and steps for everyone else
+    g.run(17, 1, 4, '^'); g.run(26, 1, 7, '^'); g.plat(28, 3, 3);  // thorn runs, short and long
   }));
   appendChunk(st, piece(14, () => {}));
   return st;
