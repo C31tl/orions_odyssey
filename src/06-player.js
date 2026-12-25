@@ -47,6 +47,7 @@ class Player {
     this.leapt = false;                          // in the air because of a jump of his own
     this.gallop = 0;
     this.leapLock = 0;
+    this.grip = GRIP;                            // seconds of climbing left
     if (form) this.setForm(form, true);
   }
   get stats() {
@@ -83,6 +84,8 @@ class Player {
     }
     this.form = form;
     this.gallop = 0;
+    this.tuck = false;
+    this.grip = GRIP;
     this.sliding = false;
     this.diving = false;
     this.climbing = false;
@@ -295,7 +298,7 @@ class Player {
     this.stun = Math.max(0, this.stun - dt);
     this.leapLock = Math.max(0, this.leapLock - dt);
     const reeling = this.stun > 0;
-    const planted = this.form === 'rabbit' && this.dig >= 0 && this.dig !== null;      // about to dig: feet still
+    const planted = this.form === 'rabbit' && this.dig > .12;      // about to dig: feet still
     const left = !reeling && !planted && Keys.is('left'), right = !reeling && !planted && Keys.is('right');
     const jumpKey = Keys.is('jump') || (Keys.is('jumpAlt') && !this.nearClimbable());
     const jumpHit = !reeling && Keys.pressed('jump') || (!reeling && Keys.pressed('jumpAlt') && !this.nearClimbable());
@@ -331,6 +334,7 @@ class Player {
     if (this.leapt && arc.reach) maxSpeed *= arc.reach;
     if (this.sliding && under === 'i' && Keys.is('attack')) this.attackTime = Math.max(this.attackTime, .1);   // ice never slows a belly slide
     if (this.sliding) maxSpeed = 215;
+    if (this.tuck) maxSpeed *= .7;
 
     /* quicksand */
     const feetTile = tileAt(midX, Math.floor((this.y + this.h - 2) / T));
@@ -352,10 +356,11 @@ class Player {
       tileAt(midX, Math.floor((this.y + this.h - 1) / T)) === 'v';
     if (onVine && (Keys.is('up') || Keys.is('downk'))) {
       this.climbing = true;
-    } else if (this.form && a.climb && Keys.is('up')) {
+    } else if (this.form && a.climb && Keys.is('up') && this.grip > 0 && !reeling) {
       if (boxHitsSolid(this.x + this.dir * 3, this.y, this.w, this.h)) this.climbing = true;
     }
 
+    if (this.climbing && !onVine) this.grip -= dt;
     if (dir !== 0 && this.dashTime <= 0) this.dir = dir;
     if (this.sliding && dir === 0) dir = this.dir;
 
@@ -413,7 +418,7 @@ class Player {
       } else if (canGlide && jumpKey && this.vy > 70) this.vy = 70;
       else if (arc.tail && jumpKey && this.vy > arc.tail) this.vy = arc.tail;
       this.cling = clingWall(this, dir);
-      if (this.cling && this.vy > 24) { this.vy = 24; this.leapt = false; }
+      if (this.cling && this.vy > 24) { this.vy = 24; this.leapt = false; this.grip -= dt * .5; }
       if (!jumpKey && this.vy < -120 && !this.springing) this.vy += g * dt * 0.9;
       this.vy = Math.min(this.vy, 520);
     }
@@ -427,7 +432,7 @@ class Player {
       if (wall && jumpHit && !this.onGround) {   // kick away from the wall
         this.vy = -leapSpeed(a.jump * .92, arc); this.vx = -wall * 175; this.dir = -wall;
         this.leapt = true; this.leapLock = .16; this.climbing = false; this.cling = 0;
-        this.coyote = 0; this.buffer = 0; this.squash = -0.25;
+        this.grip -= .25; this.coyote = 0; this.buffer = 0; this.squash = -0.25;
         Sound.play('jump'); burst(this.x + (wall > 0 ? this.w : 0), this.y + this.h * .7, '#e8dcc0', 8, 70);
       } else if (this.coyote > 0 || this.sandHeld || this.climbing) {
         this.vy = -leapSpeed(a.jump, arc) * (inSand && !sandSafe ? 0.82 : 1);
@@ -494,6 +499,7 @@ class Player {
     }
     if (this.onGround && !wasGround && fallSpeed > 210) Sound.play('land');
     if (this.onGround || this.inWater || this.climbing) this.leapt = false;
+    if (this.onGround || this.inWater) this.grip = Math.min(GRIP, this.grip + dt * 6);
     if (this.onGround) {
       this.flaps = 0;
       this.flapping = false;
@@ -590,7 +596,7 @@ class Player {
       ctx.arc(cx, this.y + this.h / 2, 16 + Math.sin(this.t * 4) * 2, 0, Math.PI * 2);
       ctx.fill();
       let scx = sx, scy = sy;
-      if (this.sliding) {
+      if (this.sliding || this.tuck) {
         scx = 1.25;
         scy = 0.68;
       }
@@ -600,19 +606,6 @@ class Player {
         drawOwl(cx, by, 1.25, this.dir < 0, this.t, 'orion', pose, frame, scx, scy);
       } else drawAnimal(this.form, cx, by, 1.25, this.dir < 0, this.t, 'orion', moving || this.climbing, scx, scy);
       drawStar(cx, this.y - (this.form === 'owl' ? 11 : a.small || this.sliding ? 12 : 11), 3.5, this.t, '#ffcf4d');
-      if (this.form === 'owl' && (!this.onGround || this.owlLiftEnergy < OWL.energy)) {
-        const bw = 32, bx = cx - bw / 2, byBar = this.y - 22, k = this.owlLiftEnergy / OWL.energy;
-        ctx.fillStyle = 'rgba(12,10,24,.85)'; ctx.fillRect(bx - 2, byBar - 2, bw + 4, 8);
-        ctx.fillStyle = k > 0.3 ? '#bfe2ff' : Math.floor(this.t * 10) % 2 ? '#ff7b7b' : '#ffd0d0';
-        ctx.fillRect(bx, byBar, bw * k, 4);
-        ctx.fillStyle = 'rgba(12,10,24,.6)';
-        for (let i = 1; i < 4; i++) ctx.fillRect(bx + i * 8, byBar, 1, 4);
-      } else if (a.flaps && !this.onGround) {
-        for (let i = 0; i < a.flaps; i++) {
-          ctx.fillStyle = i < a.flaps - this.flaps ? '#fff' : 'rgba(255,255,255,.25)';
-          ctx.fillRect(cx - a.flaps * 2 + i * 4, this.y - 20, 3, 3);
-        }
-      }
     } else {
       let pose = 'idle';
       if (!this.onGround && !this.inWater) pose = 'jump';

@@ -175,3 +175,5 @@ updatePlay = layered(updatePlay,
   updatePlay__fallen);
 drawHUD = layered(drawHUD,
   drawHUD__fallen);
+useItem = layered(useItem,
+  useItem__slots);

@@ -272,6 +272,7 @@ function updateTouchControls() {
   const show = { up: verticalNeeded, down: verticalNeeded || onLedge || !!TouchKeys.active.down, possess: possessNeeded, attack: attackNeeded, release: releaseNeeded };
   // Seals need Up and Down to swim.
   if (form === 'seal') show.up = show.down = true;
+  if (form === 'goldsheep' || form === 'owl' && !G.player.onGround) show.down = true;      // tuck, and talon drop
   for (const name in show) {
     const button = touchRoot.querySelector('[data-key="' + name + '"]');
     if (button.hidden === !show[name]) continue;

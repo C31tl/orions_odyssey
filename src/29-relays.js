@@ -19,8 +19,8 @@ const LEGS = {
   },
   burrow(v) {                                         // under the wall, or under the wall and the thorns
     return [[17, g => { tallWall(g, 7, 5); g.coins(13, 2, 2); }],
-      [27, g => { tallWall(g, 7, 4); g.run(11, 1, 5, '^'); tallWall(g, 16, 5); g.coins(22, 2, 3); }],
-      [30, g => { g.run(7, 1, 3, '^'); tallWall(g, 10, 12); g.run(22, 1, 2, '^'); g.coins(26, 2, 2); }]][v];
+      [21, g => { tallWall(g, 7, 2); g.run(9, 1, 2, '^'); tallWall(g, 11, 3); g.coins(16, 2, 3); }],
+      [20, g => { tallWall(g, 7, 6); g.run(13, 1, 1, '^'); g.coins(16, 2, 2); }]][v];
   },
   dash(v) { const n = [12, 13, 13][v]; return [8 + n + 5, g => { g.pit(8, n); for (let h = 7; h <= 14; h++) g.run(9, h, n - 1, '#'); g.coins(11, 3, n - 6); }]; },
   leap(v) { const n = [8, 9, 9][v]; return [10 + n + 5, g => { g.pit(10, n); for (let h = 8; h <= 14; h++) g.run(11, h, n - 1, '#'); g.coins(12, 4, n - 4); }]; },
@@ -50,7 +50,7 @@ const RELAYS = [
    [['polarbear', 'smash', 1], ['penguin', 'squeeze', 1], ['seal', 'swim', 2]],
    [['seal', 'swim', 0], ['polarbear', 'smash', 0], ['penguin', 'squeeze', 2], ['seal', 'swim', 5]]],
   [[['camel', 'sand', 0], ['snake', 'squeeze', 0]],
-   [['snake', 'squeeze', 1], ['scorpion', 'target', 1], ['camel', 'sand', 1]],
+   [['snake', 'squeeze', 1], ['scorpion', 'target', 0], ['camel', 'sand', 1]],
    /* the last kingdom: a friend from every land */
    [['bird', 'sky', 1], ['rabbit', 'burrow', 0], ['monkey', 'grab', 1], ['cheetah', 'dash', 1], ['camel', 'sand', 2], ['snake', 'squeeze', 0]]]
 ];

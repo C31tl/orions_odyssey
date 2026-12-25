@@ -27,7 +27,7 @@ const ARCS = {
   camel:     { up: .85,  hang: .5,  apex: 60, down: 1 },                // a long loping bound
   scorpion:  { up: 1.3,  hang: .8,  apex: 40, down: 1.4 },
   snake:     { up: 1.3,  hang: .8,  apex: 40, down: 1.3 },
-  fox:       { up: .8,   hang: .25, apex: 70, down: .8, reach: 1.35 },  // low, flat and very far
+  fox:       { up: 1,    hang: .5,  apex: 55, down: 1.15, reach: 1.15 }, // low and long, but it does come down
   hedgehog:  { up: 1.4,  hang: .8,  apex: 40, down: 1.5 },
   bat:       { up: 1,    hang: .7,  apex: 50, down: .85 },
   hyena:     { up: 1.15, hang: .6,  apex: 50, down: 1.35 },
@@ -45,7 +45,7 @@ function leapSpeed(jump, arc) {
 const GALLOP = { cheetah: .4, wolf: .22 };
 
 /* ---------- where a jump leaves the ground, and where it lands ---------- */
-const QUAKE = 58;
+const QUAKE = 70;
 function heavyLanding(p) {                              // the ground jumps when an elephant lands
   shake(5); Sound.play('slam');
   const cx = p.x + p.w / 2, by = p.y + p.h;
@@ -57,17 +57,17 @@ function heavyLanding(p) {                              // the ground jumps when
 function poundLanding(p) {                              // the gorilla's fists open cracked stone all around
   p.attackTime = Math.max(p.attackTime, .12);
   breakBlocks({ x: p.x - 22, y: p.y - 6, w: p.w + 44, h: p.h + 14 });
-  heavyLanding(p);
+  slam(p);
 }
 
 /* ---------- monkeys hold on to any wall they leap at ---------- */
 function clingWall(p, dir) {
-  if (!p.form || !p.stats.climb || p.onGround || p.inWater || p.climbing || !dir || p.leapLock > 0) return 0;
+  if (!p.form || !p.stats.climb || p.onGround || p.inWater || p.climbing || !dir || p.leapLock > 0 || p.grip <= 0) return 0;
   return boxHitsSolid(p.x + dir * 3, p.y, p.w, p.h) && boxHitsSolid(p.x + dir * 3, p.y + 2, p.w, 6) ? dir : 0;
 }
 
-/* ---------- burrowing: hold Z as the rabbit ---------- */
-const DIG = { hold: .16, speed: 165, air: 2.6 };
+/* ---------- burrowing: tap Z to kick, keep holding to dig ---------- */
+const DIG = { hold: .3, speed: 170, air: 1, rest: 4 };         // one short breath: about ten tiles, then a rest
 
 function digTile(tx, row) {                             // can the rabbit pass under this column?
   if (tx < 1 || tx >= G.level.w - 1 || tileAt(tx, row) !== '#') return false;
@@ -85,7 +85,7 @@ function digStart(p) {
 }
 
 function digUp(p) {
-  p.under = null; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
+  p.under = null; p.digRest = DIG.rest; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
   Sound.play('spring'); shake(2);
   burst(p.x + p.w / 2, p.y + p.h, G.biome.ground, 22, 130);
   const pop = { x: p.x - 14, y: p.y - 12, w: p.w + 28, h: p.h + 14 };
@@ -103,7 +103,9 @@ function digTick(p, dt) {
   const nx = p.x + go * DIG.speed * dt, edge = Math.floor((go > 0 ? nx + p.w : nx) / T);
   if (go && digTile(edge, u.row)) p.x = nx;
   else if (go && !free) p.dir = -p.dir;                 // stone or a pit ahead: turn back
-  if (u.t > 7) p.x = u.x0;                              // lost down there: back out of the hole he came in by
+  if (u.t > DIG.air && !free) {                         // out of breath under a wall: back to the hole he came in by
+    p.x = u.x0; p.vx = p.vy = 0; digUp(p); Sound.play('deny'); return;
+  }
   p.vx = p.vy = 0; p.onGround = true; p.inv = Math.max(p.inv, .06);
   if (go && Math.random() < .5) burst(p.x + p.w / 2, u.row * T, G.biome.ground, 1, 45);
   u.trail.unshift(p.x + p.w / 2); if (u.trail.length > 26) u.trail.pop();
@@ -112,8 +114,9 @@ function digTick(p, dt) {
 
 function Player_attack__tricks(previous) {
   if (this.stun > 0 || this.under || this.oops) return;
+  if (this.form === 'rabbit' && this.onGround) this.dig = 0;       // the kick lands at once; holding on turns into a dig
   if (this.attackCool > 0) return previous.call(this);
-  if (this.form === 'rabbit' && this.onGround) { if (this.dig === undefined || this.dig === null) this.dig = 0; return; }   // tap or hold is decided below
+  if (skyTrick(this)) return;
   if (this.form === 'gorilla' && !this.onGround && !this.climbing && !this.inWater && !bossFight()) {
     this.diving = true; this.pound = true; this.attackCool = .5; this.vy = Math.max(this.vy, 0);
     Sound.play('whoosh');
@@ -123,13 +126,19 @@ function Player_attack__tricks(previous) {
 }
 
 function Player_update__tricks(previous, dt) {
+  this.digRest = Math.max(0, (this.digRest || 0) - dt);
+  skyMoves(this, dt); tuckTick(this);
   if (this.oops) { oopsTick(this, dt); return; }
   if (this.under) { digTick(this, dt); return; }
   if (this.form !== 'rabbit') this.dig = null;
   else if (this.dig !== null && this.dig !== undefined) {
     this.dig += dt;
-    if (!Keys.is('attack')) { this.dig = null; Player_kick(this); }
-    else if (this.dig >= DIG.hold) { this.dig = null; if (digStart(this)) return; Player_kick(this); }
+    if (!Keys.is('attack')) this.dig = null;
+    else if (this.dig >= DIG.hold) {
+      this.dig = null;
+      if (this.digRest > 0) { Sound.play('deny'); burst(this.x + this.w / 2, this.y + this.h, G.biome.ground, 5, 40); if (!told('dig-rest')) floatText(this.x, this.y - 14, 'Needs a rest before digging again', '#ffd29a'); }
+      else if (digStart(this)) return;
+    }
   }
   if (!this.diving) this.pound = false;
   const falling = this.vy, wasAir = !this.onGround, wet = this.inWater, pound = this.pound;
@@ -137,7 +146,7 @@ function Player_update__tricks(previous, dt) {
   if (this.oops) return;
   if (wasAir && this.onGround && !this.riding) {
     if (pound) { this.pound = false; poundLanding(this); }
-    else if (this.form === 'elephant' && falling > 230) heavyLanding(this);
+    else if (this.form === 'elephant' && falling > 170) slam(this);
   }
   if (this.form === 'seal' && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
     this.vy = -345; this.springing = true; Sound.play('splash');
@@ -149,14 +158,6 @@ function Player_update__tricks(previous, dt) {
       burst(s.x, s.y, '#fff59a', 8, 90); Sound.play('stomp');
     }
   }
-}
-
-function Player_kick(p) {
-  if (p.attackCool > 0) return;
-  p.attackTime = .25; p.attackCool = .38;
-  const d = -p.dir;
-  abilityFX('slash', d > 0 ? p.x + p.w - 4 : p.x + 4, p.y + p.h * .68, d, '#171126', p.stats.reach || 24);
-  Sound.play('slash');
 }
 
 /* ---------- hits: a frozen beat, a pose, then time to understand it ---------- */
@@ -221,7 +222,7 @@ function drawTunnel(p) {                                // a cutaway, so you can
   const m = u.row * T, k = Math.sin(p.t * 24) * 1;      // the turf humps up overhead
   if (!isSolidTile(tileAt(Math.floor(cx / T), u.row - 1))) { disc(ctx, cx, m + 1, 11, 5 + k, G.biome.groundDark); disc(ctx, cx, m, 9, 4 + k, G.biome.top); }
   const left = 1 - u.t / DIG.air;
-  if (left > 0 && left < .75) { ctx.fillStyle = 'rgba(12,10,24,.8)'; ctx.fillRect(cx - 13, m - 20, 26, 5); ctx.fillStyle = left > .3 ? '#bfe2ff' : '#ff7b7b'; ctx.fillRect(cx - 12, m - 19, 24 * left, 3); }
+  if (left > 0) { ctx.fillStyle = 'rgba(12,10,24,.8)'; ctx.fillRect(cx - 13, m - 20, 26, 5); ctx.fillStyle = left > .4 ? '#bfe2ff' : '#ff7b7b'; ctx.fillRect(cx - 12, m - 19, 24 * left, 3); }
 }
 
 function Player_draw__feel(previous) {
@@ -259,6 +260,7 @@ function Player_draw__feel(previous) {
     ctx.save(); ctx.translate(cx + ox, by); ctx.scale(sx, sy); ctx.translate(-cx, -by);
     previous.call(this); ctx.restore();
   } else previous.call(this);
+  drawMeters(this); drawSkyRing(this);
   if (this.pound && this.diving) for (const k of [-1, 1]) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(cx + k * 9, by - 34, 1.5, 14); }
 }
 

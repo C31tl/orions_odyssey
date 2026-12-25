@@ -76,11 +76,9 @@ const MECH = [
   start(s) { for (const o of s.o) setTile(o.tx, o.ty, '#'); },
   update(s, dt, p) {
     for (const o of s.o) {
-      o.bump = Math.max(0, (o.bump || 0) - dt * 5);
+      o.bump = approach(o.bump || 0, 0, dt * 5);
       if (!o.used && p.hitHead && Math.abs(mid(p) - o.x) < 13 && Math.abs(p.y - (o.y + T)) < 4) {
-        o.used = true; o.bump = 1; Sound.play('coin');
-        for (let i = 0; i < 3; i++) G.items.push({ kind: 'coin', x: mid(p), y: p.y + 6 + i, t: i, id: 'crate' + o.tx + '.' + i + '.' + G.stageIndex });
-        burst(o.x, o.y - 4, '#ffd84a', 14, 90);
+        openCrate(o, false);
       }
     }
   },

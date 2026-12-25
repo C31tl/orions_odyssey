@@ -134,7 +134,17 @@ function startTester(kind) {
 function testerForm(step) {
   Tester.index = (Tester.index + step + ANIMAL_ORDER.length) % ANIMAL_ORDER.length;
   const kind = ANIMAL_ORDER[Tester.index], p = G.player;
-  if (!p.setForm(kind, true)) { p.y -= 2 * T; p.setForm(kind, true); }
+  p.under = null; p.oops = null; p.neck = null;
+  if (!p.setForm(kind, true)) {                       // too big for this gap: step out of its nearer end, never up into the rock
+    const [w, h] = p.dims(kind, false), foot = p.y + p.h, x0 = p.x;
+    for (let d = 4; d < 30 * T; d += 4) {
+      const nx = [x0 - d, x0 + d].find(x => x > 0 && x + w < G.level.w * T && !boxHitsSolid(x, foot - h, w, h) && boxHitsSolid(x, foot + 2, w, 2));
+      if (nx === undefined) continue;
+      p.x = nx; p.y = foot - h; p.w = w; p.h = h; p.vx = p.vy = 0; p.setForm(kind, true);
+      break;
+    }
+    if (p.form !== kind) { Tester.index = Math.max(0, ANIMAL_ORDER.indexOf(p.form)); floatText(p.x + p.w / 2, p.y - 18, 'Not enough room!', '#ff9aa9'); return; }
+  }
   if (p.form === kind) floatText(p.x + p.w / 2, p.y - 18, ANIMALS[kind].name, '#9fffe9');
 }
 

@@ -1,0 +1,125 @@
+/* =====================================================================
+   TRICKS  -  what wings can do besides dive, the elephant's slam,
+   tired arms, the tucked-up golden sheep, and one set of level meters.
+   ===================================================================== */
+
+/* ---------- in the air ---------- */
+const WINGS = { bird: 'song', hawk: 'gust', bat: 'echo', goldsheep: null, owl: null };
+const SONG_R = 74, ECHO_R = 135;
+
+const holdsJump = () => Keys.is('jump') || Keys.is('jumpAlt');
+
+/* hold Jump and press Z while gliding or falling: each bird has a trick of its own */
+function skyTrick(p) {
+  const trick = WINGS[p.form];
+  if (!trick || p.onGround || p.inWater || p.climbing || p.diving || !holdsJump() || p.vy < -70) return false;
+  if (p.trickCool > 0) { Sound.play('deny'); return true; }
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  if (trick === 'song') {                                 // everyone who hears it stops to listen
+    p.trickCool = 3; p.vy = Math.min(p.vy, -60); p.ringAt = { t: 0, x: cx, y: cy, r: SONG_R, kind: 'song' };
+    Sound.play('magic');
+    for (const e of G.enemies) if (e.hittable() && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < SONG_R) e.takeHit('song', Math.sign(e.x - p.x) || 1);
+  } else if (trick === 'gust') {                          // the hawk rides a gust: level, fast, claws out
+    if (!p.dashReady) { Sound.play('deny'); return true; }
+    p.trickCool = .9; p.dashReady = false; p.vx = p.dir * 340; p.vy = -70; p.leapLock = .3; p.attackTime = .3; p.leapt = false;
+    Sound.play('whoosh'); abilityFX('dash', cx, cy, p.dir, '#eafcff');
+  } else {                                                // the bat shouts ahead: foes reel, switches ring
+    p.trickCool = 2; p.vy = Math.min(p.vy, -40); p.ringAt = { t: 0, x: cx, y: cy, r: ECHO_R, kind: 'echo', dir: p.dir };
+    Sound.play('shoot');
+    const box = { x: p.dir > 0 ? cx : cx - ECHO_R, y: cy - 38, w: ECHO_R, h: 76 };
+    for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('echo', p.dir);
+    for (let tx = Math.floor(box.x / T); tx <= Math.floor((box.x + box.w) / T); tx++) for (let ty = Math.floor(box.y / T); ty <= Math.floor((box.y + box.h) / T); ty++) if (tileAt(tx, ty) === 'S') hitSwitch(tx, ty);
+  }
+  p.attackCool = .3;
+  return true;
+}
+
+/* press Jump in the middle of a dive and the speed turns into a climb, once per flight */
+function skyMoves(p, dt) {
+  p.trickCool = Math.max(0, (p.trickCool || 0) - dt);
+  if (p.ringAt && (p.ringAt.t += dt) > .5) p.ringAt = null;
+  if (p.onGround || p.inWater) p.swooped = false;
+  if (!(p.form in WINGS) || p.stun > 0) return;
+  if (p.form === 'owl' && !p.onGround && !p.inWater && !p.diving && !p.inWind && Keys.pressed('downk')) {   // the owl drops without a sound
+    p.diving = true; p.flapping = false; Sound.play('whoosh');
+  }
+  if (p.diving && !p.pound && !p.swooped && (Keys.pressed('jump') || Keys.pressed('jumpAlt'))) {
+    p.diving = false; p.swooped = true; p.vy = -315; p.vx = p.dir * 265; p.leapLock = .28; p.leapt = false; p.buffer = 0; p.coyote = 0; p.springing = true;
+    Keys.hit = {}; Sound.play('flap'); abilityFX('dash', p.x + p.w / 2, p.y + p.h / 2, p.dir, '#d7f4ff'); burst(p.x + p.w / 2, p.y + p.h, '#eafcff', 12, 90);
+  }
+}
+
+function drawSkyRing(p) {
+  const s = p.ringAt; if (!s) return;
+  const k = s.t / .5; ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineWidth = 2;
+  if (s.kind === 'song') {
+    for (const d of [0, .18]) { ctx.strokeStyle = d ? '#ffe45c' : '#ffb3d9'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * easeOut(Math.max(0, k - d)), 0, TAU); ctx.stroke(); }
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + k, r = s.r * .8 * easeOut(k), x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, c = ['#ffe45c', '#ffb3d9', '#9ff6ff'][i % 3]; disc(ctx, x, y, 2.6, 2, c); ctx.fillStyle = c; ctx.fillRect(x + 1.4, y - 9, 1.4, 9); ctx.fillRect(x + 1.4, y - 9, 4, 2); }
+  } else for (let i = 0; i < 4; i++) {
+    const r = s.r * clamp(easeOut(k) - i * .12, 0, 1); if (r <= 0) continue;
+    ctx.strokeStyle = i % 2 ? '#d9b8ff' : '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, r, s.dir > 0 ? -.55 : Math.PI - .55, s.dir > 0 ? .55 : Math.PI + .55); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- the slam: elephants every time they land, gorillas when they pound ---------- */
+function openCrate(o, up) {                               // up: struck from above, so the coins jump clear of the box
+  if (o.used) return;
+  o.used = true; o.bump = up ? -1 : 1; Sound.play('coin');
+  for (let i = 0; i < 3; i++) G.items.push({ kind: 'coin', x: up ? o.x - 14 + i * 14 : mid(G.player), y: up ? o.y - 18 - i % 2 * 6 : G.player.y + 6 + i, t: i, id: 'crate' + o.tx + '.' + i + '.' + G.stageIndex });
+  burst(o.x, o.y - 4, '#ffd84a', 14, 90);
+}
+
+function slam(p) {
+  const by = p.y + p.h, cx = p.x + p.w / 2;
+  for (const s of SIG.parts || []) if (s.m.key === 'meadow') for (const o of s.o) if (Math.abs(o.x - cx) < 26 && Math.abs(o.y - by) < 8) openCrate(o, true);
+  breakBlocks({ x: p.x - 10, y: by - 2, w: p.w + 20, h: 12 });      // cracked stone underfoot gives way
+  heavyLanding(p);
+}
+
+/* ---------- arms get tired: only solid ground gives the grip back ---------- */
+const GRIP = 2.4;
+
+/* ---------- the golden sheep folds up small ---------- */
+function tuckTick(p) {
+  if (p.form !== 'goldsheep') { p.tuck = false; return; }
+  const feet = tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor((p.y + p.h + 2) / T));
+  const want = Keys.is('downk') && p.onGround && !p.inWater && !ONEWAY[feet];
+  if (want && !p.tuck && p.resize(14, 10)) { p.tuck = true; Sound.play('jump'); }
+  else if (p.tuck && !want) { const [w, h] = p.dims(p.form, false); if (p.resize(w, h)) p.tuck = false; }      // stays small until there is headroom
+}
+
+/* ---------- meters over his head, always level however he leans ---------- */
+function meter(x, y, w, k, color, ticks) {
+  x = Math.round(x - w / 2); y = Math.round(y);
+  ctx.fillStyle = 'rgba(12,10,24,.88)'; ctx.fillRect(x - 2, y - 2, w + 4, 8);
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x, y, w, 4);
+  ctx.fillStyle = color; ctx.fillRect(x, y, Math.round(w * clamp(k, 0, 1)), 4);
+  ctx.fillStyle = 'rgba(12,10,24,.7)'; for (let i = 1; i < (ticks || 1); i++) ctx.fillRect(x + Math.round(i * w / ticks), y, 1, 4);
+}
+
+function drawMeters(p) {
+  const cx = p.x + p.w / 2, y = p.y - 21, a = p.form && ANIMALS[p.form], low = Math.floor(p.t * 10) % 2 ? '#ff7b7b' : '#ffd0d0';
+  if (!a || p.neck) return;
+  if (p.form === 'owl') { const k = p.owlLiftEnergy / OWL.energy; if (!p.onGround || k < 1) meter(cx, y, 32, k, k > .3 ? '#bfe2ff' : low, 4); }
+  else if (a.climb && p.grip < GRIP) { const k = p.grip / GRIP; meter(cx, y, 32, k, k > .3 ? '#9dff8a' : low); }
+  else if (p.form === 'rabbit' && p.digRest > 0) meter(cx, y, 22, 1 - p.digRest / DIG.rest, '#ffd29a');
+  else if (a.flaps && !p.onGround) meter(cx, y, a.flaps * 6, 1 - p.flaps / a.flaps, '#ffffff', a.flaps);
+}
+
+/* ---------- power-up slots: a slot never moves or changes hands while you are in a stage ---------- */
+function powerSlots() {
+  const key = [G.biomeIndex, G.levelIndex, G.stageIndex, G.umbraFight ? 1 : 0].join('.');
+  if (G.slotKey !== key || !G.slots) { G.slotKey = key; G.slots = POWER_UPS.filter(powerHeld).reverse(); }
+  for (const k of POWER_UPS) if (powerHeld(k) && !G.slots.includes(k)) G.slots.push(k);
+  return G.slots;
+}
+
+function useItem__slots(previous, kind) {
+  const p = G.player, on = kind === 'shield' ? p.shield : kind === 'speed' ? p.speedTime > 0 : p.starTime > 0;
+  if (G.time - (G.usedAt || -9) < .25) return;             // one press, one item
+  G.usedAt = G.time;
+  if (on) { Sound.play('deny'); floatText(p.x, p.y - 14, 'Still active', '#9ff6ff'); return; }
+  if (Save.items[kind] > 0 && (G.dying || p.oops)) return; // never spent on a fall
+  previous(kind);
+}

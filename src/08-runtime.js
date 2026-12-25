@@ -214,7 +214,10 @@ function loadStage(s, form, hp) {
         case 'V': G.movers.push(new Mover(x, y, true)); break;
         default: clear = false;
       }
-      if (clear) L.grid[y][x] = ' ';
+      if (clear) {                                       // what lay in water or sand leaves water or sand behind, not a hole
+        const beside = [x > 0 && L.grid[y][x - 1], x + 1 < L.w && L.grid[y][x + 1]], up = y > 0 && L.grid[y - 1][x], down = y + 1 < ROWS && L.grid[y + 1][x];
+        L.grid[y][x] = '~q'.split('').find(c => beside.includes(c)) || (up === 'v' && down === 'v' ? 'v' : ' ');
+      }
     }
   }
   for (const row of L.grid) for (let x = 0; x < row.length; x++) if (row[x] === '_') row[x] = ' ';
@@ -491,9 +494,10 @@ function updatePlay(dt) {
     const core = { x: boss.x + 5, y: boss.y + 4, w: boss.w - 10, h: boss.h - 4 };
     if (boss.state !== 'dazed' && !p.oops && overlap(p, core)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < boss.y + boss.h * 0.5) {
-        if (!p.diving || !stompOpen(boss)) deflect(boss, p);
+        const slams = p.form === 'elephant' && !p.diving;           // a tired boss cannot shrug off an elephant
+        if (!(p.diving || slams) || !stompOpen(boss)) deflect(boss, p);
         else {
-          if (boss.hittable()) { boss.takeHit('dive'); boss.open = 0; p.vx = (p.x < boss.x + boss.w / 2 - p.w / 2 ? -1 : 1) * 200; }
+          if (boss.hittable()) { boss.takeHit(slams && !boss.umbra ? 'slam' : 'dive', p.form); if (slams) heavyLanding(p); boss.open = 0; p.vx = (p.x < boss.x + boss.w / 2 - p.w / 2 ? -1 : 1) * 200; }
           p.vy = -350;
         }
         p.diving = false;

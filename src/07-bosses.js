@@ -43,7 +43,7 @@ class Boss {
     return this.state !== 'dazed' && this.inv <= 0;
   }
   takeHit(how) {
-    this.hp -= how === 'heavy' || how === 'dive' ? 2 : 1;
+    this.hp -= how === 'slam' ? 3 : how === 'heavy' || how === 'dive' ? 2 : 1;      // nothing hits like an elephant from above
     this.inv = 0.75;
     Sound.play('bosshit');
     shake(6);
@@ -419,7 +419,7 @@ function stompOpen(boss) {                       // Umbra's other phases already
 
 function Boss_draw__bossOpenings(previous) {
   previous.call(this);
-  if (this.gone || this.state === 'dazed' || !(this.open > 0) || !G.player.form || ANIMALS[G.player.form].attack !== 'dive') return;
+  if (this.gone || this.state === 'dazed' || !(this.open > 0) || !G.player.form || ANIMALS[G.player.form].attack !== 'dive' && !'owl elephant'.includes(G.player.form)) return;
   const cx = this.x + this.w / 2, y = this.y - 8;
   for (let i = 0; i < 4; i++) { const a = G.time * 5 + i * TAU / 4; fourPoint(cx + Math.cos(a) * this.w * .45, y + Math.sin(a) * 4, 3.5, '#ffe45c'); }
   text('TIRED!', cx, y - 14, 8, '#ffe45c', 'center');

@@ -62,6 +62,7 @@ function shadeGround(L, tx, ty, x, y, r, b) {
   let depth = 0;
   while (depth < 5 && solid(tx, ty - depth - 1)) depth++;
   if (depth > 1) { ctx.fillStyle = 'rgba(20,8,24,' + (depth - 1) * .06 + ')'; ctx.fillRect(x, y, T, T); }
+  if (depth > 0) buried(tx, ty, x, y, depth, b);
   if (r > .86) disc(ctx, x + 5 + r * 5, y + 10, 3.2, 2.2, 'rgba(255,240,215,.16)');                 // buried pebble
   if (r < .1) { ctx.fillStyle = 'rgba(30,12,8,.25)'; ctx.fillRect(x + 2, y + 9, 9, 1); ctx.fillRect(x + 10, y + 10, 4, 1); }   // seam
   if (!solid(tx - 1, ty)) { ctx.fillStyle = 'rgba(255,240,215,.22)'; ctx.fillRect(x, y, 2, T); ctx.fillStyle = 'rgba(255,240,215,.08)'; ctx.fillRect(x + 2, y, 3, T); }
@@ -370,9 +371,10 @@ function powerHeld(k) {
   return Save.items[k] > 0 || (!!p && (k === 'speed' ? p.speedTime > 0 : k === 'star' ? p.starTime > 0 : p.shield));
 }
 function powerUpRect(i) {
-  if (!powerHeld(POWER_UPS[i])) return { x: -99, y: -99, w: 0, h: 0 };
-  const m = DeviceInfo.mobile, w = m ? 34 : 30, after = POWER_UPS.slice(i + 1).filter(powerHeld).length;
-  return { x: W - 4 - w - after * (w + 3), y: m ? 31 : 27, w, h: m ? 35 : 31 };
+  const at = powerSlots().indexOf(POWER_UPS[i]);
+  if (at < 0) return { x: -99, y: -99, w: 0, h: 0 };
+  const m = DeviceInfo.mobile, w = m ? 36 : 32;
+  return { x: W - 4 - w - at * (w + 3), y: m ? 31 : 27, w, h: m ? 36 : 41 };
 }
 const POWER_NAMES = { speed: 'SPEED', shield: 'SHIELD', star: 'COMET' };
 
@@ -386,7 +388,7 @@ function drawRelicPointer() {
   if (!it || G.cine || G.paused || G.confirmLeave || G.banner > 3.1) return;
   const sx = it.x - G.cam.x, sy = it.y - G.cam.y;
   if (sx > -4 && sx < W + 4 && sy > -4 && sy < H + 4) return;
-  const x = clamp(sx, 22, W - 22), y = clamp(sy, x > W - 110 && POWER_UPS.some(powerHeld) ? 74 : 46, H - 40), a = Math.atan2(sy - y, sx - x);
+  const x = clamp(sx, 22, W - 22), y = clamp(sy, x > W - 110 && powerSlots().length ? 82 : 46, H - 40), a = Math.atan2(sy - y, sx - x);
   const beat = 1 + Math.sin(G.time * 5) * 0.12;
   ctx.save(); ctx.globalAlpha = 0.9;
   disc(ctx, x, y, 10 * beat, 10 * beat, 'rgba(12,8,28,.6)');
@@ -398,7 +400,7 @@ function drawRelicPointer() {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  rabbit: 'tap to kick, hold to burrow under walls', bird: 'dives beak-first', squirrel: 'hits foes and switches',
+  rabbit: 'tap: back kick, hold: short burrow', bird: 'dives beak-first', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
   owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'hits foes and switches',
@@ -410,27 +412,28 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
-  elephant: ['Heavy landings daze foes'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
-  wolf: ['Keep running to speed up'], fox: ['Low leaps that carry far'], owl: ['[SPACE] hold in air: fly'], monkey: ['Push into a wall to cling   [\u2191] Climb'],
-  hawk: ['[SPACE] in air: 6 flaps, hold to glide'], bat: ['[SPACE] in air: 4 flaps, hold to glide', 'Fits narrow gaps'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[SPACE] held + [Z] falling: song dazes foes', '[SPACE] in a dive: swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
+  wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[\u2193] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
+  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[SPACE] held + [Z]: ride a gust', '[SPACE] in a dive: swoop up'],
+  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[SPACE] held + [Z]: echo dazes foes ahead', '[SPACE] in a dive: swoop up', 'Fits narrow gaps'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
 const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
-const touchWords = l => l.replace('[SPACE]', 'Jump').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
+const touchWords = l => l.replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
 const SHEEP_CARD = [
   '[Z] Golden headbutt: breaks cracked stone',
   '[SPACE] 3 extra jumps in air, hold to glide',
-  '[\u2191] Climb walls   [\u2193] Dive in water',
+  '[\u2191] Climb walls   [\u2193] Tuck under low gaps, dive',
   'No cold. Fleece shield regrows (not in bosses)'
 ];
 
 /* bottom-left card on keyboard: an animal shows what its Z does, all the time, and nothing that
    every animal shares. Orion keeps a fuller card for the first seconds. */
-const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: kick behind. Hold: burrow under walls' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
+const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: back kick. Hold: short burrow, then a rest' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
 
 function controlsCard(p, t) {
   if (p.form) {
@@ -489,22 +492,24 @@ function drawHUD() {
 
   /* consumables: name, count and key; the bar drains while one is running */
   POWER_UPS.forEach((k, i) => {
-    if (!powerHeld(k)) return;
+    if (!powerSlots().includes(k)) return;
     const r = powerUpRect(i), cx = r.x + r.w / 2, n = Save.items[k], m = DeviceInfo.mobile;
-    const left = k === 'speed' ? p.speedTime / 10 : k === 'star' ? p.starTime / 8 : p.shield ? 1 : 0;
-    panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.78)', left > 0 ? '#fff' : '#f5d67b');
-    drawItemIcon(k, cx, r.y + 12, t);
-    text(POWER_NAMES[k], cx + .5, r.y + r.h - 9, m ? 7 : 6, left > 0 ? '#fff' : '#f5d67b', 'center');
-    if (!m) { ctx.fillStyle = '#f5d67b'; ctx.fillRect(r.x + 2, r.y + 2, 7, 9); text(String(i + 1), r.x + 5.5, r.y + 3, 7, '#241b3d', 'center'); }
-    if (n) text('\u00d7' + n, r.x + r.w - 2, r.y + 2, 7, '#fff', 'right');
-    if (left > 0) { ctx.fillStyle = '#7dffb0'; ctx.fillRect(r.x + 2, r.y + r.h - 2, (r.w - 4) * Math.min(1, left), 2); }
+    const left = k === 'speed' ? p.speedTime / 10 : k === 'star' ? p.starTime / 8 : p.shield ? 1 : 0, on = left > 0, spent = !n && !on;
+    panel(r.x, r.y, r.w, r.h, on ? 'rgba(30,70,60,.88)' : 'rgba(20,16,40,.78)', on ? '#7dffb0' : spent ? '#6a6480' : '#f5d67b');
+    if (spent) ctx.globalAlpha = .4;
+    drawItemIcon(k, cx - 3, r.y + 13, t);
+    text('\u00d7' + n, r.x + r.w - 3, r.y + 3, 8, '#fff', 'right');
+    text(POWER_NAMES[k], cx, r.y + 22, 6, on ? '#fff' : '#f5d67b', 'center');
+    if (!m) text('[' + (i + 1) + ']', cx, r.y + 30, 6, '#9ff6ff', 'center');
+    ctx.globalAlpha = 1;
+    if (on) { ctx.fillStyle = '#7dffb0'; ctx.fillRect(r.x + 2, r.y + r.h - 3, (r.w - 4) * Math.min(1, left), 2); }
   });
 
   /* form card (moved up on touchscreens, where thumbs cover the bottom) */
   if (DeviceInfo.mobile) {
     if (p.form) {
       const lines = p.form === 'goldsheep'
-        ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb walls. Down: dive', 'No cold. Fleece shield (not in bosses)']
+        ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb. Down: tuck under gaps, dive', 'No cold. Fleece shield (not in bosses)']
         : [Z_EFFECT[p.form], ...traitsNow(p).map(touchWords)];
       ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(128, ...lines.map(l => ctx.measureText(l).width + 46))); ctx.restore();
       panel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
@@ -619,7 +624,7 @@ function drawConfirmLeave() {
    Each biome is a sky plus three parallax layers, painted once into
    seamless strips, with a few living details drawn on top every frame.
    ===================================================================== */
-const Scenery = { key: null, layers: [], cloud: null };
+const Scenery = { key: null, art: null, base: null, layers: [], clouds: null };
 
 const BG_P = 960, BG_TOP = 130, BG_H = BG_TOP + 290, BG_R = 2;
 
@@ -666,40 +671,6 @@ function poly(g, pts, color) {
   g.fillStyle = color; g.beginPath();
   pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
   g.closePath(); g.fill();
-}
-
-function peak(g, x, base, w, h, lit, shade, snow) {
-  poly(g, [[x - w, base], [x - w * .45, base - h * .62], [x, base - h], [x + w * .38, base - h * .66], [x + w, base]], lit);
-  poly(g, [[x, base - h], [x + w * .38, base - h * .66], [x + w, base], [x + w * .2, base], [x + w * .08, base - h * .5]], shade);
-  if (snow) poly(g, [[x - w * .22, base - h * .79], [x, base - h], [x + w * .2, base - h * .81], [x + w * .1, base - h * .72], [x + w * .02, base - h * .8], [x - w * .1, base - h * .7]], snow);
-}
-
-function leafTree(g, x, y, s, trunk, dark, mid, light) {
-  g.fillStyle = trunk; g.fillRect(x - 2 * s, y - 18 * s, 4 * s, 20 * s);
-  disc(g, x, y - 26 * s, 15 * s, 13 * s, dark);
-  disc(g, x - 9 * s, y - 20 * s, 10 * s, 9 * s, dark);
-  disc(g, x + 10 * s, y - 21 * s, 10 * s, 9 * s, dark);
-  disc(g, x - 3 * s, y - 29 * s, 11 * s, 9 * s, mid);
-  disc(g, x - 6 * s, y - 33 * s, 6 * s, 4 * s, light);
-}
-
-function pine(g, x, y, h, color, lit) {
-  g.fillStyle = color; g.fillRect(x - h * .03, y - h * .2, h * .06, h * .25);
-  for (let i = 0; i < 4; i++) {
-    const w = h * (.3 - i * .05), by = y - h * .12 - i * h * .2;
-    poly(g, [[x - w, by], [x, by - h * .34], [x + w, by]], color);
-    if (lit) poly(g, [[x, by - h * .34], [x + w, by], [x + w * .25, by - h * .04]], lit);
-  }
-}
-
-function acacia(g, x, y, s, color) {
-  g.strokeStyle = color; g.lineCap = 'round'; g.lineWidth = 4 * s;
-  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 3 * s, y - 22 * s, x - 2 * s, y - 34 * s); g.stroke();
-  g.lineWidth = 2 * s; g.beginPath();
-  g.moveTo(x, y - 26 * s); g.lineTo(x - 20 * s, y - 45 * s); g.moveTo(x, y - 28 * s); g.lineTo(x + 18 * s, y - 46 * s); g.stroke();
-  disc(g, x - 18 * s, y - 47 * s, 22 * s, 6 * s, color);
-  disc(g, x + 16 * s, y - 49 * s, 26 * s, 7 * s, color);
-  disc(g, x - 1 * s, y - 54 * s, 22 * s, 6 * s, color);
 }
 
 const PAINTERS = {
@@ -959,56 +930,66 @@ const PAINTERS = {
   }
 };
 
-function prepareScenery(key) {
-  if (Scenery.key === key) return;
+function prepareScenery(key, light, id) {
+  const want = key + (light ? id : '');
+  if (Scenery.key === want) return;
   const art = PAINTERS[key] || PAINTERS.grass;
-  Scenery.key = key;
-  Scenery.layers = art.layers.map(([speed, paint]) => ({ speed, img: bgLayer(paint) }));
-  Scenery.cloud = null;
-  if (art.cloud) {
-    const c = document.createElement('canvas'); c.width = 260; c.height = 110;
-    const g = c.getContext('2d');
-    const puffs = art.flatCloud
-      ? [[70, 66, 62, 12], [132, 54, 58, 16], [186, 68, 66, 11]]
-      : [[62, 70, 36, 22], [106, 52, 40, 36], [152, 60, 40, 30], [196, 74, 36, 19], [128, 78, 90, 18]];
-    for (const [dy, col] of [[9, art.cloud[1]], [0, art.cloud[0]]]) for (const [x, y, rx, ry] of puffs) disc(g, x, y + dy - 4, rx, ry, col);
-    Scenery.cloud = c;
-  }
+  if (Scenery.art !== key) { Scenery.art = key; Scenery.base = art.layers.map(([, paint]) => bgLayer(paint)); }
+  Scenery.key = want;
+  const far = light ? light.sky[2] : null;
+  Scenery.layers = art.layers.map(([speed], i) => {
+    if (!light) return { speed, img: Scenery.base[i] };
+    const c = document.createElement('canvas'), base = Scenery.base[i]; c.width = base.width; c.height = base.height;
+    const g = c.getContext('2d'); g.drawImage(base, 0, 0); g.globalCompositeOperation = 'source-atop';
+    if (light.wash) { g.fillStyle = hexA(light.wash[0], light.wash[1] * [1.2, 1, .7][i]); g.fillRect(0, 0, c.width, c.height); }
+    g.fillStyle = hexA(far, [.34, .15, .04][i]); g.fillRect(0, 0, c.width, c.height);      // farther means paler
+    return { speed, img: c };
+  });
+  const day = light && light.day, tone = light ? light.sky : null;
+  const lit = day ? '#ffffff' : key === 'grass' ? '#ffffff' : key === 'savanna' ? '#ffc890' : '#ffc4a8';
+  const shade = tone ? mixHex(tone[1], tone[0], .45) : key === 'grass' ? '#a9c0ee' : key === 'savanna' ? '#a8506e' : '#9a5890';
+  Scenery.clouds = art.cloud || day ? [0, 1, 2].map(i => paintCloud(i * 7 + 3, art.flatCloud && !day, light && !day ? mixHex(tone[2], '#ffffff', .35) : lit, shade)) : null;
 }
+
+function mixHex(a, b, k) { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round(lerp(p >> s & 255, q >> s & 255, k)); return '#' + ((1 << 24) + (f(16) << 16) + (f(8) << 8) + f(0)).toString(16).slice(1); }
 
 function paintBackground(b, camX, camY, t, pad) {
   const key = PAINTERS[b.key] ? b.key : 'grass';
   const art = PAINTERS[key];
-  prepareScenery(key);
+  const light = b.light || null, day = !!(light && light.day), slide = light ? light.id * 137 : 0;   // each level looks out at its own stretch of hills
+  prepareScenery(key, light, light && light.id);
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   const sky = ctx.createLinearGradient(0, -pad * .5, 0, 230);
-  for (const [p, c] of art.sky) sky.addColorStop(p, c);
+  if (light) light.sky.forEach((c, i) => sky.addColorStop([0, .42, .74, 1][i], c));
+  else for (const [p, c] of art.sky) sky.addColorStop(p, c);
   ctx.fillStyle = sky;
   ctx.fillRect(0, -pad, W, H + pad);
 
   const dk = G.screen === 'play' ? nightAmount() : 0;
-  const sunny = key === 'grass' || key === 'savanna' || key === 'desert';
+  const sunny = day || key === 'grass' || key === 'savanna' || key === 'desert', starry = light ? !day && key !== 'savanna' && key !== 'grass' && art.stars : art.stars;
   if (dk > 0) {
     ctx.fillStyle = 'rgba(8,10,46,' + (sunny ? 0.72 : 0.2) * dk + ')';
     ctx.fillRect(0, -pad, W, H + pad);
   }
-  if (art.stars || dk > 0.3) {
-    ctx.fillStyle = art.stars || '#ffffff';
+  if (starry || dk > 0.3) {
+    ctx.fillStyle = starry || '#ffffff';
     const count = key === 'desert' ? 36 : 75;
     for (let i = 0; i < count; i++) {
       const x = ((hash2(i, 71) * 700 - camX * .012) % 700 + 700) % 700;
       const y = -pad + hash2(i, 72) * (100 + pad);
-      ctx.globalAlpha = (art.stars ? 1 : dk) * (.25 + .65 * Math.abs(Math.sin(t * (.6 + hash2(i, 73)) + i)));
+      ctx.globalAlpha = (starry ? 1 : dk) * (.25 + .65 * Math.abs(Math.sin(t * (.6 + hash2(i, 73)) + i)));
       const s = i % 11 === 0 ? 2 : 1;
       ctx.fillRect(x, y, s, s);
     }
     ctx.globalAlpha = 1;
   }
 
-  const o = art.orb, ox = W * o.x, oy = o.y - pad * .25;
+  const lo = light && light.orb, o = !light ? art.orb : Object.assign({}, art.orb, lo ? { x: lo[0], y: lo[1], r: Math.max(1, lo[2]) } : {}, day ? { color: '#fffbe6', glow: '255,240,190', rays: !lo || lo[2] > 0 } : {});
+  const ox = W * o.x, oy = o.y - pad * .25;
   if (sunny) ctx.globalAlpha = 1 - dk;     // the sun fades out as night arrives
-  const glow = ctx.createRadialGradient(ox, oy, o.r * .5, ox, oy, o.r * 7);
+  const veiled = !!(lo && !lo[2]), wide = veiled ? 150 : Math.max(120, o.r * 7);          // behind solid cloud there is only a bright patch
+  const glow = ctx.createRadialGradient(ox, oy, o.r * .5, ox, oy, wide);
   glow.addColorStop(0, 'rgba(' + o.glow + ',.6)'); glow.addColorStop(.3, 'rgba(' + o.glow + ',.18)'); glow.addColorStop(1, 'rgba(' + o.glow + ',0)');
   ctx.fillStyle = glow; ctx.fillRect(0, -pad, W, H + pad);
   if (o.rays) {
@@ -1018,12 +999,12 @@ function paintBackground(b, camX, camY, t, pad) {
       ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 260, a, a + .17); ctx.closePath(); ctx.fill();
     }
   }
-  disc(ctx, ox, oy, o.r, o.r, o.color);
+  if (!veiled) { disc(ctx, ox, oy, o.r * 1.35, o.r * 1.35, 'rgba(' + o.glow + ',.28)'); disc(ctx, ox, oy, o.r, o.r, o.color); }
   if (o.bands) {
     ctx.fillStyle = 'rgba(242,120,75,.55)';
     for (let i = 0; i < 6; i++) { const y = oy + 4 + i * 7; ctx.fillRect(ox - o.r, y, o.r * 2, 1 + i * .6); }
   }
-  if (key === 'forest' || key === 'ice') disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
+  if ((key === 'forest' || key === 'ice') && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
   if (o.eye) {
     const blink = Math.max(.08, Math.min(1, Math.abs(Math.sin(t * .35)) * 4));
     disc(ctx, ox, oy, 7, o.r * .8 * blink, '#2a0440');
@@ -1041,7 +1022,7 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.globalAlpha = 1;
   }
 
-  if (art.aurora) {
+  if (light ? light.aurora || art.aurora && dk > .5 : art.aurora) {
     ctx.globalCompositeOperation = 'lighter';
     const tones = ['70,255,180', '90,170,255', '200,110,255'];
     for (let band = 0; band < 3; band++) {
@@ -1056,25 +1037,30 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  if (Scenery.cloud) {
-    for (let i = 0; i < 6; i++) {
-      const span = W + 260, s = .35 + hash2(i, 81) * .5;
-      const x = ((i * 149 + t * (3 + s * 6) - camX * .03) % span + span) % span - 170;
-      const y = -pad * .5 + hash2(i, 82) * 80 - 10;
-      ctx.globalAlpha = .55 + s * .4;
-      ctx.drawImage(Scenery.cloud, x, y, 260 * s, 110 * s);
+  if (Scenery.clouds) {
+    const thick = veiled ? 11 : 7;
+    for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
+      const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
+      const x = ((i * 211 + slide + t * (2 + near * 7) - camX * (.015 + near * .035)) % span + span) % span - 270;
+      const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
+      ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .62);
+      ctx.drawImage(Scenery.clouds[i % 3], x, y, 300 * sc, 140 * sc);
     }
     ctx.globalAlpha = 1;
   }
+  if (light && light.balloons && dk < .5) drawBalloons(camX, t);
 
   const drawLayer = layer => {
-    let off = -((camX * layer.speed) % BG_P + BG_P) % BG_P;
+    let off = -(((camX * layer.speed + slide) % BG_P + BG_P) % BG_P);
     for (; off < W; off += BG_P) ctx.drawImage(layer.img, off, -BG_TOP, BG_P + .5, BG_H);
   };
+  const air = light ? mixHex(light.sky[3], light.sky[2], .3) : key === 'void' ? null : art.sky[art.sky.length - 1][1];
   drawLayer(Scenery.layers[0]);
+  if (air) hazeBand(air, 128, 205, .42 * (1 - dk * .8));
   drawBirds(key, camX, t);
   drawLayer(Scenery.layers[1]);
-  if (key === 'grass') drawWindmill(((520 - camX * .16) % 760 + 760) % 760 - 80, 178, t);
+  if (air) hazeBand(air, 160, 232, .30 * (1 - dk * .8));
+  if (key === 'grass') drawWindmill(((520 - slide - camX * .16) % 760 + 760) % 760 - 80, 178, t);
   if (key === 'forest') {
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 5; i++) {
