@@ -173,7 +173,6 @@ let story = { i: 0, t: 0 };
 function finishStory() {
   Save.storySeen = true;
   writeSave();
-  Sound.music('title');
   jumpTo('title');
 }
 
@@ -183,7 +182,6 @@ let ending = { i: 0, t: 0 };
 
 function startEnding() {
   ending = { i: 0, t: 0 };
-  Sound.music('ending');
   jumpTo('ending', ['title']);
 }
 
@@ -495,7 +493,8 @@ function drawLogo() {
   }
   if (t > 6 || (t > 0.5 && (Mouse.click || Keys.pressed('ok') || Keys.pressed('jump') || Keys.pressed('back')))) {
     Mouse.click = false; Keys.clear();
-    if (Save.storySeen) { Sound.music('title'); jumpTo('title'); }
+    Sound.stopLogo();
+    if (Save.storySeen) { jumpTo('title'); }
     else startStory();
   }
 }

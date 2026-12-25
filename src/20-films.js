@@ -626,7 +626,7 @@ function drawScene__films(previous) { const c = toFilm(G.cine); if (c.type !== '
 /* the storybook and the ending use the same director */
 let reel = null;
 
-function startStory() { story = { i: 0, t: 0 }; reel = makeCine(openingFilm()); Sound.music('title'); jumpTo('story', ['title']); }
+function startStory() { story = { i: 0, t: 0 }; reel = makeCine(openingFilm()); jumpTo('story', ['title']); }
 
 function drawStory(dt) {
   if (!reel) reel = makeCine(openingFilm());

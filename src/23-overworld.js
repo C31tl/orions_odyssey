@@ -448,7 +448,6 @@ function drawLevelDetails(b, l) {
 function drawGallery() {
   let b = galleryBiome;
   const t = G.time, dt = clamp(t - levelSeenAt, 0, .05);
-  Sound.music('title');
   if (t - levelSeenAt > .25 || galleryBiome_seen !== b) mapArrive(b);
   levelSeenAt = t; galleryBiome_seen = b;
   if (mapStep(b, dt)) return;

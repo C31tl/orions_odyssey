@@ -106,54 +106,7 @@ const Sound = {
       case 'deny': this.tone(160, 0.2, 'square', 0.1, -50); break;
       case 'buy': [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, 'square', 0.1, 0, t + i * 0.06)); break;
       case 'power': this.tone(330, 0.5, 'triangle', 0.16, 660); break;
-      case 'logo': [196, 262, 330, 392, 523].forEach((f, i) => this.tone(f, 0.9, 'triangle', 0.12, 0, t + i * 0.16)); break;
-    }
-  },
-
-  /* ----- music: a small four-voice step sequencer ----- */
-  songs: {
-    title: { bpm: 96, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], mel: [0, -1, 2, 4, 7, -1, 4, 2, 3, -1, 5, 7, 4, -1, 2, -1], wave: 'triangle' },
-    grass: { bpm: 122, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], mel: [0, 2, 4, -1, 7, 4, 2, -1, 4, 5, 7, -1, 9, 7, 4, 2], wave: 'square' },
-    savanna: { bpm: 116, root: 55, scale: [0, 2, 4, 7, 9], prog: [0, 2, 3, 1], mel: [0, -1, 3, 4, 3, -1, 2, 0, 1, -1, 4, 5, 4, 3, 2, -1], wave: 'square' },
-    forest: { bpm: 104, root: 52, scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 4], mel: [4, -1, 2, -1, 0, 2, 3, -1, 5, -1, 4, 2, 3, 2, 0, -1], wave: 'triangle' },
-    ice: { bpm: 92, root: 64, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 4, 3], mel: [7, -1, -1, 4, 6, -1, 2, -1, 4, -1, 7, 9, 7, -1, 4, -1], wave: 'sine' },
-    desert: { bpm: 110, root: 50, scale: [0, 1, 4, 5, 7, 8, 11], prog: [0, 1, 3, 0], mel: [0, 1, 2, 4, 2, 1, 0, -1, 4, 5, 6, 7, 6, 4, 2, -1], wave: 'square' },
-    boss: { bpm: 148, root: 45, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 5, 3, 4], mel: [0, 0, 7, 0, 6, 0, 5, 4, 0, 0, 7, 0, 8, 7, 6, 4], wave: 'sawtooth' },
-    umbra: { bpm: 160, root: 41, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 5, 4], mel: [7, 6, 7, 3, 7, 6, 8, 6, 7, 6, 7, 3, 10, 8, 7, 6], wave: 'sawtooth' },
-    ending: { bpm: 88, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], mel: [4, -1, 5, 7, 9, -1, 7, -1, 5, -1, 4, 2, 4, -1, -1, -1], wave: 'triangle' }
-  },
-  music(name) {
-    if (this.track === name) return;
-    this.track = name;
-    this.step = 0;
-    this.nextTime = 0;
-  },
-  note(song, degree, octave) {
-    const n = song.scale.length;
-    const o = Math.floor(degree / n);
-    const semi = song.scale[((degree % n) + n) % n] + 12 * (o + octave);
-    return 440 * Math.pow(2, (song.root + semi - 69) / 12);
-  },
-  tickMusic() {
-    if (!this.ac || this.ac.state !== 'running' || !this.track) return;
-    const song = this.songs[this.track];
-    if (!song) return;
-    const now = this.ac.currentTime;
-    if (this.nextTime < now) this.nextTime = now + 0.05;
-    const dur = 60 / song.bpm / 2;
-    while (this.nextTime < now + 0.15) {
-      const s = this.step;
-      const bar = Math.floor(s / 16) % 4;
-      const chord = song.prog[bar];
-      const i = s % 16;
-      const m = song.mel[i];
-      const out = this.musicGain;
-      if (m >= 0) this.tone(this.note(song, m + chord, 0), dur * 1.6, song.wave, 0.07, 0, this.nextTime, out);
-      if (i % 4 === 0) this.tone(this.note(song, chord, -2), dur * 3.2, 'triangle', 0.16, 0, this.nextTime, out);
-      if (i % 2 === 0) this.tone(this.note(song, chord + [0, 2, 4, 2][(i / 2) % 4], -1), dur * 0.9, 'sine', 0.07, 0, this.nextTime, out);
-      if (i % 4 === 2) this.noise(0.06, 0.05, 6000, this.nextTime, out);
-      this.step++;
-      this.nextTime += dur;
+      case 'logo': this.playLogo(); break;
     }
   }
 };

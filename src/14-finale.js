@@ -1,11 +1,6 @@
 /* =====================================================================
    FINALE LAYER - Umbra's art, arena, phase changes, purification, ending
    ===================================================================== */
-Object.assign(Sound.songs, {
-  umbra2: Object.assign({}, Sound.songs.umbra, { bpm: 176, root: 43, mel: [7, 10, 7, 6, 8, 10, 11, 8, 7, 10, 7, 6, 12, 11, 10, 8] }),
-  umbra3: Object.assign({}, Sound.songs.umbra, { bpm: 194, root: 45, mel: [14, 7, 13, 7, 12, 7, 10, 8, 14, 7, 13, 7, 15, 14, 12, 10] })
-});
-
 const UMBRA_TINT = ['#7b2cbf', '#2f6fe0', '#e0246f'];
 
 function softGlow(x, y, r, color, alpha) {
@@ -186,7 +181,6 @@ function Umbra_takeHit__umbraHits(previous, how, form) {
     G.hitStop = .3; shake(16);
     abilityFX('ring', this.x + this.w / 2, this.y + 28, 1, '#fff');
     burst(this.x + this.w / 2, this.y + 28, '#e58bff', 90, 260);
-    Sound.music('umbra' + (this.phase + 1));
   }
 }
 
@@ -219,7 +213,6 @@ function Umbra_possess__umbraHits(previous) {
   G.purify = { x: this.x + this.w / 2, y: this.y + this.h };
   previous.call(this);
   G.endTimer = PURIFY_TIME;
-  Sound.music('ending');
 }
 
 function drawEffects__finale(previous) {

@@ -256,7 +256,6 @@ function loadStage(s, form, hp) {
   G.banner = 3;
   G.fade = 1;
   playOpeningScene();
-  Sound.music(G.umbraFight ? 'umbra' : G.boss ? 'boss' : G.biome.music);
 }
 
 function loseLife() {
@@ -265,7 +264,6 @@ function loseLife() {
   Sound.play('lose');
   if (G.lives <= 0) {
     writeSave();
-    Sound.music('title');
     jumpTo('gameover', ['title', 'gallery']);
     return;
   }
@@ -304,7 +302,6 @@ function usePortal() {
   if (G.tutorial) {
     Save.tutorialDone = true;
     writeSave();
-    Sound.music('title');
     jumpTo('gallery', ['title']);
     return;
   }
@@ -382,7 +379,6 @@ function updatePlay(dt) {
   if (G.finishTimer > 0) {
     G.finishTimer -= dt;
     if (G.finishTimer <= 0) {
-      Sound.music('title');
       jumpTo('complete', ['title', 'gallery']);
     }
     return;

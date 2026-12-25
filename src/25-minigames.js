@@ -24,7 +24,6 @@ function startMini(b, dev) {                                  // dev: a test run
   miniBits = [];
   Keys.clear();
   go('mini');
-  Sound.music(BIOMES[b].music);
 }
 
 function finishMini() {

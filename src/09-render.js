@@ -571,13 +571,11 @@ function drawPause() {
   UI.button(bx, 166 + dy, bw, 26, 'Biome Map', () => {
     writeSave();
     G.paused = false;
-    Sound.music('title');
     jumpTo('map', ['title']);
   });
   UI.button(bx, 198 + dy, bw, 26, 'Main Menu', () => {
     writeSave();
     G.paused = false;
-    Sound.music('title');
     jumpTo('title');
   });
 }
@@ -596,7 +594,6 @@ function drawConfirmLeave() {
   UI.button(245 + dx, 148 + dy, 115, 28, 'Leave', () => {
     writeSave();
     G.confirmLeave = false;
-    Sound.music('title');
     jumpTo(G.umbraFight ? 'map' : 'gallery', ['title']);
   }, { color: '#a02c45' });
 }

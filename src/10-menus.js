@@ -161,7 +161,6 @@ function mapCloud(x, y, s, a) {
 
 function drawMap() {
   const t = G.time;
-  Sound.music('title');
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#12305e'); g.addColorStop(.55, '#1f5c93'); g.addColorStop(1, '#2f8fb0');
   ctx.fillStyle = g;
@@ -508,7 +507,6 @@ function drawSettings() {
     writeSave();
     resetArmed = false;
     G.paused = false;
-    Sound.music('title');
     jumpTo('title');
   }, { size: 8, color: '#a02c45' });
   UI.button(185, 238, 110, 19, 'Done', () => {
