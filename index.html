@@ -159,6 +159,7 @@ function resize() {
   const dpr = window.devicePixelRatio || 1;
   // multiples of four keep every zoomed world pixel a whole number of screen pixels
   SCALE = DeviceInfo.mobile ? 4 : Math.min(16, Math.max(4, Math.ceil(fit * dpr / 4) * 4));
+  try { SCALE = Math.min(SCALE, Pace.cap); } catch (e) { /* the first layout happens before Pace exists */ }
   canvas.width = VW * SCALE;
   canvas.height = VH * SCALE;
   canvas.style.width = Math.floor(VW * fit) + 'px';
@@ -663,6 +664,7 @@ function text(str, x, y, size, color, align, shadow) {
   ctx.font = 'bold ' + size + 'px "Trebuchet MS", Verdana, sans-serif';
   ctx.textAlign = align || 'left';
   ctx.textBaseline = 'top';
+  if (size >= 14 && color === '#ffcf4d') { heading(str, x, y, size); return; }
   if (shadow !== false) {
     ctx.fillStyle = 'rgba(0,0,0,.55)';
     ctx.fillText(str, x + 1, y + 1);
@@ -690,13 +692,7 @@ function wrapText(str, x, y, maxW, size, color, lineH, align) {
   return yy + lineH;
 }
 
-function panel(x, y, w, h, fill, border) {
-  ctx.fillStyle = border || '#f5d67b';
-  ctx.fillRect(x + 2, y, w - 4, h);
-  ctx.fillRect(x, y + 2, w, h - 4);
-  ctx.fillStyle = fill || 'rgba(20,16,40,.92)';
-  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-}
+function panel(x, y, w, h, fill, border) { framedPanel(x, y, w, h, fill, border); }
 
 /* ---------- immediate-mode UI with mouse + keyboard support ---------- */
 const UI = {
@@ -718,11 +714,8 @@ const UI = {
     this.list.push({ x, y, w, h, fn, disabled: !!opt.disabled });
     const hot = idx === this.focus;
     const base = opt.disabled ? '#4a4658' : opt.color || '#5b3fa0';
-    panel(x, y, w, h, base, hot ? '#fff' : opt.disabled ? '#2e2b3a' : '#f5d67b');
-    if (hot && !opt.disabled) {
-      ctx.fillStyle = 'rgba(255,255,255,.14)';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-    }
+    buttonFace(x, y, w, h, base, hot, !!opt.disabled);
+    if (hot && !opt.disabled) y--;
     let size = opt.size >= 13 ? opt.size : label && label.length === 1 ? 12 : 9;  // one size; Start and +/- are bigger
     if (label) {                      // centre the capitals themselves, not the font's line box
       ctx.font = 'bold ' + size + 'px "Trebuchet MS", Verdana, sans-serif';
@@ -745,7 +738,7 @@ const UI = {
       for (let i = 0; i < l.length; i++) {
         const b = l[i];
         if (Mouse.x >= b.x && Mouse.x <= b.x + b.w && Mouse.y >= b.y && Mouse.y <= b.y + b.h) {
-          this.focus = i;
+          if (this.focus !== i) { this.focus = i; if (!Mouse.click) Sound.play('tick'); }
           if (Mouse.click) {
             Mouse.click = false;
             this.activate(b);
@@ -3305,7 +3298,7 @@ class Player {
     this.diving = false;
     Sound.play('hurt');
     G.hitStop = 0.15;
-    shake(7);
+    shake(7); rumble(.6, 160);
     burst(this.x + 5, this.y + 8, '#ff3b5c', 14);
     if (this.hp <= 0) loseLife();
   }
@@ -6307,15 +6300,8 @@ function backButton() {
 }
 
 /* ---------- title ---------- */
-/* twelve places in the line: ten animals, then Orion with his lynx Juniper */
-const PARADE_LOOP = 12 * 82;
-
-function drawWalkingPair(t) {
-  const at = off => ((t * 34 + off) % PARADE_LOOP) - 260;
-  const ox = at(10 * 82 + 20), jx = at(10 * 82 + 58);
-  drawSprite(orionSprites[Math.floor(t * 8) % 2 ? 'run1' : 'run2'], ox, 246, 1.125, false);   // same height as the animals
-  drawJuniper(jx, 246, 1.5, false, t, 'free', true);
-}
+/* ten animals in the line */
+const PARADE_LOOP = 10 * 98;
 
 function drawTitle() {
   const t = G.time;
@@ -6327,57 +6313,28 @@ function drawTitle() {
     else break;
   }
   const titleBiome = BIOMES[titleBiomeIndex];
-  drawBackground(titleBiome, t * 18, 0, t);
-  ctx.fillStyle = titleBiome.ground;
-  ctx.fillRect(-OX, 244, VW, 26 + OY);
-  ctx.fillStyle = titleBiome.top;
-  ctx.fillRect(-OX, 244, VW, 5);
-  const parade = ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'];
-  parade.forEach((k, i) => {
-    const x = ((t * 34 + i * 82) % PARADE_LOOP) - 260;
-    drawAnimal(k, x, 246, 1.5, false, t + i, 'free', true);
-  });
-  drawWalkingPair(t);
-  drawAmbient(titleBiome, t);
-
-  const bob = Math.sin(t * 1.6) * 3;
-  ctx.save();
-  ctx.translate(W / 2, 20 + bob);
-  ctx.font = 'bold 42px "Trebuchet MS", Verdana, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = '#2b1150';
-  const title = 'Orion\u2019s Odyssey';
-  ctx.strokeText(title, 0, 0);
-  const g = ctx.createLinearGradient(0, 0, 0, 46);
-  g.addColorStop(0, '#fff59a');
-  g.addColorStop(1, '#ff9f1c');
-  ctx.fillStyle = g;
-  ctx.fillText(title, 0, 0);
-  ctx.restore();
-  text('A TL STUDIOS ADVENTURE', W / 2, 72 + bob, 9, '#2b1150', 'center', false);
-  for (let i = 0; i < 5; i++) drawStar(W / 2 - 180 + i * 90, 12 + Math.sin(t * 2 + i) * 5, 5, t + i);
+  drawTitleScene(titleBiome, t);
+  drawLogotype(t);
 
   const bx = W / 2 - 80;
-  UI.button(bx, 86, 160, 24, 'Start', () => {
+  const started = Save.tutorialDone && levelDone(0, 0);
+  UI.button(bx, 108, 160, 28, started ? 'Continue' : 'Start', () => {
     if (!Save.tutorialDone) go('tutorialAsk');
     else {
-      galleryBiome = 0;
+      galleryBiome = titleBiomeIndex;                 // straight to the furthest land reached
       go('gallery');
     }
-  }, { size: 13, color: '#e0364f' });
+  }, { size: 14, color: '#e0364f' });
   const gx = W / 2 - 170;
-  UI.button(gx, 114, 82, 23, 'World Map', () => go('map'), { size: 8, disabled: !Save.tutorialDone });
-  UI.button(gx + 86, 114, 82, 23, 'Animals', () => go('checklist'), { size: 8 });
-  UI.button(gx + 172, 114, 82, 23, 'How to Play', () => {
+  UI.button(gx, 146, 82, 23, 'World Map', () => go('map'), { size: 8, disabled: !Save.tutorialDone });
+  UI.button(gx + 86, 146, 82, 23, 'Animals', () => go('checklist'), { size: 8 });
+  UI.button(gx + 172, 146, 82, 23, 'How to Play', () => {
     howPage = 0;
     go('howto');
   }, { size: 8 });
-  UI.button(gx + 258, 114, 82, 23, 'Settings', () => go('settings'), { size: 8 });
-  UI.button(gx, 141, 82, 23, 'Story', () => startStory(), { size: 8 });
-  UI.button(gx + 86, 141, 82, 23, 'Credits', () => go('credits'), { size: 8 });
+  UI.button(gx + 258, 146, 82, 23, 'Settings', () => go('settings'), { size: 8 });
+  UI.button(gx, 174, 82, 23, 'Story', () => startStory(), { size: 8 });
+  UI.button(gx + 86, 174, 82, 23, 'Credits', () => go('credits'), { size: 8 });
   if (Keys.pressed('back')) go('title');
 }
 
@@ -6832,7 +6789,9 @@ function drawHowTo() {
       '[ORION]  Return to Orion',
       '[↑] [↓]  Climb / drop when shown',
       'Top right: tap power-ups / pause'
-    ].forEach((ln, i) => text(ln, 270, 66 + i * 20, 7.2, '#fff'));
+    ].forEach((ln, i) => text(ln, 270, 63 + i * 14, 7.2, '#fff'));
+    text('CONTROLLER', 270, 168, 9, '#ffcf4d');
+    ['Stick or pad: move      [A] Jump', '[X] Ability   [Y] Possess   [B] Orion', '[LB] [RB] [LT] Power-ups   [Start] Pause'].forEach((ln, i) => text(ln, 270, 183 + i * 14, 7.2, '#fff'));
   } else {
     p.lines.forEach((ln, i) => text(ln, 52, 62 + i * 19, 9, '#fff'));
   }
@@ -6851,13 +6810,18 @@ function drawComplete() {
   const b = G.biomeIndex, l = G.levelIndex, bi = BIOMES[b], t = G.time;
   drawBackground(bi, t * 12, 0, t);
   drawAmbient(bi, t, true);
-  panel(75, 20, 330, 232);
+  ctx.fillStyle = 'rgba(18,8,40,.42)'; fillScreen();
+  panel(75, 14, 330, 242, 'rgba(38,22,74,.95)');
+  ctx.save(); ctx.beginPath(); ctx.rect(78, 17, 324, 236); ctx.clip();        // a slow sunburst behind whoever you freed
+  for (let i = 0; i < 14; i++) { const a = t * .12 + i * TAU / 14; ctx.fillStyle = 'rgba(255,214,120,.10)'; ctx.beginPath(); ctx.moveTo(W / 2, 112); ctx.arc(W / 2, 112, 230, a, a + TAU / 28); ctx.fill(); }
+  softGlow(W / 2, 112, 92, '#ffd98a', .42); ctx.restore();
+  disc(ctx, W / 2, 143, 62, 9, '#1c0c38'); disc(ctx, W / 2, 140, 60, 8, bi.groundDark); disc(ctx, W / 2, 138, 58, 7, bi.top); disc(ctx, W / 2, 139, 26, 3, 'rgba(10,4,24,.35)');
   const king = l === 6;
-  text(king ? bi.kingName + ' is free!' : 'Level Complete!', W / 2, 35, 20, '#ffcf4d', 'center');
-  text(bi.levels[l], W / 2, 62, 10, '#fff', 'center');
+  text(king ? bi.kingName + ' is free!' : 'Level Complete!', W / 2, 26, 22, '#ffcf4d', 'center');
+  text(bi.levels[l], W / 2, 54, 10, '#fff', 'center');
   const kind = king ? bi.king : bi.animals[l % bi.animals.length];
-  drawAnimal(kind, W / 2, 140 - Math.abs(Math.sin(t * 3)) * 10, 4, false, t, 'free', true);
-  if (king) drawCrown(W / 2 + 14, 80 - Math.abs(Math.sin(t * 3)) * 10, 2.4, t);
+  drawAnimal(kind, W / 2, 140 - Math.abs(Math.sin(t * 3)) * (king ? 3 : 10), king ? 3.4 : 4, false, t, 'free', true);
+  if (king) drawCrown(W / 2 + 12, 89 - Math.abs(Math.sin(t * 3)) * 3, 2, t);
   const m = Save.stars[b][l] || 0;
   if (G.completeFrame !== G.runTime) { G.completeFrame = G.runTime; G.completeAt = t; G.starsPopped = 0; }
   const since = t - G.completeAt;
@@ -6876,9 +6840,12 @@ function drawComplete() {
     ctx.fillRect(hash2(i, 1) * W + Math.sin(since * 3 + i) * 7, y, 3, 2 + Math.abs(Math.sin(since * 6 + i)) * 3);
   }
   const mins = Math.floor(G.runTime / 60), secs = Math.floor(G.runTime % 60);
-  text('+' + G.coinsEarned + ' coins     Time ' + mins + ':' + String(secs).padStart(2, '0') + '     Lives left: ' + G.lives, W / 2, 177, 9, '#bfe9ff', 'center');
-  if (king && b < 4) text('New biome unlocked: ' + BIOMES[b + 1].name, W / 2, 193, 9, '#9dff8a', 'center');
-  if (king && allKingsFreed()) text('All Kings are free. Umbra awaits on the World Map!', W / 2, 193, 9, '#e58bff', 'center');
+  [['+' + G.coinsEarned, 'coins'], [mins + ':' + String(secs).padStart(2, '0'), 'time'], ['\u00d7' + G.lives, 'lives left']].forEach(([big, small], i) => {
+    const x = W / 2 - 112 + i * 76; ctx.fillStyle = 'rgba(12,5,30,.62)'; ctx.fillRect(x, 173, 72, 17); ctx.fillStyle = 'rgba(245,214,123,.5)'; ctx.fillRect(x, 173, 72, 1);
+    text(big, x + 6, 177, 9, '#fff'); text(small, x + 67, 178.5, 7, '#c9b8f0', 'right');
+  });
+  if (king && b < 4) text('New biome unlocked: ' + BIOMES[b + 1].name, W / 2, 200, 9, '#9dff8a', 'center');
+  if (king && allKingsFreed()) text('All Kings are free. Umbra awaits on the World Map!', W / 2, 200, 9, '#e58bff', 'center');
   let label = 'Next Level', fn = () => startLevel(b, l + 1);
   if (king && allKingsFreed()) {
     label = 'Face Umbra';
@@ -6893,8 +6860,8 @@ function drawComplete() {
     label = 'World Map';
     fn = () => jumpTo('map', ['title']);
   }
-  UI.button(95, 211, 140, 28, label, fn, { color: '#e0364f' });
-  UI.button(245, 211, 140, 28, 'Biome Menu', () => {
+  UI.button(95, 217, 140, 28, label, fn, { color: '#e0364f' });
+  UI.button(245, 217, 140, 28, 'Biome Menu', () => {
     galleryBiome = b;
     jumpTo('gallery', ['title']);
   });
@@ -7737,8 +7704,8 @@ let loadingState = null;
 function drawTitle__drawTitleExpanded(previous) {
   previous();
   const gx = W / 2 - 170;
-  UI.button(gx + 172, 141, 82, 23, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
-  UI.button(gx + 258, 141, 82, 23, 'Save Files', () => go('saves'), { size: 8 });
+  UI.button(gx + 172, 174, 82, 23, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
+  UI.button(gx + 258, 174, 82, 23, 'Save Files', () => go('saves'), { size: 8 });
 }
 
 function frameDraw__saveSlots(previous, dt) {
@@ -8073,7 +8040,7 @@ function secretAnimalAt(x, y, t) {
   if (y < 196 || y > 270) return -1;
   let best = -1, bestDist = Infinity;
   for (let i = 0; i < SECRET_PARADE.length; i++) {
-    const ax = ((t * 34 + i * 82) % PARADE_LOOP) - 260;
+    const ax = ((t * 34 + i * 98) % PARADE_LOOP) - 260;
     const dx = x - ax;
     const dy = y - 246;
     if (Math.abs(dx) <= 58 && Math.abs(dy) <= 38) {
@@ -9236,9 +9203,9 @@ function drawComplete__levelIdentity(previous) {
     if (G.newBest) { Save.best[key] = { t: Math.round(G.runTime * 10) / 10, m: G.medal }; writeSave(); }
   }
   previous();
-  drawMedal(105, 118, G.medal, 17);
-  text(G.medal.toUpperCase() + ' TIME', 105, 140, 8, MEDAL_COLOR[G.medal], 'center');
-  if (G.newBest) text('New best!', 105, 151, 8, '#9dff8a', 'center');
+  drawMedal(121, 112, G.medal, 17);
+  text(G.medal.toUpperCase() + ' TIME', 121, 134, 8, MEDAL_COLOR[G.medal], 'center');
+  if (G.newBest) text('New best!', 121, 145, 8, '#9dff8a', 'center');
 }
 
 /* ---------- difficulty ---------- */
@@ -13477,7 +13444,7 @@ function drawLevelDetails(b, l) {
     if (best) { drawMedal(204 + st * 12, y + 26, best.m, 4.6); total += best.t; run++; }
     else disc(ctx, 204 + st * 12, y + 26, 3.6, 3.6, '#37314f');
   }
-  text('medals', 240, y + 22, 6, '#c8bfe6');
+  text('medals', 236, y + 22, 6, '#c8bfe6');
   text(run === 3 ? 'Best ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') : '3 stages', 199, y + 38, 7, run === 3 ? '#fff' : '#8d899c');
   // the boss waiting at the end
   ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(258, y + 7, 1, 38);
@@ -13554,7 +13521,7 @@ function drawGallery() {
   UI.button(6, 7, 48, 22, 'Back', back, { color: '#3d3660' });
   UI.button(58, 7, 60, 22, 'Tutorial', () => startTutorial(), { color: '#3d3660' });
   panel(150, 3, 180, 34, 'rgba(20,14,38,.9)', '#f5d67b');
-  text(bi.name, W / 2, 5, 16, '#ffcf4d', 'center');
+  text(bi.name, W / 2, 6, 14, '#ffcf4d', 'center');
   text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics', W / 2, 25, 7, '#fff', 'center');
   if (b > 0) UI.button(124, 8, 22, 24, '<', () => switchKingdom(b - 1, -1), { color: '#3d3660' });
   if (b < 4 && biomeUnlocked(b + 1)) UI.button(334, 8, 22, 24, '>', () => switchKingdom(b + 1, 1), { color: '#3d3660' });
@@ -14925,7 +14892,7 @@ const GALLOP = { cheetah: .4, wolf: .22 };
 /* ---------- where a jump leaves the ground, and where it lands ---------- */
 const QUAKE = 70;
 function heavyLanding(p) {                              // the ground jumps when an elephant lands
-  shake(5); Sound.play('slam');
+  shake(5); Sound.play('slam'); rumble(.45, 110);
   const cx = p.x + p.w / 2, by = p.y + p.h;
   for (let i = 0; i < 10; i++) burst(cx - QUAKE + i * QUAKE / 5, by, G.biome.top, 1, 60);
   abilityFX('ring', cx, by - 4, 1, '#ffe5a1');
@@ -15062,7 +15029,7 @@ function startFall() {
   const p = G.player;
   G.dying = { t: 0, x: p.x + p.w / 2, y: Math.min(p.y + p.h, G.cam.y + viewH() - 2), dir: p.dir };
   p.oops = null; p.under = null; p.stun = 0;
-  G.hitStop = 0; shake(8);
+  G.hitStop = 0; shake(8); rumble(1, 380);
 }
 
 function updatePlay__fallen(previous, dt) {
@@ -15791,6 +15758,200 @@ function drawWaterFront(t) {
   for (let i = 0; i < 3; i++) { const k = (t * 1.1 + i / 3) % 1; ctx.fillStyle = 'rgba(255,255,255,' + (1 - k) * .65 + ')'; for (const d of [-1, 1]) ctx.fillRect(cx + d * (8 + k * 15) - (go ? p.dir * k * 12 : 0) - 3, s + 1 + k * 1.5, 6 - k * 3, 1.2); }
 }
 
+/* ################ src/33-front-door.js ################ */
+/* =====================================================================
+   FRONT DOOR  -  the title scene, and the shared look of panels,
+   buttons and headings that every other screen inherits
+   ===================================================================== */
+
+const isHex = c => typeof c === 'string' && c[0] === '#' && c.length === 7;
+
+/* a framed box: shadow under it, a lit edge, a soft sheen, studs on the big ones */
+function framedPanel(x, y, w, h, fill, border) {
+  const edge = border || '#f5d67b', big = w > 150 && h > 80, lit = isHex(edge) ? shadeHex(edge, 38) : edge, low = isHex(edge) ? shadeHex(edge, -62) : edge;
+  if (big) { ctx.fillStyle = 'rgba(8,3,22,.34)'; ctx.fillRect(x + 3, y + 4, w, h); }
+  ctx.fillStyle = edge; ctx.fillRect(x + 2, y, w - 4, 2); ctx.fillRect(x + 2, y + h - 2, w - 4, 2); ctx.fillRect(x, y + 2, 2, h - 4); ctx.fillRect(x + w - 2, y + 2, 2, h - 4);
+  ctx.fillStyle = lit; ctx.fillRect(x + 2, y, w - 4, 1); ctx.fillRect(x, y + 2, 1, h - 4);
+  ctx.fillStyle = low; ctx.fillRect(x + 2, y + h - 1, w - 4, 1); ctx.fillRect(x + w - 1, y + 2, 1, h - 4);
+  ctx.fillStyle = fill || 'rgba(26,18,48,.95)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  if (h > 26) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(180,160,255,.13)'); g.addColorStop(.45, 'rgba(180,160,255,.02)'); g.addColorStop(1, 'rgba(0,0,0,.16)'); ctx.fillStyle = g; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+  if (!big) return;
+  ctx.strokeStyle = isHex(edge) ? hexA(edge, .28) : 'rgba(245,214,123,.28)'; ctx.lineWidth = 1; ctx.strokeRect(x + 5.5, y + 5.5, w - 11, h - 11);
+  for (const [cx, cy] of [[x + 2, y + 2], [x + w - 2, y + 2], [x + 2, y + h - 2], [x + w - 2, y + h - 2]]) { poly(ctx, [[cx, cy - 5], [cx + 5, cy], [cx, cy + 5], [cx - 5, cy]], low); poly(ctx, [[cx, cy - 4], [cx + 4, cy], [cx, cy + 4], [cx - 4, cy]], edge); poly(ctx, [[cx, cy - 3], [cx, cy], [cx - 3, cy]], '#fff'); }
+}
+
+/* a key you could press: rounded light on top, a lip below, and it rises when chosen */
+function buttonFace(x, y, w, h, base, hot, off) {
+  const hex = isHex(base) ? base : '#5b3fa0', up = hot && !off ? 1 : 0; y -= up;
+  ctx.fillStyle = 'rgba(8,3,22,.4)'; ctx.fillRect(x + 1, y + 3 + up, w - 1, h);
+  ctx.fillStyle = off ? '#2e2b3a' : hot ? '#fff' : '#f5d67b'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4);
+  if (!off && !hot) { ctx.fillStyle = '#b98a2f'; ctx.fillRect(x + 2, y + h - 1, w - 4, 1); }
+  const g = ctx.createLinearGradient(0, y + 2, 0, y + h - 2); g.addColorStop(0, shadeHex(hex, off ? 6 : hot ? 58 : 34)); g.addColorStop(.5, shadeHex(hex, hot && !off ? 22 : 0)); g.addColorStop(1, shadeHex(hex, off ? -6 : -26));
+  ctx.fillStyle = g; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  if (off) return;
+  ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(x + 3, y + 2, w - 6, 1);
+  ctx.fillStyle = 'rgba(10,2,30,.28)'; ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
+  if (hot) { const k = (G.time * .7) % 1.6, sx = x + 2 + k * (w + 24) - 24; ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 2, w - 4, h - 4); ctx.clip(); poly(ctx, [[sx, y + h], [sx + 10, y], [sx + 18, y], [sx + 8, y + h]], 'rgba(255,255,255,.22)'); ctx.restore(); }
+}
+
+/* gold headings: outlined, with the light falling from above */
+function heading(str, x, y, size) {
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.4, size * .2); ctx.strokeStyle = '#2a0f45'; ctx.strokeText(str, x, y + 1.2); ctx.strokeText(str, x, y);
+  const g = ctx.createLinearGradient(0, y, 0, y + size); g.addColorStop(0, '#fff6bd'); g.addColorStop(.5, '#ffd34f'); g.addColorStop(.52, '#ffb52e'); g.addColorStop(1, '#ff9a2a');
+  ctx.fillStyle = g; ctx.fillText(str, x, y);
+}
+
+/* ---------- the title scene: first light over the lands ---------- */
+const DAWN = {
+  grass:   { id: 91, sky: ['#3d55b8', '#9d8be0', '#ffc0b4', '#ffe9b4'], orb: [.5, 150, 30], wash: ['#e6a6c0', .12] },
+  savanna: { id: 92, sky: ['#48409c', '#c9709c', '#ffa36c', '#ffdc8a'], orb: [.5, 150, 40] },
+  forest:  { id: 93, sky: ['#23507a', '#5aa39c', '#cfe2a0', '#fff0b8'], day: 1, orb: [.5, 130, 26], wash: ['#6aa890', .3] },
+  ice:     { id: 94, sky: ['#2a3a9a', '#7f8fe0', '#f0b8dc', '#fff0e0'], orb: [.5, 140, 24], wash: ['#c0a8e8', .14], aurora: 1 },
+  desert:  { id: 95, sky: ['#3f3a94', '#b8689c', '#ff9a78', '#ffd894'], orb: [.5, 146, 36] }
+};
+const ORION_STARS = [[-150, 26], [-96, 8], [96, 6], [156, 30], [-26, 2], [0, 6], [26, 1], [-122, 60], [128, 62]], ORION_LINES = [[7, 0], [0, 1], [1, 4], [4, 5], [5, 6], [6, 2], [2, 3], [3, 8]];
+
+const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];
+const HERO_CAPE = [
+  ['...rrdrrrrdrr...', '...rrdrrrrdrrr..', '...rrdrrrrrdrr..', '...rrrdrrrrdrrr.', '....rrdrrrrdrr..', '...ppprrrr......', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....'],
+  ['...rrdrrrrdrrr..', '...rrdrrrrrdrrr.', '...rrrdrrrrdrrrr', '....rrdrrrrrdrr.', '....rrrdrrrr....', '...ppp..ppp.....', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....']
+];
+const LYNX_BACK = ['..d......d....', '..da....ad....', '..aa....aa....', '..aaaaaaaa....', '..abaaaaba....', '..aaaaaaaa....', '...aaaaaa.....', '...rrrrrr.....', '..rraaaarr....', '..aabaabaa....', '.aaaaaaaaaa...', '.abaabaabaa...', '.aaaaaaaaaa.dd', '.aabaaaabaa.aa', '.aaaaaaaaaaaa.', '..ccc..ccc....'];
+const sceneCache = {};
+
+function heroBack(frame) {
+  const o = OUTFITS.find(q => q.id === Save.outfit) || OUTFITS[0], key = 'hero' + o.id + frame;
+  if (!sceneCache[key]) { const c = Object.assign({}, ORION_COLORS, o.colors); sceneCache[key] = rasterize(HERO_BACK.concat(HERO_CAPE[frame]), Object.assign(c, { d: shadeHex(c.r, -30) })); }
+  return sceneCache[key];
+}
+
+function branchSprite(key) {                              // leaves leaning in at the edge of the view
+  if (sceneCache['br' + key]) return sceneCache['br' + key];
+  const R = 4, c = document.createElement('canvas'); c.width = 190 * R; c.height = 120 * R; const g = c.getContext('2d'); g.scale(R, R);
+  const p = { grass: ['#17452f', '#23663a', '#3a8a45', '#86bf5c'], forest: ['#0e332d', '#17503f', '#2a7250', '#63ab6a'], savanna: ['#3c3a18', '#5d5a22', '#8a8430', '#c4b64e'], desert: ['#1b5234', '#2b7a48', '#4ca05a', '#a4d27a'], ice: ['#7fb6de', '#b4dcf4', '#e4f5ff', '#ffffff'] }[key];
+  if (key === 'ice') { for (let i = 0; i < 17; i++) { const x = i * 10, h = 14 + hash2(i, 5) * 40 * (1 - i / 20); poly(g, [[x, 0], [x + 10, 0], [x + 5, h]], p[1]); poly(g, [[x, 0], [x + 4, 0], [x + 5, h]], p[3]); } g.fillStyle = '#fff'; g.fillRect(0, 0, 176, 5); }
+  else if (key === 'desert') { for (let k = 0; k < 7; k++) for (const [w, col, o] of [[9, p[0], 0], [5, p[1], -1], [1.4, p[3], -2]]) { const a = .05 + k * .2; g.strokeStyle = col; g.lineWidth = w * (1 - k * .06); g.lineCap = 'round'; g.beginPath(); g.moveTo(-6, 4); g.quadraticCurveTo(Math.cos(a) * 80, Math.sin(a) * 34 - 6 + o, Math.cos(a) * 150, Math.sin(a) * 96 + 14 + o); g.stroke(); } }
+  else { g.strokeStyle = '#3a2418'; g.lineCap = 'round'; for (const [w, x, y] of [[7, 80, 20], [4, 130, 26], [3, 60, 54]]) { g.lineWidth = w; g.beginPath(); g.moveTo(-6, -2); g.quadraticCurveTo(x * .5, 2, x, y); g.stroke(); } for (const [x, y, rx, ry, s] of [[10, 12, 44, 30, 3], [62, 18, 36, 22, 9], [108, 22, 30, 17, 5], [36, 48, 30, 18, 12], [146, 28, 20, 11, 7]]) foliage(g, x, y, rx, ry, p, s); }
+  return (sceneCache['br' + key] = c);
+}
+
+function drawCrag(b, x, y, t) {                           // the lookout where Orion and Juniper wait for morning
+  const soil = shadeHex(b.groundDark, -8), face = b.ground, rim = b.top, L = -OX - 4;
+  poly(ctx, [[L, H + OY], [L, y], [x + 34, y], [x + 46, y + 5], [x + 38, y + 14], [x + 42, y + 26], [x + 28, y + 40], [x + 30, y + 60], [x + 14, H + OY]], soil);
+  poly(ctx, [[L, H + OY], [L, y], [x + 26, y], [x + 30, y + 8], [x + 20, y + 20], [x + 22, y + 34], [x + 8, y + 50], [x + 4, H + OY]], face);
+  for (let i = 0; i < 9; i++) disc(ctx, L + 12 + hash2(i, 3) * (x - L), y + 14 + hash2(i, 4) * 44, 4 + hash2(i, 5) * 5, 2.4, i % 2 ? hexA('#ffffff', .14) : 'rgba(20,8,24,.16)');
+  ctx.fillStyle = b.topDark; ctx.beginPath(); ctx.moveTo(L, y + 7); for (let q = L; q <= x + 42; q += 5) ctx.lineTo(q, y + 5 + Math.abs(Math.sin(q * .5)) * 4); ctx.lineTo(x + 45, y - 1); ctx.lineTo(L, y - 1); ctx.fill();
+  ctx.fillStyle = rim; ctx.fillRect(L, y - 2, x + 46 - L, 5); ctx.fillStyle = 'rgba(255,250,215,.55)'; ctx.fillRect(L, y - 2, x + 46 - L, 1.2);
+  for (let q = L + 3; q < x + 42; q += 6) { const s = Math.sin(t * 1.8 + q) * 1.4, h = 4 + hash2(Math.round(q + 900), 2) * 5; poly(ctx, [[q - 1.3, y], [q + s, y - h], [q + 1.3, y]], rim); }
+}
+
+function drawTitleScene(b, t) {
+  const light = DAWN[b.key] || DAWN.grass, scene = Object.assign({}, b, { light });
+  drawBackground(scene, t * 10, 0, t);
+  /* his own stars, still up at first light */
+  for (let i = 0; i < 46; i++) { ctx.globalAlpha = (.2 + .5 * Math.abs(Math.sin(t * (.4 + hash2(i, 73)) + i))) * (1 - hash2(i, 72)); ctx.fillStyle = '#fff'; ctx.fillRect(-OX + hash2(i, 71) * VW, -OY + hash2(i, 72) * 84, 1, 1); }
+  ctx.globalAlpha = 1;
+  const at = ([x, y]) => [W / 2 + x * 1.06, 12 + y];
+  ORION_LINES.forEach(([a, c], i) => { const k = clamp(G.screenTime * 1.4 - i * .16, 0, 1), [x, y] = at(ORION_STARS[a]), [x2, y2] = at(ORION_STARS[c]); ctx.strokeStyle = 'rgba(255,248,214,.42)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, x2, k), lerp(y, y2, k)); ctx.stroke(); });
+  ORION_STARS.forEach((s, i) => { const [x, y] = at(s), p = 1 + Math.sin(t * 2.2 + i * 1.9) * .22; softGlow(x, y, 9, '#fff3c4', .55 * p); fourPoint(x, y, 4.4 * p, '#fffbe4'); });
+  /* sun shafts over the hills */
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 7; i++) { const a = -Math.PI * (.14 + i * .12) + Math.sin(t * .12 + i) * .03, r = 330; ctx.fillStyle = 'rgba(255,214,150,' + (.045 + Math.sin(t * .5 + i * 2) * .015) + ')'; ctx.beginPath(); ctx.moveTo(W / 2, 168); ctx.lineTo(W / 2 + Math.cos(a) * r, 168 + Math.sin(a) * r); ctx.lineTo(W / 2 + Math.cos(a - .1) * r, 168 + Math.sin(a - .1) * r); ctx.fill(); }
+  ctx.restore();
+
+  /* the road home, with everyone on it */
+  const gy = 244, soil = ctx.createLinearGradient(0, gy, 0, H + OY); soil.addColorStop(0, b.ground); soil.addColorStop(1, b.groundDark);
+  ctx.fillStyle = soil; ctx.fillRect(-OX, gy, VW, H + OY - gy);
+  for (let i = 0; i < 34; i++) { const x = -OX + hash2(i, 11) * VW, y = gy + 11 + hash2(i, 12) * (H + OY - gy - 12); disc(ctx, x, y, 2 + hash2(i, 13) * 3, 1.5, i % 2 ? 'rgba(255,240,210,.18)' : 'rgba(30,12,20,.2)'); }
+  ctx.fillStyle = b.topDark; for (let x = -OX; x < W + OX; x += 7) ctx.fillRect(x, gy + 4, 7, 2 + (Math.abs(Math.round(x)) * 7 % 4));
+  ctx.fillStyle = b.top; ctx.fillRect(-OX, gy, VW, 5); ctx.fillStyle = 'rgba(255,250,215,.5)'; ctx.fillRect(-OX, gy, VW, 1.2);
+  const tufts = front => { for (let i = 0; i < 64; i++) { if (i % 2 === (front ? 0 : 1)) continue; const x = -OX + (i + hash2(i, 21)) / 64 * VW, h = (front ? 7 : 5) + hash2(i, 22) * 6, s = Math.sin(t * 1.7 + x * .05) * 1.6, y = front ? gy + 5 : gy + 1; for (const d of [-2, 0, 2]) poly(ctx, [[x + d - 1, y], [x + d * 1.6 + s, y - h + Math.abs(d)], [x + d + 1, y]], front ? b.topDark : b.top); if (!front && i % 7 === 1 && b.key !== 'ice' && b.key !== 'desert') { ctx.fillStyle = b.topDark; ctx.fillRect(x + s * .6, y - h - 2, 1, h); for (let k = 0; k < 5; k++) disc(ctx, x + s + Math.cos(k * 1.257) * 2, y - h - 3 + Math.sin(k * 1.257) * 2, 1.5, 1.5, ['#ff8fb4', '#ffe45c', '#fff'][i % 3]); disc(ctx, x + s, y - h - 3, 1.2, 1.2, '#ffb52e'); } } };
+  tufts(false);
+  ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'].forEach((k, i) => {
+    const x = ((t * 34 + i * 98) % PARADE_LOOP) - 260, hop = Math.abs(Math.sin(t * 7 + i * 1.3)) * 1.6;
+    disc(ctx, x, 247.5, 13, 2.4, 'rgba(24,8,40,.32)'); drawAnimal(k, x, 247 - hop, 1.6, false, t + i, 'free', true);
+  });
+  tufts(true);
+
+  /* Orion and Juniper, looking out over it all */
+  const cx = 23 - OX * .55, cy = 194;
+  drawCrag(b, cx, cy, t);
+  disc(ctx, cx, cy, 15, 2.6, 'rgba(24,8,40,.3)'); disc(ctx, cx + 25, cy, 10, 2.2, 'rgba(24,8,40,.3)');
+  drawSprite(heroBack(Math.floor(t * 2.6) % 2), cx, cy + .5, 1.6, false, 1, 1 + Math.sin(t * 1.7) * .012);
+  if (!sceneCache.lynx) { const p = ART.lynx.pal; sceneCache.lynx = rasterize(LYNX_BACK, { a: p[0], b: p[1], c: p[2], d: '#2a1a16', r: '#e0364f' }); }
+  drawSprite(sceneCache.lynx, cx + 26, cy + .5, 1.4, false, 1, 1 + Math.sin(t * 2.1 + 1) * .02);
+  const br = branchSprite(b.key), sway = Math.sin(t * .7) * .018;
+  for (const d of [1, -1]) { ctx.save(); ctx.translate(d > 0 ? -OX : -OX + VW, -OY); ctx.scale(d * .74, .74); ctx.rotate(sway * d - .05); ctx.globalAlpha = .96; ctx.drawImage(br, -10, -8, 190, 120); ctx.restore(); }
+  drawAmbient(b, t);
+  const v = ctx.createRadialGradient(W / 2, 140, 170, W / 2, 140, 340); v.addColorStop(0, 'rgba(30,6,50,0)'); v.addColorStop(1, 'rgba(30,6,50,.36)'); ctx.fillStyle = v; fillScreen();
+}
+
+function drawLogotype(t) {
+  const y = 24 + Math.sin(t * 1.3) * 1.6, str = 'Orion\u2019s Odyssey', k = easeOut(clamp(G.screenTime * 1.5, 0, 1));
+  ctx.save(); ctx.translate(W / 2, y); ctx.scale(.92 + k * .08, .92 + k * .08); ctx.globalAlpha = k;
+  softGlow(0, 24, 190, '#ffd98a', .3);
+  ctx.font = 'bold 46px "Trebuchet MS", Verdana, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 11; ctx.strokeStyle = '#1c0838'; for (let d = 6; d >= 0; d -= 2) ctx.strokeText(str, 0, d);       // deep edge
+  ctx.lineWidth = 6.5; ctx.strokeStyle = '#6b2f8f'; ctx.strokeText(str, 0, 1.5);
+  ctx.lineWidth = 3; ctx.strokeStyle = '#8a4a12'; ctx.strokeText(str, 0, 1.6);
+  const g = ctx.createLinearGradient(0, 4, 0, 46); g.addColorStop(0, '#fffbd8'); g.addColorStop(.42, '#ffe06a'); g.addColorStop(.5, '#ffc02e'); g.addColorStop(.55, '#ff9d1e'); g.addColorStop(1, '#ffcf5a');
+  ctx.fillStyle = g; ctx.fillText(str, 0, 0);
+  const s = ((t * .22) % 1) * 620 - 310, sh = ctx.createLinearGradient(s - 26, 0, s + 26, 14); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.85)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sh; ctx.fillText(str, 0, 0);
+  /* a ribbon for the name of the house */
+  const w = 82, ry = 55;
+  for (const d of [-1, 1]) { poly(ctx, [[d * (w - 6), ry + 3], [d * (w + 16), ry + 3], [d * (w + 10), ry + 9.5], [d * (w + 16), ry + 16], [d * (w - 6), ry + 16]], '#7a1f3c'); poly(ctx, [[d * (w - 6), ry + 13], [d * w, ry + 13], [d * (w - 6), ry + 16]], '#4a0f24'); }
+  ctx.fillStyle = '#c4324f'; ctx.fillRect(-w, ry, w * 2, 13); ctx.fillStyle = '#ff7f8c'; ctx.fillRect(-w, ry, w * 2, 1.2); ctx.fillStyle = '#ffd35c'; ctx.fillRect(-w + 3, ry + 10.6, w * 2 - 6, .9);
+  ctx.restore();
+  text('A TL STUDIOS ADVENTURE', W / 2, y + ry + 2.6, 8, '#fff6dc', 'center');
+}
+
+/* ################ src/34-pad-and-pace.js ################ */
+/* =====================================================================
+   PAD AND PACE  -  game controllers, and a picture that eases off by
+   itself when a device cannot keep up
+   ===================================================================== */
+const Pad = { was: {}, seen: false, at: 0 };
+/* standard layout: A jump, X ability, Y possess, B back to Orion, Start pause, shoulders for power-ups */
+const PAD_BUTTONS = { 0: 'PadA', 1: 'PadB', 2: 'PadX', 3: 'PadY', 4: 'PadL1', 5: 'PadR1', 6: 'PadL2', 7: 'PadR2', 8: 'PadSelect', 9: 'PadStart', 12: 'PadUp', 13: 'PadDown', 14: 'PadLeft', 15: 'PadRight' };
+for (const [name, ...codes] of [['left', 'PadLeft'], ['right', 'PadRight'], ['up', 'PadUp'], ['downk', 'PadDown'], ['jump', 'PadA'], ['ok', 'PadA'], ['attack', 'PadX', 'PadR2'], ['possess', 'PadY'], ['release', 'PadB'], ['pause', 'PadStart'], ['item1', 'PadL1'], ['item2', 'PadR1'], ['item3', 'PadL2']]) Keys.map[name].push(...codes);
+
+function pollPad() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  const pad = [...list].find(p => p && p.connected && p.buttons.length >= 10);
+  const now = {};
+  if (pad) {
+    for (const i in PAD_BUTTONS) if (pad.buttons[i] && pad.buttons[i].pressed) now[PAD_BUTTONS[i]] = true;
+    const [x, y] = [pad.axes[0] || 0, pad.axes[1] || 0];
+    if (x < -.4) now.PadLeft = true; if (x > .4) now.PadRight = true;
+    if (y < -.55) now.PadUp = true; if (y > .55) now.PadDown = true;
+  } else if (!Object.keys(Pad.was).length) return;
+  const menus = G.screen !== 'play' && G.screen !== 'mini' || G.paused || G.confirmLeave || MINI && MINI.paused;
+  for (const code in now) if (!Pad.was[code]) {
+    Keys.hit[code] = true; Pad.at = G.time; Pad.seen = true; Sound.unlock();
+    if (code === 'PadB' && menus) Keys.hit.Escape = true;      // B always steps back out of a menu
+  }
+  for (const code of Object.values(PAD_BUTTONS)) { if (now[code]) Keys.down[code] = true; else delete Keys.down[code]; }
+  Pad.was = now; Pad.pad = pad;
+}
+
+function rumble(strong, ms) {
+  const a = Pad.pad && Pad.pad.vibrationActuator;
+  if (a && a.playEffect && Save.settings.shake && G.time - Pad.at < 20) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .7 }).catch(() => {});
+}
+
+/* ---------- keep the pace: lower the resolution, never the game, when frames run long ---------- */
+const Pace = { cap: 16, slow: 0, good: 0, last: 0 };
+function watchPace(now) {
+  const dt = now - Pace.last; Pace.last = now;
+  if (dt <= 0 || dt > 250 || document.hidden) return;                 // a hitch or a sleeping tab says nothing
+  if (dt > 26) Pace.slow += dt; else Pace.slow = Math.max(0, Pace.slow - dt * 1.5);
+  if (Pace.slow < 2500 || SCALE <= 2) return;
+  Pace.slow = 0; Pace.cap = SCALE > 4 ? 4 : 2; resize();
+}
+
+function loop__pace(previous, now) { pollPad(); watchPace(now); previous(now); }
+
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================
    WIRING  -  some functions are built up in layers. This is the one place
@@ -15971,6 +16132,8 @@ drawHUD = layered(drawHUD,
   drawHUD__fallen);
 useItem = layered(useItem,
   useItem__slots);
+loop = layered(loop,
+  loop__pace);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);

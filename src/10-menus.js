@@ -18,15 +18,8 @@ function backButton() {
 }
 
 /* ---------- title ---------- */
-/* twelve places in the line: ten animals, then Orion with his lynx Juniper */
-const PARADE_LOOP = 12 * 82;
-
-function drawWalkingPair(t) {
-  const at = off => ((t * 34 + off) % PARADE_LOOP) - 260;
-  const ox = at(10 * 82 + 20), jx = at(10 * 82 + 58);
-  drawSprite(orionSprites[Math.floor(t * 8) % 2 ? 'run1' : 'run2'], ox, 246, 1.125, false);   // same height as the animals
-  drawJuniper(jx, 246, 1.5, false, t, 'free', true);
-}
+/* ten animals in the line */
+const PARADE_LOOP = 10 * 98;
 
 function drawTitle() {
   const t = G.time;
@@ -38,57 +31,28 @@ function drawTitle() {
     else break;
   }
   const titleBiome = BIOMES[titleBiomeIndex];
-  drawBackground(titleBiome, t * 18, 0, t);
-  ctx.fillStyle = titleBiome.ground;
-  ctx.fillRect(-OX, 244, VW, 26 + OY);
-  ctx.fillStyle = titleBiome.top;
-  ctx.fillRect(-OX, 244, VW, 5);
-  const parade = ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'];
-  parade.forEach((k, i) => {
-    const x = ((t * 34 + i * 82) % PARADE_LOOP) - 260;
-    drawAnimal(k, x, 246, 1.5, false, t + i, 'free', true);
-  });
-  drawWalkingPair(t);
-  drawAmbient(titleBiome, t);
-
-  const bob = Math.sin(t * 1.6) * 3;
-  ctx.save();
-  ctx.translate(W / 2, 20 + bob);
-  ctx.font = 'bold 42px "Trebuchet MS", Verdana, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = '#2b1150';
-  const title = 'Orion\u2019s Odyssey';
-  ctx.strokeText(title, 0, 0);
-  const g = ctx.createLinearGradient(0, 0, 0, 46);
-  g.addColorStop(0, '#fff59a');
-  g.addColorStop(1, '#ff9f1c');
-  ctx.fillStyle = g;
-  ctx.fillText(title, 0, 0);
-  ctx.restore();
-  text('A TL STUDIOS ADVENTURE', W / 2, 72 + bob, 9, '#2b1150', 'center', false);
-  for (let i = 0; i < 5; i++) drawStar(W / 2 - 180 + i * 90, 12 + Math.sin(t * 2 + i) * 5, 5, t + i);
+  drawTitleScene(titleBiome, t);
+  drawLogotype(t);
 
   const bx = W / 2 - 80;
-  UI.button(bx, 86, 160, 24, 'Start', () => {
+  const started = Save.tutorialDone && levelDone(0, 0);
+  UI.button(bx, 108, 160, 28, started ? 'Continue' : 'Start', () => {
     if (!Save.tutorialDone) go('tutorialAsk');
     else {
-      galleryBiome = 0;
+      galleryBiome = titleBiomeIndex;                 // straight to the furthest land reached
       go('gallery');
     }
-  }, { size: 13, color: '#e0364f' });
+  }, { size: 14, color: '#e0364f' });
   const gx = W / 2 - 170;
-  UI.button(gx, 114, 82, 23, 'World Map', () => go('map'), { size: 8, disabled: !Save.tutorialDone });
-  UI.button(gx + 86, 114, 82, 23, 'Animals', () => go('checklist'), { size: 8 });
-  UI.button(gx + 172, 114, 82, 23, 'How to Play', () => {
+  UI.button(gx, 146, 82, 23, 'World Map', () => go('map'), { size: 8, disabled: !Save.tutorialDone });
+  UI.button(gx + 86, 146, 82, 23, 'Animals', () => go('checklist'), { size: 8 });
+  UI.button(gx + 172, 146, 82, 23, 'How to Play', () => {
     howPage = 0;
     go('howto');
   }, { size: 8 });
-  UI.button(gx + 258, 114, 82, 23, 'Settings', () => go('settings'), { size: 8 });
-  UI.button(gx, 141, 82, 23, 'Story', () => startStory(), { size: 8 });
-  UI.button(gx + 86, 141, 82, 23, 'Credits', () => go('credits'), { size: 8 });
+  UI.button(gx + 258, 146, 82, 23, 'Settings', () => go('settings'), { size: 8 });
+  UI.button(gx, 174, 82, 23, 'Story', () => startStory(), { size: 8 });
+  UI.button(gx + 86, 174, 82, 23, 'Credits', () => go('credits'), { size: 8 });
   if (Keys.pressed('back')) go('title');
 }
 
@@ -543,7 +507,9 @@ function drawHowTo() {
       '[ORION]  Return to Orion',
       '[↑] [↓]  Climb / drop when shown',
       'Top right: tap power-ups / pause'
-    ].forEach((ln, i) => text(ln, 270, 66 + i * 20, 7.2, '#fff'));
+    ].forEach((ln, i) => text(ln, 270, 63 + i * 14, 7.2, '#fff'));
+    text('CONTROLLER', 270, 168, 9, '#ffcf4d');
+    ['Stick or pad: move      [A] Jump', '[X] Ability   [Y] Possess   [B] Orion', '[LB] [RB] [LT] Power-ups   [Start] Pause'].forEach((ln, i) => text(ln, 270, 183 + i * 14, 7.2, '#fff'));
   } else {
     p.lines.forEach((ln, i) => text(ln, 52, 62 + i * 19, 9, '#fff'));
   }
@@ -562,13 +528,18 @@ function drawComplete() {
   const b = G.biomeIndex, l = G.levelIndex, bi = BIOMES[b], t = G.time;
   drawBackground(bi, t * 12, 0, t);
   drawAmbient(bi, t, true);
-  panel(75, 20, 330, 232);
+  ctx.fillStyle = 'rgba(18,8,40,.42)'; fillScreen();
+  panel(75, 14, 330, 242, 'rgba(38,22,74,.95)');
+  ctx.save(); ctx.beginPath(); ctx.rect(78, 17, 324, 236); ctx.clip();        // a slow sunburst behind whoever you freed
+  for (let i = 0; i < 14; i++) { const a = t * .12 + i * TAU / 14; ctx.fillStyle = 'rgba(255,214,120,.10)'; ctx.beginPath(); ctx.moveTo(W / 2, 112); ctx.arc(W / 2, 112, 230, a, a + TAU / 28); ctx.fill(); }
+  softGlow(W / 2, 112, 92, '#ffd98a', .42); ctx.restore();
+  disc(ctx, W / 2, 143, 62, 9, '#1c0c38'); disc(ctx, W / 2, 140, 60, 8, bi.groundDark); disc(ctx, W / 2, 138, 58, 7, bi.top); disc(ctx, W / 2, 139, 26, 3, 'rgba(10,4,24,.35)');
   const king = l === 6;
-  text(king ? bi.kingName + ' is free!' : 'Level Complete!', W / 2, 35, 20, '#ffcf4d', 'center');
-  text(bi.levels[l], W / 2, 62, 10, '#fff', 'center');
+  text(king ? bi.kingName + ' is free!' : 'Level Complete!', W / 2, 26, 22, '#ffcf4d', 'center');
+  text(bi.levels[l], W / 2, 54, 10, '#fff', 'center');
   const kind = king ? bi.king : bi.animals[l % bi.animals.length];
-  drawAnimal(kind, W / 2, 140 - Math.abs(Math.sin(t * 3)) * 10, 4, false, t, 'free', true);
-  if (king) drawCrown(W / 2 + 14, 80 - Math.abs(Math.sin(t * 3)) * 10, 2.4, t);
+  drawAnimal(kind, W / 2, 140 - Math.abs(Math.sin(t * 3)) * (king ? 3 : 10), king ? 3.4 : 4, false, t, 'free', true);
+  if (king) drawCrown(W / 2 + 12, 89 - Math.abs(Math.sin(t * 3)) * 3, 2, t);
   const m = Save.stars[b][l] || 0;
   if (G.completeFrame !== G.runTime) { G.completeFrame = G.runTime; G.completeAt = t; G.starsPopped = 0; }
   const since = t - G.completeAt;
@@ -587,9 +558,12 @@ function drawComplete() {
     ctx.fillRect(hash2(i, 1) * W + Math.sin(since * 3 + i) * 7, y, 3, 2 + Math.abs(Math.sin(since * 6 + i)) * 3);
   }
   const mins = Math.floor(G.runTime / 60), secs = Math.floor(G.runTime % 60);
-  text('+' + G.coinsEarned + ' coins     Time ' + mins + ':' + String(secs).padStart(2, '0') + '     Lives left: ' + G.lives, W / 2, 177, 9, '#bfe9ff', 'center');
-  if (king && b < 4) text('New biome unlocked: ' + BIOMES[b + 1].name, W / 2, 193, 9, '#9dff8a', 'center');
-  if (king && allKingsFreed()) text('All Kings are free. Umbra awaits on the World Map!', W / 2, 193, 9, '#e58bff', 'center');
+  [['+' + G.coinsEarned, 'coins'], [mins + ':' + String(secs).padStart(2, '0'), 'time'], ['\u00d7' + G.lives, 'lives left']].forEach(([big, small], i) => {
+    const x = W / 2 - 112 + i * 76; ctx.fillStyle = 'rgba(12,5,30,.62)'; ctx.fillRect(x, 173, 72, 17); ctx.fillStyle = 'rgba(245,214,123,.5)'; ctx.fillRect(x, 173, 72, 1);
+    text(big, x + 6, 177, 9, '#fff'); text(small, x + 67, 178.5, 7, '#c9b8f0', 'right');
+  });
+  if (king && b < 4) text('New biome unlocked: ' + BIOMES[b + 1].name, W / 2, 200, 9, '#9dff8a', 'center');
+  if (king && allKingsFreed()) text('All Kings are free. Umbra awaits on the World Map!', W / 2, 200, 9, '#e58bff', 'center');
   let label = 'Next Level', fn = () => startLevel(b, l + 1);
   if (king && allKingsFreed()) {
     label = 'Face Umbra';
@@ -604,8 +578,8 @@ function drawComplete() {
     label = 'World Map';
     fn = () => jumpTo('map', ['title']);
   }
-  UI.button(95, 211, 140, 28, label, fn, { color: '#e0364f' });
-  UI.button(245, 211, 140, 28, 'Biome Menu', () => {
+  UI.button(95, 217, 140, 28, label, fn, { color: '#e0364f' });
+  UI.button(245, 217, 140, 28, 'Biome Menu', () => {
     galleryBiome = b;
     jumpTo('gallery', ['title']);
   });

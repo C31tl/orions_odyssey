@@ -173,8 +173,8 @@ let loadingState = null;
 function drawTitle__drawTitleExpanded(previous) {
   previous();
   const gx = W / 2 - 170;
-  UI.button(gx + 172, 141, 82, 23, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
-  UI.button(gx + 258, 141, 82, 23, 'Save Files', () => go('saves'), { size: 8 });
+  UI.button(gx + 172, 174, 82, 23, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
+  UI.button(gx + 258, 174, 82, 23, 'Save Files', () => go('saves'), { size: 8 });
 }
 
 function frameDraw__saveSlots(previous, dt) {
@@ -509,7 +509,7 @@ function secretAnimalAt(x, y, t) {
   if (y < 196 || y > 270) return -1;
   let best = -1, bestDist = Infinity;
   for (let i = 0; i < SECRET_PARADE.length; i++) {
-    const ax = ((t * 34 + i * 82) % PARADE_LOOP) - 260;
+    const ax = ((t * 34 + i * 98) % PARADE_LOOP) - 260;
     const dx = x - ax;
     const dy = y - 246;
     if (Math.abs(dx) <= 58 && Math.abs(dy) <= 38) {

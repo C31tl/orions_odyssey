@@ -60,6 +60,7 @@ function resize() {
   const dpr = window.devicePixelRatio || 1;
   // multiples of four keep every zoomed world pixel a whole number of screen pixels
   SCALE = DeviceInfo.mobile ? 4 : Math.min(16, Math.max(4, Math.ceil(fit * dpr / 4) * 4));
+  try { SCALE = Math.min(SCALE, Pace.cap); } catch (e) { /* the first layout happens before Pace exists */ }
   canvas.width = VW * SCALE;
   canvas.height = VH * SCALE;
   canvas.style.width = Math.floor(VW * fit) + 'px';
@@ -564,6 +565,7 @@ function text(str, x, y, size, color, align, shadow) {
   ctx.font = 'bold ' + size + 'px "Trebuchet MS", Verdana, sans-serif';
   ctx.textAlign = align || 'left';
   ctx.textBaseline = 'top';
+  if (size >= 14 && color === '#ffcf4d') { heading(str, x, y, size); return; }
   if (shadow !== false) {
     ctx.fillStyle = 'rgba(0,0,0,.55)';
     ctx.fillText(str, x + 1, y + 1);
@@ -591,13 +593,7 @@ function wrapText(str, x, y, maxW, size, color, lineH, align) {
   return yy + lineH;
 }
 
-function panel(x, y, w, h, fill, border) {
-  ctx.fillStyle = border || '#f5d67b';
-  ctx.fillRect(x + 2, y, w - 4, h);
-  ctx.fillRect(x, y + 2, w, h - 4);
-  ctx.fillStyle = fill || 'rgba(20,16,40,.92)';
-  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-}
+function panel(x, y, w, h, fill, border) { framedPanel(x, y, w, h, fill, border); }
 
 /* ---------- immediate-mode UI with mouse + keyboard support ---------- */
 const UI = {
@@ -619,11 +615,8 @@ const UI = {
     this.list.push({ x, y, w, h, fn, disabled: !!opt.disabled });
     const hot = idx === this.focus;
     const base = opt.disabled ? '#4a4658' : opt.color || '#5b3fa0';
-    panel(x, y, w, h, base, hot ? '#fff' : opt.disabled ? '#2e2b3a' : '#f5d67b');
-    if (hot && !opt.disabled) {
-      ctx.fillStyle = 'rgba(255,255,255,.14)';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-    }
+    buttonFace(x, y, w, h, base, hot, !!opt.disabled);
+    if (hot && !opt.disabled) y--;
     let size = opt.size >= 13 ? opt.size : label && label.length === 1 ? 12 : 9;  // one size; Start and +/- are bigger
     if (label) {                      // centre the capitals themselves, not the font's line box
       ctx.font = 'bold ' + size + 'px "Trebuchet MS", Verdana, sans-serif';
@@ -646,7 +639,7 @@ const UI = {
       for (let i = 0; i < l.length; i++) {
         const b = l[i];
         if (Mouse.x >= b.x && Mouse.x <= b.x + b.w && Mouse.y >= b.y && Mouse.y <= b.y + b.h) {
-          this.focus = i;
+          if (this.focus !== i) { this.focus = i; if (!Mouse.click) Sound.play('tick'); }
           if (Mouse.click) {
             Mouse.click = false;
             this.activate(b);

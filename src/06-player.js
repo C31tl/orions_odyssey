@@ -151,7 +151,7 @@ class Player {
     this.diving = false;
     Sound.play('hurt');
     G.hitStop = 0.15;
-    shake(7);
+    shake(7); rumble(.6, 160);
     burst(this.x + 5, this.y + 8, '#ff3b5c', 14);
     if (this.hp <= 0) loseLife();
   }

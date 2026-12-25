@@ -177,3 +177,5 @@ drawHUD = layered(drawHUD,
   drawHUD__fallen);
 useItem = layered(useItem,
   useItem__slots);
+loop = layered(loop,
+  loop__pace);

@@ -304,9 +304,9 @@ function drawComplete__levelIdentity(previous) {
     if (G.newBest) { Save.best[key] = { t: Math.round(G.runTime * 10) / 10, m: G.medal }; writeSave(); }
   }
   previous();
-  drawMedal(105, 118, G.medal, 17);
-  text(G.medal.toUpperCase() + ' TIME', 105, 140, 8, MEDAL_COLOR[G.medal], 'center');
-  if (G.newBest) text('New best!', 105, 151, 8, '#9dff8a', 'center');
+  drawMedal(121, 112, G.medal, 17);
+  text(G.medal.toUpperCase() + ' TIME', 121, 134, 8, MEDAL_COLOR[G.medal], 'center');
+  if (G.newBest) text('New best!', 121, 145, 8, '#9dff8a', 'center');
 }
 
 /* ---------- difficulty ---------- */

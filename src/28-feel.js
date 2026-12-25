@@ -47,7 +47,7 @@ const GALLOP = { cheetah: .4, wolf: .22 };
 /* ---------- where a jump leaves the ground, and where it lands ---------- */
 const QUAKE = 70;
 function heavyLanding(p) {                              // the ground jumps when an elephant lands
-  shake(5); Sound.play('slam');
+  shake(5); Sound.play('slam'); rumble(.45, 110);
   const cx = p.x + p.w / 2, by = p.y + p.h;
   for (let i = 0; i < 10; i++) burst(cx - QUAKE + i * QUAKE / 5, by, G.biome.top, 1, 60);
   abilityFX('ring', cx, by - 4, 1, '#ffe5a1');
@@ -184,7 +184,7 @@ function startFall() {
   const p = G.player;
   G.dying = { t: 0, x: p.x + p.w / 2, y: Math.min(p.y + p.h, G.cam.y + viewH() - 2), dir: p.dir };
   p.oops = null; p.under = null; p.stun = 0;
-  G.hitStop = 0; shake(8);
+  G.hitStop = 0; shake(8); rumble(1, 380);
 }
 
 function updatePlay__fallen(previous, dt) {

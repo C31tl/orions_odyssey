@@ -443,7 +443,7 @@ function drawLevelDetails(b, l) {
     if (best) { drawMedal(204 + st * 12, y + 26, best.m, 4.6); total += best.t; run++; }
     else disc(ctx, 204 + st * 12, y + 26, 3.6, 3.6, '#37314f');
   }
-  text('medals', 240, y + 22, 6, '#c8bfe6');
+  text('medals', 236, y + 22, 6, '#c8bfe6');
   text(run === 3 ? 'Best ' + Math.floor(total / 60) + ':' + String(Math.floor(total % 60)).padStart(2, '0') : '3 stages', 199, y + 38, 7, run === 3 ? '#fff' : '#8d899c');
   // the boss waiting at the end
   ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(258, y + 7, 1, 38);
@@ -520,7 +520,7 @@ function drawGallery() {
   UI.button(6, 7, 48, 22, 'Back', back, { color: '#3d3660' });
   UI.button(58, 7, 60, 22, 'Tutorial', () => startTutorial(), { color: '#3d3660' });
   panel(150, 3, 180, 34, 'rgba(20,14,38,.9)', '#f5d67b');
-  text(bi.name, W / 2, 5, 16, '#ffcf4d', 'center');
+  text(bi.name, W / 2, 6, 14, '#ffcf4d', 'center');
   text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics', W / 2, 25, 7, '#fff', 'center');
   if (b > 0) UI.button(124, 8, 22, 24, '<', () => switchKingdom(b - 1, -1), { color: '#3d3660' });
   if (b < 4 && biomeUnlocked(b + 1)) UI.button(334, 8, 22, 24, '>', () => switchKingdom(b + 1, 1), { color: '#3d3660' });
