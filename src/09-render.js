@@ -442,16 +442,16 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[\u2193] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
-  wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[\u2193] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
-  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up'],
-  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up', 'Fits narrow gaps'],
+  wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
+  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
+  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up', 'Fits narrow gaps'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
 const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
-const touchWords = l => l.replace('[\u2193] in air', 'Down in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
+const touchWords = l => l.replace('[Z] in air', 'Same button in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
 const SHEEP_CARD = [
@@ -463,7 +463,7 @@ const SHEEP_CARD = [
 
 /* bottom-left card on keyboard: an animal shows what its Z does, all the time, and nothing that
    every animal shares. Orion keeps a fuller card for the first seconds. */
-const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: back kick. Hold: short burrow, then a rest' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
+const zLine = form => isBird(form) ? '[Z] on land: ' + ANIMALS[form].z.split(' (')[0] + ', ' + Z_EFFECT[form] : form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: back kick. Hold: short burrow, then a rest' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
 
 /* the animal card keeps its own plain gold frame */
 function cardPanel(x, y, w, h, fill, border) {
@@ -477,7 +477,7 @@ function cardPanel(x, y, w, h, fill, border) {
 function controlsCard(p, t) {
   if (p.form) {
     const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...traitsNow(p)])];
-    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36; ctx.restore();
+    const w = Math.ceil(Math.max(...lines.map(l => wide(l, 7)))) + 38;
     const h = 9 + lines.length * 9, y = H - 4 - h;
     cardPanel(4, y, w, h, 'rgba(20,16,40,.6)');
     drawAnimal(p.form, 16, H - 7, .8, false, t, 'orion', false);
@@ -487,14 +487,14 @@ function controlsCard(p, t) {
   const key = 'orion:' + G.biomeIndex + '.' + G.levelIndex + '.' + G.stageIndex;
   if (p.cardKey !== key) { p.cardKey = key; p.cardAt = G.time; }
   if (!(G.tutorial || G.time - p.cardAt < 4)) {    // a small chip leaves the ground in view
-    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText('Orion  [E] Possess').width) + 32; ctx.restore();
+    const w = Math.ceil(wide('Orion  [E] Possess', 7)) + 31;
     cardPanel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
     drawSprite(orionSprites.idle, 15, H - 6, .6, false);
     text('Orion  [E] Possess', 27, H - 17, 7, '#ffcf4d');
     return;
   }
   const line = '[\u2190][\u2192] Move  [SPACE] Jump  [E] Possess';
-  ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(150, ctx.measureText(line).width + 40)); ctx.restore();
+  const w = Math.ceil(wide(line, 7)) + 41;
   cardPanel(4, H - 30, w, 26, 'rgba(20,16,40,.6)');
   drawSprite(orionSprites.idle, 18, H - 6, .8, false);
   text('Orion', 33, H - 26, 8, '#ffcf4d');
@@ -504,7 +504,7 @@ function controlsCard(p, t) {
 function drawHUD() {
   if (pixelText) pixelate();                       // the level is finished; the HUD sits on top
   const p = G.player, t = G.time;
-  panel(4, 4, 128, 40, 'rgba(20,16,40,.72)');
+  panel(4, 4, Math.ceil(Math.max(14 + maxHealth() * 11, 79 + wide(String(Save.coins), 10))), 40, 'rgba(20,16,40,.72)');
   for (let i = 0; i < maxHealth(); i++) drawHeart(11 + i * 11, 11, i < p.hp);
   drawSprite(orionSprites.idle, 17, 43, 0.75, false);
   text(G.tutorial ? '\u221e' : 'x ' + G.lives, 27, 26, 10, '#fff');
@@ -550,13 +550,13 @@ function drawHUD() {
       const lines = p.form === 'goldsheep'
         ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb. Down: tuck under gaps, dive', 'No cold. Fleece shield (not in bosses)']
         : [Z_EFFECT[p.form], ...traitsNow(p).map(touchWords)];
-      ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(128, ...lines.map(l => ctx.measureText(l).width + 46))); ctx.restore();
+      const w = Math.ceil(Math.max(wide(ANIMALS[p.form].name + ': ' + ANIMALS[p.form].z.split(' (')[0], 8), ...lines.map(l => wide(l, 7)))) + 46;
       cardPanel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
       drawAnimal(p.form, 22, 94, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');
       text(ANIMALS[p.form].name + ': ' + ANIMALS[p.form].z.split(' (')[0], 42, 72, 8, '#3df5ff');
       lines.forEach((l, i) => text(l, 42, 85 + i * 9, 7, '#cfeff5'));
     } else {
-      cardPanel(4, 68, 128, 30, 'rgba(20,16,40,.72)');
+      cardPanel(4, 68, Math.ceil(wide('Daze, then Possess', 7)) + 46, 30, 'rgba(20,16,40,.72)');
       drawSprite(orionSprites.idle, 22, 95, 1, false);
       text('Orion', 42, 72, 9, '#ffcf4d');
       text('Daze, then Possess', 42, 85, 7, '#e8e0f5');
@@ -594,18 +594,17 @@ function drawHUD() {
       for (const h of G.level.hints) if (col >= h.x - 2 && col < h.x + h.w * 0.65) hint = h.text;
     }
     if (hint) {
-      const r = DeviceInfo.mobile ? { x: Math.max(138, (W - 232) / 2), y: 68, w: 232, h: 36 } : { x: (W - 214) / 2, y: 28, w: 214, h: 30 };
-      panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.78)', '#9dff8a');
-      wrapText(hint, r.x + r.w / 2, r.y + 5, r.w - 16, 8, '#eaffe4', 10, 'center');
+      textBox(hint, W / 2 + (DeviceInfo.mobile ? 30 : 0), DeviceInfo.mobile ? 68 : 29, 210, 8, '#eaffe4', 'rgba(20,16,40,.78)', '#9dff8a');
+      G.hintAt = G.time;
     }
   }
 
   if (G.banner > 0 && !G.paused && !G.confirmLeave) {
     ctx.globalAlpha = clamp(G.banner, 0, 1);
-    ctx.fillStyle = 'rgba(10,6,24,.66)';
-    ctx.fillRect(0, 82, W, 58);
-    text(G.bannerText, W / 2, 92, 19, '#ffcf4d', 'center');
-    text(G.bannerSub, W / 2, 118, 9, '#fff', 'center');
+    const sub = G.bannerSub ? fitLines(G.bannerSub, 9, 300) : { rows: [], w: 0 }, bw = Math.max(wide(G.bannerText, 19), sub.w) + 28, bh = 32 + sub.rows.length * 11;
+    ctx.fillStyle = 'rgba(20,10,24,.66)'; ctx.fillRect(W / 2 - bw / 2 + 1, 84, bw - 2, bh); ctx.fillRect(W / 2 - bw / 2, 85, bw, bh - 2);
+    text(G.bannerText, W / 2, 90, 19, '#ffcf4d', 'center');
+    sub.rows.forEach((r, i) => text(r, W / 2, 113 + i * 11, 9, '#fff', 'center'));
     ctx.globalAlpha = 1;
   }
 }

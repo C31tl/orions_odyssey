@@ -219,11 +219,11 @@ function shopStock(b) {
       sold: !!Save.upgrades[s.id], buy: () => { Save.upgrades[s.id] = true; } },
     { icon: 'star', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 10, relic: true,
       sold: !!Save.upgrades.daze, buy: () => { Save.upgrades.daze = true; } },
-    { icon: 'speed', name: 'Speed Berry  (have ' + Save.items.speed + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 3, relic: true,
+    { icon: 'speed', name: 'Speed Berry  \u00d7' + Save.items.speed, desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.speed += 2; } },
-    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 3, relic: true,
+    { icon: 'shield', name: 'Spirit Shield  \u00d7' + Save.items.shield, desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.shield += 2; } },
-    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. Pack of 2.', price: 4, relic: true,
+    { icon: 'star', name: 'Comet Dust  \u00d7' + Save.items.star, desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. Pack of 2.', price: 4, relic: true,
       buy: () => { Save.items.star += 2; } }
   ];
 }
@@ -292,9 +292,11 @@ function brambleSay(line, happy) {
 
 function drawBramble() {
   const talking = (G.time - bramble.at) * 34 < bramble.line.length;
-  panel(8, 34, 112, 66, '#4a3350', '#f5d67b');
-  wrapText(bramble.line.slice(0, Math.ceil((G.time - bramble.at) * 34)), 64, 42, 100, 8, '#fff3d6', 11, 'center');
-  poly(ctx, [[56, 99], [72, 99], [62, 110]], '#f5d67b');
+  const f = fitLines(bramble.line, 8, 98), bw = Math.ceil(f.w) + 14, bh = f.rows.length * 11 + 7, by = 104 - bh;
+  poly(ctx, [[58, 102], [70, 102], [63, 111]], '#9c6d3f');
+  panel(64 - bw / 2, by, bw, bh, '#4a3350', '#f5d67b');
+  let left = Math.ceil((G.time - bramble.at) * 34);
+  f.rows.forEach((r, i) => { if (left > 0) text(r.slice(0, left), 64 - wide(r, 8) / 2, by + 5 + i * 11, 8, '#fff3d6'); left -= r.length + 1; });
   const k = G.time - bramble.hop, hop = bramble.hop && k < .7 ? Math.abs(Math.sin(k * 9)) * 9 * (1 - k / .7) : 0;
   UI.button(8, 112, 112, 80, '', () => brambleSay(SHOP_TALK.chat), { color: '#3a2c55' });   // click her for a chat
   drawSprite(brambleSprite(shopBiome, talking && Math.floor(G.time * 9) % 2), 64, 200 - hop + Math.sin(G.time * 2) * 1.2, 4, false);
@@ -319,15 +321,15 @@ function drawShop() {
   drawStar(W - 76, 16, 7, G.time);
   text(relicsLeft() + ' relics', W - 65, 10, 11, '#ffe45c');
   shopStock(shopBiome).forEach((it, i) => {
-    const x = 126 + (i % 2) * 176, y = 34 + Math.floor(i / 2) * 66;
-    panel(x, y, 171, 61, 'rgba(25,18,50,.93)');
-    drawItemIcon(it.icon, x + 14, y + 25, G.time);
-    text(it.name, x + 27, y + 6, 8, '#fff');
-    wrapText(it.desc, x + 27, y + 18, 139, 6.5, '#c9c2e6', 8);
+    const x = 126 + (i % 2) * 176, y = 52 + Math.floor(i / 2) * 47;
+    panel(x, y, 171, 40, 'rgba(25,18,50,.93)');
+    drawItemIcon(it.icon, x + 14, y + 20, G.time);
+    text(it.name, x + 27, y + 7, 8, '#fff');
+    wrapText(it.desc, x + 27, y + 21, 139, 6.5, '#c9c2e6', 8);
     const funds = () => it.relic ? relicsLeft() : Save.coins;
     const unit = it.relic ? (it.price === 1 ? ' relic' : ' relics') : ' coins';
     const poor = funds() < it.price;
-    UI.button(x + 82, y + 41, 83, 16, it.sold ? 'Owned' : 'Buy: ' + it.price + unit, () => {
+    UI.button(x + 117, y + 4, 50, 15, it.sold ? 'Owned' : it.price + unit, () => {
       if (it.sold) return;
       if (funds() < it.price) {
         shopMsg = it.relic ? 'Not enough star relics. Find more in levels.' : 'You need ' + (it.price - Save.coins) + ' more coins.';
@@ -481,7 +483,7 @@ function drawSettings() {
 
 /* ---------- how to play ---------- */
 const HOW_PAGES = [
-  { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms / dive', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
+  { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
   { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap Possess.' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
   { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each level hides 3 star relics, one per stage.'] },
   { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.', 'Each level sets a challenge worth 100 coins. The map shows it.', 'Some animals have a gift for a level: it shows under the challenge.'] },

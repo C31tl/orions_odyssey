@@ -236,10 +236,11 @@ let shownAbility = null;
 function updateTouchAbilityIcon() {
   const b = touchRoot.querySelector('[data-key="attack"]');
   const form = typeof G === 'undefined' ? '' : G.screen === 'mini' ? GAMES[MINI.b].animal : (G.player && G.player.form) || '';
-  const shown = form + '|' + (typeof G !== 'undefined' && G.screen === 'mini');
+  const air = typeof G !== 'undefined' && G.screen === 'play' && isBird(form) && !G.player.onGround;
+  const shown = form + '|' + (typeof G !== 'undefined' && G.screen === 'mini') + air;
   if (!b || shown === shownAbility) return; // only rebuild when the form changes
   shownAbility = shown;
-  const kind = attackIconKind(form);
+  const kind = air ? 'dive' : attackIconKind(form);
   b.innerHTML = (ATTACK_ICONS[kind] || ATTACK_ICONS.z) + '<span>' + (ATTACK_LABELS[kind] || 'Attack') + '</span>';
   const a = form && ANIMALS[form];
   b.setAttribute('aria-label', a ? a.name + ' ability: ' + a.z : 'Attack');
@@ -275,7 +276,7 @@ function updateTouchControls() {
   const show = { up: verticalNeeded, down: verticalNeeded || onLedge || !!TouchKeys.active.down, possess: possessNeeded, attack: attackNeeded, release: releaseNeeded };
   // Seals need Up and Down to swim.
   if (form === 'seal') show.up = show.down = true;
-  if (form === 'goldsheep' || 'owl bird hawk bat'.split(' ').includes(form) && !G.player.onGround) show.down = true;      // tuck, and talon drop
+  if (form === 'goldsheep') show.down = true;      // tuck
   for (const name in show) {
     const button = touchRoot.querySelector('[data-key="' + name + '"]');
     if (button.hidden === !show[name]) continue;
@@ -572,6 +573,27 @@ function text(str, x, y, size, color, align, shadow) {
   }
   ctx.fillStyle = color || '#fff';
   ctx.fillText(str, x, y);
+}
+
+const FACE = 'px "Trebuchet MS", Verdana, sans-serif';
+
+function wide(str, size) { ctx.save(); ctx.font = 'bold ' + size + FACE; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+
+/* break a line of words into the fewest rows that fit, then even the rows out; w is the widest of them */
+function fitLines(str, size, maxW) {
+  const words = str.split(' ').map(w => [w, wide(w, size)]), gap = wide(' ', size);
+  const rows = max => { const out = []; let cur = [], n = 0; for (const [w, ww] of words) { if (cur.length && n + gap + ww > max) { out.push([cur.join(' '), n]); cur = []; n = 0; } n += (cur.length ? gap : 0) + ww; cur.push(w); } out.push([cur.join(' '), n]); return out; };
+  let best = rows(maxW);
+  if (best.length > 1) for (let m = maxW - 6; m > 30; m -= 6) { const r = rows(m); if (r.length > best.length || r.some(q => q[1] > m)) break; best = r; }
+  return { rows: best.map(r => r[0]), w: Math.max(...best.map(r => r[1])) };
+}
+
+/* a box just big enough for its words, centred on cx; returns its height */
+function textBox(str, cx, y, maxW, size, color, fill, border) {
+  const f = fitLines(str, size, maxW), lh = size + 2, h = f.rows.length * lh + 7, w = Math.ceil(f.w) + 14;
+  panel(cx - w / 2, y, w, h, fill, border);
+  f.rows.forEach((r, i) => text(r, cx, y + 4 + i * lh, size, color, 'center'));
+  return h;
 }
 
 function wrapText(str, x, y, maxW, size, color, lineH, align) {

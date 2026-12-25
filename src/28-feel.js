@@ -115,6 +115,7 @@ function digTick(p, dt) {
 function Player_attack__tricks(previous) {
   if (this.stun > 0 || this.under || this.oops) return;
   if (this.form === 'rabbit' && this.onGround) this.dig = 0;       // the kick lands at once; holding on turns into a dig
+  if (isBird(this.form) && !this.onGround && skyTrick(this)) return;         // a dive never waits for the song to finish
   if (this.attackCool > 0) return previous.call(this);
   if (skyTrick(this)) return;
   if (this.form === 'gorilla' && !this.onGround && !this.climbing && !this.inWater && !bossFight()) {

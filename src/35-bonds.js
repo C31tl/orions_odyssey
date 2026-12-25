@@ -101,7 +101,7 @@ function updatePlay__task(previous, dt) {
 function drawHUD__task(previous) {
   previous();
   const t = taskNow();
-  if (!t || G.boss || G.banner > 0 || G.finishTimer > 0 || !(sigMain() || G.time - G.task.at < 2)) return;
+  if (!t || G.boss || G.hintAt === G.time || G.banner > 0 || G.finishTimer > 0 || !(sigMain() || G.time - G.task.at < 2)) return;
   const q = G.task, y = SIG.m.hud ? 52 : 30, done = q.won || taskDone(G.biomeIndex, G.levelIndex) && !t[1], flash = G.time - q.at < .5;
   const line = t[0] + (t[1] ? '  ' + Math.min(q.got.size, t[1]) + '/' + t[1] : ''), col = q.lost ? '#a79fb0' : q.won ? '#9dff8a' : flash ? '#fff' : '#ffe9b8';
   ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const w = ctx.measureText(line).width + 20; ctx.restore();

@@ -7,22 +7,31 @@
 const WINGS = { bird: 'song', hawk: 'gust', bat: 'echo', goldsheep: null, owl: null };
 const SONG_R = 74, ECHO_R = 135;
 
-/* Z is the bird's own trick; Down in the air is the dive, the same for all of them */
+/* one button for wings: on the ground Z is the bird's own trick, in the air it is the dive */
+const isBird = form => form !== 'goldsheep' && form in WINGS;
+
 function skyTrick(p) {
   const trick = WINGS[p.form];
-  if (!trick || p.inWater || p.climbing || p.diving || p.onGround && bossFight()) return false;       // toe to toe with a boss, Z pecks
+  if (!isBird(p.form) || p.inWater || p.climbing) return false;
+  if (!p.onGround) {                                      // fold the wings and drop
+    if (p.diving) return true;
+    p.diving = true; p.flapping = false; p.attackCool = .3; Sound.play('whoosh'); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#d7f4ff');
+    return true;
+  }
+  if (p.form === 'owl') { if (p.trickCool > 0) Sound.play('deny'); else { fireMoonbeam(p); p.trickCool = p.attackCool; p.attackCool = .3; } return true; }
+  if (bossFight()) { if (p.trickCool > 0) return false; p.attackTime = .22; }                       // toe to toe with a boss, the beak goes in as well
   if (p.trickCool > 0) { Sound.play('deny'); return true; }
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
   if (trick === 'song') {                                 // everyone who hears it stops to listen
-    p.trickCool = 3; p.vy = Math.min(p.vy, -60); p.ringAt = { t: 0, x: cx, y: cy, r: SONG_R, kind: 'song' };
+    p.trickCool = 3; p.ringAt = { t: 0, x: cx, y: cy, r: SONG_R, kind: 'song' };
     Sound.play('magic');
     for (const e of G.enemies) if (e.hittable() && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < SONG_R) e.takeHit('song', Math.sign(e.x - p.x) || 1);
   } else if (trick === 'gust') {                          // the hawk rides a gust: level, fast, claws out
     if (!p.dashReady) { Sound.play('deny'); return true; }
-    p.trickCool = .9; p.dashReady = false; p.vx = p.dir * 340; p.vy = -70; p.leapLock = .3; p.attackTime = .3; p.leapt = false;
+    p.trickCool = .9; p.dashReady = false; p.vx = p.dir * 340; p.leapLock = .3; p.attackTime = .3; p.leapt = false;
     Sound.play('whoosh'); abilityFX('dash', cx, cy, p.dir, '#eafcff');
   } else {                                                // the bat shouts ahead: foes reel, switches ring
-    p.trickCool = 2; p.vy = Math.min(p.vy, -40); p.ringAt = { t: 0, x: cx, y: cy, r: ECHO_R, kind: 'echo', dir: p.dir };
+    p.trickCool = 2; p.ringAt = { t: 0, x: cx, y: cy, r: ECHO_R, kind: 'echo', dir: p.dir };
     Sound.play('shoot');
     const box = { x: p.dir > 0 ? cx : cx - ECHO_R, y: cy - 38, w: ECHO_R, h: 76 };
     for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('echo', p.dir);
@@ -38,9 +47,6 @@ function skyMoves(p, dt) {
   if (p.ringAt && (p.ringAt.t += dt) > .5) p.ringAt = null;
   if (p.onGround || p.inWater) p.swooped = false;
   if (!(p.form in WINGS) || p.stun > 0) return;
-  if (p.form !== 'goldsheep' && !p.onGround && !p.inWater && !p.diving && !p.inWind && Keys.pressed('downk')) {   // fold the wings and drop
-    p.diving = true; p.flapping = false; Sound.play('whoosh'); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#d7f4ff');
-  }
   if (p.diving && !p.pound && !p.swooped && (Keys.pressed('jump') || Keys.pressed('jumpAlt'))) {
     p.diving = false; p.swooped = true; p.vy = -315; p.vx = p.dir * 265; p.leapLock = .28; p.leapt = false; p.buffer = 0; p.coyote = 0; p.springing = true;
     Keys.hit = {}; Sound.play('flap'); abilityFX('dash', p.x + p.w / 2, p.y + p.h / 2, p.dir, '#d7f4ff'); burst(p.x + p.w / 2, p.y + p.h, '#eafcff', 12, 90);

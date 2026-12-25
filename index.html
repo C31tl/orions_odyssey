@@ -335,10 +335,11 @@ let shownAbility = null;
 function updateTouchAbilityIcon() {
   const b = touchRoot.querySelector('[data-key="attack"]');
   const form = typeof G === 'undefined' ? '' : G.screen === 'mini' ? GAMES[MINI.b].animal : (G.player && G.player.form) || '';
-  const shown = form + '|' + (typeof G !== 'undefined' && G.screen === 'mini');
+  const air = typeof G !== 'undefined' && G.screen === 'play' && isBird(form) && !G.player.onGround;
+  const shown = form + '|' + (typeof G !== 'undefined' && G.screen === 'mini') + air;
   if (!b || shown === shownAbility) return; // only rebuild when the form changes
   shownAbility = shown;
-  const kind = attackIconKind(form);
+  const kind = air ? 'dive' : attackIconKind(form);
   b.innerHTML = (ATTACK_ICONS[kind] || ATTACK_ICONS.z) + '<span>' + (ATTACK_LABELS[kind] || 'Attack') + '</span>';
   const a = form && ANIMALS[form];
   b.setAttribute('aria-label', a ? a.name + ' ability: ' + a.z : 'Attack');
@@ -374,7 +375,7 @@ function updateTouchControls() {
   const show = { up: verticalNeeded, down: verticalNeeded || onLedge || !!TouchKeys.active.down, possess: possessNeeded, attack: attackNeeded, release: releaseNeeded };
   // Seals need Up and Down to swim.
   if (form === 'seal') show.up = show.down = true;
-  if (form === 'goldsheep' || 'owl bird hawk bat'.split(' ').includes(form) && !G.player.onGround) show.down = true;      // tuck, and talon drop
+  if (form === 'goldsheep') show.down = true;      // tuck
   for (const name in show) {
     const button = touchRoot.querySelector('[data-key="' + name + '"]');
     if (button.hidden === !show[name]) continue;
@@ -671,6 +672,27 @@ function text(str, x, y, size, color, align, shadow) {
   }
   ctx.fillStyle = color || '#fff';
   ctx.fillText(str, x, y);
+}
+
+const FACE = 'px "Trebuchet MS", Verdana, sans-serif';
+
+function wide(str, size) { ctx.save(); ctx.font = 'bold ' + size + FACE; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+
+/* break a line of words into the fewest rows that fit, then even the rows out; w is the widest of them */
+function fitLines(str, size, maxW) {
+  const words = str.split(' ').map(w => [w, wide(w, size)]), gap = wide(' ', size);
+  const rows = max => { const out = []; let cur = [], n = 0; for (const [w, ww] of words) { if (cur.length && n + gap + ww > max) { out.push([cur.join(' '), n]); cur = []; n = 0; } n += (cur.length ? gap : 0) + ww; cur.push(w); } out.push([cur.join(' '), n]); return out; };
+  let best = rows(maxW);
+  if (best.length > 1) for (let m = maxW - 6; m > 30; m -= 6) { const r = rows(m); if (r.length > best.length || r.some(q => q[1] > m)) break; best = r; }
+  return { rows: best.map(r => r[0]), w: Math.max(...best.map(r => r[1])) };
+}
+
+/* a box just big enough for its words, centred on cx; returns its height */
+function textBox(str, cx, y, maxW, size, color, fill, border) {
+  const f = fitLines(str, size, maxW), lh = size + 2, h = f.rows.length * lh + 7, w = Math.ceil(f.w) + 14;
+  panel(cx - w / 2, y, w, h, fill, border);
+  f.rows.forEach((r, i) => text(r, cx, y + 4 + i * lh, size, color, 'center'));
+  return h;
 }
 
 function wrapText(str, x, y, maxW, size, color, lineH, align) {
@@ -2045,7 +2067,7 @@ function drawItemIcon(kind, x, y, t) {
 const ANIMALS = {
   goldsheep: { name: 'Golden Sheep', rare: true, biome: 0, ai: 'hopper', speed: 170, jump: 440, attack: 'melee', reach: 36, breaker: true, heavy: true, flaps: 3, glide: true, swim: true, climb: true, warm: true, ability: 'Everything: triple air jump, glide, swim, climb, smash, tuck under low gaps, golden fleece shield', z: 'Golden headbutt', lore: 'Coveted by every traveler. Most only ever hear the bell.' },
   rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'High hops. Hold Z for a short burrow under thin walls', z: 'Tap: back kick. Hold: burrow', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
-  bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps. Down in air: dive', z: 'Song (dazes foes)', lore: 'Their morning song is said to keep nightmares away.' },
+  bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps. Z in air: dive', z: 'Song (dazes foes)', lore: 'Their morning song is said to keep nightmares away.' },
   squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Hold jump to float down on its tail', z: 'Throw acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
   lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump', z: 'Claw swipe', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
   cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Gallops faster the longer it runs. Air dash over huge gaps', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
@@ -2053,11 +2075,11 @@ const ANIMALS = {
   elephant:  { name: 'Elephant',   biome: 1, ai: 'walker',  speed: 100, jump: 330, attack: 'melee', breaker: true, ability: 'Every landing is a ground pound: opens crates, cracks stone, flattens a tired boss', z: 'Trunk smash', lore: 'Keeper of the savanna\u2019s history. Forgets nothing, forgives most.' },
   giraffe:   { name: 'Giraffe',    biome: 1, ai: 'walker',  speed: 122, jump: 340, attack: 'melee', reach: 34, ability: 'Stretches its neck up to climb ledges', z: 'Tap swing, hold reach', lore: 'Sees storms a full day before they arrive.' },
   wolf:      { name: 'Wolf',       biome: 2, ai: 'charger', speed: 165, jump: 365, attack: 'lunge', ability: 'Builds up speed; each daze readies the next pounce', z: 'Pounce', lore: 'Never travels alone for long. The pack is always listening.' },
-  owl:       { name: 'Owl',        biome: 2, night: true, ai: 'flyer',   speed: 115, jump: 300, attack: 'moonbeam', ability: 'Hold jump in air: wingbeat flight. Down: talon drop', z: 'Moonbeam (dazes; wakes moon bridges)', lore: 'Librarian of the deep forest. Asks \u201cwho\u201d but already knows.' },
+  owl:       { name: 'Owl',        biome: 2, night: true, ai: 'flyer',   speed: 115, jump: 300, attack: 'moonbeam', ability: 'Hold jump in air: wingbeat flight. Z in air: talon drop', z: 'Moonbeam (dazes; wakes moon bridges)', lore: 'Librarian of the deep forest. Asks \u201cwho\u201d but already knows.' },
   bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
   monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Clings to walls, climbs them and leaps off', z: 'Banana toss', lore: 'Considers gravity to be more of a suggestion.' },
   gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Punch in the air for a ground pound', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
-  hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide. Down in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
+  hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide. Z in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
   penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
   seal:      { name: 'Seal',       biome: 3, ai: 'hopper',  speed: 108, jump: 340, attack: 'shot',  shot: 'bubble', swim: true, ability: 'Swims freely; hold jump to leap out of the water', z: 'Bubble blast', lore: 'Sings to the aurora, and on good nights it answers.' },
   polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Smashes ice, never slips, immune to cold', z: 'Frost swipe', lore: 'Patient as a glacier, and about as easy to move.' },
@@ -2066,7 +2088,7 @@ const ANIMALS = {
   snake:     { name: 'Snake',      biome: 4, ai: 'walker',  speed: 130, jump: 335, attack: 'melee', small: true, ability: 'Slithers through narrow tunnels', z: 'Fang strike', lore: 'Keeper of the passages beneath the dunes.' },
   fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 350, attack: 'lunge', ability: 'Low leaps that carry very far', z: 'Pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
   hedgehog:  { name: 'Hedgehog',   biome: 0, night: true, ai: 'walker',  speed: 120, jump: 345, attack: 'dash',  small: true, ability: 'Tiny; fits narrow gaps', z: 'Spin roll', lore: 'Five thousand spines and not one of them sorry.' },
-  bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide. Down in air: dive', z: 'Echo (dazes foes)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
+  bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide. Z in air: dive', z: 'Echo (dazes foes)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
   hyena:     { name: 'Hyena',      biome: 1, night: true, ai: 'walker',  speed: 150, jump: 380, attack: 'roar',  ability: 'Sturdy night runner', z: 'Laugh (stuns nearby foes)', lore: 'Nobody has ever heard the joke. It must be very good.' }
 };
 
@@ -5583,16 +5605,16 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[\u2193] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
-  wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[\u2193] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
-  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up'],
-  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[\u2193] in air: dive, then [SPACE] to swoop up', 'Fits narrow gaps'],
+  wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
+  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
+  bat: ['[SPACE] in air: 4 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up', 'Fits narrow gaps'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
 const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: flap as often as you like!'] : TRAITS[p.form] || [];
-const touchWords = l => l.replace('[\u2193] in air', 'Down in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
+const touchWords = l => l.replace('[Z] in air', 'Same button in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
 const SHEEP_CARD = [
@@ -5604,7 +5626,7 @@ const SHEEP_CARD = [
 
 /* bottom-left card on keyboard: an animal shows what its Z does, all the time, and nothing that
    every animal shares. Orion keeps a fuller card for the first seconds. */
-const zLine = form => form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: back kick. Hold: short burrow, then a rest' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
+const zLine = form => isBird(form) ? '[Z] on land: ' + ANIMALS[form].z.split(' (')[0] + ', ' + Z_EFFECT[form] : form === 'giraffe' ? '[Z] Tap: neck swing. Hold: reach ledges' : form === 'rabbit' ? '[Z] Tap: back kick. Hold: short burrow, then a rest' : '[Z] ' + ANIMALS[form].z.split(' (')[0] + ': ' + Z_EFFECT[form];
 
 /* the animal card keeps its own plain gold frame */
 function cardPanel(x, y, w, h, fill, border) {
@@ -5618,7 +5640,7 @@ function cardPanel(x, y, w, h, fill, border) {
 function controlsCard(p, t) {
   if (p.form) {
     const sheep = p.form === 'goldsheep', lines = [ANIMALS[p.form].name, ...(sheep ? SHEEP_CARD : [zLine(p.form), ...traitsNow(p)])];
-    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36; ctx.restore();
+    const w = Math.ceil(Math.max(...lines.map(l => wide(l, 7)))) + 38;
     const h = 9 + lines.length * 9, y = H - 4 - h;
     cardPanel(4, y, w, h, 'rgba(20,16,40,.6)');
     drawAnimal(p.form, 16, H - 7, .8, false, t, 'orion', false);
@@ -5628,14 +5650,14 @@ function controlsCard(p, t) {
   const key = 'orion:' + G.biomeIndex + '.' + G.levelIndex + '.' + G.stageIndex;
   if (p.cardKey !== key) { p.cardKey = key; p.cardAt = G.time; }
   if (!(G.tutorial || G.time - p.cardAt < 4)) {    // a small chip leaves the ground in view
-    ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(ctx.measureText('Orion  [E] Possess').width) + 32; ctx.restore();
+    const w = Math.ceil(wide('Orion  [E] Possess', 7)) + 31;
     cardPanel(4, H - 22, w, 18, 'rgba(20,16,40,.6)');
     drawSprite(orionSprites.idle, 15, H - 6, .6, false);
     text('Orion  [E] Possess', 27, H - 17, 7, '#ffcf4d');
     return;
   }
   const line = '[\u2190][\u2192] Move  [SPACE] Jump  [E] Possess';
-  ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(150, ctx.measureText(line).width + 40)); ctx.restore();
+  const w = Math.ceil(wide(line, 7)) + 41;
   cardPanel(4, H - 30, w, 26, 'rgba(20,16,40,.6)');
   drawSprite(orionSprites.idle, 18, H - 6, .8, false);
   text('Orion', 33, H - 26, 8, '#ffcf4d');
@@ -5645,7 +5667,7 @@ function controlsCard(p, t) {
 function drawHUD() {
   if (pixelText) pixelate();                       // the level is finished; the HUD sits on top
   const p = G.player, t = G.time;
-  panel(4, 4, 128, 40, 'rgba(20,16,40,.72)');
+  panel(4, 4, Math.ceil(Math.max(14 + maxHealth() * 11, 79 + wide(String(Save.coins), 10))), 40, 'rgba(20,16,40,.72)');
   for (let i = 0; i < maxHealth(); i++) drawHeart(11 + i * 11, 11, i < p.hp);
   drawSprite(orionSprites.idle, 17, 43, 0.75, false);
   text(G.tutorial ? '\u221e' : 'x ' + G.lives, 27, 26, 10, '#fff');
@@ -5691,13 +5713,13 @@ function drawHUD() {
       const lines = p.form === 'goldsheep'
         ? ['Ability button: headbutt cracked stone', 'Jump: 3 extra in air, hold to glide', 'Up: climb. Down: tuck under gaps, dive', 'No cold. Fleece shield (not in bosses)']
         : [Z_EFFECT[p.form], ...traitsNow(p).map(touchWords)];
-      ctx.save(); ctx.font = 'bold 7px monospace'; const w = Math.ceil(Math.max(128, ...lines.map(l => ctx.measureText(l).width + 46))); ctx.restore();
+      const w = Math.ceil(Math.max(wide(ANIMALS[p.form].name + ': ' + ANIMALS[p.form].z.split(' (')[0], 8), ...lines.map(l => wide(l, 7)))) + 46;
       cardPanel(4, 68, w, 21 + lines.length * 9, 'rgba(20,16,40,.72)');
       drawAnimal(p.form, 22, 94, p.form === 'owl' ? 1.35 : 1.4, false, t, 'orion', p.form !== 'owl');
       text(ANIMALS[p.form].name + ': ' + ANIMALS[p.form].z.split(' (')[0], 42, 72, 8, '#3df5ff');
       lines.forEach((l, i) => text(l, 42, 85 + i * 9, 7, '#cfeff5'));
     } else {
-      cardPanel(4, 68, 128, 30, 'rgba(20,16,40,.72)');
+      cardPanel(4, 68, Math.ceil(wide('Daze, then Possess', 7)) + 46, 30, 'rgba(20,16,40,.72)');
       drawSprite(orionSprites.idle, 22, 95, 1, false);
       text('Orion', 42, 72, 9, '#ffcf4d');
       text('Daze, then Possess', 42, 85, 7, '#e8e0f5');
@@ -5735,18 +5757,17 @@ function drawHUD() {
       for (const h of G.level.hints) if (col >= h.x - 2 && col < h.x + h.w * 0.65) hint = h.text;
     }
     if (hint) {
-      const r = DeviceInfo.mobile ? { x: Math.max(138, (W - 232) / 2), y: 68, w: 232, h: 36 } : { x: (W - 214) / 2, y: 28, w: 214, h: 30 };
-      panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.78)', '#9dff8a');
-      wrapText(hint, r.x + r.w / 2, r.y + 5, r.w - 16, 8, '#eaffe4', 10, 'center');
+      textBox(hint, W / 2 + (DeviceInfo.mobile ? 30 : 0), DeviceInfo.mobile ? 68 : 29, 210, 8, '#eaffe4', 'rgba(20,16,40,.78)', '#9dff8a');
+      G.hintAt = G.time;
     }
   }
 
   if (G.banner > 0 && !G.paused && !G.confirmLeave) {
     ctx.globalAlpha = clamp(G.banner, 0, 1);
-    ctx.fillStyle = 'rgba(10,6,24,.66)';
-    ctx.fillRect(0, 82, W, 58);
-    text(G.bannerText, W / 2, 92, 19, '#ffcf4d', 'center');
-    text(G.bannerSub, W / 2, 118, 9, '#fff', 'center');
+    const sub = G.bannerSub ? fitLines(G.bannerSub, 9, 300) : { rows: [], w: 0 }, bw = Math.max(wide(G.bannerText, 19), sub.w) + 28, bh = 32 + sub.rows.length * 11;
+    ctx.fillStyle = 'rgba(20,10,24,.66)'; ctx.fillRect(W / 2 - bw / 2 + 1, 84, bw - 2, bh); ctx.fillRect(W / 2 - bw / 2, 85, bw, bh - 2);
+    text(G.bannerText, W / 2, 90, 19, '#ffcf4d', 'center');
+    sub.rows.forEach((r, i) => text(r, W / 2, 113 + i * 11, 9, '#fff', 'center'));
     ctx.globalAlpha = 1;
   }
 }
@@ -6510,11 +6531,11 @@ function shopStock(b) {
       sold: !!Save.upgrades[s.id], buy: () => { Save.upgrades[s.id] = true; } },
     { icon: 'star', name: 'Deep Daze', desc: 'Animals stay dazed 4 seconds longer.', price: 10, relic: true,
       sold: !!Save.upgrades.daze, buy: () => { Save.upgrades.daze = true; } },
-    { icon: 'speed', name: 'Speed Berry  (have ' + Save.items.speed + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 3, relic: true,
+    { icon: 'speed', name: 'Speed Berry  \u00d7' + Save.items.speed, desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 1: ') + 'run faster for 10 seconds. Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.speed += 2; } },
-    { icon: 'shield', name: 'Spirit Shield  (have ' + Save.items.shield + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 3, relic: true,
+    { icon: 'shield', name: 'Spirit Shield  \u00d7' + Save.items.shield, desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 2: ') + 'blocks one hit (not in boss fights). Pack of 2.', price: 3, relic: true,
       buy: () => { Save.items.shield += 2; } },
-    { icon: 'star', name: 'Comet Dust  (have ' + Save.items.star + ')', desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. Pack of 2.', price: 4, relic: true,
+    { icon: 'star', name: 'Comet Dust  \u00d7' + Save.items.star, desc: (DeviceInfo.mobile ? 'Tap its icon: ' : 'Press 3: ') + 'invincible 8s. Not in boss fights. Pack of 2.', price: 4, relic: true,
       buy: () => { Save.items.star += 2; } }
   ];
 }
@@ -6583,9 +6604,11 @@ function brambleSay(line, happy) {
 
 function drawBramble() {
   const talking = (G.time - bramble.at) * 34 < bramble.line.length;
-  panel(8, 34, 112, 66, '#4a3350', '#f5d67b');
-  wrapText(bramble.line.slice(0, Math.ceil((G.time - bramble.at) * 34)), 64, 42, 100, 8, '#fff3d6', 11, 'center');
-  poly(ctx, [[56, 99], [72, 99], [62, 110]], '#f5d67b');
+  const f = fitLines(bramble.line, 8, 98), bw = Math.ceil(f.w) + 14, bh = f.rows.length * 11 + 7, by = 104 - bh;
+  poly(ctx, [[58, 102], [70, 102], [63, 111]], '#9c6d3f');
+  panel(64 - bw / 2, by, bw, bh, '#4a3350', '#f5d67b');
+  let left = Math.ceil((G.time - bramble.at) * 34);
+  f.rows.forEach((r, i) => { if (left > 0) text(r.slice(0, left), 64 - wide(r, 8) / 2, by + 5 + i * 11, 8, '#fff3d6'); left -= r.length + 1; });
   const k = G.time - bramble.hop, hop = bramble.hop && k < .7 ? Math.abs(Math.sin(k * 9)) * 9 * (1 - k / .7) : 0;
   UI.button(8, 112, 112, 80, '', () => brambleSay(SHOP_TALK.chat), { color: '#3a2c55' });   // click her for a chat
   drawSprite(brambleSprite(shopBiome, talking && Math.floor(G.time * 9) % 2), 64, 200 - hop + Math.sin(G.time * 2) * 1.2, 4, false);
@@ -6610,15 +6633,15 @@ function drawShop() {
   drawStar(W - 76, 16, 7, G.time);
   text(relicsLeft() + ' relics', W - 65, 10, 11, '#ffe45c');
   shopStock(shopBiome).forEach((it, i) => {
-    const x = 126 + (i % 2) * 176, y = 34 + Math.floor(i / 2) * 66;
-    panel(x, y, 171, 61, 'rgba(25,18,50,.93)');
-    drawItemIcon(it.icon, x + 14, y + 25, G.time);
-    text(it.name, x + 27, y + 6, 8, '#fff');
-    wrapText(it.desc, x + 27, y + 18, 139, 6.5, '#c9c2e6', 8);
+    const x = 126 + (i % 2) * 176, y = 52 + Math.floor(i / 2) * 47;
+    panel(x, y, 171, 40, 'rgba(25,18,50,.93)');
+    drawItemIcon(it.icon, x + 14, y + 20, G.time);
+    text(it.name, x + 27, y + 7, 8, '#fff');
+    wrapText(it.desc, x + 27, y + 21, 139, 6.5, '#c9c2e6', 8);
     const funds = () => it.relic ? relicsLeft() : Save.coins;
     const unit = it.relic ? (it.price === 1 ? ' relic' : ' relics') : ' coins';
     const poor = funds() < it.price;
-    UI.button(x + 82, y + 41, 83, 16, it.sold ? 'Owned' : 'Buy: ' + it.price + unit, () => {
+    UI.button(x + 117, y + 4, 50, 15, it.sold ? 'Owned' : it.price + unit, () => {
       if (it.sold) return;
       if (funds() < it.price) {
         shopMsg = it.relic ? 'Not enough star relics. Find more in levels.' : 'You need ' + (it.price - Save.coins) + ' more coins.';
@@ -6772,7 +6795,7 @@ function drawSettings() {
 
 /* ---------- how to play ---------- */
 const HOW_PAGES = [
-  { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms / dive', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
+  { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
   { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap Possess.' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
   { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each level hides 3 star relics, one per stage.'] },
   { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.', 'Each level sets a challenge worth 100 coins. The map shows it.', 'Some animals have a gift for a level: it shows under the challenge.'] },
@@ -9374,10 +9397,11 @@ function drawScene__parley(previous) {
   softGlow(dark ? 350 : 110, 140, 90, dark ? '#a03cff' : '#ffd86b', .35);
   drawSprite(orionSprites.idle, 110, 188, 3.4, false);
   drawUmbraBeast(350, 188, 1.7, { phase: 0, t: c.t, look: -1, roar: dark ? Math.abs(Math.sin(c.t * 5)) * .5 : 0 });
-  panel(30, 200, W - 60, 52, 'rgba(14,6,28,.92)', dark ? '#c04bff' : '#ffd86b');
-  text(who, 44, 208, 9, dark ? '#e58bff' : '#ffd86b');
-  text(line, W / 2, 226, 10, '#fff', 'center');
-  text((DeviceInfo.mobile ? 'Tap' : 'Space') + ' >', W - 44, 240, 7, '#bdb3d6', 'right');
+  const f = fitLines(line, 10, 340), bw = Math.ceil(Math.max(f.w, 90)) + 24, bh = 32 + f.rows.length * 13, bx = W / 2 - bw / 2;
+  panel(bx, 202, bw, bh, 'rgba(14,6,28,.92)', dark ? '#c04bff' : '#ffd86b');
+  text(who, bx + 10, 207, 9, dark ? '#e58bff' : '#ffd86b');
+  f.rows.forEach((r, i) => text(r, W / 2, 220 + i * 13, 10, '#fff', 'center'));
+  text((DeviceInfo.mobile ? 'Tap' : 'Space') + ' >', bx + bw - 8, 202 + bh - 11, 7, '#bdb3d6', 'right');
   ctx.restore();
 }
 
@@ -9394,8 +9418,7 @@ function updatePlay__parleyReplies(previous, dt) {
 function drawHUD__parleyReplies(previous) {
   previous();
   if (!G.reply || !G.reply.text || !G.umbraFight || G.ending) return;
-  panel(60, 92, W - 120, 24, 'rgba(14,6,28,.85)', '#ffd86b');
-  text('Orion: ' + G.reply.text, W / 2, 99, 8, '#fff3c4', 'center');
+  textBox('Orion: ' + G.reply.text, W / 2, 92, 260, 8, '#fff3c4', 'rgba(14,6,28,.85)', '#ffd86b');
 }
 
 /* ################ src/17-attack-art.js ################ */
@@ -12014,8 +12037,8 @@ function drawFilm(c) {
   }
   if (b && b.say) {
     const [who, line] = b.say, info = WHO[who] || ['#ffe9b0', null], q = easeOut(clamp(c.bt / .18, 0, 1));
-    const narr = who === 'Narrator', bx = narr ? 20 : 58, bw = W - bx - 20, by = H - 58 + (1 - q) * 10;
-    panel(bx, by, bw, 46, 'rgba(14,8,30,.94)', info[0]);
+    const narr = who === 'Narrator', f = fitLines(line, 10, narr ? 400 : 370), bw = Math.ceil(Math.max(f.w, narr ? 0 : 60)) + 34, bh = (narr ? 13 : 18) + f.rows.length * 14, bx = narr ? W / 2 - bw / 2 : 58, by = H - 58 + (1 - q) * 10;
+    panel(bx, by, bw, bh, 'rgba(14,8,30,.94)', info[0]);
     if (!narr) {
       panel(10, by, 44, 46, 'rgba(40,26,70,.96)', info[0]);
       ctx.save(); ctx.beginPath(); ctx.rect(12, by + 2, 40, 42); ctx.clip();
@@ -12025,8 +12048,9 @@ function drawFilm(c) {
       ctx.restore();
       panel(bx + 8, by - 9, 44, 13, info[0], info[0]); text(who, bx + 30, by - 7, 8, '#1a0e30', 'center', false);
     }
-    wrapText(line.slice(0, c.chars), narr ? W / 2 : bx + 12, by + (narr ? 13 : 11), bw - 24, 10, '#fff', 14, narr ? 'center' : 'left');
-    if (c.chars >= line.length && Math.floor(c.T * 3) % 2) poly(ctx, [[bx + bw - 18, by + 34], [bx + bw - 10, by + 34], [bx + bw - 14, by + 39]], info[0]);
+    let left = c.chars;                                    // typed out row by row, so words never jump
+    f.rows.forEach((r, i) => { if (left > 0) text(r.slice(0, left), narr ? W / 2 - wide(r, 10) / 2 : bx + 12, by + (narr ? 7 : 11) + i * 14, 10, '#fff', 'left'); left -= r.length + 1; });
+    if (c.chars >= line.length && Math.floor(c.T * 3) % 2) poly(ctx, [[bx + bw - 14, by + bh - 10], [bx + bw - 7, by + bh - 10], [bx + bw - 10.5, by + bh - 5.5]], info[0]);
   }
   if (c.T > .3 && !c.out) { const r = skipRect(); panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.75)', '#8d86b0'); text('Skip >>', r.x + r.w / 2, r.y + 4, 8, '#e8e0ff', 'center'); }
   /* iris in, iris out */
@@ -13893,7 +13917,7 @@ function miniHud(game, g) {
   for (let i = 0; i < MINI.maxHearts; i++) drawHeart(W - 12 - (MINI.maxHearts - i) * 18, 8, i < MINI.hearts);
   if (MINI.clock < 7) {                                        // the controls, while you are still learning them
     ctx.save(); ctx.globalAlpha = clamp((7 - MINI.clock) * 1.5, 0, 1);
-    panel(W / 2 - 150, H - 22, 300, 17, 'rgba(20,14,38,.85)', '#8a5cff'); text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, H - 18, 8, '#fff', 'center');
+    const how = DeviceInfo.mobile ? game.touch : game.keys, hw = Math.ceil(wide(how, 8)) + 16; panel(W / 2 - hw / 2, H - 22, hw, 17, 'rgba(20,14,38,.85)', '#8a5cff'); text(how, W / 2, H - 18, 8, '#fff', 'center');
     ctx.restore();
   }
   const m = game.meter && game.meter(g);                       // the game's own gauge
@@ -15043,6 +15067,7 @@ function digTick(p, dt) {
 function Player_attack__tricks(previous) {
   if (this.stun > 0 || this.under || this.oops) return;
   if (this.form === 'rabbit' && this.onGround) this.dig = 0;       // the kick lands at once; holding on turns into a dig
+  if (isBird(this.form) && !this.onGround && skyTrick(this)) return;         // a dive never waits for the song to finish
   if (this.attackCool > 0) return previous.call(this);
   if (skyTrick(this)) return;
   if (this.form === 'gorilla' && !this.onGround && !this.climbing && !this.inWater && !bossFight()) {
@@ -15636,22 +15661,31 @@ function buried(tx, ty, x, y, depth, b) {
 const WINGS = { bird: 'song', hawk: 'gust', bat: 'echo', goldsheep: null, owl: null };
 const SONG_R = 74, ECHO_R = 135;
 
-/* Z is the bird's own trick; Down in the air is the dive, the same for all of them */
+/* one button for wings: on the ground Z is the bird's own trick, in the air it is the dive */
+const isBird = form => form !== 'goldsheep' && form in WINGS;
+
 function skyTrick(p) {
   const trick = WINGS[p.form];
-  if (!trick || p.inWater || p.climbing || p.diving || p.onGround && bossFight()) return false;       // toe to toe with a boss, Z pecks
+  if (!isBird(p.form) || p.inWater || p.climbing) return false;
+  if (!p.onGround) {                                      // fold the wings and drop
+    if (p.diving) return true;
+    p.diving = true; p.flapping = false; p.attackCool = .3; Sound.play('whoosh'); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#d7f4ff');
+    return true;
+  }
+  if (p.form === 'owl') { if (p.trickCool > 0) Sound.play('deny'); else { fireMoonbeam(p); p.trickCool = p.attackCool; p.attackCool = .3; } return true; }
+  if (bossFight()) { if (p.trickCool > 0) return false; p.attackTime = .22; }                       // toe to toe with a boss, the beak goes in as well
   if (p.trickCool > 0) { Sound.play('deny'); return true; }
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
   if (trick === 'song') {                                 // everyone who hears it stops to listen
-    p.trickCool = 3; p.vy = Math.min(p.vy, -60); p.ringAt = { t: 0, x: cx, y: cy, r: SONG_R, kind: 'song' };
+    p.trickCool = 3; p.ringAt = { t: 0, x: cx, y: cy, r: SONG_R, kind: 'song' };
     Sound.play('magic');
     for (const e of G.enemies) if (e.hittable() && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < SONG_R) e.takeHit('song', Math.sign(e.x - p.x) || 1);
   } else if (trick === 'gust') {                          // the hawk rides a gust: level, fast, claws out
     if (!p.dashReady) { Sound.play('deny'); return true; }
-    p.trickCool = .9; p.dashReady = false; p.vx = p.dir * 340; p.vy = -70; p.leapLock = .3; p.attackTime = .3; p.leapt = false;
+    p.trickCool = .9; p.dashReady = false; p.vx = p.dir * 340; p.leapLock = .3; p.attackTime = .3; p.leapt = false;
     Sound.play('whoosh'); abilityFX('dash', cx, cy, p.dir, '#eafcff');
   } else {                                                // the bat shouts ahead: foes reel, switches ring
-    p.trickCool = 2; p.vy = Math.min(p.vy, -40); p.ringAt = { t: 0, x: cx, y: cy, r: ECHO_R, kind: 'echo', dir: p.dir };
+    p.trickCool = 2; p.ringAt = { t: 0, x: cx, y: cy, r: ECHO_R, kind: 'echo', dir: p.dir };
     Sound.play('shoot');
     const box = { x: p.dir > 0 ? cx : cx - ECHO_R, y: cy - 38, w: ECHO_R, h: 76 };
     for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('echo', p.dir);
@@ -15667,9 +15701,6 @@ function skyMoves(p, dt) {
   if (p.ringAt && (p.ringAt.t += dt) > .5) p.ringAt = null;
   if (p.onGround || p.inWater) p.swooped = false;
   if (!(p.form in WINGS) || p.stun > 0) return;
-  if (p.form !== 'goldsheep' && !p.onGround && !p.inWater && !p.diving && !p.inWind && Keys.pressed('downk')) {   // fold the wings and drop
-    p.diving = true; p.flapping = false; Sound.play('whoosh'); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#d7f4ff');
-  }
   if (p.diving && !p.pound && !p.swooped && (Keys.pressed('jump') || Keys.pressed('jumpAlt'))) {
     p.diving = false; p.swooped = true; p.vy = -315; p.vx = p.dir * 265; p.leapLock = .28; p.leapt = false; p.buffer = 0; p.coyote = 0; p.springing = true;
     Keys.hit = {}; Sound.play('flap'); abilityFX('dash', p.x + p.w / 2, p.y + p.h / 2, p.dir, '#d7f4ff'); burst(p.x + p.w / 2, p.y + p.h, '#eafcff', 12, 90);
@@ -16175,7 +16206,7 @@ function updatePlay__task(previous, dt) {
 function drawHUD__task(previous) {
   previous();
   const t = taskNow();
-  if (!t || G.boss || G.banner > 0 || G.finishTimer > 0 || !(sigMain() || G.time - G.task.at < 2)) return;
+  if (!t || G.boss || G.hintAt === G.time || G.banner > 0 || G.finishTimer > 0 || !(sigMain() || G.time - G.task.at < 2)) return;
   const q = G.task, y = SIG.m.hud ? 52 : 30, done = q.won || taskDone(G.biomeIndex, G.levelIndex) && !t[1], flash = G.time - q.at < .5;
   const line = t[0] + (t[1] ? '  ' + Math.min(q.got.size, t[1]) + '/' + t[1] : ''), col = q.lost ? '#a79fb0' : q.won ? '#9dff8a' : flash ? '#fff' : '#ffe9b8';
   ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const w = ctx.measureText(line).width + 20; ctx.restore();

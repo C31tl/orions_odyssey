@@ -142,10 +142,11 @@ function drawScene__parley(previous) {
   softGlow(dark ? 350 : 110, 140, 90, dark ? '#a03cff' : '#ffd86b', .35);
   drawSprite(orionSprites.idle, 110, 188, 3.4, false);
   drawUmbraBeast(350, 188, 1.7, { phase: 0, t: c.t, look: -1, roar: dark ? Math.abs(Math.sin(c.t * 5)) * .5 : 0 });
-  panel(30, 200, W - 60, 52, 'rgba(14,6,28,.92)', dark ? '#c04bff' : '#ffd86b');
-  text(who, 44, 208, 9, dark ? '#e58bff' : '#ffd86b');
-  text(line, W / 2, 226, 10, '#fff', 'center');
-  text((DeviceInfo.mobile ? 'Tap' : 'Space') + ' >', W - 44, 240, 7, '#bdb3d6', 'right');
+  const f = fitLines(line, 10, 340), bw = Math.ceil(Math.max(f.w, 90)) + 24, bh = 32 + f.rows.length * 13, bx = W / 2 - bw / 2;
+  panel(bx, 202, bw, bh, 'rgba(14,6,28,.92)', dark ? '#c04bff' : '#ffd86b');
+  text(who, bx + 10, 207, 9, dark ? '#e58bff' : '#ffd86b');
+  f.rows.forEach((r, i) => text(r, W / 2, 220 + i * 13, 10, '#fff', 'center'));
+  text((DeviceInfo.mobile ? 'Tap' : 'Space') + ' >', bx + bw - 8, 202 + bh - 11, 7, '#bdb3d6', 'right');
   ctx.restore();
 }
 
@@ -162,6 +163,5 @@ function updatePlay__parleyReplies(previous, dt) {
 function drawHUD__parleyReplies(previous) {
   previous();
   if (!G.reply || !G.reply.text || !G.umbraFight || G.ending) return;
-  panel(60, 92, W - 120, 24, 'rgba(14,6,28,.85)', '#ffd86b');
-  text('Orion: ' + G.reply.text, W / 2, 99, 8, '#fff3c4', 'center');
+  textBox('Orion: ' + G.reply.text, W / 2, 92, 260, 8, '#fff3c4', 'rgba(14,6,28,.85)', '#ffd86b');
 }

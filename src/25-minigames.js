@@ -96,7 +96,7 @@ function miniHud(game, g) {
   for (let i = 0; i < MINI.maxHearts; i++) drawHeart(W - 12 - (MINI.maxHearts - i) * 18, 8, i < MINI.hearts);
   if (MINI.clock < 7) {                                        // the controls, while you are still learning them
     ctx.save(); ctx.globalAlpha = clamp((7 - MINI.clock) * 1.5, 0, 1);
-    panel(W / 2 - 150, H - 22, 300, 17, 'rgba(20,14,38,.85)', '#8a5cff'); text(DeviceInfo.mobile ? game.touch : game.keys, W / 2, H - 18, 8, '#fff', 'center');
+    const how = DeviceInfo.mobile ? game.touch : game.keys, hw = Math.ceil(wide(how, 8)) + 16; panel(W / 2 - hw / 2, H - 22, hw, 17, 'rgba(20,14,38,.85)', '#8a5cff'); text(how, W / 2, H - 18, 8, '#fff', 'center');
     ctx.restore();
   }
   const m = game.meter && game.meter(g);                       // the game's own gauge

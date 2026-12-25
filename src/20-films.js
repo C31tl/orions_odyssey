@@ -268,8 +268,8 @@ function drawFilm(c) {
   }
   if (b && b.say) {
     const [who, line] = b.say, info = WHO[who] || ['#ffe9b0', null], q = easeOut(clamp(c.bt / .18, 0, 1));
-    const narr = who === 'Narrator', bx = narr ? 20 : 58, bw = W - bx - 20, by = H - 58 + (1 - q) * 10;
-    panel(bx, by, bw, 46, 'rgba(14,8,30,.94)', info[0]);
+    const narr = who === 'Narrator', f = fitLines(line, 10, narr ? 400 : 370), bw = Math.ceil(Math.max(f.w, narr ? 0 : 60)) + 34, bh = (narr ? 13 : 18) + f.rows.length * 14, bx = narr ? W / 2 - bw / 2 : 58, by = H - 58 + (1 - q) * 10;
+    panel(bx, by, bw, bh, 'rgba(14,8,30,.94)', info[0]);
     if (!narr) {
       panel(10, by, 44, 46, 'rgba(40,26,70,.96)', info[0]);
       ctx.save(); ctx.beginPath(); ctx.rect(12, by + 2, 40, 42); ctx.clip();
@@ -279,8 +279,9 @@ function drawFilm(c) {
       ctx.restore();
       panel(bx + 8, by - 9, 44, 13, info[0], info[0]); text(who, bx + 30, by - 7, 8, '#1a0e30', 'center', false);
     }
-    wrapText(line.slice(0, c.chars), narr ? W / 2 : bx + 12, by + (narr ? 13 : 11), bw - 24, 10, '#fff', 14, narr ? 'center' : 'left');
-    if (c.chars >= line.length && Math.floor(c.T * 3) % 2) poly(ctx, [[bx + bw - 18, by + 34], [bx + bw - 10, by + 34], [bx + bw - 14, by + 39]], info[0]);
+    let left = c.chars;                                    // typed out row by row, so words never jump
+    f.rows.forEach((r, i) => { if (left > 0) text(r.slice(0, left), narr ? W / 2 - wide(r, 10) / 2 : bx + 12, by + (narr ? 7 : 11) + i * 14, 10, '#fff', 'left'); left -= r.length + 1; });
+    if (c.chars >= line.length && Math.floor(c.T * 3) % 2) poly(ctx, [[bx + bw - 14, by + bh - 10], [bx + bw - 7, by + bh - 10], [bx + bw - 10.5, by + bh - 5.5]], info[0]);
   }
   if (c.T > .3 && !c.out) { const r = skipRect(); panel(r.x, r.y, r.w, r.h, 'rgba(20,16,40,.75)', '#8d86b0'); text('Skip >>', r.x + r.w / 2, r.y + 4, 8, '#e8e0ff', 'center'); }
   /* iris in, iris out */
