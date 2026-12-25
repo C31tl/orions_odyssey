@@ -484,7 +484,7 @@ const HOW_PAGES = [
   { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms / dive', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
   { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap Possess.' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
   { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each level hides 3 star relics, one per stage.'] },
-  { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.'] },
+  { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.', 'Each level sets a challenge worth 100 coins. The map shows it.', 'Some animals have a gift for a level: look for "Here:" on their card.'] },
   { title: 'Hazards', lines: ['Savanna: stampedes and sandstorms. Watch for the warning.', 'Forest: falling boulders, tall cliffs and vines to climb.', 'Antarctica: slick ice and cold. Warm up at campfires.', 'Desert: quicksand is bottomless; jump clear quickly or use the camel.', 'Lanterns are checkpoints. Night brings out different animals.', 'Traps, icicles and pits cost a heart. Orbs relaunch you in midair.', 'Cracked blocks break under a strong animal\u2019s attack.', 'Red switches open gates when hit by an attack or projectile.'] }
 ];
 
@@ -529,7 +529,7 @@ function drawComplete() {
   drawBackground(bi, t * 12, 0, t);
   drawAmbient(bi, t, true);
   ctx.fillStyle = 'rgba(18,8,40,.42)'; fillScreen();
-  panel(75, 14, 330, 242, 'rgba(38,22,74,.95)');
+  panel(75, 14, 330, 242);
   ctx.save(); ctx.beginPath(); ctx.rect(78, 17, 324, 236); ctx.clip();        // a slow sunburst behind whoever you freed
   for (let i = 0; i < 14; i++) { const a = t * .12 + i * TAU / 14; ctx.fillStyle = 'rgba(255,214,120,.10)'; ctx.beginPath(); ctx.moveTo(W / 2, 112); ctx.arc(W / 2, 112, 230, a, a + TAU / 28); ctx.fill(); }
   softGlow(W / 2, 112, 92, '#ffd98a', .42); ctx.restore();
@@ -562,8 +562,8 @@ function drawComplete() {
     const x = W / 2 - 112 + i * 76; ctx.fillStyle = 'rgba(12,5,30,.62)'; ctx.fillRect(x, 173, 72, 17); ctx.fillStyle = 'rgba(245,214,123,.5)'; ctx.fillRect(x, 173, 72, 1);
     text(big, x + 6, 177, 9, '#fff'); text(small, x + 67, 178.5, 7, '#c9b8f0', 'right');
   });
-  if (king && b < 4) text('New biome unlocked: ' + BIOMES[b + 1].name, W / 2, 200, 9, '#9dff8a', 'center');
-  if (king && allKingsFreed()) text('All Kings are free. Umbra awaits on the World Map!', W / 2, 200, 9, '#e58bff', 'center');
+  if (king && b < 4) text('New biome unlocked: ' + BIOMES[b + 1].name, W / 2, 204, 8, '#9dff8a', 'center');
+  if (king && allKingsFreed()) text('All Kings are free. Umbra awaits on the World Map!', W / 2, 204, 8, '#e58bff', 'center');
   let label = 'Next Level', fn = () => startLevel(b, l + 1);
   if (king && allKingsFreed()) {
     label = 'Face Umbra';

@@ -5,50 +5,55 @@
 
 const isHex = c => typeof c === 'string' && c[0] === '#' && c.length === 7;
 
-/* a framed box: shadow under it, a lit edge, a soft sheen, studs on the big ones */
+/* a board in a wooden frame */
 function framedPanel(x, y, w, h, fill, border) {
-  const edge = border || '#f5d67b', big = w > 150 && h > 80, lit = isHex(edge) ? shadeHex(edge, 38) : edge, low = isHex(edge) ? shadeHex(edge, -62) : edge;
-  if (big) { ctx.fillStyle = 'rgba(8,3,22,.34)'; ctx.fillRect(x + 3, y + 4, w, h); }
-  ctx.fillStyle = edge; ctx.fillRect(x + 2, y, w - 4, 2); ctx.fillRect(x + 2, y + h - 2, w - 4, 2); ctx.fillRect(x, y + 2, 2, h - 4); ctx.fillRect(x + w - 2, y + 2, 2, h - 4);
-  ctx.fillStyle = lit; ctx.fillRect(x + 2, y, w - 4, 1); ctx.fillRect(x, y + 2, 1, h - 4);
-  ctx.fillStyle = low; ctx.fillRect(x + 2, y + h - 1, w - 4, 1); ctx.fillRect(x + w - 1, y + 2, 1, h - 4);
-  ctx.fillStyle = fill || 'rgba(26,18,48,.95)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-  if (h > 26) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(180,160,255,.13)'); g.addColorStop(.45, 'rgba(180,160,255,.02)'); g.addColorStop(1, 'rgba(0,0,0,.16)'); ctx.fillStyle = g; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+  const plain = !border || border === '#f5d67b', edge = plain ? '#9c6d3f' : border, big = w > 150 && h > 80, lit = isHex(edge) ? shadeHex(edge, 34) : edge, low = isHex(edge) ? shadeHex(edge, -52) : edge, b = big ? 4 : 2;
+  if (big) { ctx.fillStyle = 'rgba(20,10,8,.3)'; ctx.fillRect(x + 3, y + 4, w, h); }
+  ctx.fillStyle = fill || 'rgba(36,24,34,.95)'; ctx.fillRect(x + b, y + b, w - b * 2, h - b * 2);
+  ctx.fillStyle = edge; ctx.fillRect(x + 1, y, w - 2, b); ctx.fillRect(x + 1, y + h - b, w - 2, b); ctx.fillRect(x, y + 1, b, h - 2); ctx.fillRect(x + w - b, y + 1, b, h - 2);
+  ctx.fillStyle = lit; ctx.fillRect(x + 1, y, w - 2, 1); ctx.fillRect(x, y + 1, 1, h - 2);
+  ctx.fillStyle = low; ctx.fillRect(x + 1, y + h - 1, w - 2, 1); ctx.fillRect(x + w - 1, y + 1, 1, h - 2);
   if (!big) return;
-  ctx.strokeStyle = isHex(edge) ? hexA(edge, .28) : 'rgba(245,214,123,.28)'; ctx.lineWidth = 1; ctx.strokeRect(x + 5.5, y + 5.5, w - 11, h - 11);
-  for (const [cx, cy] of [[x + 2, y + 2], [x + w - 2, y + 2], [x + 2, y + h - 2], [x + w - 2, y + h - 2]]) { poly(ctx, [[cx, cy - 5], [cx + 5, cy], [cx, cy + 5], [cx - 5, cy]], low); poly(ctx, [[cx, cy - 4], [cx + 4, cy], [cx, cy + 4], [cx - 4, cy]], edge); poly(ctx, [[cx, cy - 3], [cx, cy], [cx - 3, cy]], '#fff'); }
+  ctx.fillRect(x + b, y + b, w - b * 2, 1); ctx.fillRect(x + b, y + b, 1, h - b * 2);         // the frame stands proud of the board
+  grain(x + 6, y + .8, w - 12, 2.6, low, 5); grain(x + 6, y + h - 3.4, w - 12, 2.6, low, 9);
+  for (const [cx, cy] of [[x + 2, y + 2], [x + w - 2, y + 2], [x + 2, y + h - 2], [x + w - 2, y + h - 2]]) { ctx.fillStyle = '#2e1c10'; ctx.fillRect(cx - .8, cy - .8, 1.8, 1.8); }
 }
 
-/* a key you could press: rounded light on top, a lip below, and it rises when chosen */
+/* a few short strokes along a board, always the same for the same board */
+function grain(x, y, w, h, col, seed) {
+  ctx.fillStyle = col;
+  for (let i = 0, n = Math.round(w / 15); i < n; i++) { const l = 5 + hash2(i, seed + 2) * 13; ctx.fillRect(x + hash2(i, seed) * Math.max(0, w - l), y + hash2(i, seed + 1) * (h - .7), Math.min(l, w), .7); }
+}
+
+/* a painted plank: grain, two nails, a worn edge; it lifts a little when chosen */
+const PAINT = { '#5b3fa0': '#6d4a7c', '#3d3660': '#5d5148', '#2f7a57': '#4c7a48', '#b77900': '#a9782e', '#e0364f': '#b9473a', '#6b3fc0': '#6d4a7c' };
 function buttonFace(x, y, w, h, base, hot, off) {
-  const hex = isHex(base) ? base : '#5b3fa0', up = hot && !off ? 1 : 0; y -= up;
-  ctx.fillStyle = 'rgba(8,3,22,.4)'; ctx.fillRect(x + 1, y + 3 + up, w - 1, h);
-  ctx.fillStyle = off ? '#2e2b3a' : hot ? '#fff' : '#f5d67b'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4);
-  if (!off && !hot) { ctx.fillStyle = '#b98a2f'; ctx.fillRect(x + 2, y + h - 1, w - 4, 1); }
-  const g = ctx.createLinearGradient(0, y + 2, 0, y + h - 2); g.addColorStop(0, shadeHex(hex, off ? 6 : hot ? 58 : 34)); g.addColorStop(.5, shadeHex(hex, hot && !off ? 22 : 0)); g.addColorStop(1, shadeHex(hex, off ? -6 : -26));
-  ctx.fillStyle = g; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-  if (off) return;
-  ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(x + 3, y + 2, w - 6, 1);
-  ctx.fillStyle = 'rgba(10,2,30,.28)'; ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
-  if (hot) { const k = (G.time * .7) % 1.6, sx = x + 2 + k * (w + 24) - 24; ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 2, w - 4, h - 4); ctx.clip(); poly(ctx, [[sx, y + h], [sx + 10, y], [sx + 18, y], [sx + 8, y + h]], 'rgba(255,255,255,.22)'); ctx.restore(); }
+  const col = off ? '#4b4744' : PAINT[base] || (isHex(base) ? base : '#6d4a7c'), up = hot && !off, tone = n => shadeHex(col, n + (up ? 18 : 0)); if (up) y--;
+  const seed = Math.round(w * 3 + x * 7 + y) % 97, c = tone(0), dark = shadeHex(col, -44);
+  ctx.fillStyle = 'rgba(20,10,8,.38)'; ctx.fillRect(x + 1, y + 2 + (up ? 1 : 0), w, h);
+  ctx.fillStyle = up ? '#fff3d6' : dark; ctx.fillRect(x + 1, y, w - 2, h); ctx.fillRect(x, y + 1, w, h - 2);
+  ctx.fillStyle = c; ctx.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+  ctx.fillStyle = tone(24); ctx.fillRect(x + 1.5, y + 1.5, w - 3, 1); ctx.fillStyle = tone(-22); ctx.fillRect(x + 1.5, y + h - 3, w - 3, 1.5);
+  if (w > 30) {
+    grain(x + 5, y + 4, w - 10, h - 9, tone(-13), seed); grain(x + 5, y + 4, w - 10, h - 9, tone(9), seed + 31);
+    if (h > 14) for (const nx of [x + 4.5, x + w - 5.5]) { ctx.fillStyle = tone(-40); ctx.fillRect(nx, y + h / 2 - .6, 1.6, 1.6); ctx.fillStyle = tone(40); ctx.fillRect(nx, y + h / 2 - .6, .7, .7); }
+  }
 }
 
-/* gold headings: outlined, with the light falling from above */
+/* headings: warm paint with a brown edge */
 function heading(str, x, y, size) {
-  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2.4, size * .2); ctx.strokeStyle = '#2a0f45'; ctx.strokeText(str, x, y + 1.2); ctx.strokeText(str, x, y);
-  const g = ctx.createLinearGradient(0, y, 0, y + size); g.addColorStop(0, '#fff6bd'); g.addColorStop(.5, '#ffd34f'); g.addColorStop(.52, '#ffb52e'); g.addColorStop(1, '#ff9a2a');
-  ctx.fillStyle = g; ctx.fillText(str, x, y);
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, size * .17); ctx.strokeStyle = '#3a2016'; ctx.strokeText(str, x, y + 1); ctx.strokeText(str, x, y);
+  ctx.fillStyle = '#ffe3a0'; ctx.fillText(str, x, y);
 }
 
 /* ---------- the title scene: first light over the lands ---------- */
 const DAWN = {
-  grass:   { id: 91, sky: ['#3d55b8', '#9d8be0', '#ffc0b4', '#ffe9b4'], orb: [.5, 150, 30], wash: ['#e6a6c0', .12] },
-  savanna: { id: 92, sky: ['#48409c', '#c9709c', '#ffa36c', '#ffdc8a'], orb: [.5, 150, 40] },
-  forest:  { id: 93, sky: ['#23507a', '#5aa39c', '#cfe2a0', '#fff0b8'], day: 1, orb: [.5, 130, 26], wash: ['#6aa890', .3] },
-  ice:     { id: 94, sky: ['#2a3a9a', '#7f8fe0', '#f0b8dc', '#fff0e0'], orb: [.5, 140, 24], wash: ['#c0a8e8', .14], aurora: 1 },
-  desert:  { id: 95, sky: ['#3f3a94', '#b8689c', '#ff9a78', '#ffd894'], orb: [.5, 146, 36] }
+  grass:   { id: 91, sky: ['#5b9bd6', '#93c5e6', '#d9e6dc', '#ffe6bf'], orb: [.76, 74, 17], day: 1 },
+  savanna: { id: 92, sky: ['#5f93c4', '#a9c3cf', '#f3d3a2', '#ffc681'], orb: [.76, 84, 20], day: 1 },
+  forest:  { id: 93, sky: ['#4d8f9a', '#8dbfae', '#d5e4b4', '#fff0c4'], orb: [.76, 70, 16], day: 1, wash: ['#7fae8c', .18] },
+  ice:     { id: 94, sky: ['#4f86c6', '#8fbbe2', '#cfe2ee', '#fdeedd'], orb: [.76, 78, 15], day: 1 },
+  desert:  { id: 95, sky: ['#4f93c0', '#9cc6cc', '#f4dcae', '#ffcd8c'], orb: [.76, 80, 19], day: 1 }
 };
-const ORION_STARS = [[-150, 26], [-96, 8], [96, 6], [156, 30], [-26, 2], [0, 6], [26, 1], [-122, 60], [128, 62]], ORION_LINES = [[7, 0], [0, 1], [1, 4], [4, 5], [5, 6], [6, 2], [2, 3], [3, 8]];
 
 const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];
 const HERO_CAPE = [
@@ -87,17 +92,6 @@ function drawCrag(b, x, y, t) {                           // the lookout where O
 function drawTitleScene(b, t) {
   const light = DAWN[b.key] || DAWN.grass, scene = Object.assign({}, b, { light });
   drawBackground(scene, t * 10, 0, t);
-  /* his own stars, still up at first light */
-  for (let i = 0; i < 46; i++) { ctx.globalAlpha = (.2 + .5 * Math.abs(Math.sin(t * (.4 + hash2(i, 73)) + i))) * (1 - hash2(i, 72)); ctx.fillStyle = '#fff'; ctx.fillRect(-OX + hash2(i, 71) * VW, -OY + hash2(i, 72) * 84, 1, 1); }
-  ctx.globalAlpha = 1;
-  const at = ([x, y]) => [W / 2 + x * 1.06, 12 + y];
-  ORION_LINES.forEach(([a, c], i) => { const k = clamp(G.screenTime * 1.4 - i * .16, 0, 1), [x, y] = at(ORION_STARS[a]), [x2, y2] = at(ORION_STARS[c]); ctx.strokeStyle = 'rgba(255,248,214,.42)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, x2, k), lerp(y, y2, k)); ctx.stroke(); });
-  ORION_STARS.forEach((s, i) => { const [x, y] = at(s), p = 1 + Math.sin(t * 2.2 + i * 1.9) * .22; softGlow(x, y, 9, '#fff3c4', .55 * p); fourPoint(x, y, 4.4 * p, '#fffbe4'); });
-  /* sun shafts over the hills */
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 7; i++) { const a = -Math.PI * (.14 + i * .12) + Math.sin(t * .12 + i) * .03, r = 330; ctx.fillStyle = 'rgba(255,214,150,' + (.045 + Math.sin(t * .5 + i * 2) * .015) + ')'; ctx.beginPath(); ctx.moveTo(W / 2, 168); ctx.lineTo(W / 2 + Math.cos(a) * r, 168 + Math.sin(a) * r); ctx.lineTo(W / 2 + Math.cos(a - .1) * r, 168 + Math.sin(a - .1) * r); ctx.fill(); }
-  ctx.restore();
-
   /* the road home, with everyone on it */
   const gy = 244, soil = ctx.createLinearGradient(0, gy, 0, H + OY); soil.addColorStop(0, b.ground); soil.addColorStop(1, b.groundDark);
   ctx.fillStyle = soil; ctx.fillRect(-OX, gy, VW, H + OY - gy);
@@ -122,25 +116,67 @@ function drawTitleScene(b, t) {
   const br = branchSprite(b.key), sway = Math.sin(t * .7) * .018;
   for (const d of [1, -1]) { ctx.save(); ctx.translate(d > 0 ? -OX : -OX + VW, -OY); ctx.scale(d * .74, .74); ctx.rotate(sway * d - .05); ctx.globalAlpha = .96; ctx.drawImage(br, -10, -8, 190, 120); ctx.restore(); }
   drawAmbient(b, t);
-  const v = ctx.createRadialGradient(W / 2, 140, 170, W / 2, 140, 340); v.addColorStop(0, 'rgba(30,6,50,0)'); v.addColorStop(1, 'rgba(30,6,50,.36)'); ctx.fillStyle = v; fillScreen();
 }
 
-function drawLogotype(t) {
-  const y = 24 + Math.sin(t * 1.3) * 1.6, str = 'Orion\u2019s Odyssey', k = easeOut(clamp(G.screenTime * 1.5, 0, 1));
-  ctx.save(); ctx.translate(W / 2, y); ctx.scale(.92 + k * .08, .92 + k * .08); ctx.globalAlpha = k;
-  softGlow(0, 24, 190, '#ffd98a', .3);
-  ctx.font = 'bold 46px "Trebuchet MS", Verdana, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-  ctx.lineWidth = 11; ctx.strokeStyle = '#1c0838'; for (let d = 6; d >= 0; d -= 2) ctx.strokeText(str, 0, d);       // deep edge
-  ctx.lineWidth = 6.5; ctx.strokeStyle = '#6b2f8f'; ctx.strokeText(str, 0, 1.5);
-  ctx.lineWidth = 3; ctx.strokeStyle = '#8a4a12'; ctx.strokeText(str, 0, 1.6);
-  const g = ctx.createLinearGradient(0, 4, 0, 46); g.addColorStop(0, '#fffbd8'); g.addColorStop(.42, '#ffe06a'); g.addColorStop(.5, '#ffc02e'); g.addColorStop(.55, '#ff9d1e'); g.addColorStop(1, '#ffcf5a');
-  ctx.fillStyle = g; ctx.fillText(str, 0, 0);
-  const s = ((t * .22) % 1) * 620 - 310, sh = ctx.createLinearGradient(s - 26, 0, s + 26, 14); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.85)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sh; ctx.fillText(str, 0, 0);
-  /* a ribbon for the name of the house */
-  const w = 82, ry = 55;
-  for (const d of [-1, 1]) { poly(ctx, [[d * (w - 6), ry + 3], [d * (w + 16), ry + 3], [d * (w + 10), ry + 9.5], [d * (w + 16), ry + 16], [d * (w - 6), ry + 16]], '#7a1f3c'); poly(ctx, [[d * (w - 6), ry + 13], [d * w, ry + 13], [d * (w - 6), ry + 16]], '#4a0f24'); }
-  ctx.fillStyle = '#c4324f'; ctx.fillRect(-w, ry, w * 2, 13); ctx.fillStyle = '#ff7f8c'; ctx.fillRect(-w, ry, w * 2, 1.2); ctx.fillStyle = '#ffd35c'; ctx.fillRect(-w + 3, ry + 10.6, w * 2 - 6, .9);
+/* ---------- the name, lettered by hand with a slanted brush ----------
+   each letter is a few strokes; x, y from the baseline, y up is negative */
+const ring = (x, y, rx, ry) => Array.from({ length: 13 }, (_, i) => { const a = -1.9 - i / 12 * TAU * 1.01, w = 1 + Math.sin(i * 2.1 + rx) * .025; return [x + Math.cos(a) * rx * w, y + Math.sin(a) * ry * w]; });
+const LETTERS = {
+  O: [34, ring(15.5, -15.5, 13.5, 15.5)],
+  r: [16, [[2.5, -20], [3.6, -10], [3, 0]], [[3.4, -11], [6.5, -17.5], [10.5, -20], [13.5, -18]]],
+  i: [9, [[2.6, -19.5], [3.4, -10], [3.2, -.4]]],
+  o: [22.5, ring(9.8, -9.8, 8.4, 9.8)],
+  n: [23, [[2.4, -20], [3.4, -10], [3, 0]], [[3.4, -12], [7, -18], [12, -20], [15.6, -16], [16, -8], [16.6, 0]]],
+  "'": [8.5, [[3.4, -33], [4.2, -30], [2.4, -25.5]]],
+  s: [17.5, [[13, -16.4], [9.6, -19.8], [4.6, -18.6], [3.2, -14.4], [7, -11], [11.8, -8.2], [12.6, -3.6], [8.4, -.2], [2, -2.6]]],
+  d: [26, ring(9.8, -9.6, 8.2, 9.6), [[18.6, -33], [18.8, -16], [18.4, -4], [20.8, 0]]],
+  y: [22.5, [[2.4, -19.6], [3.6, -9], [8, -4.4], [13.4, -7], [16.6, -13]], [[17.2, -20], [16.8, -6], [14.4, 5], [8.4, 9.4], [2.6, 7]]],
+  e: [20.5, [[3.4, -9], [10, -10.4], [15.6, -13.4], [13, -19], [7.2, -18.6], [2.6, -11.4], [4.4, -3], [10, -.2], [16.6, -4]]],
+  ' ': [13]
+};
+const BOB = [0, 1.2, -.6, .5, -.9, 0, .8, 0, -.4, .9, -.5, .7, -.8, .4, -.2];
+
+function smoothPath(pts) {                                 // a gentle curve through every point
+  const out = [], at = i => pts[clamp(i, 0, pts.length - 1)];
+  for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 14; k++) {
+    const t = k / 14, f = j => { const [a, b, c, d] = [at(i - 1)[j], at(i)[j], at(i + 1)[j], at(i + 2)[j]]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+    out.push([f(0), f(1)]);
+  }
+  out.push(at(pts.length - 1));
+  return out;
+}
+
+function nameArt() {
+  if (sceneCache.name) return sceneCache.name;
+  const word = "Orion's Odyssey", S = 1.12, R = 6, wide = [...word].reduce((n, ch) => n + LETTERS[ch][0], 0) - 3;
+  const c = document.createElement('canvas'); c.width = 380 * R; c.height = 74 * R; const g = c.getContext('2d'); g.scale(R, R); g.translate(190 - wide * S / 2, 48); g.scale(S, S);
+  const paths = []; let x = 0;
+  [...word].forEach((ch, i) => { const [adv, ...strokes] = LETTERS[ch], lift = BOB[i] - Math.sin((x + adv / 2) / wide * Math.PI) * 4; for (const st of strokes) paths.push(smoothPath(st).map(([a, b]) => [x + a, b + lift])); if (ch === 'i') paths.dot = [x + 3, -28.6 + lift]; x += adv; });
+  const star = (r, dy) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -1.45 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; g.lineTo(paths.dot[0] + Math.cos(a) * q, paths.dot[1] + dy + Math.sin(a) * q); } g.closePath(); g.fill(); };
+  const brush = (grow, col, dy) => {                       // stamp the nib along every stroke
+    g.fillStyle = col;
+    for (const p of paths) p.forEach(([a, b], i) => { const u = i / (p.length - 1), press = .82 + .18 * Math.sin(Math.min(1, u * 1.15) * Math.PI); for (let k = 0; k < 3; k++) { const n = p[Math.min(i + 1, p.length - 1)], ax = a + (n[0] - a) * k / 3, ay = b + (n[1] - b) * k / 3; g.beginPath(); g.ellipse(ax, ay + dy, 3.9 * press + grow, 2 * press + grow, -.62, 0, TAU); g.fill(); } });
+    star(5.2 + grow * 1.5, dy);
+  };
+  brush(2.6, 'rgba(30,18,14,.35)', 3.6); brush(2.3, '#4a2a1a', 1.2); brush(2.3, '#4a2a1a', 0);
+  brush(.35, '#c98e4b', .9); brush(0, '#fff2d2', 0);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(214,150,80,.20)';                     // dry-brush marks in the paint
+  for (let i = 0; i < 260; i++) { const l = 3 + hash2(i, 41) * 9; g.save(); g.translate(hash2(i, 42) * wide, -36 + hash2(i, 43) * 48); g.rotate(-.62); g.fillRect(0, 0, l, .32); g.restore(); }
+  return (sceneCache.name = c);
+}
+
+function sprig(x, y, d) {                                  // a small leafy twig either side of the studio line
+  ctx.strokeStyle = '#4a2a1a'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + d * 13, y - 2.5, x + d * 27, y + 1.5); ctx.stroke();
+  for (let i = 0; i < 6; i++) { const u = .22 + i * .15, lx = x + d * 27 * u, ly = y - Math.sin(u * 3) * 1.4, up = i % 2 ? 1 : -1; ctx.save(); ctx.translate(lx, ly); ctx.rotate(d * (.5) * up + (d < 0 ? Math.PI : 0)); ctx.fillStyle = '#2f4f26'; ctx.beginPath(); ctx.ellipse(3.6, up * 1.6, 4.1, 2.1, up * .3, 0, TAU); ctx.fill(); ctx.fillStyle = i % 3 ? '#7fae4a' : '#a5c860'; ctx.beginPath(); ctx.ellipse(3.6, up * 1.6, 3.3, 1.4, up * .3, 0, TAU); ctx.fill(); ctx.restore(); }
+}
+
+function drawLogotype() {
+  const k = easeOut(clamp(G.screenTime * 1.6, 0, 1)), str = 'A TL Studios adventure', cy = 90;
+  ctx.save(); ctx.globalAlpha = k;
+  ctx.drawImage(nameArt(), W / 2 - 190, 14 + (1 - k) * -5, 380, 74);
+  ctx.font = 'bold 9.5px "Trebuchet MS", Verdana, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const m = ctx.measureText(str), left = m.actualBoundingBoxLeft, right = m.actualBoundingBoxRight, half = (left + right) / 2, x = W / 2 - half + left, y = cy + 3.4;   // centred by its ink, not its box
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#4a2a1a'; ctx.strokeText(str, x, y); ctx.fillStyle = '#fff2d2'; ctx.fillText(str, x, y);
+  sprig(W / 2 - half - 8, cy, -1); sprig(W / 2 + half + 8, cy, 1);
   ctx.restore();
-  text('A TL STUDIOS ADVENTURE', W / 2, y + ry + 2.6, 8, '#fff6dc', 'center');
 }

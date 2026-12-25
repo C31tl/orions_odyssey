@@ -141,7 +141,7 @@ class Player {
       Sound.play('break');
       return;
     }
-    this.hp--;
+    this.hp--; taskHurt();
     this.inv = Save.settings.easy ? 2 : isHard() ? 1.05 : 1.4;
     this.vx = (this.x < fromX ? -1 : 1) * 135;
     this.vy = -190;

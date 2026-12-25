@@ -77,6 +77,8 @@ const MECH = [
   update(s, dt, p) {
     for (const o of s.o) {
       o.bump = approach(o.bump || 0, 0, dt * 5);
+      if (!o.used && bonded('meadow') && p.attackTime > 0 && Math.abs(mid(p) - o.x) < 34 && Math.abs(p.y - o.y) < 60) openCrate(o, false);
+      if (o.used) taskHit('crate' + o.tx);
       if (!o.used && p.hitHead && Math.abs(mid(p) - o.x) < 13 && Math.abs(p.y - (o.y + T)) < 4) {
         openCrate(o, false);
       }
@@ -120,7 +122,7 @@ const MECH = [
     for (const o of sigObjs('4')) {
       o.wait = Math.max(0, (o.wait || 0) - dt);
       if (!o.wait && touch(p, o.x - 9, o.y - 10, 18, 20)) {
-        o.wait = 1.6; s.float = 2.4; p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
+        o.wait = 1.6; s.float = bonded('puff') ? 5 : 2.4; taskHit('puff' + o.tx); p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
       }
     }
     if (p.onGround) s.float = 0;
@@ -152,11 +154,12 @@ const MECH = [
     const gap = SIG.s.k % 2 ? 2.4 : 3, sp = 82, span = 33 * T, out = [];
     for (let i = 0; i < 5; i++) {
       const d = ((G.time + i * gap + o.x * .01) % (gap * 5)) * sp;
-      if (d < span) out.push({ x: o.x - d, y: GY - 9 });
+      const turn = i + ':' + Math.floor((G.time + i * gap + o.x * .01) / (gap * 5));
+      if (d < span && !(o.eaten && o.eaten[i] === turn)) out.push({ x: o.x - d, y: GY - 9, i, turn });
     }
     return out;
   },
-  update(s, dt, p) { for (const o of sigObjs('5')) for (const r of this.rocks(o)) if (touch(p, r.x - 6, r.y - 6, 12, 14)) p.hurt(r.x + 8); },
+  update(s, dt, p) { for (const o of sigObjs('5')) for (const r of this.rocks(o)) if (touch(p, r.x - 6, r.y - 6, 12, 14)) { if (bonded('acorns')) { o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Save.coins += 2; G.coinsEarned += 2; Sound.play('coin'); floatText(r.x, r.y - 14, '+2', '#ffd23f'); } else p.hurt(r.x + 8); } },
   draw() {
     for (const o of sigObjs('5')) {
       for (const r of this.rocks(o)) {
@@ -188,6 +191,7 @@ const MECH = [
   wind() { return G.time % 6 < 3.4 ? 92 : -70; },
   update(s, dt, p) {
     const f = this.wind() * dt;
+    if (f > 0 && bonded('gale') && p.x > s.x0 && p.x < s.x1) p.flaps = 0;
     if (p.x > s.x0 && p.x < s.x1 && !p.onGround && !p.climbing && !boxHitsSolid(p.x + f, p.y, p.w, p.h)) p.x += f;
     else if (p.x > s.x0 && p.x < s.x1 && f < 0 && !boxHitsSolid(p.x + f * .4, p.y, p.w, p.h)) p.x += f * .4;
   },
@@ -209,7 +213,7 @@ const MECH = [
     g.put(33, 1, 'e');
   },
   height(o) { const ph = (G.time + o.x * .012) % 3; return ph < 1.3 ? 0 : ph < 1.6 ? (ph - 1.3) / .3 * 8 : ph < 2.7 ? 40 : (3 - ph) / .3 * 40; },
-  update(s, dt, p) { for (const o of sigObjs('7')) { const h = this.height(o); if (h > 10 && touch(p, o.x - 5, GY - h + 4, 10, h - 4)) p.hurt(o.x); } },
+  update(s, dt, p) { for (const o of sigObjs('7')) { const h = this.height(o); if (h > 10 && !bonded('thorns') && touch(p, o.x - 5, GY - h + 4, 10, h - 4)) p.hurt(o.x); } },
   draw() {
     for (const o of sigObjs('7')) {
       const h = this.height(o);
@@ -228,6 +232,7 @@ const MECH = [
     g.coins(8 + Math.floor(gap / 2) - 1, h + 4, 3); g.put(8 + gap + 2, 1, 'e');
   },
   start(s) { for (const o of sigObjs('8')) for (let i = 0; i < 3; i++) G.movers.push(new SailMover(o.x, o.y + 8, i * TAU / 3 + o.x)); },
+  update(s, dt, p) { if (bonded('mill') && !p.diving && !p.onGround && sigObjs('8').some(o => Math.abs(mid(p) - o.x) < 84) && p.y > GY - 9 * T) { if (p.vy > -40) p.vy = approach(p.vy, -40, 1500 * dt); } },
   draw() { for (const o of sigObjs('8')) { ctx.fillStyle = '#e9d3b4'; ctx.fillRect(o.x - 5, o.y + 12, 10, GY - o.y - 12 + 40); disc(ctx, o.x, o.y + 8, 6, 6, '#4a321c'); } } },
 { key: 'glow', name: 'Glow Worms', line: 'Your light is fading. Gather glow worms to feed it.', mk: '9', w: 36, dark: true,
   make(g, k) {
@@ -238,7 +243,7 @@ const MECH = [
     g.coins(10, 3, 3); g.coins(20, 3, 3); g.put(33, 1, 'e');
   },
   update(s, dt, p) {
-    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; SIG.fuel = 150; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
+    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; taskHit('worm' + o.tx); SIG.fuel = 150; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
   },
   front(s, t) { for (const o of sigObjs('9')) if (!o.gone) { const y = o.y + Math.sin(t * 3 + o.x) * 2; drawGlowWorm(o.x, y, t + o.x); } } }
 ],
@@ -258,7 +263,7 @@ const MECH = [
     const l = ends[0] + 8, span = (ends[1] - l) / tumbles.length;
     tumbles.forEach((o, i) => addPlat({ x: o.x, y: o.y + 8, w: 34, a: l + span * i, b: l + span * (i + 1) - 34, base: o.y + 8, ph: i * 1.5 }));
   },
-  plat(m) { const u = (1 - Math.cos((G.time + m.ph) * TAU / 6)) / 2; m.x = m.a + (m.b - m.a) * u; m.y = m.base - Math.abs(Math.sin((G.time + m.ph) * TAU / 3)) * 22; },
+  plat(m) { const u = (1 - Math.cos((G.time + m.ph) * TAU / 6)) / 2; m.x = m.a + (m.b - m.a) * u; m.y = m.base - Math.abs(Math.sin((G.time + m.ph) * TAU / 3)) * 22; const p = G.player; if (p.riding === m && bonded('tumble')) { p.dashReady = true; p.attackCool = 0; } },
   look(m) {
     ctx.save(); ctx.translate(m.x + m.w / 2, m.y + 15); ctx.rotate(m.x / 14); ctx.strokeStyle = '#a9772f'; ctx.lineWidth = 1.5;
     for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(0, 0, 17, 8 + i, i * .55, 0, TAU); ctx.stroke(); }
@@ -279,7 +284,7 @@ const MECH = [
       if (o.mode && (o.still > .8 || Math.abs(mid(p) - o.x) > 190)) o.mode = 0;
       const tx = o.mode ? mid(p) : o.x, ty = o.mode ? p.y + 8 : o.y, d = Math.hypot(tx - o.bx, ty - o.by) || 1, sp = (o.mode ? 72 : 110) * dt;
       o.bx += (tx - o.bx) / d * Math.min(sp, d); o.by += (ty - o.by) / d * Math.min(sp, d);
-      if (o.mode && touch(p, o.bx - 5, o.by - 5, 10, 10)) { p.hurt(o.bx); o.mode = 0; o.bx = o.x; o.by = o.y; }
+      if (o.mode && !bonded('bees') && touch(p, o.bx - 5, o.by - 5, 10, 10)) { p.hurt(o.bx); o.mode = 0; o.bx = o.x; o.by = o.y; }
     }
   },
   draw(s, t) {
@@ -290,7 +295,7 @@ const MECH = [
       for (let i = 0; i < 9; i++) { const x = o.bx + Math.sin(t * 9 + i * 2.1) * 9, y = o.by + Math.cos(t * 11 + i) * 7; ctx.fillStyle = '#221400'; ctx.fillRect(x, y, 3, 2); ctx.fillStyle = o.mode ? '#ff5030' : '#ffd830'; ctx.fillRect(x + 1, y, 1, 2); }
     }
   } },
-{ key: 'stampede', name: 'Stampede', line: 'When the ground shakes, get to high ground.', mk: '', w: 36,
+{ key: 'stampede', name: 'Stampede', line: 'When the ground shakes, get to high ground, or bounce off their backs.', mk: '', w: 36,
   make(g, k) {
     const set = pick(k, [[[7, 2, 3], [18, 3, 4], [28, 2, 3]], [[6, 3, 3], [13, 2, 2], [20, 3, 2], [27, 3, 4]], [[9, 2, 6], [23, 3, 6]], [[5, 2, 2], [11, 4, 3], [19, 2, 2], [26, 4, 3]], [[8, 3, 8], [24, 2, 5]], [[6, 2, 3], [12, 4, 3], [18, 6, 4], [26, 3, 4]]]);
     for (const [x, h, n] of set) { g.hill(x, n, h); g.coins(x, h + 2, n); }
@@ -308,7 +313,7 @@ const MECH = [
     for (const o of sigObjs('5')) {
       o.wait = Math.max(0, (o.wait || 0) - dt);
       const x = o.x + Math.sin(G.time * 1.4 + o.x) * 18;
-      if (!o.wait && Math.abs(mid(p) - x) < 12 && feet(p) > GY - 52 && feet(p) <= GY + 4) { p.vy = -590; p.springing = true; p.riding = null; p.flaps = 0; o.wait = 1.2; Sound.play('spring'); }
+      if (!o.wait && Math.abs(mid(p) - x) < 12 && feet(p) > GY - 52 && feet(p) <= GY + 4) { p.vy = bonded('devils') ? -665 : -590; taskHit('devil' + o.tx); p.springing = true; p.riding = null; p.flaps = 0; o.wait = 1.2; Sound.play('spring'); }
     }
   },
   draw(s, t) {
@@ -326,7 +331,7 @@ const MECH = [
   },
   start() { for (const o of sigObjs('6')) addPlat({ x: o.x - 34, y: o.y + 10, w: 68, cx: o.x, cy: o.y + 10, ang: 0 }); },
   plat(m, dt, p) {
-    const on = p.riding === m, want = on ? clamp((mid(p) - m.cx) / 34, -1, 1) * .34 : 0;
+    const on = p.riding === m, want = on ? clamp((mid(p) - m.cx) / 34, -1, 1) * (bonded('teeter') ? .08 : .34) : 0;
     m.ang = approach(m.ang, want, dt * .8);
     m.y = m.cy + (on ? (mid(p) - m.cx) * Math.tan(m.ang) : 0);
     if (on) { const push = Math.sin(m.ang) * 130 * dt; if (!boxHitsSolid(p.x + push, p.y, p.w, p.h)) p.x += push; }
@@ -344,7 +349,8 @@ const MECH = [
     g.put(4, 1, '8'); g.put(7 + gap + 2, 1, 'e');
   },
   start() { for (const o of sigObjs('7')) addPlat({ x: o.x - 24, y: o.y + 8, w: 48, on: false }); },
-  plat(m) { m.on = (G.time % 5) > .8 && (G.time % 5) < 4.4; },
+  update(s, dt, p) { s.awake = bonded('storm') && p.attackTime > 0 ? 4 : Math.max(0, (s.awake || 0) - dt); },
+  plat(m) { m.on = (G.time % 5) > .8 && (G.time % 5) < 4.4 || SIG.s.awake > 0; },
   look(m) {
     ctx.globalAlpha = m.on ? 1 : .22;
     for (let i = 0; i < 4; i++) disc(ctx, m.x + 7 + i * 11, m.y + 6, 9, 6, m.on ? '#dfe8ff' : '#8890a8');
@@ -364,7 +370,7 @@ const MECH = [
     g.put(34, 1, 'e');
   },
   drop(o) { const ph = (G.time + o.x * .009) % 3; return ph < 1.7 ? 0 : ph < 1.9 ? (ph - 1.7) / .2 : ph < 2.3 ? 1 : 1 - (ph - 2.3) / .7; },
-  update(s, dt, p) { for (const o of sigObjs('9')) { const d = this.drop(o); if (d > .6 && touch(p, o.x - 11, o.y - 8, 22, (GY - o.y) * d + 8)) p.hurt(o.x); } },
+  update(s, dt, p) { for (const o of sigObjs('9')) { const d = this.drop(o); if (d > .6 && !bonded('crush') && touch(p, o.x - 11, o.y - 8, 22, (GY - o.y) * d + 8)) p.hurt(o.x); } },
   draw() {
     const all = sigObjs('9');
     if (all.length) {
@@ -389,11 +395,20 @@ const MECH = [
     g.put(34, 1, 'e');
   },
   update(s, dt, p) {
-    const stuck = sigObjs('3').some(o => touch(p, o.x - 8, o.y + 10, 16, 8));
-    if (stuck && p.onGround) { p.vx = clamp(p.vx, -38, 38); s.stuck = .1; } else s.stuck = Math.max(0, (s.stuck || 0) - dt);
+    const stuck = !bonded('sap') && sigObjs('3').some(o => !this.amber(s, o) && touch(p, o.x - 8, o.y + 10, 16, 8));
+    if (stuck && p.onGround) { taskFail(); p.vx = clamp(p.vx, -38, 38); s.stuck = .1; } else s.stuck = Math.max(0, (s.stuck || 0) - dt);
     if (s.stuck > 0 && p.vy < -150) p.vy = -150;
   },
-  draw(s, t) { for (const o of sigObjs('3')) { ctx.fillStyle = '#c8901c'; ctx.fillRect(o.x - 8, o.y + 11, 16, 5); disc(ctx, o.x + Math.sin(o.x) * 4, o.y + 12, 3, 2 + Math.sin(t * 2 + o.x), '#ffd050'); } } },
+  /* from the second stage on, a shaft of sunlight wanders through: sap turns to hard amber while it is lit */
+  beam(s) { const w = s.x1 - s.x0 + 160; return s.x0 - 80 + (G.time * 62) % w; },
+  amber(s, o) { return s.k > 1 && Math.abs(o.x - this.beam(s)) < 50; },
+  front(s) {
+    if (s.k < 2) return;
+    const x = this.beam(s), y = GY - 230;
+    for (const [w, a] of [[50, .10], [34, .10]]) poly(ctx, [[x - w + 60, y], [x + w + 60, y], [x + w, GY], [x - w, GY]], 'rgba(255,240,170,' + a + ')');
+    for (let i = 0; i < 9; i++) { const u = (G.time * .12 + hash2(i, 5)) % 1; ctx.fillStyle = 'rgba(255,248,205,.8)'; ctx.fillRect(x - 36 + hash2(i, 6) * 72 + 60 * (1 - u), y + u * 230, 1.6, 1.6); }
+  },
+  draw(s, t) { for (const o of sigObjs('3')) { if (this.amber(s, o)) { ctx.fillStyle = '#e8a83a'; ctx.fillRect(o.x - 8, o.y + 12, 16, 4); ctx.fillStyle = '#fff0b0'; ctx.fillRect(o.x - 8, o.y + 12, 16, 1.4); ctx.fillRect(o.x - 3 + (o.tx % 3) * 3, o.y + 14, 3, 1); continue; } ctx.fillStyle = '#c8901c'; ctx.fillRect(o.x - 8, o.y + 11, 16, 5); disc(ctx, o.x + Math.sin(o.x) * 4, o.y + 12, 3, 2 + Math.sin(t * 2 + o.x), '#ffd050'); } } },
 { key: 'rope', name: 'Swinging Vines', line: 'Leap onto a swinging vine, then jump off at the top of the swing.', mk: '4', w: 38, period: 2.8,
   make(g, k) {
     const n = pick(k, [1, 1, 2, 2, 2, 2]), gap = n === 1 ? 11 + k : [17, 18, 19, 16][k - 2];
@@ -409,10 +424,10 @@ const MECH = [
       const o = sigObjs('4')[s.hold], e = this.end(o), jump = Keys.pressed('jump') || Keys.pressed('jumpAlt');
       const speed = Math.cos(G.time * TAU / 2.8 + o.i * Math.PI);
       p.x = e.x - p.w / 2; p.y = e.y - 4; p.vx = 0; p.vy = 0; p.inv = Math.max(p.inv, 0); p.flaps = 0;
-      if (jump) { p.vx = speed * 250; p.vy = -360 - Math.abs(speed) * 40; p.springing = true; s.fly = p.vx; s.hold = null; s.cool = .35; Sound.play('jump'); }
+      if (jump) { const far = bonded('rope') ? 1.25 : 1; p.vx = speed * 250 * far; p.vy = (-360 - Math.abs(speed) * 40) * (far > 1 ? 1.08 : 1); p.springing = true; s.fly = p.vx; s.hold = null; s.cool = .35; Sound.play('jump'); }
     } else {
       if (s.fly) { if (p.onGround) s.fly = 0; else p.vx = approach(p.vx, s.fly, 900 * dt); }
-      if (!s.cool) sigObjs('4').forEach((o, i) => { const e = this.end(o); if (touch(p, e.x - 10, e.y - 12, 20, 24)) { s.hold = i; s.fly = 0; Sound.play('flap'); } });
+      if (!s.cool) sigObjs('4').forEach((o, i) => { const e = this.end(o); if (touch(p, e.x - 10, e.y - 12, 20, 24)) { s.hold = i; taskHit('vine' + o.tx); s.fly = 0; Sound.play('flap'); } });
     }
   },
   draw() {
@@ -435,7 +450,8 @@ const MECH = [
   phase() { const t = G.time % 5; return t < 2.8 ? 0 : t < 3.8 ? 1 : 2; },
   safe(p) { const ty = Math.floor((feet(p) - 6) / T); for (let tx = Math.floor((p.x + p.w) / T); tx <= Math.floor((p.x + p.w + 40) / T); tx++) if (isSolidTile(tileAt(tx, ty))) return true; return false; },
   update(s, dt, p) {
-    if (this.phase() === 2 && p.x > s.x0 + 70 && p.x < s.x1 && !this.safe(p) && !boxHitsSolid(p.x - 130 * dt, p.y, p.w, p.h)) p.x -= 130 * dt;
+    if (this.phase() === 2 && p.x > s.x0 + 70 && p.x < s.x1 && this.safe(p)) taskHit('howl' + Math.floor(G.time / 5));
+    if (this.phase() === 2 && !bonded('howl') && p.x > s.x0 + 70 && p.x < s.x1 && !this.safe(p) && !boxHitsSolid(p.x - 130 * dt, p.y, p.w, p.h)) p.x -= 130 * dt;
   },
   draw(s, t) {
     const ph = this.phase();
@@ -450,7 +466,7 @@ const MECH = [
   },
   open() { const t = G.time % 4.6; return t > 3.3 ? 2 : t > 2.6 ? 1 : 0; },
   update(s, dt, p) {
-    if (this.open() === 2 && p.x > s.x0 + 40 && p.x < s.x1 - 40 && (Math.abs(p.vx) > 14 || !p.onGround) && G.time % 4.6 > 3.5) p.hurt(p.x + p.dir * 20);
+    if (this.open() === 2 && !bonded('watch') && p.x > s.x0 + 40 && p.x < s.x1 - 40 && (Math.abs(p.vx) > 14 || !p.onGround) && G.time % 4.6 > 3.5) p.hurt(p.x + p.dir * 20);
   },
   draw() {
     const st = this.open();
@@ -473,7 +489,8 @@ const MECH = [
     const inside = p.x > s.x0 + 90 && p.x < s.x1 - 40;
     if (!inside) { s.water = GY + 8; return; }
     s.water = Math.max(GY - 8 * T, (s.water === undefined ? GY + 8 : s.water) - dt * (Save.settings.easy ? 9 : 13));
-    if (feet(p) > s.water + 8) { s.water = GY + 8; p.safeX = s.x0 + 40; p.safeY = GY - p.h; p.fallOut(); }
+    if (bonded('flood') && feet(p) > s.water + 4) { p.vy = Math.min(p.vy, -380); p.springing = true; p.riding = null; Sound.play('splash'); burst(mid(p), s.water, '#dff4ff', 10, 90); }
+    else if (feet(p) > s.water + 8) { s.water = GY + 8; p.safeX = s.x0 + 40; p.safeY = GY - p.h; p.fallOut(); }
   },
   front(s, t) {
     const y = s.water === undefined ? GY + 8 : s.water;
@@ -499,7 +516,7 @@ const MECH = [
   update(s, dt, p) {
     for (const o of sigObjs('8')) {
       o.left = Math.max(0, o.left - dt);
-      if (o.left < 1 && touch(p, o.x - 9, o.y - 4, 18, 20)) { o.left = Save.settings.easy ? 7 : 5; Sound.play('magic'); burst(o.x, o.y + 4, '#9dff8a', 14, 80); }
+      if (o.left < 1 && touch(p, o.x - 9, o.y - 4, 18, 20)) { taskHit('bulb' + o.tx); o.left = (Save.settings.easy ? 7 : 5) * (bonded('roots') ? 2 : 1); Sound.play('magic'); burst(o.x, o.y + 4, '#9dff8a', 14, 80); }
     }
   },
   plat(m) { const b = sigObjs('8').find(o => o.id === m.bulb); m.on = !!b && b.left > 0; m.blink = m.on && b.left < 1.4; },
@@ -526,6 +543,8 @@ const MECH = [
       const to = d[o.i ^ 1];
       if (!to) break;
       const nx = to.x - p.w / 2;
+      taskHit('door' + o.tx);
+      if (bonded('hollow') && !o.nuts) { o.nuts = true; for (let i = 0; i < 4; i++) G.items.push({ kind: 'coin', x: to.x + 14 + i * 12, y: to.y + 2, t: i, id: 'nut' + o.tx + '.' + i + '.' + G.stageIndex }); }
       burst(mid(p), p.y + 8, '#c9a2ff', 14, 80); p.x = nx; p.y = to.y + T - p.h - .5; p.vy = 0; s.cool = .9; Sound.play('magic');
       G.cam.x = clamp(p.x - VW / ZOOM / 3, 0, Math.max(0, G.level.w * T - VW / ZOOM));
       break;
@@ -535,20 +554,55 @@ const MECH = [
 ],
 /* ================= ANTARCTICA ================= */
 [
-{ key: 'skate', name: 'Glass Ice', line: 'Nothing grips here. Plan your slides.', mk: '', w: 38,
+{ key: 'skate', name: 'Glass Ice', line: 'Nothing grips here. Plan your slides, and bowl the snowmen over.', mk: '3', w: 38,
   make(g, k) {
     g.run(3, 0, 32, 'i');
     const set = pick(k, [{ p: [[14, 2], [24, 2]], h: [] }, { p: [[12, 3], [25, 3]], h: [[19, 2, 1]] }, { p: [[10, 2], [18, 3], [28, 2]], h: [] }, { p: [[13, 4], [26, 4]], h: [[7, 2, 1], [21, 2, 2]] }, { p: [[9, 3], [16, 3], [23, 3], [30, 2]], h: [] }, { p: [[11, 4], [21, 5]], h: [[17, 1, 2], [29, 2, 2]] }]);
     for (const [x, n] of set.p) { g.pit(x, n); g.coins(x, 4, n); }
     for (const [x, n, h] of set.h) g.hill(x, n, h, 'i');
+    const free = x => !set.p.some(([a, n]) => x >= a - 1 && x <= a + n) && !set.h.some(([a, n]) => x >= a - 1 && x <= a + n);
+    let last = 0; for (let x = 5; x < 35; x++) if (free(x) && x - last > 4) { g.put(x, 1, '3'); last = x; }
     g.put(36, 1, 'e');
+  },
+  update(s, dt, p) {
+    for (const o of sigObjs('3')) {
+      if (o.hit) { o.hit += dt; continue; }
+      if (!touch(p, o.x - 6, o.y - 4, 12, 20)) continue;
+      o.hit = .01; o.dir = Math.sign(p.vx) || p.dir; taskHit('snow' + o.tx);
+      const n = bonded('skate') ? 4 : 2; Save.coins += n; G.coinsEarned += n; Sound.play('thump'); burst(o.x, o.y + 4, '#fff', 16, 120); floatText(o.x, o.y - 14, '+' + n, '#ffd23f');
+    }
+  },
+  draw() {
+    for (const o of sigObjs('3')) {
+      const u = o.hit || 0; if (u > 1.1) continue;
+      const ball = (r, y, vx, vy) => { const x = o.x + (o.dir || 0) * vx * u, yy = o.y + y - vy * u + 260 * u * u; disc(ctx, x, yy, r, r, '#a9cde6'); disc(ctx, x - .6, yy - .8, r - .8, r - .8, '#fff'); return [x, yy]; };
+      ball(6, 10, 60, 40); ball(4.6, 2, 95, 90); const [x, y] = ball(3.6, -5, 130, 140);
+      ctx.fillStyle = '#2a2238'; ctx.fillRect(x - 2, y - 1.5, 1.3, 1.3); ctx.fillRect(x + 1, y - 1.5, 1.3, 1.3); ctx.fillStyle = '#f08a30'; ctx.fillRect(x - .5, y, 3, 1.2); ctx.fillStyle = '#c0392b'; if (!u) ctx.fillRect(o.x - 4, o.y - 2, 8, 1.8);
+    }
   } },
-{ key: 'belts', name: 'Moving Shelf', line: 'The shelf slides under your feet, one way and then the other.', mk: '', w: 38,
+{ key: 'belts', name: 'Moving Shelf', line: 'The shelf slides under your feet. Touch a bell to turn it around.', mk: '3', w: 38,
   make(g, k) {
     const seq = pick(k, ['>><<', '<<>>', '><><', '<><>', '>>><', '<><<']);
     [...seq].forEach((c, i) => { g.run(4 + i * 8, 0, 8, c); g.run(8 + i * 8, 1, 2, '^'); g.coins(8 + i * 8, 4, 2); });
     if (k > 2) { g.pit(20, 3); }
+    g.put(6, 3, '3'); g.put(24, 3, '3');
     g.put(37, 1, 'e');
+  },
+  update(s, dt, p) {
+    for (const o of sigObjs('3')) {
+      o.wait = Math.max(0, (o.wait || 0) - dt); o.ring = Math.max(0, (o.ring || 0) - dt);
+      if (o.wait || !touch(p, o.x - 7, o.y - 3, 14, 18)) continue;
+      o.wait = 1.2; o.ring = 1; taskHit('bell' + o.tx); Sound.play('star');
+      for (let x = Math.floor(s.x0 / T); x < s.x1 / T; x++) for (let y = 0; y < ROWS; y++) { const c = G.level.grid[y][x]; if (c === '<' || c === '>') setTile(x, y, c === '<' ? '>' : '<'); }
+      burst(o.x, o.y + 6, '#ffe45c', 10, 80);
+    }
+  },
+  draw() {
+    for (const o of sigObjs('3')) {
+      const a = o.ring ? Math.sin(o.ring * 22) * o.ring * .6 : 0;
+      ctx.fillStyle = '#6b4a2c'; ctx.fillRect(o.x - 12, o.y - 8, 3, GY - o.y + 8); ctx.fillRect(o.x - 12, o.y - 8, 16, 3);
+      ctx.save(); ctx.translate(o.x, o.y - 5); ctx.rotate(a); poly(ctx, [[-2.5, 0], [2.5, 0], [4.5, 9], [7, 13], [-7, 13], [-4.5, 9]], '#9a6a1c'); poly(ctx, [[-1.5, 1], [1.5, 1], [3.4, 9], [5, 12], [-5, 12], [-3.4, 9]], '#e8b23c'); disc(ctx, 0, 14.5, 2, 2, '#9a6a1c'); ctx.restore();
+    }
   } },
 { key: 'floes', name: 'Sinking Floes', line: 'Each floe sinks while you stand on it. Keep hopping.', mk: '3', w: 38,
   make(g, k) {
@@ -558,7 +612,7 @@ const MECH = [
     g.put(xs[xs.length - 1] + 6, 1, 'e');
   },
   start() { for (const o of sigObjs('3')) addPlat({ x: o.x - 22, y: o.y + 10, w: 44, base: o.y + 10, sink: 0 }); },
-  plat(m, dt, p) { m.sink = p.riding === m ? Math.min(46, m.sink + dt * (Save.settings.easy ? 18 : 30)) : Math.max(0, m.sink - dt * 26); m.y = m.base + m.sink; if (p.riding === m && m.sink >= 40) { m.sink = 0; m.y = m.base; p.riding = null; p.fallOut(); } },
+  plat(m, dt, p) { m.sink = p.riding === m ? Math.min(46, m.sink + dt * (Save.settings.easy ? 18 : 30) * (bonded('floes') ? .3 : 1)) : Math.max(0, m.sink - dt * 26); m.y = m.base + m.sink; if (p.riding === m && m.sink >= 40) { m.sink = 0; m.y = m.base; p.riding = null; p.fallOut(); } },
   look(m) { poly(ctx, [[m.x, m.y], [m.x + m.w, m.y], [m.x + m.w - 7, m.y + 12], [m.x + 9, m.y + 14]], '#cdeeff'); ctx.fillStyle = '#fff'; ctx.fillRect(m.x, m.y, m.w, 3); } },
 { key: 'aurora', name: 'Aurora Steps', line: 'The lights take turns. Move with the beat.', mk: '', w: 38, period: 4,
   make(g, k) {
@@ -584,6 +638,7 @@ const MECH = [
   },
   start() { for (const o of sigObjs('3')) for (let i = 0; i < 2; i++) addPlat({ x: o.x - 16, y: GY, w: 32, ph: i * 2 + o.x * .01, on: false }); },
   plat(m) { const u = (G.time + m.ph) % 4; m.on = u < 3.6; m.y = GY - 2 - u * 56; },
+  update(s, dt, p) { const on = p.riding && p.riding.key === 'bubble'; if (s.was && !on && p.vy < -100 && bonded('bubble')) { p.vy = -480; p.springing = true; } s.was = on; },
   look(m) {
     if (!m.on) return;
     ctx.strokeStyle = 'rgba(210,245,255,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(m.x + 16, m.y + 10, 17, 11, 0, 0, TAU); ctx.stroke(); disc(ctx, m.x + 16, m.y + 10, 15, 9, 'rgba(150,220,255,.3)'); disc(ctx, m.x + 8, m.y + 6, 4, 2, '#fff');
@@ -607,9 +662,9 @@ const MECH = [
   },
   update(s, dt, p) {
     const on = sigObjs('3').some(o => Math.abs(mid(p) - o.x) <= 9 && Math.abs(feet(p) - (o.y + T)) < 3);
-    if (on && p.onGround) { s.boost = 1; p.vx = Math.max(p.vx, 265); if (Math.random() < .4) burst(p.x, feet(p), '#f4d28c', 2, 50); }
+    if (on && p.onGround) { s.boost = 1; p.vx = Math.max(p.vx, bonded('surf') ? 310 : 265); if (Math.random() < .4) burst(p.x, feet(p), '#f4d28c', 2, 50); }
     else if (p.onGround) s.boost = 0;
-    if (s.boost && !p.onGround) { const f = 135 * dt; if (p.vx >= 0 && !boxHitsSolid(p.x + f, p.y, p.w, p.h)) p.x += f; }
+    if (s.boost && !p.onGround) { if (p.vy < -80) taskHit('surf' + s.k); const f = 135 * dt; if (p.vx >= 0 && !boxHitsSolid(p.x + f, p.y, p.w, p.h)) p.x += f; }
   },
   draw(s, t) { for (const o of sigObjs('3')) { ctx.fillStyle = '#ffe9b0'; ctx.fillRect(o.x - 8, o.y + 14, 16, 4); ctx.fillStyle = '#c98a30'; const x = ((t * 60) % 8); poly(ctx, [[o.x - 6 + x, o.y + 13], [o.x + x, o.y + 16], [o.x - 6 + x, o.y + 18]], '#c98a30'); } } },
 { key: 'mirage', name: 'Mirage Road', line: 'Some of this road is only heat. It fades beneath you.', mk: '', w: 38, period: 3.4,
@@ -618,6 +673,10 @@ const MECH = [
     const set = pick(k, [['m=m=m', [2, 2, 2, 2, 2]], ['=mm=m', [2, 3, 4, 3, 2]], ['mm=mm', [3, 2, 3, 2, 3]], ['=m=mm', [2, 4, 2, 4, 2]], ['m=mm=', [4, 3, 2, 3, 4]], ['mmm=m', [2, 3, 2, 3, 2]]]);
     [...set[0]].forEach((c, i) => { g.plat(6 + i * 5, set[1][i], 4, c); g.coins(7 + i * 5, set[1][i] + 1, 2); });
     g.put(36, 1, 'e');
+  },
+  front(s, t) {
+    if (!bonded('mirage')) return;
+    for (let x = Math.floor(s.x0 / T); x < s.x1 / T; x++) for (let y = 0; y < ROWS; y++) if (G.level.grid[y][x] === 'm') { ctx.fillStyle = 'rgba(170,120,255,' + (.4 + Math.sin(t * 5 + x) * .15) + ')'; ctx.fillRect(x * T, y * T - 3 + Math.sin(t * 4 + x) * 1.5, T, 2); }
   } },
 { key: 'darts', name: 'Serpent Statues', line: 'The stone serpents spit in rhythm. Jump the darts.', mk: '4', w: 38, period: 2.4,
   make(g, k) {
@@ -626,7 +685,7 @@ const MECH = [
     g.plat(9 + k % 3, 3, 3); g.plat(23, 3 + k % 2, 3); g.coins(9 + k % 3, 5, 3); g.coins(23, 6 + k % 2, 3); g.put(37, 1, 'e');
   },
   darts(o) { const out = []; for (let i = 0; i < 2; i++) { const u = (G.time + i * 2.4 + o.x * .013) % 4.8, x = o.x - 10 - u * 105; if (x > SIG.s.x0 + 40) out.push({ x, y: o.y + 9 }); } return out; },
-  update(s, dt, p) { for (const o of sigObjs('4')) for (const d of this.darts(o)) if (touch(p, d.x - 6, d.y - 2, 12, 4)) p.hurt(d.x + 10); },
+  update(s, dt, p) { for (const o of sigObjs('4')) for (const d of this.darts(o)) if (!bonded('darts') && touch(p, d.x - 6, d.y - 2, 12, 4)) p.hurt(d.x + 10); },
   draw() {
     for (const o of sigObjs('4')) {
       ctx.fillStyle = '#6a5a42'; ctx.fillRect(o.x - 6, o.y - 2, 14, 18); disc(ctx, o.x - 4, o.y + 4, 8, 7, '#8a7a5a'); disc(ctx, o.x - 7, o.y + 2, 2, 2, '#ff5030'); ctx.fillStyle = '#2a2016'; ctx.fillRect(o.x - 12, o.y + 7, 5, 4);
@@ -640,12 +699,24 @@ const MECH = [
     for (const [x, h] of isles) { g.plat(x, h, 2); g.coins(x, h + 2, 2); }
     g.coins(10, 2, 3); g.put(8 + w + 3, 1, 'e');
   } },
-{ key: 'traps', name: 'Old Traps', line: 'The floor spikes still work. Watch, then run.', mk: '', w: 38, period: 3.2,
+{ key: 'traps', name: 'Old Traps', line: 'The floor spikes still work. Can you carry the idol past them?', mk: '34', w: 38, period: 3.2,
   make(g, k) {
     const set = pick(k, [[[9, 3], [20, 3]], [[8, 2], [15, 2], [22, 2], [29, 2]], [[10, 5], [23, 5]], [[8, 3], [14, 3], [27, 4]], [[9, 2], [13, 2], [17, 2], [28, 3]], [[8, 6], [18, 6], [28, 4]]]);
     for (const [x, n] of set) { g.run(x, 1, n, 'T'); g.coins(x, 3, n); if (n > 4) g.plat(x + 1, 3, 3); }
+    g.put(5, 1, '3'); g.put(34, 1, '4');
     g.put(36, 1, 'e');
-  } },
+  },
+  update(s, dt, p) {
+    const [a] = sigObjs('3'), [z] = sigObjs('4');
+    if (!s.home && !s.carry && touch(p, a.x - 6, a.y - 6, 12, 14)) { s.carry = true; Sound.play('magic'); burst(a.x, a.y, '#ffe45c', 12, 80); }
+    if (s.carry && touch(p, z.x - 8, z.y - 8, 16, 24)) { s.carry = false; s.home = true; Save.coins += 15; G.coinsEarned += 15; Sound.play('star'); taskHit('idol' + s.k); burst(z.x, z.y, '#ffe45c', 24, 130); floatText(z.x, z.y - 16, '+15', '#ffd23f'); }
+  },
+  idol(x, y) { ctx.fillStyle = '#8a5a12'; ctx.fillRect(x - 5, y - 11, 10, 12); ctx.fillStyle = '#f2b830'; ctx.fillRect(x - 4, y - 10, 8, 10); ctx.fillRect(x - 6, y - 7, 2, 5); ctx.fillRect(x + 4, y - 7, 2, 5); ctx.fillStyle = '#fff0a0'; ctx.fillRect(x - 4, y - 10, 8, 1.5); ctx.fillStyle = '#5a3208'; ctx.fillRect(x - 3, y - 7, 2, 2); ctx.fillRect(x + 1, y - 7, 2, 2); ctx.fillRect(x - 2, y - 3, 4, 1.2); },
+  draw(s) {
+    for (const o of s.o) { ctx.fillStyle = '#6e5636'; ctx.fillRect(o.x - 8, o.y + 8, 16, 8); ctx.fillStyle = '#a88a5a'; ctx.fillRect(o.x - 9, o.y + 6, 18, 3); if (o.c === '4' && !s.home) { ctx.strokeStyle = 'rgba(255,228,92,.6)'; ctx.lineWidth = 1; ctx.strokeRect(o.x - 4.5, o.y - 4.5, 9, 10); } }
+    if (!s.carry) { const o = sigObjs(s.home ? '4' : '3')[0]; this.idol(o.x, o.y + 6); }
+  },
+  front(s) { if (s.carry) this.idol(mid(G.player), G.player.y - 5 + Math.sin(G.time * 6)); } },
 { key: 'thirst', name: 'The Long Thirst', line: 'Drink from the jars before your canteen runs dry.', mk: '5', w: 42,
   make(g, k) {
     pick(k, [[14, 30], [20, 34], [12, 24, 36], [18, 33], [10, 26, 37], [22, 36]]).forEach((x, i) => { const h = [1, 4, 3][(i + k) % 3]; if (h > 1) g.plat(x - 1, h - 1, 3); g.put(x, h, '5'); });
@@ -655,8 +726,8 @@ const MECH = [
   },
   update(s, dt, p) {
     if (s.water === undefined) s.water = 1;
-    s.water = Math.max(0, s.water - dt / (Save.settings.easy ? 26 : 18));
-    for (const o of sigObjs('5')) { o.wait = Math.max(0, (o.wait || 0) - dt); if (!o.wait && touch(p, o.x - 8, o.y, 16, 16)) { o.wait = 6; s.water = 1; Sound.play('splash'); burst(o.x, o.y + 6, '#8fd8ff', 14, 70); } }
+    s.water = Math.max(0, s.water - dt / ((Save.settings.easy ? 26 : 18) * (bonded('thirst') ? 4 : 1)));
+    for (const o of sigObjs('5')) { o.wait = Math.max(0, (o.wait || 0) - dt); if (!o.wait && touch(p, o.x - 8, o.y, 16, 16)) { o.wait = 6; s.water = 1; taskHit('jar' + o.tx); Sound.play('splash'); burst(o.x, o.y + 6, '#8fd8ff', 14, 70); } }
     if (!s.water) { s.water = .35; p.hurt(mid(p) + p.dir * 20); floatText(p.x, p.y - 12, 'So thirsty!', '#ffd29a'); }
   },
   draw() { for (const o of sigObjs('5')) { ctx.globalAlpha = o.wait ? .35 : 1; disc(ctx, o.x, o.y + 9, 7, 7, '#b5622c'); ctx.fillStyle = '#b5622c'; ctx.fillRect(o.x - 3, o.y - 1, 6, 5); disc(ctx, o.x, o.y, 4, 2, '#6fc8ff'); ctx.globalAlpha = 1; } },
@@ -679,7 +750,8 @@ const MECH = [
   paint(s) { for (const o of s.o) if (o.c === '7' || o.c === '8') setTile(o.tx, o.ty, (o.c === '7') !== !!s.moon ? '#' : ' '); },
   start(s) { s.moon = false; this.paint(s); },
   update(s, dt, p) {
-    const on = sigObjs('9').some(o => p.onGround && touch(p, o.x - 7, o.y + 8, 14, 9));
+    const plate = sigObjs('9').find(o => p.onGround && touch(p, o.x - 7, o.y + 8, 14, 9)), tail = bonded('glyphs') && p.attackTime > 0 || bonded('glyphs') && p.attackCool > .3, on = !!plate || tail;
+    if (plate) taskHit('plate' + plate.tx);
     if (on && !s.was) {
       s.moon = !s.moon; this.paint(s); Sound.play('magic');
       if (boxHitsSolid(p.x, p.y, p.w, p.h)) { s.moon = !s.moon; this.paint(s); }
@@ -1116,17 +1188,14 @@ function buildStage(b, l, s) {
   const flag = () => appendChunk(st, CHECKPOINT_CHUNK);
   const moon = () => { if (b === 2 && l === 3 && s === 1) { appendChunk(st, MOON_CHUNK.rows, MOON_CHUNK.hint); st.shrines.push(MOON_CHUNK.shrine); } };
   const ride = () => { const m2 = setPieceFor(b, l, s); if (m2) section(m2, rideRound(b, l) * 3 + b % 3); };
-  const last = l === 6;                                 // the king's level has no third stage of its own
   appendChunk(st, leadRows(b));
-  if (s === 0) {
-    classic(0); if (gates.length) gate(0); own(0); flag(); if (last) own(4); own(1); classic(1); secondGate();
-  } else if (s === 1) {
-    classic(0); if (gates.length) gate(0); own(2); flag(); moon(); ride(); own(3); if (last) { flag(); own(4); own(5); }
-    const relay = relayFor(b, l, s);
-    if (relay) { flag(); addRelay(st, relay, hard); } else { classic(1); secondGate(); }
-  } else {
-    own(4); classic(0); if (gates.length) gate(0); flag(); classic(1); own(5); secondGate();
-  }
+  const relay = relayFor(b, l, s);
+  const step = {
+    c: () => classic(0), C: () => classic(1), g: () => { if (gates.length) gate(0); }, G: secondGate,
+    o: () => own(s * 2), O: () => own(s * 2 + 1), F: flag, M: moon, R: ride, 4: () => own(4), 5: () => own(5),
+    E: () => { if (relay) addRelay(st, relay, hard); else { step.C(); secondGate(); } }
+  };
+  for (const ch of COURSES[s][l]) step[ch]();
   if (s === 2) { flag(); appendChunk(st, sigArena(b, l)); st.guardian = true; }
   else appendChunk(st, CHUNK_END);
   const candidates = [];
@@ -1187,7 +1256,7 @@ const lampBase = () => Save.settings.easy ? 120 : isHard() ? 90 : 104;
 function lampTick(dt) {
   if (SIG.fuel === undefined) SIG.fuel = SIG.lamp = lampBase();
   const inside = SIG.parts.some(s => s.m === SIG.m && sigNear(s));
-  SIG.fuel = inside ? Math.max(46, SIG.fuel - dt * 6) : approach(SIG.fuel, lampBase(), dt * 14);
+  SIG.fuel = inside ? Math.max(bonded('glow') ? 100 : 46, SIG.fuel - dt * 6) : approach(SIG.fuel, lampBase(), dt * 14);
   SIG.lamp = approach(SIG.lamp, SIG.fuel, dt * 110);
 }
 
@@ -1256,7 +1325,10 @@ function updateHazards(dt) {
     for (let i = G.herd.length - 1; i >= 0; i--) {
       const h = G.herd[i];
       h.x -= (Save.settings.easy ? 190 : isHard() ? 280 : 245) * dt;
-      if (overlap(h, p)) p.hurt(h.x + h.w);
+      if (overlap(h, p) && !bonded('stampede')) {
+        if (p.vy > 40 && feet(p) < h.y + 10) { p.vy = -345; p.springing = true; p.flaps = 0; h.id = h.id || ++G.herdN || (G.herdN = 1); taskHit('herd' + h.id); Save.coins++; G.coinsEarned++; Sound.play('spring'); burst(mid(p), h.y, '#ffd23f', 8, 80); }
+        else p.hurt(h.x + h.w);
+      }
       if (h.x < G.cam.x - 80) G.herd.splice(i, 1);
     }
   }

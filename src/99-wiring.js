@@ -179,3 +179,13 @@ useItem = layered(useItem,
   useItem__slots);
 loop = layered(loop,
   loop__pace);
+startLevel = layered(startLevel,
+  startLevel__task);
+completeLevel = layered(completeLevel,
+  completeLevel__task);
+updatePlay = layered(updatePlay,
+  updatePlay__task);
+drawHUD = layered(drawHUD,
+  drawHUD__task);
+drawComplete = layered(drawComplete,
+  drawComplete__task);

@@ -52,7 +52,7 @@ function updateFeatures(dt) {
   }
   for (let tx = Math.floor(p.x / T); tx <= Math.floor((p.x + p.w) / T); tx++) {
     for (let ty = Math.floor(p.y / T); ty <= Math.floor((p.y + p.h) / T); ty++) {
-      if (tileAt(tx, ty) === 'T' && trapState(tx) === 'up' && overlap(p, { x: tx * T + 2, y: ty * T + 6, w: 12, h: 10 })) {
+      if (tileAt(tx, ty) === 'T' && !bondHere('traps') && trapState(tx) === 'up' && overlap(p, { x: tx * T + 2, y: ty * T + 6, w: 12, h: 10 })) {
         p.spikeHurt(tx * T + 8);
       }
     }
@@ -72,7 +72,7 @@ function updateFeatures(dt) {
 // the two colours overlap for a moment, so there is always time to hop across
 function beatLeft(ch) { const u = (G.time + (ch === '1' ? 0 : BEAT)) % (BEAT * 2); return BEAT + BEAT_OVERLAP - u; }
 
-function beatOn(ch) { return beatLeft(ch) > 0; }
+function beatOn(ch) { return beatLeft(ch) > 0 || bondHere('aurora'); }
 
 const BEAT = 2, BEAT_OVERLAP = 0.8;
 
@@ -81,7 +81,7 @@ function updateMechanisms(dt) {
   // conveyor belts carry whoever stands on them
   if (p.onGround) {
     const under = tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor((p.y + p.h + 2) / T));
-    if (under === '<' || under === '>') {
+    if ((under === '<' || under === '>') && !bondHere('belts')) {
       const push = (under === '>' ? 58 : -58) * dt;
       if (!boxHitsSolid(p.x + push, p.y, p.w, p.h)) p.x += push;
     }
@@ -110,7 +110,7 @@ function updateMechanisms(dt) {
     } else if (c.state === 'fall') {
       c.vy = Math.min(380, c.vy + 700 * dt);
       c.y += c.vy * dt;
-      if (overlap(p, { x: c.x - 4, y: c.y, w: 8, h: 14 })) p.hurt(c.x);
+      if (overlap(p, { x: c.x - 4, y: c.y, w: 8, h: 14 })) { if (bondHere('icicles')) { burst(c.x, c.y + 10, '#dff6ff', 12, 90); c.state = 'gone'; c.t = 0; continue; } p.hurt(c.x); }
       if (isSolidTile(tileAt(Math.floor(c.x / T), Math.floor((c.y + 14) / T))) || c.y > ROWS * T) {
         burst(c.x, c.y + 10, '#dff6ff', 10, 70);
         c.state = 'gone'; c.t = 0;

@@ -424,6 +424,8 @@ function drawLevelDetails(b, l) {
   if (cardShown !== b + ':' + l) { cardShown = b + ':' + l; cardAt = G.time; }
   const k = easeOut(clamp((G.time - cardAt) / .28, 0, 1));
   panel(6, y, 468, 52, 'rgba(20,14,38,.96)', done ? '#3da5ff' : '#ff4560');
+  const task = TASKS[mech.key], won = taskDone(b, l), line = 'Challenge: ' + task[0].toLowerCase() + (task[1] ? ' (' + task[1] + ')' : '');
+  if (open) { ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const tw = ctx.measureText(line).width + 24; ctx.restore(); ctx.fillStyle = 'rgba(30,18,24,.88)'; ctx.fillRect(12, y - 12, tw, 12); drawStar(20, y - 6, 4, 0, won ? '#ffe45c' : '#6a6070'); text(line, 28, y - 9.6, 7, won ? '#ffe45c' : '#ffe9b8'); }
   ctx.save();
   ctx.beginPath(); ctx.rect(8, y + 2, 288, 48); ctx.clip();
   ctx.globalAlpha = k;
