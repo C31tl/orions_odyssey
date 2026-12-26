@@ -163,14 +163,14 @@ const GATE_CORES = {
   ],
   /* a crystal is never just standing by the road: it takes a climb, a drop, a jump shot or a clear line */
   switch: [
-    /* on a high shelf beyond a bed of thorns: climb to its height first */
-    (g, x, r) => { const a = r.i(2, 4), t = r.i(4, 6), h = r.i(4, 5); g.plat(x, h - 2, a); g.plat(x + a + 1, h, 3); g.run(x + a + 4, 1, t, '^'); g.plat(x + a + t + 4, h, 3); crystal(g, x + a + t + 5, h + 1); g.coins(x + a + 1, h + 2, 3); const D = x + a + t + 9 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
+    /* on a high shelf beyond a bed of thorns: climb to its height first. The step at the far end leads back over */
+    (g, x, r) => { const a = r.i(2, 4), t = r.i(4, 6), h = r.i(4, 5); g.plat(x, h - 2, a); g.plat(x + a + 1, h, 3); g.run(x + a + 4, 1, t, '^'); g.plat(x + a + t + 4, h, 3); crystal(g, x + a + t + 5, h + 1); g.coins(x + a + 1, h + 2, 3); g.plat(x + a + t + 8, h - 2, 2); const D = x + a + t + 9 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
     /* across a wide pit, behind a wall: only a shot in mid-jump clears the top */
     (g, x, r) => { const n = r.i(5, 6), a = r.i(2, 4); g.hill(x, a, 2); g.pit(x + a, n); g.plat(x + a + 1, 3, 2); g.hill(x + a + n + 2, 2, 3); g.plat(x + a + n + 5, 4, 3); crystal(g, x + a + n + 6, 5); g.run(x + a + n + 3, 5, 2, '#'); g.run(x + a + n + 3, 4, 2, '#'); g.coins(x + a + 1, 5, 2); const D = x + a + n + 10 + r.i(1, 5); crystalDoor(g, D, r); return D + 3 - x; },
-    /* in a slot under the ceiling: line up with the gap */
-    (g, x, r) => { const a = r.i(3, 6), e = r.i(5, 7); g.plat(x, 3, 3); g.hill(x + 4, a, 5); const s = x + 4 + a + 3; for (let h = 8; h <= 14; h++) g.run(s, h, e, '#'); crystal(g, s + e - 2, 7); g.run(s, 6, e, '#'); g.run(s, 5, e, '#'); g.coins(x + 5, 7, a - 1); const D = s + e + r.i(5, 8); crystalDoor(g, D, r); return D + 3 - x; },
-    /* up a staircase and back over your shoulder */
-    (g, x, r) => { const s = r.i(3, 4); crystal(g, x + 1, 7); g.plat(x, 6, 3); for (let i = 0; i < 3; i++) g.plat(x + 5 + i * s, 3 + i * 2, 3); g.run(x + 4, 1, s * 2 + 2, '^'); g.coins(x + 5 + s * 2, 9, 3); const D = x + 11 + s * 2 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
+    /* in a slot under the ceiling: line up with the gap. A step on both sides of the wall, so dropping behind it is no dead end */
+    (g, x, r) => { const a = r.i(3, 6), e = r.i(5, 7); g.plat(x, 3, 3); g.hill(x + 4, a, 5); const s = x + 4 + a + 3; g.plat(s - 3, 3, 2); for (let h = 8; h <= 14; h++) g.run(s, h, e, '#'); crystal(g, s + e - 2, 7); g.run(s, 6, e, '#'); g.run(s, 5, e, '#'); g.coins(x + 5, 7, a - 1); const D = s + e + r.i(5, 8); crystalDoor(g, D, r); return D + 3 - x; },
+    /* up a staircase and back over your shoulder. The low step past the thorns leads back up */
+    (g, x, r) => { const s = r.i(3, 4); crystal(g, x + 1, 7); g.plat(x, 6, 3); for (let i = 0; i < 3; i++) g.plat(x + 5 + i * s, 3 + i * 2, 3); g.run(x + 4, 1, s * 2 + 2, '^'); g.coins(x + 5 + s * 2, 9, 3); g.plat(x + 8 + s * 2, 3, 2); const D = x + 11 + s * 2 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
     /* two of them: the first over a pit, the second on a high shelf */
     (g, x, r) => { const p = r.i(3, 5), m = r.i(3, 5); g.hill(x, 3, 2); g.pit(x + 3, p); g.plat(x + p + 5, 4, 3); crystal(g, x + p + 6, 5); const A = x + p + 10 + r.i(0, 2); crystalDoor(g, A, r); const y = A + 2 + m; g.plat(y, 3, 3); g.plat(y + 4, 5, 3); g.run(y, 1, 8, '^'); for (let h = 8; h <= 14; h++) g.run(y + 10, h, 3, '#'); g.run(y + 9, 5, 4, '#'); g.run(y + 11, 6, 2, '#'); g.run(y + 11, 7, 2, '#'); crystal(g, y + 10, 6); g.coins(y + 4, 7, 3); const D = y + 16 + r.i(2, 4); crystalDoor(g, D, r); return D + 3 - x; },
     /* sunk in a well beside the road: drop to the ledge, shoot, climb out */

@@ -125,8 +125,10 @@ class Player {
       best.possess();
       return;
     }
+    const was = this.form;
     if (!this.setForm(best.kind)) return;
-    best.dead = true;
+    best.dead = true; if (best === G.friend) G.friend = null;
+    if (was && was !== best.kind) stayClose(this, was);
     this.inv = Math.max(this.inv, 1);
     recordRescue(best.kind, ANIMALS[best.kind].biome, 1);
     writeSave();
@@ -305,7 +307,7 @@ class Player {
 
     if (Keys.pressed('possess')) this.tryPossess();
     if (Keys.pressed('attack')) this.attack();
-    if (Keys.pressed('release') && this.form) this.setForm(null);
+    if (Keys.pressed('release') && this.form) { const was = this.form; if (this.setForm(null)) stayClose(this, was); }
 
     /* end a slide as soon as there is headroom */
     if (this.sliding && this.attackTime <= 0) {

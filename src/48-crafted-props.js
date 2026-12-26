@@ -204,7 +204,7 @@ function earthBacks() {
       const deep = y - SURFACE; let roof = 0; for (let k = 1; k <= 3 && !roof; k++) if (S(x, y - k)) roof = S(x, y - k - 1) ? k : -1;
       let floor = 0; for (let k = 1; k <= 3 && !floor; k++) if (S(x, y + k)) floor = k;
       const thorny = y + 1 < ROWS && g[y + 1][x] === '^' || g[y][x] === '^';
-      if (roof > 0 && floor || deep >= 1 && !thorny && g[y][x] !== '^') L.backs.set(x + ',' + y, deep >= 1 && roof <= 0 ? .55 : 1);
+      if (roof > 0 && floor && roof + floor < 5 || deep >= 1 && !thorny && g[y][x] !== '^') L.backs.set(x + ',' + y, deep >= 1 && roof <= 0 ? .55 : 1);
     }
     for (let y = 0; y < SURFACE + 1; y++) for (let x = 0; x < L.w; x++) {         // an overhang is not a burrow: it needs a wall at one end, or some length
       if (!L.backs.has(x + ',' + y)) continue; let n = 1; while (L.backs.has((x + n) + ',' + y)) n++;

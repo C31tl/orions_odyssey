@@ -96,14 +96,13 @@ function drawCoinPops() {
   }
 }
 
-/* a crate of picked blossoms, nailed shut; once bumped its lid hangs open and it is plainly empty */
+/* a crate of picked blossoms, nailed shut. Once bumped it is the very same crate with the colour gone out of it */
 function drawBlossomCrate(o, t) {
-  const y = o.y - Math.sin((o.bump || 0) * Math.PI) * 6, x = o.x - 8, w = o.used ? ['#4d3a28', '#7d6750', '#937c62'] : ['#6b3f17', '#c07a2e', '#e2a253'];
+  const y = o.y - Math.sin((o.bump || 0) * Math.PI) * 6, x = o.x - 8, used = o.used, w = used ? ['#4c4a52', '#7d7a85', '#96939e'] : ['#6b3f17', '#c07a2e', '#e2a253'], c = used ? ['#5f5c67', '#aba8b3', '#8d8a95'] : ['#d86a90', '#ffe3ec', '#ffd23f'];
   inkBox(x, y, 16, 16, w[0]); for (let i = 0; i < 3; i++) { inkBox(x + 1, y + 1 + i * 5, 14, 4, w[1]); inkBox(x + 1, y + 1 + i * 5, 14, 1.2, w[2]); }
-  if (o.used) { inkBox(x + 2, y + 1, 12, 7, '#241710'); inkBox(x + 2, y + 1, 12, 1.6, '#120a08'); poly(ctx, [[x + 14, y + 1], [x + 21, y - 6], [x + 23, y - 4], [x + 16, y + 3]], w[1]); poly(ctx, [[x + 14, y + 1], [x + 21, y - 6], [x + 21.8, y - 5.2], [x + 14.8, y + 1.8]], w[2]); return; }
   inkBox(x, y, 3, 16, w[0]); inkBox(x + 13, y, 3, 16, w[0]); inkBox(x + .8, y + 1, 1.4, 14, w[2]); inkBox(x + 13.8, y + 1, 1.4, 14, w[2]);
-  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; disc(ctx, o.x + Math.cos(a) * 3.5, y + 8 + Math.sin(a) * 3.5, 2.5, 2.5, '#d86a90'); } for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; disc(ctx, o.x + Math.cos(a) * 3.5, y + 7.7 + Math.sin(a) * 3.5, 2, 2, '#ffe3ec'); } disc(ctx, o.x, y + 7.8, 1.9, 1.9, '#ffd23f');
-  const g = (t * .6 + o.tx * .13) % 2; if (g < .5) fourPoint(o.x + 5, y + 3, 3.4 * Math.sin(g * TAU), '#fffbe0');                  // a glint: there is something in here
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; disc(ctx, o.x + Math.cos(a) * 3.5, y + 8 + Math.sin(a) * 3.5, 2.5, 2.5, c[0]); } for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; disc(ctx, o.x + Math.cos(a) * 3.5, y + 7.7 + Math.sin(a) * 3.5, 2, 2, c[1]); } disc(ctx, o.x, y + 7.8, 1.9, 1.9, c[2]);
+  const g = (t * .6 + o.tx * .13) % 2; if (!used && g < .5) fourPoint(o.x + 5, y + 3, 3.4 * Math.sin(g * TAU), '#fffbe0');       // a glint: there is something in here
 }
 
 /* said once, beside the first crate, and gone as soon as one is open */

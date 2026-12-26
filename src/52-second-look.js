@@ -155,3 +155,20 @@ function drawSandSpout(x, floor, life, t) {
   for (let i = 0; i < 9; i++) { const u = (t * 2.2 + i / 9) % 1, s = i % 2 ? 1 : -1, r = 3.4 * (1 - u * .7); disc(ctx, x + s * (2 + u * 15), floor - h - Math.sin(u * 2.6) * 11 + u * 14, r, r * .8, i % 3 ? '#e8b464' : '#ffe6b0'); }
   disc(ctx, x, floor - 1, 15, 3.4, '#c98a3e'); disc(ctx, x - 1, floor - 2, 10, 2, '#efc47a');
 }
+
+/* ---------- an animal you let go of does not vanish: it waits by you, and catches up if you are parted.
+   So whatever a place needed to get into, you still have it to get out. ---------- */
+function stayClose(p, kind) {
+  if (G.umbraFight || G.tutorial || G.boss && !G.boss.gone && p.x > arenaStart() - 40) return;
+  if (G.friend) G.friend.dead = true;
+  const e = G.friend = new Enemy(kind, p.x + p.w / 2 - 7, p.y + p.h - 16, null);
+  const s = Math.max(e.h || 14, 14); e.y = p.y + p.h - s - .02; e.state = 'dazed'; e.daze = 5; e.paid = true; e.friend = G.level; e.vx = 0; G.enemies.push(e);
+}
+function friendTick(dt) {
+  const f = G.friend, p = G.player; if (!f) return;
+  if (f.friend !== G.level || !p) { G.friend = null; return; }
+  f.state = 'dazed'; f.daze = 5;                           // it will not turn on you again
+  const far = Math.hypot(f.x - p.x, f.y - p.y); f.apart = !p.form && p.onGround && !p.riding && !p.oops && (far > 90 || f.dead) ? (f.apart || 0) + dt : 0;
+  if (p.form && (f.dead || far > W * 1.5)) { f.dead = true; G.friend = null; return; }           // you have moved on with another
+  if (f.apart > 1.2) { const kind = f.kind; G.friend = null; f.dead = true; stayClose(p, kind); if (G.friend) { burst(p.x + p.w / 2, p.y + p.h / 2, '#bfe9ff', 14, 80); Sound.play('possess'); } }
+}

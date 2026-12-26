@@ -510,6 +510,7 @@ function updatePlay(dt) {
   }
   if (G.screen !== 'play') return;
 
+  friendTick(dt);
   for (const s of G.shots) s.update(dt);
   G.shots = G.shots.filter(s => !s.dead);
   if (G.screen !== 'play') return;
