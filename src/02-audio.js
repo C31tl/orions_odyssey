@@ -17,7 +17,7 @@ const Sound = {
         if (!AC) return;
         this.ac = new AC();
         this.master = this.ac.createGain();
-        this.master.gain.value = 0.5;
+        this.master.gain.value = 0.8;
         const limit = this.ac.createDynamicsCompressor();           // keeps busy moments from crackling
         limit.threshold.value = -10; limit.ratio.value = 6; limit.attack.value = .003; limit.release.value = .2;
         this.master.connect(limit); limit.connect(this.ac.destination);

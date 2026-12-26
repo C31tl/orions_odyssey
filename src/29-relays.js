@@ -29,7 +29,7 @@ const LEGS = {
   spring(v) { return [18, g => { g.hill(9, 2, 7); if (v) g.run(11, 1, 2, '^'); g.coins(9, 9, 2); }]; },
   smash(v) { return [v ? 23 : 16, g => { for (const x of v ? [8, 14] : [8]) { tallWall(g, x, 3, 4); for (let h = 1; h <= 3; h++) g.run(x, h, 3, 'B'); } g.coins(v ? 18 : 12, 2, 3); }]; },
   squeeze(v) { const n = [6, 9, 11][v]; return [8 + n + 5, g => { tallWall(g, 8, n, 2); g.coins(9, 1, Math.min(5, n - 2)); }]; },
-  target(v) { return [22, g => { g.put(10, 1, '#'); g.put(10, 2, 'S'); if (v) g.run(12, 1, 2, '^'); tallWall(g, 16, 2, 4); for (let h = 1; h <= 3; h++) g.run(16, h, 2, 'D'); g.coins(19, 2, 2); }]; },
+  target(v) { return [27, g => { g.plat(6, 3, 3); if (v) g.run(10, 1, 3, '^'); g.plat(13, 4, 3); g.put(14, 5, 'S'); switchDoor(g, 21, 3); g.coins(6, 5, 3); g.coins(24, 2, 2); }]; },
   grab(v) {                                           // leap at the far wall, hold on, climb over
     const n = [5, 6, 6][v], top = [8, 9, 11][v];
     return [8 + n + 9, g => { g.pit(8, n); for (let h = -3; h <= top; h++) g.run(8 + n, h, 3, '#'); g.coins(8 + n, top + 2, 3); g.coins(6 + n, 4, 1); }];

@@ -102,7 +102,7 @@ function drawTitleScene(b, t) {
   tufts(false);
   ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'].forEach((k, i) => {
     const x = ((t * 34 + i * 98) % PARADE_LOOP) - 260, hop = Math.abs(Math.sin(t * 7 + i * 1.3)) * 1.6;
-    disc(ctx, x, 247.5, 13, 2.4, 'rgba(24,8,40,.32)'); drawAnimal(k, x, 247 - hop, 1.6, false, t + i, 'free', true);
+    castFlat(k, x, 247 - hop, 1.6, false, t + i, true, 247); drawAnimal(k, x, 247 - hop, 1.6, false, t + i, 'free', true);
   });
   tufts(true);
 
@@ -165,7 +165,7 @@ function nameArt() {
   return (sceneCache.name = c);
 }
 
-function sprig(x, y, d) {                                  // a small leafy twig either side of the studio line
+function sprig(x, y, d) { if (d < 0) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); sprig(0, 0, 1); ctx.restore(); return; }                                  // a small leafy twig either side of the studio line
   ctx.strokeStyle = '#4a2a1a'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + d * 13, y - 2.5, x + d * 27, y + 1.5); ctx.stroke();
   for (let i = 0; i < 6; i++) { const u = .22 + i * .15, lx = x + d * 27 * u, ly = y - Math.sin(u * 3) * 1.4, up = i % 2 ? 1 : -1; ctx.save(); ctx.translate(lx, ly); ctx.rotate(d * (.5) * up + (d < 0 ? Math.PI : 0)); ctx.fillStyle = '#2f4f26'; ctx.beginPath(); ctx.ellipse(3.6, up * 1.6, 4.1, 2.1, up * .3, 0, TAU); ctx.fill(); ctx.fillStyle = i % 3 ? '#7fae4a' : '#a5c860'; ctx.beginPath(); ctx.ellipse(3.6, up * 1.6, 3.3, 1.4, up * .3, 0, TAU); ctx.fill(); ctx.restore(); }
 }

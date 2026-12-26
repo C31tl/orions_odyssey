@@ -205,14 +205,14 @@ function updatePlay__showdown(previous, dt) {
     boss.dir = p.x < boss.x + boss.w / 2 ? -1 : 1;
     BH.wait = Math.max(BH.wait, 2.5);
     metBosses.add(bossKey());
-    Sound.play('roar'); shake(9);
+    Sound.arrival(boss, S.card.dur); shake(9);
   }
   if (!S.rage && S.seen && !S.card && boss.hp > 0 && boss.hp <= boss.maxHp / 2) {
     S.rage = true; S.ring = 0;
     boss.inv = Math.max(boss.inv, 1.2);
     boss.rest(1.1);
     G.shots = G.shots.filter(s => s.friendly);
-    Sound.play('roar'); shake(14);
+    Sound.cry(boss.kind, .55, 1.3); Sound.play('slam'); shake(14);
     burst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ff5c74', 50, 210);
   }
 }
@@ -412,8 +412,6 @@ function Player_tryPossess__smooth(previous) {
 function Player_draw__smooth(previous) {
   if (this !== G.player) { previous.call(this); return; }
   const cx = this.x + this.w / 2, by = this.y + this.h;
-  if (this.seenDir !== this.dir) { if (this.seenDir !== undefined) this.turnedAt = this.t; this.seenDir = this.dir; }
-  const turn = clamp((this.t - (this.turnedAt === undefined ? -9 : this.turnedAt)) / .12, 0, 1);
   const tilt = this.onGround || this.inWater || this.climbing || G.warp ? 0 : clamp(this.vx * .0007, -.14, .14);
   this.lean = lerp(this.lean || 0, tilt, .25);
   let ox = 0, oy = 0, size = 1;
@@ -434,8 +432,8 @@ function Player_draw__smooth(previous) {
   if (G.finishTimer > 0) oy -= Math.abs(Math.sin(G.finishTimer * 8)) * 7;      // a little victory hop
   ctx.save();
   ctx.translate(cx + ox, by + oy);
-  ctx.rotate(this.lean);
-  ctx.scale(size * (.6 + .4 * turn), size);
+  ctx.rotate(this.lean + turnPose(this).lean);
+  ctx.scale(size, size);
   ctx.translate(-cx, -by);
   previous.call(this);
   ctx.restore();

@@ -45,6 +45,7 @@ Object.assign(Sound, {
   play(name) {
     if (!this.ac || this.ac.state !== 'running') return;
     if (name === 'logo') { this.playLogo(); return; }
+    if (name.startsWith('cry:')) { this.cry(name.slice(4), .6, 1.2); return; }
     const fx = SFX[name], now = this.ac.currentTime;
     if (!fx || now - (this.last[name] === undefined ? -1 : this.last[name]) < .035) return;   // no stacking the same hit
     this.last[name] = now;

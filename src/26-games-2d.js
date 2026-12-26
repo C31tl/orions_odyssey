@@ -126,7 +126,7 @@ GAMES[0] = {
     const p = g.p;
     if (g.boost > 0) for (let k = 1; k < 5; k++) { ctx.globalAlpha = .5 - k * .1; drawAnimal('bird', p.x - c - k * 9, p.y - p.vy * k * .01, 1.25, false, t, 'orion', true); } ctx.globalAlpha = 1;
     if (g.dive > 0) { ctx.save(); ctx.translate(p.x - c, p.y - 9); ctx.rotate(.6); drawAnimal('bird', 0, 9, 1.25, false, t, 'orion', false); ctx.restore(); }
-    else drawHero('bird', p, c, t, true);
+    else { p.shade = v.gy + 8; drawHero('bird', p, c, t, true); }
     for (const r of g.rings) ring(r, true);
     drawBits(c);
   }
@@ -217,12 +217,13 @@ GAMES[1] = {
         ctx.fillStyle = '#2b1b30'; ctx.fillRect(x, gy - 28, o.w, 14); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x + 1, gy - 27, o.w - 2, 12); ctx.fillStyle = '#6e4424'; for (let i = 4; i < o.w - 6; i += 11) ctx.fillRect(x + i, gy - 22, 6, 2);
         for (let k = 0; k < 4; k++) disc(ctx, x + 6 + k * (o.w - 12) / 3, gy - 30 - (k % 2) * 4, 10, 8, k % 2 ? '#6f9230' : '#86aa38');
       }
-      else if (o.kind === 'elephant') drawAnimal('elephant', x, gy, 1.85, true, t, 'evil', true);
+      else if (o.kind === 'elephant') castFlat('elephant', x, gy, 1.85, true, t, true, gy), drawAnimal('elephant', x, gy, 1.85, true, t, 'evil', true);
       else { ctx.save(); ctx.translate(x, gy - 11); ctx.rotate(-o.x / 11); outlineCircle(0, 0, 10, '#8a7870'); ctx.fillStyle = '#6a5a5a'; ctx.fillRect(-6, -4, 5, 4); ctx.fillRect(2, 2, 5, 4); ctx.fillRect(1, -7, 3, 3); ctx.restore(); }
     }
     for (let i = 0; i < 3; i++) drawBuffalo({ x: 34 - MINI.hearts * 14 - i * 20 + Math.sin(t * 3 + i) * 3, y: gy - 17 - Math.abs(Math.sin(t * 8 + i * 2)) * 3 }, t + i * .13);
     const p = g.p;
     if (g.rush > 0 || g.air > 0) for (let k = 1; k < 5; k++) { ctx.globalAlpha = .45 - k * .09; drawAnimal('cheetah', p.x - c - k * 10, p.y, 1.25, false, t, 'orion', true); } ctx.globalAlpha = 1;
+    p.shade = x => (g.gaps || []).some(q => x + c > q.x && x + c < q.x + q.w) ? null : gy;
     drawHero('cheetah', p, c, t * 1.8, p.onGround && g.slide <= 0, g.slide > 0 ? .55 : 1);
     if (p.onGround && Math.random() < .3) burst2(p.x - 12, p.y - 2, '#e8c890', 1, 30);
     drawBits(c);
@@ -620,7 +621,7 @@ GAMES[4] = {
     for (const o of g.foes) {
       if (o.born > 0 && o.kind === 'weed') { if (Math.floor(t * 8) % 2) text(o.x < 0 ? '! \u25b6' : '\u25c0 !', o.x < 0 ? 16 : v.w - 16, gy - 26, 11, '#ff5a2a', 'center'); continue; }
       if (o.born > 0) { if (Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) disc(ctx, o.x + k * 4, o.y - 2, 2, 2, '#f0d098'); continue; }
-      if (o.kind === 'scorp') drawAnimal('scorpion', o.x, o.y, 1.15, o.v < 0, t, 'evil', true);
+      if (o.kind === 'scorp') castFlat('scorpion', o.x, o.y, 1.15, o.v < 0, t, true, gy), drawAnimal('scorpion', o.x, o.y, 1.15, o.v < 0, t, 'evil', true);
       else { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.x / 9); ctx.strokeStyle = '#7a5428'; ctx.lineWidth = 1.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 0, 9, 4 + k, k * .8, 0, TAU); ctx.stroke(); } ctx.restore(); }
     }
     const blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;
@@ -632,7 +633,7 @@ GAMES[4] = {
       }
       for (let i = seg.length - 1; i >= 0; i--) { const s = seg[i], r = 4.6 - 2.6 * i / Math.max(8, g.len); outlineCircle(s.x, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, r, g.hot > 0 ? (i % 2 ? '#ff7a2a' : '#ffd23f') : i % 2 ? '#5cb338' : '#3f8a22'); if (i % 2 === 0) { ctx.fillStyle = '#e9f5a1'; ctx.fillRect(s.x - 1, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, 2, 2); } }
     }
-    drawHero('snake', p, 0, t, Math.abs(p.vx) > 8);
+    p.shade = gy; drawHero('snake', p, 0, t, Math.abs(p.vx) > 8);
     if (g.strike > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(p.x + p.dir * 10, p.y - 8 + k * 5); ctx.lineTo(p.x + p.dir * 22, p.y - 8 + k * 7); ctx.stroke(); } }
     drawBits(0);
     if (st === 1) { darken('rgba(196,144,96,.28)', v); ctx.fillStyle = 'rgba(255,225,170,.5)'; for (let i = 0; i < 44; i++) ctx.fillRect((hash2(i, 1) * v.w + t * (220 + i * 5)) % v.w, hash2(i, 3) * v.h, 4 + hash2(i, 4) * 12, 1); }

@@ -937,14 +937,11 @@ const SETS = [
   },
   draw(s, t) {
     const rail = GY - 4;
-    ctx.fillStyle = '#9aa0b0';
-    for (let x = s.x0c - 8; x < s.end + 8; x += 4) if (!s.gaps.some(g => Math.abs(x - g) < 17)) { ctx.fillRect(x, rail + 4, 4, 2); if ((x | 0) % 16 < 4) { ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x, rail + 6, 3, 40); ctx.fillStyle = '#9aa0b0'; } }
-    for (const x of s.rocks) { disc(ctx, x, rail - 3, 8, 8, '#6a5a50'); disc(ctx, x - 2, rail - 5, 3, 3, '#a89078'); }
+    drawTrestle(s, rail);
   },
   front(s) {
     const c = s.cart, y = GY - 4 + c.y;
-    ctx.fillStyle = '#3a3848'; ctx.fillRect(c.x - 13, y - 11, 26, 12); ctx.fillStyle = '#a8743c'; ctx.fillRect(c.x - 15, y - 13, 30, 4);
-    disc(ctx, c.x - 8, y + 2, 4, 4, '#1a1a24'); disc(ctx, c.x + 8, y + 2, 4, 4, '#1a1a24');
+    drawCart(c.x, y);
   } },
 { key: 'balloon', name: 'Balloon Drift', line: 'Catch the balloon. Hold Jump to rise, steer clear of the thorn balls.', mk: '34', w: 42,
   make(g, k) {
@@ -969,15 +966,10 @@ const SETS = [
     const p = G.player;
     const at = s.b ? { x: mid(p), y: p.y - 22 } : s.wait <= 0 ? { x: s.home.x, y: s.home.y - 14 + Math.sin(t * 2) * 2 } : null;
     if (at) {
-      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(at.x, at.y + 11); ctx.lineTo(at.x, at.y + 24); ctx.stroke();
-      disc(ctx, at.x, at.y, 11, 13, '#e0364f'); disc(ctx, at.x - 4, at.y - 5, 3, 4, '#ff9aa9');
+      drawRideBalloon(at.x, at.y - 5, t); if (!s.b) drawBasket(at.x, at.y + 25);
     }
     for (const o of s.o) if (o.c === '4') {
-      const y = o.y + 8;
-      ctx.strokeStyle = 'rgba(70,60,50,.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x, GY + 48); ctx.stroke();
-      ctx.fillStyle = '#e8e0d0';
-      for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + t; ctx.fillRect(o.x + Math.cos(a) * 10 - 1.5, y + Math.sin(a) * 10 - 1.5, 3, 3); }
-      disc(ctx, o.x, y, 8, 8, '#5a2a48');
+      drawBurr(o.x, o.y + 8, t);
     }
   } },
 { key: 'flip', name: 'Upside-Down Hollow', line: 'The sky pulls both ways here. Press Jump to flip between floor and roof.', mk: '34', w: 44,
@@ -1004,12 +996,10 @@ const SETS = [
   },
   draw(s, t) {
     const a = s.x0 + 6 * T, roof = GY - 6 * T;
-    ctx.fillStyle = 'rgba(170,110,255,.10)'; ctx.fillRect(a, roof, 30 * T, 6 * T);
-    ctx.fillStyle = 'rgba(220,190,255,.5)';
-    for (let i = 0; i < 24; i++) { const x = a + hash2(i, 41) * 30 * T, y = roof + ((hash2(i, 43) * 96 + t * (i % 2 ? 34 : -34)) % 96 + 96) % 96; ctx.fillRect(x, y, 1, 3); }
+    drawFlipField(a, roof, t);
     for (const o of s.o) {
       const up = o.c === '3', y = up ? GY : roof, d = up ? -1 : 1;
-      poly(ctx, [[o.x - 8, y], [o.x - 4, y + d * 9], [o.x, y]], '#d7c7f5'); poly(ctx, [[o.x, y], [o.x + 4, y + d * 9], [o.x + 8, y]], '#b79ce8');
+      drawFlipCrystal(o.x, y, d);
     }
   } },
 { key: 'swap', name: 'Switch Stones', line: 'Every jump swaps which stones are real: red, then blue.', mk: '34', w: 46,
@@ -1034,11 +1024,7 @@ const SETS = [
     if (p.onGround && mid(p) < s.x0 + 6 * T) s.tog = 0;
   },
   plat(m) { m.on = m.c === (SIG.s.tog ? '4' : '3'); },
-  look(m) {
-    const col = m.c === '3' ? ['#e0495f', '#ff9aa9'] : ['#3f86e0', '#9ad0ff'];
-    if (m.on) { ctx.fillStyle = col[0]; ctx.fillRect(m.x, m.y, m.w, 10); ctx.fillStyle = col[1]; ctx.fillRect(m.x, m.y, m.w, 3); ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 8; x < m.w - 3; x += 12) ctx.fillRect(m.x + x, m.y + 4, 2, 6); }
-    else { ctx.strokeStyle = col[0]; ctx.globalAlpha = .65; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(m.x + .5, m.y + .5, m.w - 1, 9); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-  } },
+  look(m) { drawSwapStone(m); } },
 { key: 'giant', name: 'Spirit Berry', line: 'Eat the glowing berry, then charge straight through the old ruins!', mk: '34', w: 46,
   make(g, k) {
     g.put(7, 1, '3');
@@ -1064,8 +1050,7 @@ const SETS = [
   draw(s, t) {
     for (const o of sigObjs('4')) {
       if (o.gone) continue;
-      ctx.fillStyle = '#8d8270'; ctx.fillRect(o.x - 8, o.y, 16, 16); ctx.fillStyle = '#b3a88f'; ctx.fillRect(o.x - 8, o.y, 16, 3);
-      ctx.fillStyle = '#5c5346'; ctx.fillRect(o.x - 8, o.y + 8, 16, 1); ctx.fillRect(o.x + (o.ty % 2 ? -2 : 3), o.y + 3, 1, 5); ctx.fillRect(o.x + (o.ty % 2 ? 4 : -4), o.y + 9, 1, 7);
+      drawRuin(o.x - 8, o.y, o.tx, o.ty);
     }
     const b = sigObjs('3')[0];
     if (!s.ate) { const y = b.y + 6 + Math.sin(t * 3) * 3; disc(ctx, b.x, y, 13 + Math.sin(t * 5) * 2, 13 + Math.sin(t * 5) * 2, 'rgba(255,120,200,.25)'); disc(ctx, b.x - 3, y + 2, 6, 6, '#d92f86'); disc(ctx, b.x + 4, y + 1, 5, 5, '#ff5fb0'); disc(ctx, b.x, y - 4, 5, 5, '#f0479c'); ctx.fillStyle = '#4a8238'; ctx.fillRect(b.x - 1, y - 13, 2, 5); disc(ctx, b.x + 4, y - 11, 4, 2, '#63a845'); }
@@ -1090,9 +1075,7 @@ const SETS = [
   draw(s) {
     for (const o of s.o) {
       const a = this.at(s, o), q = (o.sq || 0) * 4;
-      postTo(a.x, a.y + 4, '#d8cdb0');
-      disc(ctx, a.x, a.y, 15 + q, 11 - q * .6, '#6a2f9a'); disc(ctx, a.x, a.y - 2, 13 + q, 8 - q * .6, '#a45fd6');
-      for (const dx of [-7, 0, 7]) disc(ctx, a.x + dx, a.y - 4, 2, 1.6, '#ffe45c');
+      drawToadstool(a.x, a.y, q);
     }
   } }
 ];

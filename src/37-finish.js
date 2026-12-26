@@ -104,7 +104,6 @@ function drawBehindPowers(p) {
 /* Spirit Shield: three leaves of light circling him. They go behind him and come round in front. */
 function drawShieldLeaves(p, front) {
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2 + 1, leaf = bit('leaf', LEAF, { o: '#1b5d92' });
-  if (!front) softGlow(cx, cy, 26, '#7fe0ff', .42 + Math.sin(G.time * 3) * .06);
   for (let i = 0; i < 3; i++) {
     const a = G.time * 2.3 + i * TAU / 3, z = Math.sin(a); if (z > 0 !== front) continue;
     const x = cx + Math.cos(a) * 19, y = cy + z * 5 + Math.sin(G.time * 4 + i) * 1.2 + 5;

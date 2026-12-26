@@ -166,6 +166,8 @@ const SEG = {
 /* ---------- ability gates: many shapes of each kind ---------- */
 function tallWall(g, x, n, from) { for (let h = from || 1; h <= 14; h++) g.run(x, h, n, '#'); }
 
+function switchDoor(g, x, tall) { tallWall(g, x, 2, tall + 1); for (let h = 1; h <= tall; h++) g.run(x, h, 2, 'D'); }
+
 const GATE_SHAPES = {
   /* for great jumpers, and for the giraffe's neck */
   wall: [
@@ -210,13 +212,20 @@ const GATE_SHAPES = {
     [36, g => { tallWall(g, 10, 18, 4); for (let h = 1; h <= 3; h++) g.run(22, h, 3, 'B'); g.coins(13, 2, 6); g.put(18, 1, 'e'); }],
     [34, g => { tallWall(g, 12, 3, 6); for (let h = 1; h <= 5; h++) g.run(12, h, 3, 'B'); g.plat(7, 3, 3); g.coins(7, 5, 3); g.coins(20, 2, 4); }]
   ],
+  /* a crystal is never just standing by the road: it takes a climb, a drop, a jump shot or a clear line */
   switch: [
-    [34, g => { g.put(14, 2, 'S'); g.run(13, 1, 3, '#'); tallWall(g, 24, 2, 4); for (let h = 1; h <= 3; h++) g.run(24, h, 2, 'D'); g.coins(29, 3, 3); }],
-    [36, g => { g.pit(12, 4); g.put(19, 2, 'S'); g.put(19, 1, '#'); tallWall(g, 25, 2, 4); for (let h = 1; h <= 3; h++) g.run(25, h, 2, 'D'); g.plat(13, 1, 2); g.coins(13, 3, 2); }],
-    [36, g => { g.run(11, 1, 3, '^'); g.put(16, 2, 'S'); g.put(16, 1, '#'); tallWall(g, 22, 2, 4); for (let h = 1; h <= 3; h++) g.run(22, h, 2, 'D'); g.coins(28, 3, 3); }],
-    [36, g => { g.hill(9, 3, 1); g.hill(12, 6, 2); g.put(16, 4, 'S'); g.put(16, 3, '#'); tallWall(g, 25, 2, 4); for (let h = 1; h <= 3; h++) g.run(25, h, 2, 'D'); g.coins(20, 3, 3); }],
-    [40, g => { g.put(12, 2, 'S'); g.put(12, 1, '#'); tallWall(g, 17, 2, 4); for (let h = 1; h <= 3; h++) g.run(17, h, 2, 'D'); g.put(26, 2, 'S'); g.put(26, 1, '#'); tallWall(g, 31, 2, 4); for (let h = 1; h <= 3; h++) g.run(31, h, 2, 'D'); g.coins(21, 2, 3); }],
-    [34, g => { g.plat(9, 3, 3); g.put(17, 2, 'S'); g.put(17, 1, '#'); tallWall(g, 23, 2, 4); for (let h = 1; h <= 3; h++) g.run(23, h, 2, 'D'); g.coins(9, 5, 3); g.coins(27, 3, 3); }]
+    /* on a high shelf beyond a bed of thorns: climb to its height first */
+    [40, g => { g.plat(8, 3, 3); g.plat(12, 5, 3); g.run(16, 1, 5, '^'); g.plat(21, 5, 3); g.put(22, 6, 'S'); switchDoor(g, 31, 3); g.coins(12, 7, 3); g.coins(35, 2, 3); }],
+    /* across a wide pit, behind a wall: only a shot in mid-jump clears the top */
+    [42, g => { g.hill(10, 3, 2); g.pit(13, 5); g.plat(14, 3, 2); g.hill(20, 1, 3); g.plat(23, 4, 3); g.put(24, 5, 'S'); g.put(22, 5, '#'); g.put(22, 4, '#'); switchDoor(g, 33, 3); g.coins(14, 5, 2); g.coins(37, 2, 3); }],
+    /* in a slot under the ceiling: line up with the gap */
+    [42, g => { g.plat(9, 3, 3); g.hill(13, 4, 5); for (let h = 8; h <= 14; h++) g.run(20, h, 6, '#'); g.put(24, 7, 'S'); g.run(20, 6, 6, '#'); g.run(20, 5, 6, '#'); g.coins(14, 7, 3); switchDoor(g, 33, 3); g.coins(37, 2, 3); }],
+    /* up a staircase and back over your shoulder */
+    [42, g => { g.put(11, 7, 'S'); g.plat(10, 6, 3); g.plat(15, 3, 3); g.plat(19, 5, 3); g.plat(23, 7, 3); g.run(14, 1, 9, '^'); g.coins(23, 9, 3); switchDoor(g, 33, 3); g.coins(37, 2, 3); }],
+    /* two of them: the first over a pit, the second on a high shelf */
+    [54, g => { g.hill(8, 3, 2); g.pit(11, 4); g.plat(17, 4, 3); g.put(18, 5, 'S'); switchDoor(g, 23, 3); g.plat(28, 3, 3); g.plat(32, 5, 3); g.run(28, 1, 8, '^'); for (let h = 8; h <= 14; h++) g.put(38, h, '#'); g.run(37, 5, 2, '#'); g.put(38, 6, 'S'); g.coins(32, 7, 3); switchDoor(g, 45, 3); g.coins(49, 2, 3); }],
+    /* sunk in a well beside the road: drop to the ledge, shoot, climb out */
+    [42, g => { g.hill(9, 2, 3); g.hill(11, 9, 6); for (const x of [14, 15, 16]) for (let h = 4; h <= 6; h++) g.put(x, h, ' '); g.put(17, 4, 'S'); g.coins(14, 5, 2); g.plat(21, 3, 2); switchDoor(g, 33, 3); g.coins(37, 2, 3); }]
   ],
   tunnel: [
     [30, g => { tallWall(g, 11, 9, 2); g.coins(12, 1, 3); g.coins(23, 2, 3); }],
@@ -262,6 +271,7 @@ function gateChunk(type, n, animal, hard) {
 function gateHint(type, animal) {
   const m = DeviceInfo.mobile, name = ANIMALS[animal].name;
   if (animal === 'giraffe') return m ? 'Too high to jump! Hold attack to stretch your neck, let go when the ledge glows.' : 'Too high to jump! Hold [Z] to stretch your neck, let go when the ledge glows.';
+  if (type === 'switch') return 'A crystal holds this gate shut. Find a clear line and ' + (m ? 'throw' : 'throw with [Z]') + '. Hold Up to throw higher.';
   if (type === 'tunnel') return animal === 'snake' ? 'A very narrow gap. The snake can slither through.' : m ? 'A very narrow gap. Become the penguin and tap its button to slide.' : 'A very narrow gap. Become the penguin and press [Z] to slide.';
   return GATES[type].hint;
 }
@@ -427,47 +437,6 @@ function silkThreads(x, i, color, t) {             // how real glow worms hang: 
   }
 }
 
-function drawCave(b, camX, t) {
-  const c = CAVES[b.cave];
-  ctx.save();
-  ctx.translate(-OX, -OY);
-  const g = ctx.createLinearGradient(0, 0, 0, VH);
-  g.addColorStop(0, c.wall[0]); g.addColorStop(1, c.wall[1]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-  const each = (gap, par, fn) => { const s = camX * par; for (let i = Math.floor(s / gap) - 1; i * gap - s < VW + gap; i++) fn(i * gap - s, Math.abs(i)); };
-  if (b.cave === 'tomb') {
-    ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.5;
-    for (let row = 0, y = 0; y < VH; row++, y += 26) each(52, .2, x => ctx.strokeRect(x + (row % 2) * 26, y, 52, 26));
-    each(150, .35, (x, i) => {
-      ctx.fillStyle = c.stone; ctx.fillRect(x, 0, 28, VH); ctx.fillRect(x - 6, 26, 40, 10); ctx.fillRect(x - 6, VH - 46, 40, 14);
-      ctx.fillStyle = '#c9a45a'; for (let y = 52; y < VH - 60; y += 22) { const k = (i + y) % 3; if (k === 0) { disc(ctx, x + 14, y, 5, 5, '#c9a45a'); ctx.fillRect(x + 13, y + 4, 2, 8); } else if (k === 1) poly(ctx, [[x + 7, y + 8], [x + 14, y - 5], [x + 21, y + 8]], '#c9a45a'); else { ctx.fillRect(x + 7, y, 14, 3); ctx.fillRect(x + 12, y - 5, 4, 14); } }
-      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(x + 72, 96, 5, 22); softGlow(x + 74, 92, 16, '#ff9a3c', .55 + Math.sin(t * 9 + i) * .15);
-    });
-  } else {
-    each(70, .15, (x, i) => { for (let k = 0; k < 7; k++) disc(ctx, x + hash2(i, k) * 70, hash2(k, i + 3) * VH, 14 + hash2(i + k, 5) * 24, 10 + hash2(i + k, 6) * 16, 'rgba(0,0,0,.22)'); });
-    if (b.cave === 'serpent') each(230, .3, (x, i) => {
-      ctx.strokeStyle = c.stone; ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.beginPath();
-      for (let k = 0; k <= 12; k++) { const px = x + k * 17, py = VH * .46 + Math.sin(k * .9 + i) * 42; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-      ctx.stroke();
-      for (let k = 1; k < 12; k++) disc(ctx, x + k * 17, VH * .46 + Math.sin(k * .9 + i) * 42, 5, 7, '#b8904c');
-      const hx = x + 216, hy = VH * .46 + Math.sin(12 * .9 + i) * 42; disc(ctx, hx, hy, 19, 14, c.hang); disc(ctx, hx + 6, hy - 4, 3, 3, '#c6ff6b');
-    });
-    if (b.cave === 'hollow') each(64, .3, (x, i) => { ctx.fillStyle = c.stone; ctx.fillRect(x, 0, 16 + hash2(i, 1) * 14, VH); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x + 6, 0, 3, VH);
-      if (i % 2 === 0) silkThreads(x + 24, i, c.glow, t); });
-    if (b.cave === 'burrow') {
-      each(120, .3, (x, i) => { disc(ctx, x + 40, 90 + hash2(i, 2) * 90, 26, 19, '#140a08'); disc(ctx, x + 40, 93 + hash2(i, 2) * 90, 20, 13, '#0a0504'); });
-      each(190, .4, (x, i) => { ctx.strokeStyle = '#d8ccb0'; ctx.lineWidth = 4; const y = 150 + hash2(i, 4) * 60; ctx.beginPath(); ctx.moveTo(x + 100, y); ctx.lineTo(x + 130, y - 9); ctx.stroke(); for (const [dx, dy] of [[100, 0], [130, -9]]) { disc(ctx, x + dx, y + dy - 3, 4, 4, '#d8ccb0'); disc(ctx, x + dx, y + dy + 3, 4, 4, '#d8ccb0'); } });
-    }
-    each(46, .45, (x, i) => {
-      const h = 18 + hash2(i, 8) * 52;
-      if (b.cave === 'burrow') { ctx.strokeStyle = c.hang; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.bezierCurveTo(x - 9, h * .5, x + 12, h * .8, x + Math.sin(t + i) * 3, h + 26); ctx.moveTo(x, h * .5); ctx.lineTo(x + 14, h * .9); ctx.stroke(); }
-      else poly(ctx, [[x - 13, 0], [x + 13, 0], [x + 2, h + 24]], c.hang);
-      poly(ctx, [[x + 6, VH], [x + 21, VH - 34 - hash2(i, 9) * 46], [x + 38, VH]], c.stone);
-    });
-  }
-  ctx.restore();
-}
-
 function drawBackground__scenery(previous, b, camX, camY, t) {
   if (b.cave) { drawCave(b, camX, t); return; }
   previous(b, camX, camY, t);
@@ -482,6 +451,10 @@ function drawDesertCycle__scenery(previous) { if (!G.biome || !G.biome.cave) pre
 
 function drawDarkness__caveDark(previous, alpha) {
   if (alpha < .6) return previous(alpha);       // dusk is only dim
+  if (!G.boss) {                                  // where a cave opens to the sky, the sun comes in
+    const p = mid(G.player), open = (G.level.places || []).reduce((k, q) => PLACES[q.kind].sky ? Math.max(k, clamp(Math.min(p - q.a * T, q.b * T - p) / 70 + .5, 0, 1)) : k, 0);
+    if (open >= 1) return; if (open > 0) ctx.globalAlpha = 1 - open;
+  }
   darkCanvas = darkCanvas || document.createElement('canvas');
   const w = Math.ceil(VW), h = Math.ceil(VH);
   if (darkCanvas.width !== w || darkCanvas.height !== h) { darkCanvas.width = w; darkCanvas.height = h; }

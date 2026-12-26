@@ -211,15 +211,9 @@ function drawTiles(t) {
         case '%': {
           const s = G.tileState[tileKey(tx, ty)];
           if (s && s.t >= 0.55) {
-            ctx.strokeStyle = 'rgba(255,255,255,.2)';
-            ctx.strokeRect(x + 1.5, y + 1.5, T - 3, 4);
+            ctx.globalAlpha = .3; ctx.fillStyle = stuff().rock[1]; for (let i = 0; i < 4; i++) ctx.fillRect(x + 2 + hash2(tx, i) * 12, y + 2 + hash2(i, tx) * 7, 2, 2); ctx.globalAlpha = 1;
           } else {
-            const j = s ? Math.sin(s.t * 70) * 1.2 : 0;
-            ctx.fillStyle = '#c99a5b';
-            ctx.fillRect(x + j, y, T, 6);
-            ctx.fillStyle = '#7b5629';
-            ctx.fillRect(x + 4 + j, y + 1, 2, 4);
-            ctx.fillRect(x + 11 + j, y + 2, 2, 4);
+            drawCrumble(x + (s ? Math.sin(s.t * 70) * 1.2 : 0), y, tx, ty);
           }
           break;
         }
@@ -335,6 +329,7 @@ function drawPlay() {
   drawMechanisms(t);
   for (const s of G.shrines) s.draw();
   for (const m of G.movers) m.draw();
+  drawShadows();
   for (const it of G.items) {
     const bob = Math.sin(it.t * 3) * 2;
     if (it.kind === 'coin') drawCoin(it.x, it.y + bob, it.t);
@@ -1126,18 +1121,24 @@ function paintBackground(b, camX, camY, t, pad) {
   ctx.restore();
 }
 
+/* a bird far off: body, tail and jointed wings. It beats a few times, then rides the air. */
+function farBird(x, y, s, t, seed, color, dir = 1) {
+  const cycle = (t * .42 + seed * .37) % 1, rate = 8.4 + (seed % 3) * .6, beat = clamp(Math.min((.62 - cycle) / .1, cycle / .06), 0, 1), ph = t * rate + seed * 1.7;
+  const arm = lerp(.34 + Math.sin(t * 1.1 + seed) * .06, .22 + Math.sin(ph) * .86, beat), hand = lerp(.08, Math.sin(ph - 1.05) * 1.05 - .12, beat), fold = 1 - beat * Math.max(0, Math.cos(ph)) * .24;
+  ctx.save(); ctx.translate(x, y - beat * Math.sin(ph - .5) * .7 * s); ctx.scale(s * dir, s); ctx.rotate(Math.sin(t * .6 + seed) * .07 - .04); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(3.5, -.3); ctx.quadraticCurveTo(1.6, -1.2, -1.2, -.7); ctx.lineTo(-3.9, -1); ctx.lineTo(-3.5, 0); ctx.lineTo(-3.9, .8); ctx.lineTo(-1, .75); ctx.quadraticCurveTo(1.8, 1, 3.5, -.3); ctx.fill();
+  for (const [d, len] of [[-1, 1], [1, .84]]) {
+    const wx = d * 3.7 * Math.cos(arm) * len * fold - .3, wy = -3.7 * Math.sin(arm) * len, tx = wx + d * 5.4 * Math.cos(hand) * len * fold - 1.3, ty = wy - 5.4 * Math.sin(hand) * len;
+    ctx.beginPath(); ctx.moveTo(1.1, -.5); ctx.quadraticCurveTo(wx * .5 + .9, wy * .72 - .5, wx + .5, wy - .35); ctx.quadraticCurveTo((wx + tx) / 2 + .35, (wy + ty) / 2 - .5, tx, ty); ctx.quadraticCurveTo((wx + tx) / 2 - .5, (wy + ty) / 2 + 1, wx - .8, wy + 1.1); ctx.quadraticCurveTo(wx * .4 - .8, wy * .4 + 1.1, -1.2, .2); ctx.fill();
+  }
+  ctx.restore();
+}
+/* a loose skein: each keeps its own time and drifts about its place */
+const SKEIN = [[0, 0, 1], [-15, 7, .92], [-17, -8, .9], [-33, 13, .84], [-31, -17, .86], [-52, 21, .78], [-74, -9, .7]];
 function drawBirds(key, camX, t) {
   if (key !== 'grass' && key !== 'savanna' && key !== 'desert') return;
-  ctx.strokeStyle = key === 'grass' ? 'rgba(50,70,120,.7)' : 'rgba(60,20,45,.7)';
-  ctx.lineWidth = 1.1;
-  const span = W + 300;
-  const lead = ((t * 14 - camX * .05) % span + span) % span - 90;
-  for (let i = 0; i < 5; i++) {
-    const x = lead - Math.abs(i - 2) * 13 - i * 2, y = 58 + (i - 2) * 7 + Math.sin(t + i) * 2;
-    const f = Math.sin(t * 6 + i) * 3;
-    ctx.beginPath(); ctx.moveTo(x - 5, y - f); ctx.quadraticCurveTo(x - 2, y - 1, x, y + 1);
-    ctx.quadraticCurveTo(x + 2, y - 1, x + 5, y - f); ctx.stroke();
-  }
+  const color = key === 'grass' ? 'rgba(52,66,104,.78)' : 'rgba(66,30,48,.74)', span = VW + 420, lead = ((t * 11 - camX * .05) % span + span) % span - 110 - OX, rise = Math.sin(lead * .009) * 12;
+  SKEIN.forEach(([dx, dy, s], i) => farBird(lead + dx + Math.sin(t * .37 + i * 2.1) * 3.4, 60 + rise + dy + Math.sin(t * .53 + i * 1.3) * 3, s * .92, t, i * 2.3 + 1, color));
 }
 
 function drawWindmill(x, y, t) {

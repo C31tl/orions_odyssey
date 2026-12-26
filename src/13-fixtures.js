@@ -280,15 +280,7 @@ function drawFeatureTile(ch, tx, ty, t) {
   } else if (ch === '<' || ch === '>') {
     drawCurrent(ch === '>' ? 1 : -1, x, y, tx, t);
   } else if (ch === '1' || ch === '2') {
-    const col = ch === '1' ? '255,120,170' : '90,210,255';
-    if (beatOn(ch)) {
-      const ending = beatLeft(ch) < 0.6 && Math.floor(t * 10) % 2;
-      ctx.fillStyle = 'rgba(' + col + ',' + (ending ? 0.45 : 1) + ')'; ctx.fillRect(x, y, T, 7);
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x + 1, y + 1, T - 2, 2);
-    } else {
-      ctx.strokeStyle = 'rgba(' + col + ',.55)'; ctx.lineWidth = 1;
-      ctx.strokeRect(x + 1.5, y + 0.5, T - 3, 6);
-    }
+    drawLightPane(x, y, tx, ty, ch, beatOn(ch) && !(beatLeft(ch) < .6 && Math.floor(t * 10) % 2), t);
   } else if (ch === 'n') {
     const left = (G.moonLit[tileKey(tx, ty)] || 0) - G.time;
     if (left > 0 && (left > 1.5 || Math.floor(t * 9) % 2)) {

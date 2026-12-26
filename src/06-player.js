@@ -95,7 +95,7 @@ class Player {
     this.morph = 0.5;
     if (!silent) {
       burst(this.x + w / 2, this.y + h / 2, form ? '#3df5ff' : '#ffcf4d', 28, 150);
-      Sound.play(form ? 'possess' : 'release');
+      Sound.play(form ? 'possess' : 'release'); if (form) setTimeout(() => Sound.cry(form, 1, .55), 260);
     }
     return true;
   }
@@ -395,7 +395,7 @@ class Player {
       this.vx = approach(this.vx, dir * maxSpeed, accel * dt);
       let g = GRAV;
       if (this.springing || this.riding || this.inWind) this.leapt = false;
-      if (this.leapt) g *= high && jumpKey ? arc.hang : this.vy < 0 ? arc.up : arc.down;
+      if (this.leapt) g *= arcPull(arc, this.vy, jumpKey); else if (this.form && a.flaps && this.vy > 0) g *= lerp(1, arc.down, clamp(this.vy / 60, 0, 1));   // wings fall as softly after a flap as after a hop
       const canGlide = (this.form && a.glide) || Save.upgrades.cloak;
       this.vy += g * dt;
       this.flapping = false;
@@ -410,8 +410,9 @@ class Player {
           Sound.play('flap');
           burst(this.x + this.w / 2, this.y + this.h, '#f3e6cf', 4, 40);
         }
-      } else if (canGlide && jumpKey && this.vy > 70) this.vy = 70;
-      else if (arc.tail && jumpKey && this.vy > arc.tail) this.vy = arc.tail;
+      } else if (jumpKey && this.vy > 0 && (canGlide || arc.tail)) {      // the air takes the weight little by little
+        const cap = canGlide ? 78 : arc.tail; this.vy -= g * dt * Math.min(1, this.vy / cap); if (this.vy > cap) this.vy = approach(this.vy, cap, 2200 * dt);
+      }
       this.cling = clingWall(this, dir);
       if (this.cling && this.vy > 24) { this.vy = 24; this.leapt = false; this.grip -= dt * .5; }
       if (!jumpKey && this.vy < -120 && !this.springing) this.vy += g * dt * 0.9;
@@ -577,28 +578,27 @@ class Player {
     if (this.inv > 0 && !(this.starTime > 0) && Math.floor(this.t * 16) % 2 && this.morph <= 0) return;
     const cx = this.x + this.w / 2, by = this.y + this.h + 1;
     const moving = Math.abs(this.vx) > 20;
-    const sx = 1 + this.squash * 0.6, sy = 1 - this.squash * 0.6;
+    const q = turnPose(this), sx = (1 + this.squash * 0.6) * q.w, sy = (1 - this.squash * 0.6) * q.h;
     drawBehindPowers(this);
     if (this.form) {
       const a = this.stats;
-      softGlow(cx, this.y + this.h / 2, 21 + Math.sin(this.t * 4) * 1.5, '#3df5ff', .32);          // the spirit within, a soft light rather than a bubble
       let scx = sx, scy = sy;
       if (this.sliding || this.tuck) {
-        scx = 1.25;
+        scx = 1.25 * q.w;
         scy = 0.68;
       }
       if (this.form === 'owl') {
         const pose = this.onGround ? (moving ? 'walk' : 'perch') : this.flapping || this.vy < -40 ? 'flap' : 'glide';
         const frame = this.flapping ? Math.floor((this.owlFlapPhase + 0.25) * 8) % 8 : undefined;
-        drawOwl(cx, by, 1.25, this.dir < 0, this.t, 'orion', pose, frame, scx, scy);
-      } else drawAnimal(this.form, cx, by, 1.25, this.dir < 0, this.inWater ? (this.swim || 0) * .5 : this.t, 'orion', moving || this.climbing || this.inWater, scx, scy);
+        drawOwl(cx, by, 1.25, q.flip, this.t, 'orion', pose, frame, scx, scy);
+      } else drawAnimal(this.form, cx, by, 1.25, q.flip, this.inWater ? (this.swim || 0) * .5 : this.t, 'orion', moving || this.climbing || this.inWater, scx, scy);
       drawStar(cx, this.y - (this.form === 'owl' ? 11 : a.small || this.sliding ? 12 : 11), 3.5, this.t, '#ffcf4d');
     } else {
       let pose = 'idle'; const steps = strideOf(this);
       if (!this.onGround && !this.inWater) pose = 'jump';
       else if (this.inWater) pose = ['run1', 'jump', 'run2', 'jump'][Math.floor((this.swim || 0) * 2.6) % 4];     // kicking
       else if (moving) pose = walkPose(steps);
-      drawSprite(orionSprites[pose], cx + this.dir * 1, by, 1, this.dir < 0, sx, sy);
+      drawSprite(orionSprites[pose], cx + this.dir * 1, by, 1, q.flip, sx, sy);
     }
     drawBeforePowers(this);
   }

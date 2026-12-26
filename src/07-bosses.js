@@ -222,10 +222,10 @@ class Boss {
     if (this.gone) return;
     const cx = this.x + this.w / 2, by = this.y + this.h + 2;
     const dazed = this.state === 'dazed';
-    disc(ctx, cx, by - 1, this.w * .6, 3.4, 'rgba(0,0,0,.3)');
     const wob = this.state === 'charge' && this.wind > 0 ? Math.sin(this.t * 50) * 2 : 0;
     if (this.inv > 0 && Math.floor(this.t * 18) % 2) ctx.globalAlpha = 0.5;
-    drawBeast(this.kind, cx + wob, by, this.dir < 0, this.t, dazed ? 'free' : 'evil', Math.abs(this.vx) > 10, this.king, 1, dazed ? .85 : 1);
+    const q = turnPose(this, 6);
+    leaning(cx, by, q.lean * .7, () => { ctx.translate(cx, 0); ctx.scale(q.w, 1); ctx.translate(-cx, 0); drawBeast(this.kind, cx + wob, by, q.flip, this.t, dazed ? 'free' : 'evil', Math.abs(this.vx) > 10, this.king, 1, (dazed ? .85 : 1) * q.h); });
     ctx.globalAlpha = 1;
     if (dazed) {
       for (let i = 0; i < 4; i++) {

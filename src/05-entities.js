@@ -218,8 +218,9 @@ class Mover {
   update(dt) {
     this.t += dt;
     const px = this.x, py = this.y, pace = Save.settings.easy ? 1 : 1.15;
-    if (this.vertical) this.y = this.oy + Math.sin(this.t * 1.3 * pace) * 48;
-    else this.x = this.ox + Math.sin(this.t * 1.2 * pace) * 72;
+    if (!this.lane) this.lane = this.findLane();
+    const [middle, reach] = this.lane, swing = Math.sin(this.t * (this.vertical ? 1.3 : 1.2) * pace * Math.min(1.5, (this.vertical ? 48 : 72) / Math.max(reach, 1)));
+    if (this.vertical) this.y = middle + swing * reach; else this.x = middle + swing * reach;
     this.dx = this.x - px;
     this.dy = this.y - py;
     const p = G.player;
@@ -227,6 +228,12 @@ class Mover {
       if (!boxHitsSolid(p.x + this.dx, p.y, p.w, p.h)) p.x += this.dx;
       p.y = this.y - p.h - 0.01;
     }
+  }
+  /* how far it can go each way before it meets land: it turns back at the bank, never into it */
+  findLane() {
+    const far = this.vertical ? 48 : 72, clear = d => !boxHitsSolid(this.ox + (this.vertical ? 1 : d), this.oy + (this.vertical ? d : 1), this.w - (this.vertical ? 2 : 0), this.h - 2);
+    let lo = 0, hi = 0; while (lo > -far && clear(lo - 2)) lo -= 2; while (hi < far && clear(hi + 2)) hi += 2;
+    return [(this.vertical ? this.oy : this.ox) + (lo + hi) / 2, (hi - lo) / 2];
   }
   carry(p, prevBottom) {
     const inX = p.x + p.w > this.x && p.x < this.x + this.w;
@@ -506,7 +513,7 @@ class Enemy {
     this.alert = Math.max(0, (this.alert || 0) - dt);
     if (this.a.ai === 'flyer') {
       const oldX = this.x, oldY = this.y;
-      this.x += this.dir * 45 * hard * dt;
+      this.x += this.dir * 45 * hard * dt * this.gather();
       if (Math.abs(this.x - this.hx) > 72 || boxHitsSolid(this.x, this.y, this.w, this.h)) {
         this.x = oldX;
         this.turn(-this.dir);
@@ -557,6 +564,7 @@ class Enemy {
       this.rushFx = .55;
       enemyFX(this, 'dash', this.x + this.w / 2, this.y + this.h * .55, this.dir, '#ffcf66');
     }
+    if (this.onGround) this.vx *= this.gather();              // out of a turn it gathers speed instead of snapping to it
     if ((this.thrown = Math.max(0, (this.thrown || 0) - dt)) > 0 && !this.onGround) this.vx = this.dir * 120;
     const oldX = this.x;
     if (this.rest > 0) { this.rest -= dt; if (this.onGround) this.vx = 0; }
@@ -605,9 +613,8 @@ class Enemy {
     const cx = this.x + this.w / 2, by = this.y + this.h + (this.a.small ? 0 : 1);
     const dazed = this.state === 'dazed';
     if (dazed && this.daze < 1.5 && Math.floor(this.t * 10) % 2) ctx.globalAlpha = 0.55;
-    ctx.fillStyle = 'rgba(0,0,0,.22)';
-    ctx.fillRect(cx - 9, by - 1, 18, 3);
-    drawAnimal(this.kind, cx, by, 1.25, this.dir < 0, this.t, dazed ? 'free' : 'evil', !dazed && !(this.rest > 0), 1, dazed ? 0.82 : 1);
+    const q = turnPose(this, 7);
+    leaning(cx, by, q.lean, () => drawAnimal(this.kind, cx, by, 1.25, q.flip, this.t, dazed ? 'free' : 'evil', !dazed && !(this.rest > 0), q.w, (dazed ? 0.82 : 1) * q.h));
     ctx.globalAlpha = 1;
     if (dazed) {
       for (let i = 0; i < 3; i++) {
@@ -669,6 +676,8 @@ Enemy.prototype.turn = function (d) {
   this.dir = d;
   return true;
 };
+
+Enemy.prototype.gather = function () { return clamp((this.t - (this.turnedAt === undefined ? -9 : this.turnedAt)) / .32, .08, 1); };
 
 /* a hopper looks at where it will come down, not just at the next step: every tile on the way must be good ground */
 Enemy.prototype.clearHop = function (dir, reach) {

@@ -35,10 +35,19 @@ const ARCS = {
 };
 const arcOf = form => form ? ARCS[form] || ORION_ARC : ORION_ARC;
 
+/* gravity eases from rising to hanging to falling, so the path is one smooth curve with no corner at the top */
+function arcPull(arc, vy, held) {
+  const turn = clamp((vy + 45) / 90, 0, 1), base = lerp(arc.up, arc.down, turn * turn * (3 - 2 * turn));
+  if (!held) return base;
+  const k = clamp(1 - Math.abs(vy) / (arc.apex * 2), 0, 1); return lerp(base, arc.hang, k * k * (3 - 2 * k));
+}
 /* the launch speed that reaches the same height with this arc as the plain number did before */
+const launches = new Map();
 function leapSpeed(jump, arc) {
-  const h = jump * jump / (2 * GRAV), top = arc.apex * arc.apex / (2 * GRAV * arc.hang);
-  return Math.sqrt(arc.apex * arc.apex + 2 * GRAV * arc.up * Math.max(0, h - top));
+  const key = jump + ',' + arc.up + ',' + arc.down + ',' + arc.hang + ',' + arc.apex; if (launches.has(key)) return launches.get(key);
+  const h = jump * jump / (2 * GRAV); let v = 0, y = 0;
+  while (y < h && v < 900) { y += (v + 1) * 2 / (GRAV * arcPull(arc, -v - 1, true)); v += 2; }
+  launches.set(key, v); return v;
 }
 
 /* fast animals wind up into a gallop */
@@ -297,3 +306,15 @@ function drawHaze(b) {
   ctx.fillStyle = g; fillScreen();
 }
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+
+/* ---------- turning round: brake and lean, narrow through the middle, open out the other way ---------- */
+function turnPose(o, speed = 11, now = G.time) {
+  const want = o.dir < 0 ? -1 : 1, gap = now - o.turnT;
+  if (o.turnF === undefined || !(gap >= 0) || gap > .25) o.turnF = want; else o.turnF = approach(o.turnF, want, gap * speed);
+  o.turnT = now;
+  const f = o.turnF, k = 1 - Math.abs(f), going = f !== want;
+  return { flip: f === 0 ? want < 0 : f < 0, w: 1 - k * .52, h: 1 - Math.sin(Math.min(1, k * 1.2) * Math.PI) * .07, lean: going ? -want * k * .13 : 0 };
+}
+/* draw something mid-turn: it leans from its feet */
+function leaning(cx, by, lean, fn) { ctx.save(); ctx.translate(cx, by); ctx.rotate(lean); ctx.translate(-cx, -by); fn(); ctx.restore(); }

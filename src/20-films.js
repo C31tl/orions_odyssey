@@ -144,14 +144,14 @@ function drawActor(c, a) {
   const since = T - (a.landed || -9);
   if (since < .22) { const k = Math.sin(since / .22 * Math.PI); sx *= 1 + .2 * k; sy *= 1 - .22 * k; for (const d of [-1, 1]) disc(ctx, a.x + d * (10 + since * 90), a.y - 3, 6 - since * 20, 4 - since * 14, 'rgba(255,255,255,.65)'); }
   if (!a.moving && !a.hop && since >= .22) sy *= 1 + Math.sin(T * 3 + a.x * .1) * .018;       // breathing
-  const floor = !['star', 'crown', 'paws', 'dust'].includes(a.kind) && a.mode !== 'none' && a.mode !== 'shadow' && a.y > GROUND - 6;
-  if (floor && (a.kind === 'orion' || ANIMALS[a.kind] || a.kind === 'lyra' || a.kind === 'umbra')) disc(ctx, a.x, GROUND + 1, 4.5 * a.s * (a.kind === 'umbra' ? 4 : 1), 2.4, 'rgba(0,0,0,.28)');
+  if ((a.kind === 'orion' || ANIMALS[a.kind] || a.kind === 'lyra' || a.kind === 'umbra') && a.mode !== 'none' && a.mode !== 'shadow') castFlat(a.kind, a.x, a.y, a.s * (a.kind === 'umbra' ? 2.6 : 1), a.flip, T, a.moving || !!a.hop || a.pose === 'flap', GROUND);
+  a.dir = a.flip ? -1 : 1; const q = turnPose(a, 9, T), flip = q.flip; sx *= q.w; sy *= q.h;
   if (a.kind === 'orion') {
     const pose = a.hop ? 'jump' : a.moving ? walkPose(T * 17) : a.pose;
-    drawSprite(orionSprites[pose] || orionSprites.idle, a.x, a.y, a.s, a.flip, sx, sy);
+    drawSprite(orionSprites[pose] || orionSprites.idle, a.x, a.y, a.s, flip, sx, sy);
   } else if (ANIMALS[a.kind]) {
     if (a.crown && isBeast(a.kind)) drawBeast(a.kind, a.x, a.y, a.flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, true, a.s / 4 * sx, sy / sx);
-    else drawAnimal(a.kind, a.x, a.y, a.s, a.flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap', sx, sy);
+    else drawAnimal(a.kind, a.x, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap', sx, sy);
     if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
   } else if (a.kind === 'umbra') {
     drawUmbraBeast(a.x, a.y + Math.sin(T * 1.8) * 2.5 - 2, a.s * .72, { phase: a.phase || 0, t: T, look: -1, roar: a.pose === 'roar' ? Math.abs(Math.sin(T * 9)) * .6 : 0 });
@@ -330,7 +330,7 @@ function guardianFilm(b, l) {
       { say: ['Orion', line1], cam: { x: 240, z: 1 }, do: { o: { pose: 'idle' } } },
       { do: { g: enter[0] }, sfx: a.ai === 'flyer' ? 'flap' : 'whoosh', d: 1.5 },
       { do: { g: enter[1], o: { emote: '!', to: [104, GROUND], in: .35, hop: 16, face: false } }, sfx: 'thump', shake: 4, d: 1 },
-      { cam: { x: 330, y: 158, z: 1.7 }, camIn: .5, do: { g: { to: [350, GROUND], in: .5, hop: 12, face: false } }, sfx: 'roar', shake: 6, d: 1.3 },
+      { cam: { x: 330, y: 158, z: 1.7 }, camIn: .5, do: { g: { to: [350, GROUND], in: .5, hop: 12, face: false } }, sfx: 'cry:' + kind, shake: 6, d: 1.3 },
       { title: ['SHADOWED ' + a.name.toUpperCase(), 'Guardian of ' + BIOMES[b].levels[l]], cam: { x: 270, z: 1.12 }, d: 2.2 },
       { say: ['Orion', line2], cam: { x: 240, z: 1 }, do: { o: { to: [135, GROUND], in: .4, flip: false } } }
     ]
@@ -355,7 +355,7 @@ function kingFilm(kind) {
       { say: ['Orion', lines[0]], do: { o: { pose: 'idle' } } },
       { cam: { x: 345, y: 140, z: 1.5 }, do: { g: { a: 1, at: [352, GROUND + 90], to: [352, GROUND], in: 1.1, slide: true } }, sfx: 'thump', shake: 5, d: 1.5 },
       { do: { c: { at: [368, -40], to: [368, 96], in: .8, slide: true } }, sfx: 'whoosh', d: 1 },
-      { do: { g: { to: [352, GROUND], in: .55, hop: 26, face: false }, o: { emote: '!' } }, sfx: 'roar', shake: 9, d: 1.4 },
+      { do: { g: { to: [352, GROUND], in: .55, hop: 26, face: false }, o: { emote: '!' } }, sfx: 'cry:' + kind, shake: 9, d: 1.4 },
       { title: [G.boss ? G.boss.name.toUpperCase() : BIOMES[b].kingName.toUpperCase(), 'King of the ' + BIOMES[b].name], cam: { x: 265, z: 1.08 }, d: 2.3 },
       { say: ['Orion', lines[1]], cam: { x: 240, z: 1 } }
     ]

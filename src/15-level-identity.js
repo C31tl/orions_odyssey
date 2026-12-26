@@ -217,7 +217,7 @@ function drawSky(t) {
       if (k === 'bubbles') { ctx.strokeStyle = 'rgba(220,245,255,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 1.5 + c * 2, 0, TAU); ctx.stroke(); }
       else { const col = { fireflies: '255,245,140', embers: '255,150,70', spores: '180,255,170', motes: '255,240,210' }[k]; disc(ctx, x, y, 3.5, 3.5, 'rgba(' + col + ',' + on * .18 + ')'); disc(ctx, x, y, 1.2, 1.2, 'rgba(' + col + ',' + on + ')'); }
     } else if (k === 'seeds' || k === 'dust') { ctx.fillStyle = k === 'dust' ? 'rgba(235,200,140,.55)' : 'rgba(255,255,240,.75)'; ctx.fillRect(side(k === 'dust' ? -60 : -18), wrap(b * H + sway * 2, H), k === 'dust' ? 5 : 2, 1.2); }
-    else if (k === 'birds' && i < 5) { const x = side(26), y = 46 + b * 50 + Math.sin(t + i) * 6, f = Math.sin(t * 7 + i) * 2.5; ctx.strokeStyle = 'rgba(30,30,60,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 5, y - f); ctx.lineTo(x, y); ctx.lineTo(x + 5, y - f); ctx.stroke(); }
+    else if (k === 'birds' && i < 5) farBird(side(19), 46 + b * 60 + Math.sin(t * .7 + i) * 7, .8 + c * .5, t, i * 3.1 + 2, 'rgba(38,38,66,.7)', 1);
   }
   if (k === 'fog') for (let i = 0; i < 6; i++) softGlow(wrap(i * 130 - cx * .5 + t * 9, W + 200) - 100, H - 70 + Math.sin(t * .5 + i) * 10, 95, '#dfeee8', .32);
   if (k === 'aurora') for (let j = 0; j < 3; j++) {
