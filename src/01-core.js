@@ -141,10 +141,10 @@ function setTouchKey(name, down) {
 }
 
 // Each finger is tracked separately, so several buttons can be held at once.
-// A finger can also slide between Left/Right (or Up/Down) without lifting.
+// A finger can also slide between Up and Down without lifting.
 const touchPointers = new Map();
 
-const SLIDE_GROUPS = [['left', 'right'], ['up', 'down']];
+const SLIDE_GROUPS = [['up', 'down']];
 
 function holdCount(name) {
   let n = 0;
@@ -181,6 +181,20 @@ touchRoot.querySelectorAll('button[data-key]').forEach(button => {
     button.addEventListener(type, e => releasePointer(e.pointerId));
   }
 });
+
+/* the joystick: slides side to side only. A light push walks, a full push runs, and it springs back when let go. */
+const Stick = { el: document.getElementById('stick'), id: null, tilt: 0 };
+function moveStick(clientX) {
+  const box = Stick.el.getBoundingClientRect(), reach = box.width / 2 - box.height * .46, x = clientX === null ? 0 : clamp(clientX - box.left - box.width / 2, -reach, reach), k = reach > 0 ? x / reach : 0;
+  Stick.el.style.setProperty('--x', x.toFixed(1)); Stick.el.setAttribute('aria-valuenow', Math.round(k * 100)); Stick.el.classList.toggle('held', clientX !== null);
+  const dead = Stick.tilt ? .1 : .16, way = Math.abs(k) < dead ? 0 : Math.sign(k);
+  Stick.tilt = way ? clamp(.45 + (Math.abs(k) - .16) * 1.4, .45, 1) : 0;
+  for (const [name, on] of [['left', way < 0], ['right', way > 0]]) if (!!TouchKeys.active[name] !== on) setTouchKey(name, on);
+}
+function dropStick() { if (Stick.id === null) return; Stick.id = null; moveStick(null); }
+Stick.el.addEventListener('pointerdown', e => { e.preventDefault(); if (Stick.id !== null) return; Stick.id = e.pointerId; try { Stick.el.setPointerCapture(e.pointerId); } catch (_) {} moveStick(e.clientX); });
+Stick.el.addEventListener('pointermove', e => { if (e.pointerId === Stick.id) moveStick(e.clientX); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) Stick.el.addEventListener(type, e => { if (e.pointerId === Stick.id) dropStick(); });
 
 function releaseTouchButton(name) {
   for (const [id, held] of touchPointers) if (held === name) touchPointers.delete(id);
@@ -250,7 +264,9 @@ function updateTouchControls() {
   const inLevel = DeviceInfo.mobile && G.screen === 'play' && !G.paused && !G.confirmLeave && !G.cine;
   const inMini = DeviceInfo.mobile && G.screen === 'mini' && !MINI.paused && (MINI.phase === 'ready' || MINI.phase === 'go');
   touchRoot.classList.toggle('visible', inLevel || inMini);
+  if (!inLevel && !inMini) dropStick();
   if (inMini) {                                   // a detour shows just the buttons it uses
+    Stick.el.hidden = !GAMES[MINI.b].pad.includes('left');
     for (const button of touchRoot.querySelectorAll('button[data-key]')) {
       const name = button.dataset.key, show = GAMES[MINI.b].pad.includes(name);
       if (button.hidden === !show) continue;
@@ -263,6 +279,7 @@ function updateTouchControls() {
     for (const name of Object.keys(TouchKeys.active)) releaseTouchButton(name);
     return;
   }
+  Stick.el.hidden = false;
   const grid = G.level && G.level.grid ? G.level.grid : [];
   const hasVines = grid.some(row => row.includes('v'));
   const hasClimbWalls = !!(G.player && G.player.form && ANIMALS[G.player.form] && ANIMALS[G.player.form].climb);
@@ -516,7 +533,7 @@ function starsIn(b) {
   let n = 0;
   for (let l = 0; l < 7; l++) {
     const m = Save.stars[b][l] || 0;
-    n += (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
+    n += (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + (taskDone(b, l) ? 1 : 0);          // the blue one counts like any other
   }
   return n;
 }

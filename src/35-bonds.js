@@ -59,7 +59,6 @@ const TASKS = {
   surf: ['Leap off the surfing sand', 5], mirage: ['Cross every mirage unhurt'], darts: ['Pass every serpent unhurt'], sands: ['Cross every basin unhurt'], traps: ['Carry idols to their altars', 3],
   thirst: ['Drink from water jars', 10], glyphs: ['Step on sun and moon plates', 9]
 };
-const TASK_COINS = 100;
 const taskKey = () => G.biomeIndex + '-' + G.levelIndex;
 const taskDone = (b, l) => !!(Save.tasks && Save.tasks[b + '-' + l]);
 const taskNow = () => G.task && SIG.m && G.task.key === SIG.m.key ? TASKS[G.task.key] : null;
@@ -67,8 +66,9 @@ const taskNow = () => G.task && SIG.m && G.task.key === SIG.m.key ? TASKS[G.task
 function taskWin() {
   const q = G.task; if (q.won) return;
   q.won = true;
-  if (!taskDone(G.biomeIndex, G.levelIndex)) { Save.tasks = Save.tasks || {}; Save.tasks[taskKey()] = 1; Save.coins += TASK_COINS; G.coinsEarned += TASK_COINS; q.fresh = true; writeSave(); }
-  Sound.play('star'); floatText(G.player.x, G.player.y - 24, 'Challenge done!' + (q.fresh ? ' +' + TASK_COINS : ''), '#ffe45c');
+  if (!taskDone(G.biomeIndex, G.levelIndex)) { Save.tasks = Save.tasks || {}; Save.tasks[taskKey()] = 1; q.fresh = true; writeSave(); }
+  if (q.fresh) blueStarRises(G.player); else Sound.play('star');
+  floatText(G.player.x, G.player.y - 14, q.fresh ? 'Blue star relic!' : 'Challenge done!', '#9fdcff');
 }
 function taskHit(id) {                                   // each thing counts once, even after a retry
   const t = taskNow(); if (!t || !t[1] || G.task.won) return;
@@ -106,7 +106,7 @@ function drawHUD__task(previous) {
   const line = t[0] + (t[1] ? '  ' + Math.min(q.got.size, t[1]) + '/' + t[1] : ''), col = q.lost ? '#a79fb0' : q.won ? '#9dff8a' : flash ? '#fff' : '#ffe9b8';
   ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const w = ctx.measureText(line).width + 20; ctx.restore();
   ctx.fillStyle = 'rgba(30,18,24,.62)'; ctx.fillRect(W / 2 - w / 2, y, w, 12);
-  drawStar(W / 2 - w / 2 + 7, y + 6, 3.6, 0, q.lost ? '#5d5668' : done || q.won ? '#ffe45c' : '#c9a24a');
+  drawStar(W / 2 - w / 2 + 7, y + 6, 3.6, 0, q.lost ? '#5d5668' : done || q.won ? BLUE_STAR : '#3d7fb0');
   text(line, W / 2 - w / 2 + 14, y + 2.4, 7, col);
   const tip = bondLine(G.player)[0];                      // what this animal can do with the level, just below
   if (tip) { ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const tw = ctx.measureText(tip).width + 10; ctx.restore(); ctx.fillStyle = 'rgba(30,18,24,.62)'; ctx.fillRect(W / 2 - tw / 2, y + 13, tw, 12); text(tip, W / 2, y + 15.4, 7, '#ffd76a', 'center'); }
@@ -116,7 +116,7 @@ function drawHUD__task(previous) {
 function drawComplete__task(previous) {
   previous();
   const t = TASKS[MECH[G.biomeIndex][G.levelIndex].key], won = G.task && G.task.won;
-  text(won ? 'Challenge done: ' + t[0].toLowerCase() : 'Challenge: ' + t[0].toLowerCase() + (t[1] && G.task ? '  ' + G.task.got.size + '/' + t[1] : ''), W / 2, 193, 7, won ? '#ffe45c' : '#b9adc4', 'center');
+  const done = won || taskDone(G.biomeIndex, G.levelIndex); text((done ? 'Blue star won: ' : 'Blue star: ') + t[0].toLowerCase() + (!done && t[1] && G.task ? '  ' + G.task.got.size + '/' + t[1] : ''), W / 2, 193, 7, done ? '#9fdcff' : '#b9adc4', 'center');
 }
 
 /* ---------- the order of each level's stretches ----------

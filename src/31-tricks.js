@@ -117,19 +117,20 @@ const POWER_LASTS = { speed: 10, star: 8 };
 const powerSecs = (p, k) => k === 'shield' ? null : k === 'speed' ? p.speedTime : DevTools.invincible ? 999 : p.starTime;          // a shield lasts until it is hit
 const powerColor = s => s === null || s > 3 ? '#7dffb0' : Math.floor(G.time * 6) % 2 ? '#fff' : '#ff8a6a';
 
-/* the same bar follows you, so there is no need to look away; it counts the last three seconds aloud */
+const POWER_TINT = { speed: '#ffc93c', shield: '#6fd4ff', star: '#ff8df2' };
+
+/* the same bars follow you, so there is no need to look away: one row for each that is running, with its own picture and colour */
 function drawPowerBars(p) {
-  if (DevTools.invincible) return;
-  let y = p.y - 26;
-  for (const k of ['speed', 'star']) {
-    const s = powerSecs(p, k); if (!(s > 0) || s > 99) continue;
-    thinBar(p.x + p.w / 2, y, 24, s / POWER_LASTS[k], s > 3 ? (k === 'speed' ? '#ffe45c' : '#ff9af0') : powerColor(s)); y -= 5;
+  const rows = ['speed', 'star'].map(k => [k, powerSecs(p, k)]).filter(([, s]) => s > 0 && s < 99); if (!rows.length) return;
+  const w = 28, x = Math.round(p.x + p.w / 2 - w / 2) + 4; let y = Math.round(p.y - 29);
+  for (const [k, s] of rows) {
+    ctx.fillStyle = 'rgba(12,10,24,.72)'; ctx.fillRect(x - 1, y - 1, w + 2, 6); ctx.fillStyle = s > 3 ? POWER_TINT[k] : powerColor(s); ctx.fillRect(x, y, w * clamp(s / POWER_LASTS[k], 0, 1), 4); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(x, y, w * clamp(s / POWER_LASTS[k], 0, 1), 1);
+    const art = iconSprites[k] || (iconSprites[k] = rasterize(ICONS[k], ICON_PAL)); drawSprite(art, x - 6, y + 7, .8, false); y -= 11;
   }
 }
 
 function tickPowers(p, dt) {
   for (const k of ['speed', 'star']) {
-    if (DevTools.invincible) return;
     const s = powerSecs(p, k), after = s - dt; if (!(s > 0) || s > 99) continue;
     if (after <= 0) { Sound.play('deny'); floatText(p.x, p.y - 14, k === 'speed' ? 'Speed is over' : 'Comet is over', '#ffd29a'); }
     else if (s <= 3.02 && Math.ceil(after) < Math.ceil(s)) Sound.play('tick');

@@ -247,7 +247,7 @@ function drawDarkness(alpha) {
     d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, TAU); d.fill();
   };
   hole(G.player.x + G.player.w / 2, G.player.y + G.player.h / 2, 112);
-  for (const it of G.items) hole(it.x, it.y, it.kind === 'coin' ? 18 : 30);
+  for (const it of G.items) if (!underCover(it)) hole(it.x, it.y, it.kind === 'coin' ? 18 : 30);
   for (const e of G.enemies) hole(e.x + 7, e.y + 7, 26);
   for (const s of G.shrines) hole(s.x + 8, s.y - 10, 40);
   const x0 = Math.max(0, Math.floor(G.cam.x / T) - 4), x1 = Math.min(G.level.w, x0 + Math.ceil(W / T) + 9);

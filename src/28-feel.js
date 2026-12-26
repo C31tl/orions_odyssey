@@ -78,6 +78,8 @@ function clingWall(p, dir) {
 /* ---------- burrowing: tap Z to kick, keep holding to dig ---------- */
 const DIG = { hold: .3, speed: 170, air: 1, rest: 4 };         // one short breath: about ten tiles, then a rest
 
+function earthBurst(x, y, n, power) { const c = groundLook(Math.floor(x / T)); burst(x, y, c.ground, Math.ceil(n * .55), power); burst(x, y, c.groundDark, Math.ceil(n * .3), power * .8); burst(x, y, c.top, Math.ceil(n * .15), power * .7); }
+
 function digTile(tx, row) {                             // can the rabbit pass under this column?
   if (tx < 1 || tx >= G.level.w - 1 || tileAt(tx, row) !== '#') return false;
   for (let y = row - 1; y >= row - 4; y--) if ('DBS'.includes(tileAt(tx, y)) && tileAt(tx, y) !== ' ') return false;   // gates have deep stone footings
@@ -89,14 +91,14 @@ function digStart(p) {
   if (bossFight() || !p.onGround || p.riding || !digTile(tx, row)) return false;
   p.under = { row, t: 0, trail: [], x0: p.x };
   p.vx = p.vy = 0; p.y = row * T - p.h - .01;
-  Sound.play('thump'); burst(p.x + p.w / 2, p.y + p.h, G.biome.ground, 16, 90);
+  Sound.play('thump'); earthBurst(p.x + p.w / 2, p.y + p.h, 16, 90);
   return true;
 }
 
 function digUp(p) {
   p.under = null; p.digRest = DIG.rest; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
   Sound.play('spring'); shake(2);
-  burst(p.x + p.w / 2, p.y + p.h, G.biome.ground, 22, 130);
+  earthBurst(p.x + p.w / 2, p.y + p.h, 22, 130);
   const pop = { x: p.x - 14, y: p.y - 12, w: p.w + 28, h: p.h + 14 };
   for (const e of G.enemies) if (e.hittable() && overlap(pop, e)) e.takeHit('attack', Math.sign(e.x - p.x) || 1);
 }
@@ -116,7 +118,6 @@ function digTick(p, dt) {
     p.x = u.x0; p.vx = p.vy = 0; digUp(p); Sound.play('deny'); return;
   }
   p.vx = p.vy = 0; p.onGround = true; p.inv = Math.max(p.inv, .06);
-  if (go && Math.random() < .5) burst(p.x + p.w / 2, u.row * T, G.biome.ground, 1, 45);
   u.trail.unshift(p.x + p.w / 2); if (u.trail.length > 26) u.trail.pop();
   if (free && (bossFight() || u.t > DIG.air || !Keys.is('attack') || Keys.pressed('jump'))) digUp(p);
 }
@@ -146,7 +147,7 @@ function Player_update__tricks(previous, dt) {
     if (!Keys.is('attack')) this.dig = null;
     else if (this.dig >= DIG.hold) {
       this.dig = null;
-      if (this.digRest > 0) { Sound.play('deny'); burst(this.x + this.w / 2, this.y + this.h, G.biome.ground, 5, 40); if (!told('dig-rest')) floatText(this.x, this.y - 14, 'Needs a rest before digging again', '#ffd29a'); }
+      if (this.digRest > 0) { Sound.play('deny'); earthBurst(this.x + this.w / 2, this.y + this.h, 5, 40); if (!told('dig-rest')) floatText(this.x, this.y - 14, 'Needs a rest before digging again', '#ffd29a'); }
       else if (digStart(this)) return;
     }
   }
@@ -224,16 +225,26 @@ function drawOuch(p, cx, by, spin) {                    // the key pose, for Ori
   ctx.restore();
 }
 
-function drawTunnel(p) {                                // a cutaway, so you can see the rabbit under the turf
-  const u = p.under, y = u.row * T + 10, cx = p.x + p.w / 2;
-  for (let i = u.trail.length - 1; i > 0; i -= 2) { ctx.globalAlpha = 1 - i / 27; disc(ctx, u.trail[i], y, 9 - i * .15, 8 - i * .15, shadeHex(G.biome.groundDark, -34)); }
-  ctx.globalAlpha = 1;
-  disc(ctx, cx, y, 13, 10.5, shadeHex(G.biome.groundDark, -58)); disc(ctx, cx, y, 11.5, 9, shadeHex(G.biome.groundDark, -34));
-  drawAnimal('rabbit', cx, y + 8, .95, p.dir < 0, p.t * 1.6, 'orion', true);
-  const m = u.row * T, k = Math.sin(p.t * 24) * 1;      // the turf humps up overhead
-  if (!isSolidTile(tileAt(Math.floor(cx / T), u.row - 1))) { disc(ctx, cx, m + 1, 11, 5 + k, G.biome.groundDark); disc(ctx, cx, m, 9, 4 + k, G.biome.top); }
-  const left = 1 - u.t / DIG.air;
-  if (left > 0) { ctx.fillStyle = 'rgba(12,10,24,.8)'; ctx.fillRect(cx - 13, m - 20, 26, 5); ctx.fillStyle = left > .4 ? '#bfe2ff' : '#ff7b7b'; ctx.fillRect(cx - 12, m - 19, 24 * left, 3); }
+/* he goes in head first, digs along inside the earth itself, and it closes behind him. Every colour is that of the ground he is in. */
+const DIG_IN = .16;
+function drawTunnel(p) {
+  const u = p.under, cx = p.x + p.w / 2, m = u.row * T, mid0 = m + 9, look = x => groundLook(Math.floor(x / T)), here = look(cx), d = p.dir;
+  const path = [cx, ...u.trail], far = path.length - 1;
+  /* the tunnel: earth-coloured and ragged, narrowing and filling in at the back */
+  for (let i = far; i >= 0; i--) {
+    const x = path[i], k = i / 27, h = 6.8 * (1 - k * k) + hash2(Math.round(x / 3), 5) * 1.2, c = look(x); if (h < 1) continue;
+    ctx.fillStyle = shadeHex(c.ground, -28); ctx.fillRect(Math.round(x - 3), Math.round(mid0 - h), 6, Math.round(h * 2 - 1));
+  }
+  for (let i = Math.min(far, 18); i >= 0; i--) { const x = path[i], k = i / 27, h = 5.2 * (1 - k * k); ctx.fillStyle = shadeHex(look(x).ground, -50); ctx.fillRect(Math.round(x - 3), Math.round(mid0 - h), 6, Math.round(h * 2 - 2)); }
+  ctx.fillStyle = shadeHex(here.ground, -28); ctx.fillRect(Math.round(cx + d * 8 - 4), Math.round(mid0 - 6), 8, 12); ctx.fillStyle = shadeHex(here.ground, -50); ctx.fillRect(Math.round(cx + d * 7 - 4), Math.round(mid0 - 5), 8, 10);
+  /* loose soil flies back off his paws and settles */
+  for (let i = 0; i < 9; i++) { const q = (p.t * 3.2 + i / 9) % 1, bx = cx + d * (9 - q * 26), by = mid0 + 2 - Math.sin(q * Math.PI) * (4 + hash2(i, 3) * 3) + q * 3; ctx.fillStyle = i % 3 ? look(bx).ground : shadeHex(look(bx).ground, 26); const z = 2.4 - q * 1.2; ctx.fillRect(Math.round(bx), Math.round(by), z, z); }
+  const inK = clamp(u.t / DIG_IN, 0, 1), dip = Math.sin(p.t * 26) * .07;
+  ctx.save(); ctx.translate(cx, lerp(m, m + 15, inK)); ctx.rotate(d * (lerp(1.15, .06, inK) + dip)); if (inK < 1) { ctx.beginPath(); ctx.rect(-30, -40, 60, 80); ctx.clip(); }
+  drawAnimal('rabbit', 0, 0, .84, d < 0, p.t * 2.4, 'orion', true); ctx.restore();
+  /* up on the surface there is only a tremble: a few crumbs of whatever is up there */
+  if (!isSolidTile(tileAt(Math.floor(cx / T), u.row - 1))) for (let i = 0; i < 4; i++) { const q = (p.t * 4 + i / 4) % 1; ctx.fillStyle = i % 2 ? here.top : here.ground; ctx.fillRect(Math.round(cx + (hash2(i, Math.floor(p.t * 4 + i / 4)) - .5) * 14), Math.round(m - 1 - Math.sin(q * Math.PI) * 5), 2, 2); }
+  const left = 1 - u.t / DIG.air; if (left > 0) thinBar(cx, m - 12, 24, left, left > .4 ? '#bfe2ff' : '#ff7b7b');
 }
 
 function Player_draw__feel(previous) {

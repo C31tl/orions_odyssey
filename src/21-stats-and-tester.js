@@ -45,7 +45,7 @@ function drawStats() {
   [['Animals saved', String(Math.round(freed * up(.3, 1.4))), '#9dff8a'],
    ['Different kinds', Math.round(kinds.length * up(.5, 1.2)) + ' / ' + ANIMAL_ORDER.length, '#8fd6f5'],
    ['Play time', playTimeText((Save.playTime || 0) * up(.7, 1.2)), '#ffcf4d'],
-   ['Star relics', Math.round(relics * up(.9, 1)) + ' / 105', '#ffe45c']].forEach(([label, value, color], i) => {
+   ['Star relics', Math.round(relics * up(.9, 1)) + ' / ' + RELICS_IN_ALL, '#ffe45c']].forEach(([label, value, color], i) => {
     const k = up(.2 + i * .2), x = 12 + i * 116, y = 49 + (1 - k) * 14;
     ctx.save(); ctx.globalAlpha = k;
     panel(x, y, 108, 40, 'rgba(20,16,40,.9)', color);
@@ -73,7 +73,7 @@ function drawStats() {
   ctx.save(); ctx.globalAlpha = k;
   panel(12, 196, W - 24, 36, 'rgba(14,8,30,.92)', '#bfe3ff');
   text('Levels ' + done + ' / 35     Kings freed ' + kings + ' / 5     Lives lost ' + (Save.falls || 0) + '     ' + (isHard() ? 'Hard' : Save.settings.easy ? 'Easy' : 'Normal') + ' mode', W / 2, 202, 8, '#fff', 'center');
-  const rank = all && relics === 105 ? 'Legendary Spiritwalker' : all ? 'Friend of All Animals' : kinds.length >= 18 ? 'Keeper of the Wild' : 'Spiritwalker';
+  const rank = all && relics >= RELICS_IN_ALL ? 'Legendary Spiritwalker' : all ? 'Friend of All Animals' : kinds.length >= 18 ? 'Keeper of the Wild' : 'Spiritwalker';
   text('Your title: ' + rank, W / 2, 217, 9, '#ffcf4d', 'center');
   ctx.restore();
   const counted = Object.values(Save.tally || {}).reduce((a, b) => a + b, 0);

@@ -177,13 +177,13 @@ function drawMap() {
     panel(x - 46, y + 44, 92, 19, 'rgba(12,10,32,.86)', open ? '#7f9fd0' : '#4a5578');
     for (let l = 0; l < 7; l++) { ctx.fillStyle = l < done ? '#8dff8a' : '#3b3f63'; ctx.fillRect(x - 40 + l * 11.6, y + 47, 10, 3); }
     drawStar(x - 35, y + 57, 3.2, 0, '#ffe45c');
-    text(starsIn(i) + '/21', x - 29, y + 54, 6, '#fff');
+    text(starsIn(i) + '/' + RELICS_IN_LAND, x - 29, y + 54, 6, '#fff');
     text(Save.freed[i] + ' freed', x + 40, y + 54, 6, '#bfe9ff', 'right');
   });
 
   text('World Map', W / 2, 5, 18, '#ffcf4d', 'center');
   const all = [0, 1, 2, 3, 4].reduce((n, b) => n + levelsDoneIn(b), 0), stars = [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0);
-  text(all + ' / 35 levels   \u2022   ' + stars + ' / 105 relics', W / 2, 27, 7, '#dcefff', 'center');
+  text(all + ' / 35 levels   \u2022   ' + stars + ' / ' + RELICS_IN_ALL + ' relics', W / 2, 27, 7, '#dcefff', 'center');
 
   const kings = [0, 1, 2, 3, 4].filter(b => levelDone(b, 6)).length, ux = 438, uy = 52, ready = allKingsFreed();
   softGlow(ux, uy, ready ? 34 + Math.sin(t * 4) * 4 : 24, '#b44dff', ready ? .9 : .45);
@@ -279,7 +279,7 @@ const SHOP_TALK = {
   shield: ['One bump, free of charge. Well, not free.', 'A shield! My nerves thank you.'],
   dust: ['Comet Dust. Sneeze-proof bag, I hope.', 'Sparkly! Bosses don\u2019t care for it, mind.'],
   poor: ['Not quite enough relics, dear.', 'Come back with a few more stars.', 'I\u2019d love to, but a badger has to eat.'],
-  chat: ['Juniper bought berries here once. Sweet girl.', 'Every level hides three star relics, you know.', 'The animals talk about you. Kind things.',
+  chat: ['Juniper bought berries here once. Sweet girl.', 'Three gold relics a level, and a blue one for its challenge.', 'The animals talk about you. Kind things.',
     'No, the apron does not come off.', 'Outfits? Try the Wardrobe, down in the corner.', 'Umbra never shops here. Says a lot.']
 };
 
@@ -485,8 +485,8 @@ function drawSettings() {
 const HOW_PAGES = [
   { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
   { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap Possess.' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
-  { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each level hides 3 star relics, one per stage.'] },
-  { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.', 'Each level sets a challenge worth 100 coins. The map shows it.', 'Some animals have a gift for a level: it shows under the challenge.'] },
+  { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each stage has a gold star relic off the road. Some are hidden.'] },
+  { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.', 'Each level sets a challenge that pays a blue star relic.', 'Some animals have a gift for a level: it shows under the challenge.'] },
   { title: 'Hazards', lines: ['Savanna: stampedes and sandstorms. Watch for the warning.', 'Forest: falling boulders, tall cliffs and vines to climb.', 'Antarctica: slick ice and cold. Warm up at campfires.', 'Desert: quicksand is bottomless; jump clear quickly or use the camel.', 'Lanterns are checkpoints. Night brings out different animals.', 'Traps, icicles and pits cost a heart. Orbs relaunch you in midair.', 'Cracked blocks break under a strong animal\u2019s attack.', 'Red switches open gates when hit by an attack or projectile.'] }
 ];
 
@@ -502,7 +502,7 @@ function drawHowTo() {
     p.lines.forEach((ln, i) => text(ln, 52, 66 + i * 17, 7.2, '#fff'));
     text('MOBILE / TOUCH', 270, 48, 9, '#ffcf4d');
     [
-      '[←] [→]  Move left / right',
+      '[JOYSTICK]  Slide to move',
       '[JUMP]  Jump (hold for height)',
       'Possess button: possess / interact',
       '[ABILITY]  Attack / animal ability',
@@ -545,12 +545,13 @@ function drawComplete() {
   const m = Save.stars[b][l] || 0;
   if (G.completeFrame !== G.runTime) { G.completeFrame = G.runTime; G.completeAt = t; G.starsPopped = 0; }
   const since = t - G.completeAt;
-  for (let i = 0; i < 3; i++) {
-    const x = W / 2 - 30 + i * 30, got = m >> i & 1, k = clamp((since - 0.4 - i * 0.35) / 0.3, 0, 1);
-    drawStar(x, 157, 10, 0, '#4d4762');
+  const blue = taskDone(b, l);
+  for (let i = 0; i < 4; i++) {                          // three gold, then the blue one, a little apart and larger
+    const last = i === 3, x = W / 2 - 51 + i * 30 + (last ? 12 : 0), got = last ? blue : m >> i & 1, k = clamp((since - 0.4 - i * 0.35) / 0.3, 0, 1), size = last ? 14 : 12;
+    drawStar(x, 157, size - 2, 0, last ? '#2c4668' : NO_STAR);
     if (!got || k <= 0) continue;
-    if (!(G.starsPopped >> i & 1)) { G.starsPopped |= 1 << i; Sound.play('star'); }
-    drawStar(x, 157, 12 + (1 - k) * 14, t + i, '#ffe45c');
+    if (!(G.starsPopped >> i & 1)) { G.starsPopped |= 1 << i; Sound.play(last ? 'relic' : 'star'); }
+    const turned = last || blue && since > 1.9; drawStar(x, 157, size + (1 - k) * 14, t + i, turned ? BLUE_STAR : GOLD_STAR); if (last) fourPoint(x + 1, 158, 5, '#e9f8ff');
   }
   const confetti = ['#ffe45c', '#ff6b8b', '#6ee7ff', '#9dff8a', '#e58bff'];
   for (let i = 0; i < 46; i++) {

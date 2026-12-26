@@ -1138,7 +1138,7 @@ function buildStage(b, l, s) {
   const biome = BIOMES[b], m = MECH[b][l];
   const st = emptyStage();
   st.shrines = []; st.switchRequirements = {}; st.gateBarriers = []; st.sig = []; st.spans = [];
-  if (s === 2 && l === 6) { appendChunk(st, CHECKPOINT_CHUNK); appendChunk(st, CHUNK_ARENA); st.king = true; return st; }
+  if (s === 2 && l === 6) { appendChunk(st, CHECKPOINT_CHUNK); addNook(st, b, l, s); appendChunk(st, CHUNK_ARENA); st.king = true; return st; }
   const hard = isHard() ? 2 : Save.settings.easy ? 0 : 1;
   const gates = gatePlan(b, l)[s];
   const gate = i => {
@@ -1171,18 +1171,15 @@ function buildStage(b, l, s) {
     E: () => { if (relay) addRelay(st, relay, hard); else { step.C(); secondGate(); } }
   };
   const runs = [];                                         // stretches of ordinary ground, where a stage may go indoors
-  for (const ch of COURSES[s][l]) {
-    const from = st.w; step[ch]();
+  const order = COURSES[s][l], detour = 1 + (b * 3 + l * 5 + s * 2) % (order.length - 1);      // the star relic lies off the road after this stretch
+  for (const [n, ch] of [...order].entries()) {
+    const from = st.w; step[ch](); if (n === detour) addNook(st, b, l, s);
     if (!'cCg'.includes(ch) && ch !== 'G' || st.w === from) continue;
     if (runs.length && runs[runs.length - 1][1] === from) runs[runs.length - 1][1] = st.w; else runs.push([from, st.w]);
   }
   st.places = placeFor(b, l, s, runs);
   if (s === 2) { flag(); appendChunk(st, sigArena(b, l)); st.guardian = true; }
   else appendChunk(st, CHUNK_END);
-  const candidates = [];
-  for (let x = 24; x < st.w - 24; x++) for (let y = 2; y < ROWS - 1; y++) if (st.grid[y][x] === 'c') candidates.push([x, y]);
-  if (candidates.length && s !== 2) { const p = candidates[Math.floor(rng() * candidates.length)]; st.grid[p[1]][p[0]] = '*'; }
-  else st.grid[SURFACE - 10][st.w - 16] = '*';
   return st;
 }
 

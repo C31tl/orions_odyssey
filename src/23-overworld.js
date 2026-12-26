@@ -166,7 +166,7 @@ function drawStopDot(b, l, t) {
   disc(ctx, x - 3.5, y, 3.5, 1.8, shine);
   disc(ctx, x, y + 17, 7, 6, 'rgba(20,12,36,.85)');
   text(String(l + 1), x, y + 13, 8, '#fff', 'center');
-  if (done) { const m = Save.stars[b][l] || 0; for (let i = 0; i < 3; i++) drawStar(x - 8 + i * 8, y + 28, 3.4, 0, m >> i & 1 ? '#ffe45c' : '#3b3556'); }
+  if (done) { const m = Save.stars[b][l] || 0; relicRow(x - 13, y + 28, 3.4, 8, m, taskDone(b, l)); }
 }
 
 function drawCastle(b, t) {
@@ -425,7 +425,7 @@ function drawLevelDetails(b, l) {
   const k = easeOut(clamp((G.time - cardAt) / .28, 0, 1));
   panel(6, y, 468, 52, 'rgba(20,14,38,.96)', done ? '#3da5ff' : '#ff4560');
   const task = TASKS[mech.key], won = taskDone(b, l), line = 'Challenge: ' + task[0].toLowerCase() + (task[1] ? ' (' + task[1] + ')' : '');
-  if (open) { ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const tw = ctx.measureText(line).width + 24; ctx.restore(); ctx.fillStyle = 'rgba(30,18,24,.88)'; ctx.fillRect(12, y - 12, tw, 12); drawStar(20, y - 6, 4, 0, won ? '#ffe45c' : '#6a6070'); text(line, 28, y - 9.6, 7, won ? '#ffe45c' : '#ffe9b8'); }
+  if (open) { ctx.save(); ctx.font = 'bold 7px "Trebuchet MS", Verdana, sans-serif'; const tw = ctx.measureText(line).width + 24; ctx.restore(); ctx.fillStyle = 'rgba(30,18,24,.88)'; ctx.fillRect(12, y - 12, tw, 12); drawStar(20, y - 6, 4.4, 0, won ? BLUE_STAR : '#3d6a94'); text(line, 28, y - 9.6, 7, won ? '#9fdcff' : '#ffe9b8'); }
   ctx.save();
   ctx.beginPath(); ctx.rect(8, y + 2, 288, 48); ctx.clip();
   ctx.globalAlpha = k;
@@ -437,8 +437,8 @@ function drawLevelDetails(b, l) {
   text(mech.name, 47, y + 19, 8, '#3df5ff');
   wrapText(mech.line, 47, y + 30, 146, 7, '#e8e0f5', 9);
   const m = Save.stars[b][l] || 0;
-  for (let i = 0; i < 3; i++) drawStar(204 + i * 12, y + 11, 4.6, 0, m >> i & 1 ? '#ffe45c' : '#4d4762');
-  text('relics', 240, y + 7, 6, '#c8bfe6');
+  relicRow(198, y + 11, 4.6, 10, m, won);
+  text('relics', 239, y + 7, 6, '#c8bfe6');
   let total = 0, run = 0;
   for (let st = 0; st < 3; st++) {
     const best = (Save.best || {})[b + '-' + l + '-' + st];
@@ -523,7 +523,7 @@ function drawGallery() {
   UI.button(58, 7, 60, 22, 'Tutorial', () => startTutorial(), { color: '#3d3660' });
   panel(150, 3, 180, 34, 'rgba(20,14,38,.9)', '#f5d67b');
   text(bi.name, W / 2, 6, 14, '#ffcf4d', 'center');
-  text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / 21 relics', W / 2, 25, 7, '#fff', 'center');
+  text(levelsDoneIn(b) + ' / 7 levels   \u2022   ' + starsIn(b) + ' / ' + RELICS_IN_LAND + ' relics', W / 2, 25, 7, '#fff', 'center');
   if (b > 0) UI.button(124, 8, 22, 24, '<', () => switchKingdom(b - 1, -1), { color: '#3d3660' });
   if (b < 4 && biomeUnlocked(b + 1)) UI.button(334, 8, 22, 24, '>', () => switchKingdom(b + 1, 1), { color: '#3d3660' });
   panel(402, 7, 72, 22, 'rgba(20,14,38,.9)', '#f5d67b');

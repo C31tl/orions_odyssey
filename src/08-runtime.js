@@ -543,7 +543,7 @@ function updatePlay(dt) {
       } else {
         G.starMask |= 1 << G.stageIndex;
         Sound.play('star');
-        floatText(it.x, it.y - 12, 'Star relic!', '#ffe45c');
+        floatText(it.x, it.y - 12, hollows().length ? 'Hidden star relic!' : 'Star relic!', '#ffe45c');
       }
       burst(it.x, it.y, '#ffe45c', 10);
       G.taken.add(it.id);

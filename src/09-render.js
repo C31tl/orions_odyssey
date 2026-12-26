@@ -331,6 +331,7 @@ function drawPlay() {
   for (const m of G.movers) m.draw();
   drawShadows();
   for (const it of G.items) {
+    if (underCover(it)) continue;
     const bob = Math.sin(it.t * 3) * 2;
     if (it.kind === 'coin') drawCoin(it.x, it.y + bob, it.t);
     else if (it.kind === 'heart') drawHeart(it.x - 4, it.y - 4 + bob, true);
@@ -357,7 +358,6 @@ function drawPlay() {
     }
   }
   ctx.restore();
-  if (!G.cine) drawRelicPointer();
   ctx.restore(); W = fullW; H = fullH;
 
   drawAmbient(b, t, true);
@@ -404,22 +404,6 @@ const POWER_NAMES = { speed: 'SPEED', shield: 'SHIELD', star: 'COMET' };
 
 function inRect(pt, r) {
   return pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h;
-}
-
-/* an edge arrow toward this stage's star relic while it is off screen */
-function drawRelicPointer() {
-  const it = G.items.find(i => i.kind !== 'coin' && i.kind !== 'mask' && i.kind !== 'heart');
-  if (!it || G.cine || G.paused || G.confirmLeave || G.banner > 3.1) return;
-  const sx = it.x - G.cam.x, sy = it.y - G.cam.y;
-  if (sx > -4 && sx < W + 4 && sy > -4 && sy < H + 4) return;
-  const x = clamp(sx, 22, W - 22), y = clamp(sy, x > W - 110 && powerSlots().length ? 82 : 46, H - 40), a = Math.atan2(sy - y, sx - x);
-  const beat = 1 + Math.sin(G.time * 5) * 0.12;
-  ctx.save(); ctx.globalAlpha = 0.9;
-  disc(ctx, x, y, 10 * beat, 10 * beat, 'rgba(12,8,28,.6)');
-  drawStar(x, y, 6 * beat, G.time);
-  ctx.translate(x, y); ctx.rotate(a);
-  poly(ctx, [[12, -4], [18, 0], [12, 4]], '#ffe45c');
-  ctx.restore();
 }
 
 /* what each animal's Z actually does */
@@ -510,10 +494,7 @@ function drawHUD() {
   else if (G.umbraFight) text('FINAL BATTLE', W / 2, 10, 10, '#e58bff', 'center');
   else {
     text(G.tester ? 'Practice room' : G.biome.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1), W / 2 - 58, 10, 9, '#fff');
-    for (let i = 0; i < 3; i++) {
-      const have = (G.starMask >> i & 1) || ((Save.stars[G.biomeIndex][G.levelIndex] || 0) >> i & 1);
-      drawStar(W / 2 + 33 + i * 11, 15, 5, 0, have ? '#ffe45c' : '#4d4762');
-    }
+    if (!G.tester) relicRow(W / 2 + 21, 15, 4.6, 10, G.starMask | (Save.stars[G.biomeIndex][G.levelIndex] || 0), G.task && G.task.won || taskDone(G.biomeIndex, G.levelIndex), true);
   }
 
   /* pause button */
@@ -534,9 +515,9 @@ function drawHUD() {
     if (n || !on) text('\u00d7' + n, r.x + r.w - 3, r.y + 3, 8, '#fff', 'right');
     if (on) {                                              // running: seconds left, over a bar that empties
       const secs = powerSecs(p, k), col = powerColor(secs);
-      text(secs === null ? 'ON' : secs > 99 ? '\u221e' : Math.ceil(secs) + 's', cx, r.y + 21, 11, col, 'center');
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(r.x + 3, r.y + r.h - 6, r.w - 6, 3);
-      ctx.fillStyle = col; ctx.fillRect(r.x + 3, r.y + r.h - 6, (r.w - 6) * Math.min(1, left), 3);
+      text(secs === null ? 'ON' : secs > 99 ? '\u221e' : Math.ceil(secs) + 's', cx, r.y + 20, 11, col, 'center');
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(r.x + 3, r.y + r.h - 8, r.w - 6, 5);
+      ctx.fillStyle = secs === null || secs > 3 ? POWER_TINT[k] : col; ctx.fillRect(r.x + 3, r.y + r.h - 8, (r.w - 6) * Math.min(1, left), 5); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(r.x + 3, r.y + r.h - 8, (r.w - 6) * Math.min(1, left), 1.4);
     } else {
       text(POWER_NAMES[k], cx, r.y + 22, 6, '#f5d67b', 'center');
       if (!m) text('[' + (i + 1) + ']', cx, r.y + 30, 6, '#9ff6ff', 'center');

@@ -196,3 +196,10 @@ drawAmbient = layered(drawAmbient,
   drawAmbient__places);
 useItem = layered(useItem,
   useItem__pop);
+
+drawTiles = layered(drawTiles,
+  drawTiles__hollows);
+updatePlay = layered(updatePlay,
+  updatePlay__hollows);
+drawEffects = layered(drawEffects,
+  drawEffects__blueStar);

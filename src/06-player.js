@@ -327,7 +327,7 @@ class Player {
     const under = tileAt(midX, Math.floor((this.y + this.h + 2) / T));
     const onIce = this.onGround && under === 'i' && this.form !== 'polarbear';   // claws
     const arc = arcOf(this.form);
-    let maxSpeed = a.speed * 0.92 * (this.speedTime > 0 ? 1.45 : 1);
+    let maxSpeed = a.speed * 0.92 * (this.speedTime > 0 ? 1.45 : 1) * (Stick.tilt || 1);
     if (GALLOP[this.form]) {
       if (this.onGround) this.gallop = dir && dir === this.dir && !this.hitWall ? Math.min(1, this.gallop + dt * 1.2) : Math.max(0, this.gallop - dt * 4);
       maxSpeed *= 1 + GALLOP[this.form] * this.gallop;
