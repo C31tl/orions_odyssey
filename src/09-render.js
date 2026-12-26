@@ -136,6 +136,7 @@ function drawTiles(t) {
       if ('uTn<>12'.includes(ch)) { drawFeatureTile(ch, tx, ty, t); continue; }
       switch (ch) {
         case '#': {
+          if (isCrate(tx, ty)) break;                      // a wooden crate, not a lump of turf
           ctx.fillStyle = b.ground;
           ctx.fillRect(x, y, T, T);
           ctx.fillStyle = b.groundDark;
@@ -445,7 +446,7 @@ function drawHUD() {
   drawSprite(orionSprites.idle, 17, 43, 0.75, false);
   text(G.tutorial ? '\u221e' : 'x ' + G.lives, 27, 26, 10, '#fff');
   drawCoin(66, 31, 0);
-  text(String(Save.coins), 75, 26, 10, '#ffd23f');
+  const more = coinHop(); text(String(Save.coins), 75, 26 - more * 2, 10 + more * 2, more > .05 ? '#fff6b0' : '#ffd23f');
 
   panel(W / 2 - 66, 4, 132, 22, 'rgba(20,16,40,.72)');
   if (G.tutorial) text('TUTORIAL', W / 2, 10, 10, '#fff', 'center');
@@ -1094,3 +1095,7 @@ function drawWindmill(x, y, t) {
   ctx.restore();
   disc(ctx, x, y - 34, 3, 3, '#6e4936');
 }
+
+/* the purse gives a little hop whenever something lands in it */
+const purse = { had: null, at: -9 };
+function coinHop() { if (purse.had !== null && Save.coins > purse.had) purse.at = G.time; purse.had = Save.coins; const a = G.time - purse.at; return a >= 0 && a < .3 ? 1 - a / .3 : 0; }

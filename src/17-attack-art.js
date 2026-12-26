@@ -244,7 +244,7 @@ function drawAttackArt() {
   ctx.globalAlpha = 1;
 }
 
-function drawEffects__attackArt(previous) { previous(); drawAttackArt(); }
+function drawEffects__attackArt(previous) { previous(); drawAttackArt(); drawCoinPops(); }
 
 /* thrown things look like what they are, and leave their own trail and splash */
 

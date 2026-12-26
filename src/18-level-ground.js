@@ -176,7 +176,7 @@ function gateChunk(type, n, animal, hard) {             // the obstacles themsel
 function gateHint(type, animal) {
   const m = DeviceInfo.mobile, name = ANIMALS[animal].name;
   if (animal === 'giraffe') return m ? 'Too high to jump! Hold attack to stretch your neck, let go when the ledge glows.' : 'Too high to jump! Hold [Z] to stretch your neck, let go when the ledge glows.';
-  if (type === 'switch') return 'A crystal holds this gate shut. Find a clear line and ' + (m ? 'throw' : 'throw with [Z]') + '. Hold Up to throw higher.';
+  if (type === 'switch') return 'A crystal holds this gate shut. Find a clear line and ' + (m ? 'throw' : 'throw with [Z]') + '.';
   if (type === 'tunnel') return animal === 'snake' ? 'A very narrow gap. The snake can slither through.' : m ? 'A very narrow gap. Become the penguin and tap its button to slide.' : 'A very narrow gap. Become the penguin and press [Z] to slide.';
   return GATES[type].hint;
 }

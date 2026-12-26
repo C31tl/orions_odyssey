@@ -188,9 +188,7 @@ class Player {
     switch (a.attack) {
       case 'shot': {
         const d = SHOTS[a.shot];
-        let vy = -40;
-        if (Keys.is('up')) vy = -190;
-        G.shots.push(new Shot(a.shot, cx + this.dir * 9, this.y + 4, this.dir * d.speed, vy, true));
+        G.shots.push(new Shot(a.shot, cx + this.dir * 9, this.y + 4, this.dir * d.speed, -40, true));
         this.attackCool = 0.38;
         Sound.play('shoot');
         abilityFX('impact', cx + this.dir * 12, this.y + 7, this.dir, '#ffe5a1');

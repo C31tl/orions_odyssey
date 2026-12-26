@@ -24,7 +24,8 @@ function drawSupports(t) {                               // behind the ground: e
   for (let y = 1; y < SURFACE; y++) for (let x = c0; x <= c1; x++) {
     const ch = g[y][x]; if (ch !== '=' && ch !== '#' && ch !== '%') continue;
     let n = 1; while (x + n < L.w && g[y][x + n] === ch) n++;
-    if (ch === '#') {                                      // only rock with nothing under it and nothing beside it
+    if (ch === '#') {                                      // only rock with nothing under it and nothing beside it; blossom crates simply hang there
+      if (isCrate(x, y)) { x += n - 1; continue; }
       let free = n < 30 && !isSolidTile(g[y][x - 1] || '#') && !isSolidTile(g[y][x + n] || '#'); for (let i = 0; free && i < n; i++) if (g[y + 1][x + i] !== ' ' && g[y + 1][x + i] !== 'c') free = false;
       let up = y; while (free && up > 0 && g[up - 1][x] === '#') up--; if (!free || up < 3) { x += n - 1; continue; }
     }

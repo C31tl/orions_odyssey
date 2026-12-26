@@ -58,7 +58,7 @@ const addPlat = o => G.movers.push(new Plat(Object.assign({ key: SIG.s.m.key }, 
 const MECH = [
 /* ================= GRASSLANDS ================= */
 [
-{ key: 'meadow', name: 'Meadow Morning', line: 'Stomp, hop, and bump the blossom crates for coins.', mk: '3', w: 36,
+{ key: 'meadow', name: 'Meadow Morning', line: 'Jump up and bump the blossom crates. Each one drops 3 coins!', mk: '3', w: 36,
   make(g, k) {
     const d = pick(k, [
       { c: [9, 10, 11], e: [20, 30], h: [[24, 3, 1]] },
@@ -78,19 +78,12 @@ const MECH = [
     for (const o of s.o) {
       o.bump = approach(o.bump || 0, 0, dt * 5);
       if (!o.used && bonded('meadow') && p.attackTime > 0 && Math.abs(mid(p) - o.x) < 34 && Math.abs(p.y - o.y) < 60) openCrate(o, false);
-      if (o.used) taskHit('crate' + o.tx);
       if (!o.used && p.hitHead && Math.abs(mid(p) - o.x) < 13 && Math.abs(p.y - (o.y + T)) < 4) {
         openCrate(o, false);
       }
     }
   },
-  draw(s) {
-    for (const o of s.o) {
-      const y = o.y - Math.sin((o.bump || 0) * Math.PI) * 5;
-      ctx.fillStyle = o.used ? '#8a7a66' : '#c8842c'; ctx.fillRect(o.x - 8, y, 16, 16);
-      ctx.strokeStyle = o.used ? '#5a5046' : '#7a4a14'; ctx.lineWidth = 1.5; ctx.strokeRect(o.x - 7.2, y + .8, 14.4, 14.4);
-      if (!o.used) { for (let i = 0; i < 5; i++) disc(ctx, o.x + Math.cos(i * TAU / 5 - 1.57) * 3.6, y + 8 + Math.sin(i * TAU / 5 - 1.57) * 3.6, 2.2, 2.2, '#fff3f6'); disc(ctx, o.x, y + 8, 2, 2, '#ffd23f'); }
-    }
+  draw(s, t) { for (const o of s.o) drawBlossomCrate(o, t); crateTip(s);
   } },
 { key: 'puff', name: 'Caps and Dandelions', line: 'Float on dandelions. Press jump as you land on a mushroom for a big bounce.', mk: '34', w: 36,
   make(g, k) {

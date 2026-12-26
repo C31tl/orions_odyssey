@@ -68,11 +68,48 @@ function drawSkyRing(p) {
 }
 
 /* ---------- the slam: elephants every time they land, gorillas when they pound ---------- */
-function openCrate(o, up) {                               // up: struck from above, so the coins jump clear of the box
+function openCrate(o, up) {                               // the coins leap out of the top, hang there a moment, then fly to you
   if (o.used) return;
-  o.used = true; o.bump = up ? -1 : 1; Sound.play('coin');
-  for (let i = 0; i < 3; i++) G.items.push({ kind: 'coin', x: up ? o.x - 14 + i * 14 : mid(G.player), y: up ? o.y - 18 - i % 2 * 6 : G.player.y + 6 + i, t: i, id: 'crate' + o.tx + '.' + i + '.' + G.stageIndex });
-  burst(o.x, o.y - 4, '#ffd84a', 14, 90);
+  o.used = true; o.bump = up ? -1 : 1; Sound.play('coin'); taskHit('crate' + o.tx);
+  Save.coins += 3; G.coinsEarned += 3;
+  (G.pops = (G.pops || []).filter(c => c.level === G.level)).push({ level: G.level, x: o.x, y: o.y, t: G.time, rang: 0 });
+  burst(o.x, o.y - 4, '#ffd84a', 14, 90); burst(o.x, o.y, '#ffb7cf', 8, 70);
+}
+
+function isCrate(tx, ty) {
+  const at = SIG.parts; if (!at || !SIG.m || SIG.m.key !== 'meadow') return false;
+  if (!at.crates) at.crates = new Set(at.flatMap(q => q.m.key === 'meadow' ? q.o.map(o => o.tx + ',' + o.ty) : []));
+  return at.crates.has(tx + ',' + ty);
+}
+
+function drawCoinPops() {
+  if (!G.pops || !G.player) return;
+  G.pops = G.pops.filter(c => c.level === G.level && G.time - c.t < 1.5);
+  for (const c of G.pops) {
+    const a = G.time - c.t, p = G.player;
+    for (let i = 0; i < 3; i++) {
+      const u = easeOut(clamp(a / .4, 0, 1)), go = clamp((a - .62 - i * .1) / .28, 0, 1); if (go >= 1) { if (c.rang <= i) { c.rang = i + 1; Sound.play('coin'); burst(mid(p), p.y + 6, '#ffe45c', 4, 60); } continue; }
+      const x0 = c.x + (i - 1) * 17 * u, y0 = c.y - 4 - 22 * u - (i === 1 ? 7 * u : 0), k = go * go;
+      if (!go) softGlow(x0, y0, 12, '#ffd84a', .45 * u); drawCoin(lerp(x0, mid(p), k), lerp(y0, p.y + p.h / 2, k), a * 2 + i * .2);
+    }
+    if (a > .12) { ctx.globalAlpha = clamp((1.5 - a) / .3, 0, 1); text('+3 coins', c.x + 34, c.y - 30 - Math.min(a, .5) * 6, 9, '#ffe45c'); ctx.globalAlpha = 1; }
+  }
+}
+
+/* a crate of picked blossoms, nailed shut; once bumped its lid hangs open and it is plainly empty */
+function drawBlossomCrate(o, t) {
+  const y = o.y - Math.sin((o.bump || 0) * Math.PI) * 6, x = o.x - 8, w = o.used ? ['#4d3a28', '#7d6750', '#937c62'] : ['#6b3f17', '#c07a2e', '#e2a253'];
+  inkBox(x, y, 16, 16, w[0]); for (let i = 0; i < 3; i++) { inkBox(x + 1, y + 1 + i * 5, 14, 4, w[1]); inkBox(x + 1, y + 1 + i * 5, 14, 1.2, w[2]); }
+  if (o.used) { inkBox(x + 2, y + 1, 12, 7, '#241710'); inkBox(x + 2, y + 1, 12, 1.6, '#120a08'); poly(ctx, [[x + 14, y + 1], [x + 21, y - 6], [x + 23, y - 4], [x + 16, y + 3]], w[1]); poly(ctx, [[x + 14, y + 1], [x + 21, y - 6], [x + 21.8, y - 5.2], [x + 14.8, y + 1.8]], w[2]); return; }
+  inkBox(x, y, 3, 16, w[0]); inkBox(x + 13, y, 3, 16, w[0]); inkBox(x + .8, y + 1, 1.4, 14, w[2]); inkBox(x + 13.8, y + 1, 1.4, 14, w[2]);
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; disc(ctx, o.x + Math.cos(a) * 3.5, y + 8 + Math.sin(a) * 3.5, 2.5, 2.5, '#d86a90'); } for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 1.57; disc(ctx, o.x + Math.cos(a) * 3.5, y + 7.7 + Math.sin(a) * 3.5, 2, 2, '#ffe3ec'); } disc(ctx, o.x, y + 7.8, 1.9, 1.9, '#ffd23f');
+  const g = (t * .6 + o.tx * .13) % 2; if (g < .5) fourPoint(o.x + 5, y + 3, 3.4 * Math.sin(g * TAU), '#fffbe0');                  // a glint: there is something in here
+}
+
+/* said once, beside the first crate, and gone as soon as one is open */
+function crateTip(s) {
+  const p = G.player, o = s.o.find(q => !q.used); if (!o || G.pops && G.pops.length || (SIG.parts || []).some(q => q.m === s.m && q.o.some(c => c.used)) || Math.abs(mid(p) - o.x) > 120) return;
+  if (firstSight('crate-tip', G.level)) { const y = o.y + 22 + Math.sin(G.time * 5) * 2; poly(ctx, [[o.x - 4, y + 5], [o.x, y], [o.x + 4, y + 5]], '#ffe45c'); textBox('Jump and bump it: 3 coins!', o.x, o.y - 22, 150, 7, '#fff2b8', 'rgba(20,16,40,.82)', '#ffd84a'); }
 }
 
 function slam(p) {
