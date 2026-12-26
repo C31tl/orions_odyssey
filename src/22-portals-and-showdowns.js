@@ -77,7 +77,7 @@ function drawPortal(p, t) {
 }
 
 /* ---------- the trip through: Orion is drawn in, the iris closes, and it opens on the next stage ---------- */
-const WARP_IN = .85, WARP_FLY = 1.15, WARP_OUT = .65;      // the drawing of it is in 51-passage.js
+const WARP_IN = .5, WARP_OUT = .45;      // the drawing of it is in 51-passage.js
 
 function usePortal__gateway(previous) {
   if (G.warp && G.warp.phase !== 'out') return;
@@ -86,7 +86,7 @@ function usePortal__gateway(previous) {
   p.vx = p.vy = 0; p.diving = false;
   G.warp = { phase: 'in', t: 0, x: p.x, y: p.y, tx: G.portal.x + G.portal.w / 2 - p.w / 2, ty: G.portal.y + G.portal.h - 27 - p.h / 2, go: previous };
   Sound.play('possess');
-  burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 26, 110);
+  burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 10, 80);
 }
 
 function updatePlay__gateway(previous, dt) {
@@ -98,33 +98,24 @@ function updatePlay__gateway(previous, dt) {
     previous(dt);
     return;
   }
-  if (w.phase === 'fly') {
-    if (w.t > .25 && (Keys.pressed('jump') || Keys.pressed('ok') || Mouse.click)) w.t = Math.max(w.t, WARP_FLY * .8);      // seen it before? hurry it along
-    Keys.clear(); Mouse.click = false;
-    if (w.t < WARP_FLY) return;
-    w.go();                                        // loads the next stage (or leaves the tutorial)
-    G.warp = G.screen === 'play' ? { phase: 'out', t: 0, from: 'gate' } : null; G.fade = 0;       // light to light, with no blink of black between
-    if (G.warp && G.player) burst(G.player.x + 5, G.player.y + 10, '#bff6ff', 34, 150);
-    return;
-  }
   updateEffects(dt);                               // the world holds its breath
   Keys.clear();
   const p = G.player, k = easeOut(clamp(w.t / (WARP_IN * .75), 0, 1));
   p.x = lerp(w.x, w.tx, k); p.y = lerp(w.y, w.ty, k);
   p.t += dt;
-  if (Math.random() < .5) burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 2, 70);
+  if (Math.random() < .2) burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 1, 50);
   if (w.t < WARP_IN) return;
-  G.warp = { phase: 'fly', t: 0, go: w.go }; Sound.play('whoosh'); Sound.play('magic');
+  Sound.play('whoosh'); w.go();                    // loads the next stage (or leaves the tutorial) while the screen is dark
+  G.warp = G.screen === 'play' ? { phase: 'out', t: 0 } : null; G.fade = 0;
 }
 
 function Player_draw__gateway(previous) {
   const w = G.warp;
   if (!w || this !== G.player) { previous.call(this); return; }
-  if (w.phase === 'fly') return;
   const out = w.phase === 'out';                      // spun into the gate, and spun back out of it
   const k = out ? 1 - easeOut(clamp(w.t / (WARP_OUT * .8), 0, 1)) : clamp(w.t / WARP_IN, 0, 1), s = Math.max(.06, 1 - k * k);
   const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * k * (out ? -5 : 9) * (this.dir < 0 ? -1 : 1)); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * k * (out ? -1.2 : 2) * (this.dir < 0 ? -1 : 1)); ctx.scale(s, s); ctx.translate(-cx, -cy);
   previous.call(this);
   ctx.restore();
 }

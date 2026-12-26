@@ -106,7 +106,6 @@ function drawMeters(p) {
   if (!a || p.neck) return;
   if (p.form === 'owl') { const k = p.owlLiftEnergy / OWL.energy; if (!p.onGround || k < 1) thinBar(cx, p.y - 20, 24, k, k > .3 ? '#bfe2ff' : low); }
   else if (a.climb && p.grip < GRIP) { const k = p.grip / GRIP; thinBar(cx, p.y - 20, 20, k, k > .3 ? '#9dff8a' : low); }
-  else if (p.form === 'rabbit' && p.digRest > 0) thinBar(cx, p.y - 20, 16, 1 - p.digRest / DIG.rest, '#ffd29a');
   else if (a.flaps && !p.onGround && !p.inWater) for (let i = 0; i < wingBeats(p); i++) {      // one dot for each flap left
     ctx.fillStyle = i < wingBeats(p) - p.flaps ? '#fff' : 'rgba(255,255,255,.25)';
     ctx.fillRect(Math.round(cx - wingBeats(p) * 2) + i * 4, Math.round(p.y - 20), 3, 3);

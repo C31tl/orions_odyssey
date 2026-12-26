@@ -126,5 +126,4 @@ function tickBeam(p, dt) { p.beamCool = Math.max(0, (p.beamCool || 0) - dt); if 
 function drawBeamOf(p) {
   if (p.form !== 'bat') return;
   if (p.beam) drawSonicBeam(p.beam.x, p.y + p.h - 2, p.beam.y1, Math.min(1, p.beam.t / .18), false);
-  if (p.beamCool > 0) thinBar(p.x + p.w / 2, p.y - 25, 20, 1 - p.beamCool / BEAM_COOL, '#c79bff');       // filling up: how long until the next
 }

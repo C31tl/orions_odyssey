@@ -5075,7 +5075,7 @@ function updatePlay(dt) {
   G.cam.lead = lerp(G.cam.lead || 0, clamp(p.vx * .42, -110, 110), 1 - Math.pow(.06, dt));
   const tx = p.x + p.w / 2 - vw / 2 + G.cam.lead;
   let ty = p.y + p.h / 2 - vh * 0.58;
-  if (!p.onGround && !p.climbing && !p.inWater && p.y + p.h < (SURFACE + 1) * T) ty = clamp(G.cam.y, ty - 26, ty + 26);      // an ordinary hop leaves the view level
+  if (!p.onGround && !p.climbing && !p.inWater && p.y + p.h < (SURFACE + 1) * T) ty = clamp(G.cam.y, ty - 26, ty + 58);      // an ordinary hop leaves the view level
   G.cam.x = lerp(G.cam.x, tx, 1 - Math.pow(0.012, dt));
   G.cam.y = lerp(G.cam.y, ty, 1 - Math.pow(0.016, dt));
   G.cam.x = clamp(G.cam.x, 0, Math.max(0, G.level.w * T - vw));
@@ -6135,7 +6135,7 @@ function paintBackground(b, camX, camY, t, pad) {
     }
     ctx.globalAlpha = 1;
   }
-  if (light && light.balloons && dk < .5) drawBalloons(camX, t);
+  if (light && light.balloons && dk < .5) drawBalloons(camX, t, light);
 
   const drawLayer = layer => {
     let off = -(((camX * layer.speed + slide) % BG_P + BG_P) % BG_P);
@@ -6889,7 +6889,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.4';
+const GAME_VERSION = '3.5';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -7916,6 +7916,18 @@ let lastFrame = performance.now();
 
 let acc = 0;
 
+/* if one thing on the page cannot be drawn, the rest of it still is: finish the frame, and say what went wrong once */
+const saidWrong = new Set();
+function drawSafely(elapsed) {
+  try { frameDraw(elapsed); } catch (e) {
+    const what = String(e && e.message); if (!saidWrong.has(what)) { saidWrong.add(what); console.error(e); }
+    for (let i = 0; i < 40; i++) ctx.restore();            // undo whatever was left half set up
+    if (pixelText) try { pixelate(); } catch (e2) { pixelText = null; }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(SCALE, 0, 0, SCALE, OX * SCALE, OY * SCALE);
+    if (G.screen !== 'play') try { if (Keys.pressed('back')) back(); else UI.update(); } catch (e3) { /* the way out still works */ }
+  }
+}
+
 function loop(now) {
   requestAnimationFrame(loop);
   updateTouchAbilityIcon();
@@ -7936,7 +7948,7 @@ function loop(now) {
     }
     stepped = true;
   }
-  frameDraw(elapsed);
+  drawSafely(elapsed);
   if (stepped || !wasPlaying) {
     Keys.clear();
     Mouse.click = false;
@@ -9181,6 +9193,7 @@ function abilityFX(kind, x, y, dir, color, reach) {
   f.life = who || kind === 'guard' ? fxLife(who, kind) : .36;
   if (who && kind === 'dash') { const p = owner; f.owner = fxOwner; f.ox = x - (p.x + p.w / 2); f.oy = y - (p.y + p.h / 2); f.trail = []; }
   else if (who && owner && (kind === 'slash' || kind === 'roar' || kind === 'impact' && owner.form !== undefined && ANIMALS[who].attack === 'shot')) f.with = { o: owner, x: x - (owner.x + owner.w / 2), y: y - (owner.y + owner.h / 2), face: owner.dir, form: owner.form };      // a claw stroke belongs to the paw: it goes where the animal goes
+  if (who === 'elephant' && kind === 'slash' && owner) { f.land = landUnder(owner, 60); if (f.land) { f.land.dir = dir; f.land.at = clamp(x + dir * 12, f.land.l, f.land.r); } }
   G.fx.push(f);
   if (G.fx.length > 90) G.fx.splice(0, G.fx.length - 90);
 }
@@ -9251,14 +9264,18 @@ const STRIKE_ART = {
     crescent(r - 3, a - 1.1, a, 5, '#fff2b8');
     scatter(f, 9, (i, u, v) => { const t = a - u * 1.8; leaf(Math.cos(t) * (r + v * 10 * q), Math.sin(t) * (r + v * 10 * q) + q * q * 18, 4, t + q * 7 * v, i % 3 ? '#8fbf3f' : '#e8c45a'); });
   },
-  elephant(f, q) {                                // trunk smash: water fan and a cracking shock
-    const k = easeOut(q), floor = 10;
+  elephant(f, q) {                                // trunk smash: a fan of water, and on solid ground a cracking shock
+    const k = easeOut(q);
     crescent(14 + k * 26, -1.5, .5, 8 * (1 - q) + 1, '#d8ecff');
     scatter(f, 18, (i, a, b) => { const x = 8 + k * (20 + a * 42), y = -14 * b - Math.sin(Math.PI * q) * 22 * b + q * q * 30; disc(ctx, x, y, 2.6 * (1 - q) + .6, 3.2 * (1 - q) + .6, i % 3 ? '#57b8ff' : '#e8f6ff'); });
+    const g = f.land; if (!g) return;             // nothing to crack in the air
+    const mx = g.m ? g.m.x - g.mx : 0, my = g.m ? g.m.y - g.my : 0;
+    ctx.save(); ctx.scale(f.facing, 1); ctx.translate(mx - f.x, my - f.y); onLand(g); ctx.translate(g.at, g.y); ctx.scale(g.dir, 1);
     ctx.strokeStyle = '#3b2a18'; ctx.lineWidth = 1.6;
-    scatter(f, 5, (i, a, b) => { ctx.beginPath(); ctx.moveTo(14, floor); ctx.lineTo(14 + (i - 2) * 9 * k, floor + 3 + a * 3); ctx.lineTo(14 + (i - 2) * 17 * k, floor + 1 + b * 6); ctx.stroke(); });
-    for (const d of [-1, 1]) disc(ctx, 14 + d * k * 40, floor - 2, 8 * (1 - q) + 2, 4 * (1 - q) + 1, 'rgba(214,186,140,.85)');
-    scatter(f, 6, (i, a, b) => shard(14 + (a - .5) * 70 * k, floor - Math.sin(Math.PI * q) * (12 + b * 22), 3, q * 9 * a, '#8d8478'));
+    scatter(f, 5, (i, a, b) => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo((i - 2) * 9 * k, 3 + a * 3); ctx.lineTo((i - 2) * 17 * k, 1 + b * 6); ctx.stroke(); });
+    for (const d of [-1, 1]) disc(ctx, d * k * 40, -2, 8 * (1 - q) + 2, 4 * (1 - q) + 1, 'rgba(214,186,140,.85)');
+    scatter(f, 6, (i, a, b) => shard((a - .5) * 70 * k, -Math.sin(Math.PI * q) * (12 + b * 22), 3, q * 9 * a, '#8d8478'));
+    ctx.restore();
   },
   gorilla(f, q) {                                 // power punch: a great spectral fist
     const k = easeOut(clamp(q * 2.2, 0, 1)), x = 8 + k * 22;
@@ -9369,6 +9386,9 @@ function drawGuard(f, q) {
   for (let i = 0; i < 5; i++) fourPoint(Math.cos(Math.PI + i * .78) * f.reach * .75, 10 + Math.sin(Math.PI + i * .78) * f.reach * .55, 4 * (1 - q), '#fff');
 }
 
+/* what shakes the ground stays on that ground: nothing past a ledge or into a wall */
+function onLand(g) { ctx.beginPath(); ctx.rect(g.l, g.y - 90, g.r - g.l, 100); ctx.clip(); }
+
 function drawAttackArt() {
   if (!G.fx) return;
   for (const f of G.fx) {
@@ -9383,6 +9403,8 @@ function drawAttackArt() {
     } else {
       const c = f.with; let dir = f.dir;
       if (c && !c.o.dead && c.o.form === c.form) { const back = c.o.dir !== c.face ? -1 : 1; f.x = c.o.x + c.o.w / 2 + c.x * back; f.y = c.o.y + c.o.h / 2 + c.y; dir *= back; }
+      if (f.land && !f.who) onLand(f.land);
+      f.facing = dir;
       ctx.translate(f.x, f.y);
       if (f.move === 'guard') drawGuard(f, q);
       else if (!f.who) drawHitSpark(f, q);
@@ -10157,7 +10179,7 @@ const MECH = [
     for (const o of sigObjs('4')) {
       o.wait = Math.max(0, (o.wait || 0) - dt);
       if (!o.wait && touch(p, o.x - 9, o.y - 10, 18, 20)) {
-        o.wait = 1.6; s.float = bonded('puff') ? 5 : 2.4; taskHit('puff' + o.tx); p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
+        o.wait = 1.6; s.float = bonded('puff') ? 5 : 2.4; s.until = G.time + s.float + .1; taskHit('puff' + o.tx); p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
       }
     }
     if (p.onGround) s.float = 0;
@@ -10176,7 +10198,8 @@ const MECH = [
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * .4; disc(ctx, o.x + Math.cos(a) * 7, o.y + Math.sin(a) * 7, 1.6, 1.6, '#fff'); }
       disc(ctx, o.x, o.y, 2.5, 2.5, '#e8d060'); ctx.globalAlpha = 1;
     }
-    if (s.float > 0) { const p = G.player; for (let i = 0; i < 5; i++) disc(ctx, mid(p) - 10 + i * 5, p.y - 8 - Math.sin(t * 8 + i) * 2, 1.4, 1.4, '#fff'); }
+    const p = G.player; if (p.onGround || p.inWater || p.climbing || p.oops || G.dying || G.time > (s.until || 0)) s.float = 0;      // they let go the moment you touch down, even outside this stretch
+    if (s.float > 0) for (let i = -1; i < 2; i++) { const x = mid(p) + i * 7, y = p.y - 11 - Math.abs(i) * -3 - Math.sin(t * 5 + i) * 1.5; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(mid(p) + i * 2, p.y); ctx.lineTo(x, y); for (let q = -2; q < 3; q++) { ctx.moveTo(x, y); ctx.lineTo(x + q * 2.2, y - 4 + Math.abs(q)); } ctx.stroke(); }
   } },
 { key: 'acorns', name: 'Rolling Acorns', line: 'Giant acorns roll down the hollow. Hop them or climb above.', mk: '5', w: 38, period: 3,
   make(g, k) {
@@ -12274,7 +12297,7 @@ function drawPortal(p, t) {
 }
 
 /* ---------- the trip through: Orion is drawn in, the iris closes, and it opens on the next stage ---------- */
-const WARP_IN = .85, WARP_FLY = 1.15, WARP_OUT = .65;      // the drawing of it is in 51-passage.js
+const WARP_IN = .5, WARP_OUT = .45;      // the drawing of it is in 51-passage.js
 
 function usePortal__gateway(previous) {
   if (G.warp && G.warp.phase !== 'out') return;
@@ -12283,7 +12306,7 @@ function usePortal__gateway(previous) {
   p.vx = p.vy = 0; p.diving = false;
   G.warp = { phase: 'in', t: 0, x: p.x, y: p.y, tx: G.portal.x + G.portal.w / 2 - p.w / 2, ty: G.portal.y + G.portal.h - 27 - p.h / 2, go: previous };
   Sound.play('possess');
-  burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 26, 110);
+  burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 10, 80);
 }
 
 function updatePlay__gateway(previous, dt) {
@@ -12295,33 +12318,24 @@ function updatePlay__gateway(previous, dt) {
     previous(dt);
     return;
   }
-  if (w.phase === 'fly') {
-    if (w.t > .25 && (Keys.pressed('jump') || Keys.pressed('ok') || Mouse.click)) w.t = Math.max(w.t, WARP_FLY * .8);      // seen it before? hurry it along
-    Keys.clear(); Mouse.click = false;
-    if (w.t < WARP_FLY) return;
-    w.go();                                        // loads the next stage (or leaves the tutorial)
-    G.warp = G.screen === 'play' ? { phase: 'out', t: 0, from: 'gate' } : null; G.fade = 0;       // light to light, with no blink of black between
-    if (G.warp && G.player) burst(G.player.x + 5, G.player.y + 10, '#bff6ff', 34, 150);
-    return;
-  }
   updateEffects(dt);                               // the world holds its breath
   Keys.clear();
   const p = G.player, k = easeOut(clamp(w.t / (WARP_IN * .75), 0, 1));
   p.x = lerp(w.x, w.tx, k); p.y = lerp(w.y, w.ty, k);
   p.t += dt;
-  if (Math.random() < .5) burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 2, 70);
+  if (Math.random() < .2) burst(G.portal.x + 16, G.portal.y + 22, '#bff6ff', 1, 50);
   if (w.t < WARP_IN) return;
-  G.warp = { phase: 'fly', t: 0, go: w.go }; Sound.play('whoosh'); Sound.play('magic');
+  Sound.play('whoosh'); w.go();                    // loads the next stage (or leaves the tutorial) while the screen is dark
+  G.warp = G.screen === 'play' ? { phase: 'out', t: 0 } : null; G.fade = 0;
 }
 
 function Player_draw__gateway(previous) {
   const w = G.warp;
   if (!w || this !== G.player) { previous.call(this); return; }
-  if (w.phase === 'fly') return;
   const out = w.phase === 'out';                      // spun into the gate, and spun back out of it
   const k = out ? 1 - easeOut(clamp(w.t / (WARP_OUT * .8), 0, 1)) : clamp(w.t / WARP_IN, 0, 1), s = Math.max(.06, 1 - k * k);
   const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * k * (out ? -5 : 9) * (this.dir < 0 ? -1 : 1)); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * k * (out ? -1.2 : 2) * (this.dir < 0 ? -1 : 1)); ctx.scale(s, s); ctx.translate(-cx, -cy);
   previous.call(this);
   ctx.restore();
 }
@@ -13089,7 +13103,7 @@ function drawLevelDetails(b, l) {
   ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(258, y + 7, 1, 38);
   disc(ctx, 280, y + 36, 14, 3, 'rgba(0,0,0,.4)');
   drawAnimal(levelKind(bi, l), 280, y + 37, l === 6 ? 1.3 : 1.15, true, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
-  text(done ? guardOf(bi, l).name : l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');      // once you have met them, they have a name
+  text(done ? guardOf(b, l).name : l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');      // once you have met them, they have a name
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.14)';
   ctx.fillRect(298, y + 7, 1, 38); ctx.fillRect(388, y + 7, 1, 38);
@@ -14524,12 +14538,21 @@ const GALLOP = { cheetah: .4, wolf: .22 };
 
 /* ---------- where a jump leaves the ground, and where it lands ---------- */
 const QUAKE = 70;
-function heavyLanding(p) {                              // the ground jumps when an elephant lands
-  shake(5); Sound.play('slam'); rumble(.45, 110);
-  const cx = p.x + p.w / 2, by = p.y + p.h;
-  for (let i = 0; i < 10; i++) burst(cx - QUAKE + i * QUAKE / 5, by, G.biome.top, 1, 60);
-  abilityFX('ring', cx, by - 4, 1, '#ffe5a1');
-  for (const e of G.enemies) if (e.hittable() && e.onGround && Math.abs(e.x + e.w / 2 - cx) < QUAKE && Math.abs(e.y + e.h - by) < 12) e.takeHit('quake', Math.sign(e.x - p.x) || 1);
+/* the stretch of ground under your feet: it ends at a ledge or a wall. Nothing at all while in the air */
+function landUnder(p, reach = QUAKE) {
+  if (!p.onGround) return null;
+  const cx = p.x + p.w / 2, m = p.riding; if (m && m.w) return { l: Math.max(m.x, cx - reach), r: Math.min(m.x + m.w, cx + reach), y: m.y, m, mx: m.x, my: m.y };
+  const row = Math.floor((p.y + p.h + 3) / T), firm = x => { const c = tileAt(x, row); return (isSolidTile(c) || ONEWAY[c]) && !isSolidTile(tileAt(x, row - 1)); };
+  let a = Math.floor(cx / T); if (!firm(a)) a = [Math.floor((p.x + 1) / T), Math.floor((p.x + p.w - 1) / T)].find(firm); if (a === undefined) return null;
+  let b = a; while (firm(a - 1) && (a - 1) * T > cx - reach - T) a--; while (firm(b + 1) && (b + 1) * T < cx + reach) b++;
+  return { l: Math.max(a * T, cx - reach), r: Math.min((b + 1) * T, cx + reach), y: row * T };
+}
+function heavyLanding(p) {                              // the ground jumps when an elephant lands, as far as that ground goes
+  shake(4); Sound.play('slam'); rumble(.45, 110);
+  const cx = p.x + p.w / 2, land = landUnder(p); if (!land) return;
+  for (let i = 0; i < 10; i++) { const x = cx - QUAKE + i * QUAKE / 4.5; if (x > land.l && x < land.r) burst(x, land.y, groundLook(Math.floor(x / T)).top, 1, 60); }
+  abilityFX('ring', cx, land.y - 4, 1, '#ffe5a1'); G.fx[G.fx.length - 1].land = land;
+  for (const e of G.enemies) { const x = e.x + e.w / 2; if (e.hittable() && e.onGround && x > land.l - 4 && x < land.r + 4 && Math.abs(e.y + e.h - land.y) < 12) e.takeHit('quake', Math.sign(e.x - p.x) || 1); }
 }
 
 function poundLanding(p) {                              // the gorilla's fists open cracked stone all around
@@ -15245,13 +15268,15 @@ function markSprite(name, gap, i, light) {
 }
 
 /* ---------- living details ---------- */
-function drawBalloons(camX, t) {
-  for (const [k, s, par, c] of [[0, .8, .05, ['#d8483f', '#ffe0a0']], [1, .5, .035, ['#3f78c8', '#ffffff']], [2, .62, .045, ['#d88a2c', '#8f4fb0']]]) {
+/* far off, so the air between tints them: their dyes are mixed into the colours of that sky */
+function drawBalloons(camX, t, light) {
+  const air = light.sky[1], dye = (c, k) => mixHex(c, air, k);
+  for (const [k, s, par, c] of [[0, .8, .05, ['#b8605a', '#e2cfa8']], [1, .5, .035, ['#5f82b0', '#dfe6ea']], [2, .62, .045, ['#bb8a58', '#8c6a98']]]) {
     const span = W + 260, x = ((k * 310 + 120 + t * (3 + k) - camX * par) % span + span) % span - 100, y = 66 + k * 22 + Math.sin(t * .5 + k * 2) * 5;
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(-7, 34); ctx.bezierCurveTo(-34, 8, -28, -30, 0, -30); ctx.bezierCurveTo(28, -30, 34, 8, 7, 34); ctx.closePath(); ctx.fillStyle = c[0]; ctx.fill(); ctx.save(); ctx.clip();
-    ctx.fillStyle = c[1]; for (const [a, w] of [[0, 5], [15, 3.4], [-15, 3.4]]) { ctx.beginPath(); ctx.ellipse(a, 0, w, 40, a * -.012, 0, TAU); ctx.fill(); }
-    disc(ctx, -11, -13, 8, 12, 'rgba(255,255,255,.28)'); disc(ctx, 24, 8, 14, 34, 'rgba(30,10,50,.2)'); ctx.restore();
-    ctx.strokeStyle = '#5a3c28'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, 34); ctx.lineTo(-5, 43); ctx.moveTo(6, 34); ctx.lineTo(5, 43); ctx.stroke(); ctx.fillStyle = '#8a5a30'; ctx.fillRect(-6, 43, 12, 8); ctx.fillStyle = '#c08a50'; ctx.fillRect(-6, 43, 12, 2); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(-7, 34); ctx.bezierCurveTo(-34, 8, -28, -30, 0, -30); ctx.bezierCurveTo(28, -30, 34, 8, 7, 34); ctx.closePath(); ctx.fillStyle = dye(c[0], .38 + k * .05); ctx.fill(); ctx.save(); ctx.clip();
+    ctx.fillStyle = dye(c[1], .42 + k * .05); for (const [a, w] of [[0, 5], [15, 3.4], [-15, 3.4]]) { ctx.beginPath(); ctx.ellipse(a, 0, w, 40, a * -.012, 0, TAU); ctx.fill(); }
+    disc(ctx, -11, -13, 8, 12, 'rgba(255,255,255,.14)'); disc(ctx, 24, 8, 14, 34, 'rgba(30,30,70,.13)'); ctx.restore();
+    ctx.strokeStyle = dye('#5a3c28', .4); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, 34); ctx.lineTo(-5, 43); ctx.moveTo(6, 34); ctx.lineTo(5, 43); ctx.stroke(); ctx.fillStyle = dye('#8a5a30', .4); ctx.fillRect(-6, 43, 12, 8); ctx.fillStyle = dye('#c08a50', .4); ctx.fillRect(-6, 43, 12, 2); ctx.restore();
   }
 }
 
@@ -15386,7 +15411,6 @@ function drawMeters(p) {
   if (!a || p.neck) return;
   if (p.form === 'owl') { const k = p.owlLiftEnergy / OWL.energy; if (!p.onGround || k < 1) thinBar(cx, p.y - 20, 24, k, k > .3 ? '#bfe2ff' : low); }
   else if (a.climb && p.grip < GRIP) { const k = p.grip / GRIP; thinBar(cx, p.y - 20, 20, k, k > .3 ? '#9dff8a' : low); }
-  else if (p.form === 'rabbit' && p.digRest > 0) thinBar(cx, p.y - 20, 16, 1 - p.digRest / DIG.rest, '#ffd29a');
   else if (a.flaps && !p.onGround && !p.inWater) for (let i = 0; i < wingBeats(p); i++) {      // one dot for each flap left
     ctx.fillStyle = i < wingBeats(p) - p.flaps ? '#fff' : 'rgba(255,255,255,.25)';
     ctx.fillRect(Math.round(cx - wingBeats(p) * 2) + i * 4, Math.round(p.y - 20), 3, 3);
@@ -16030,8 +16054,10 @@ function strideOf(p) {
 /* the view moves in whole pixels, in step with Orion: rounded apart, the two shiver against each other */
 function viewAt() {
   const p = G.player, c = G.cam; if (!p) return [Math.round(c.x), Math.round(c.y)];
-  const px = p.x + p.w / 2, py = p.y + p.h;
-  return [Math.round(px) - Math.round(px - c.x), Math.round(py) - Math.round(py - c.y)];
+  const px = p.x + p.w / 2, py = p.y + p.h, near = Math.abs(c.vy - c.y) < .8 && c.vy !== undefined;
+  /* up and down the view only moves when it has really moved a pixel: tied to a jumping Orion it flickered between two rows */
+  c.vy = p.riding ? Math.round(py) - Math.round(py - c.y) : near ? c.vy : Math.round(c.y);
+  return [Math.round(px) - Math.round(px - c.x), c.vy];
 }
 
 /* ---------- item icons ---------- */
@@ -18141,77 +18167,44 @@ function tickBeam(p, dt) { p.beamCool = Math.max(0, (p.beamCool || 0) - dt); if 
 function drawBeamOf(p) {
   if (p.form !== 'bat') return;
   if (p.beam) drawSonicBeam(p.beam.x, p.y + p.h - 2, p.beam.y1, Math.min(1, p.beam.t / .18), false);
-  if (p.beamCool > 0) thinBar(p.x + p.w / 2, p.y - 25, 20, 1 - p.beamCool / BEAM_COOL, '#c79bff');       // filling up: how long until the next
 }
 
 /* ################ src/51-passage.js ################ */
 /* =====================================================================
    THE PASSAGE  -  what happens inside a gateway.
-   The gate draws the light in, a spiral folds the stage away, Orion tumbles
-   down a tunnel of stars and old arch stones, and the next stage unfolds the
-   same way. The spiral alone opens a level, closes it, and follows a fall.
+   Orion steps into the light, a quiet spiral of night folds the stage away,
+   and the next stage unfolds the same way: about a second in all. The same
+   spiral opens a level, closes it, and follows a fall.
    ===================================================================== */
 const PASSAGE_TINT = [['#ffb7d6', '#8fe388'], ['#ffc46b', '#ff8a5a'], ['#7ff0b8', '#b79bff'], ['#9fe4ff', '#d8c8ff'], ['#ffd98a', '#ff9a78']];      // petals, embers, spores, snow, sand
 const passageBiome = () => G.tutorial ? 0 : clamp(G.biomeIndex, 0, 4);
 
-/* everything outside a pinwheel edge. open: 0 shut, 1 clear */
-function spiralEdge(x, y, R, n, spin, bite, twist) {
-  ctx.beginPath(); ctx.rect(-OX - 2, -OY - 2, VW + 4, VH + 4);
-  if (R > .5) for (let i = 0, N = 390; i <= N; i++) { const a = -i / N * TAU, f = (((a / TAU * n + spin + twist) % 1) + 1) % 1, r = R * (1 + bite * Math.pow(f, 1.8) - bite * .35 * Math.pow(1 - f, 8)), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-  ctx.fill('evenodd');
-}
-function drawSpiral(x, y, open, t, dir, day) {
-  const [c1, c2] = PASSAGE_TINT[passageBiome()], R = Math.pow(open, 1.25) * Math.hypot(VW, VH) * 1.12, spin = dir * (1 - open) * 1.5 + t * .12;
-  /* light at the lip of it, night further in: many thin feathers rather than a few flat ones */
-  for (const [scale, col, n, bite, tw] of [[.74, hexA(c1, .1), 13, .3, 0], [.79, hexA('#ffffff', .1), 13, .3, .12], [.84, hexA(c1, .18), 13, .3, .24], [.89, hexA(c2, .22), 13, .29, .36], [.93, 'rgba(159,240,255,.4)', 13, .28, .48], [.96, 'rgba(110,190,255,.55)', 13, .27, .6], [.995, 'rgba(112,104,232,.85)', 13, .26, .72], [1.04, '#4a3bbd', 13, .25, .84], [1.1, '#332593', 13, .24, .96], [1.18, '#20156a', 13, .23, 1.08], [1.28, '#130b45', 13, .22, 1.2], [1.42, '#0a0528', 13, .2, 1.32]]) { ctx.fillStyle = day && scale > .95 ? mixHex(c1, '#fffbee', clamp((scale - .93) * 2.2, .25, 1)) : col; spiralEdge(x, y, R * scale, n, spin, bite, tw); }      // arriving, it is daylight that peels back, not night
-  /* stars ride the dark, and what the wind picks up spirals round the edge */
-  for (let i = 0; i < (day ? 0 : 90); i++) { const a = hash2(i, 3) * TAU + t * .5 * dir, d = R * 1.75 + 16 + hash2(i, 7) * 420, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (px < -OX || px > W + OX || py < -OY || py > H + OY) continue; const w = .6 + hash2(i, 9) * 1.5; ctx.fillStyle = i % 5 ? 'rgba(220,235,255,' + (.35 + .5 * Math.abs(Math.sin(t * 3 + i))) + ')' : hexA(c1, .8); ctx.fillRect(px, py, w, w); }
-  for (let i = 0; i < 26; i++) { const u = (hash2(i, 11) + t * .7) % 1, a = i * 2.4 + u * 5 * dir, d = R * (1.5 - u * .6) + 8; leaf(x + Math.cos(a) * d, y + Math.sin(a) * d, 2.4 + hash2(i, 13) * 3, a + t * 6, hexA(i % 2 ? c1 : c2, .9 * Math.sin(u * Math.PI))); }
+/* night closes softly round a point, or draws back from it. open: 0 shut, 1 clear */
+function drawSpiral(x, y, open, t, dir) {
+  const [c1, c2] = PASSAGE_TINT[passageBiome()], far = Math.hypot(VW, VH), R = Math.pow(open, 1.2) * far * 1.25, r1 = R * 1.25 + 26 * Math.min(1, open * 6) + .5;
+  if (open <= .01) { ctx.fillStyle = '#0d0930'; fillScreen(); }
+  else { const g = ctx.createRadialGradient(x, y, R * .55, x, y, r1); g.addColorStop(0, 'rgba(38,32,104,0)'); g.addColorStop(.35, hexA('#4a4696', .16)); g.addColorStop(.62, 'rgba(38,32,104,.62)'); g.addColorStop(.84, 'rgba(22,16,66,.94)'); g.addColorStop(1, '#0d0930'); ctx.fillStyle = g; fillScreen(); }
+  for (let i = 0; i < 70; i++) {                           // a few stars, and a slow drift of petals, snow or sand at the edge
+    const a = hash2(i, 3) * TAU + dir * (1 - open) * .5, d = 40 + hash2(i, 7) * far, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, k = clamp((d - R) / 60, 0, 1); if (k <= 0 || px < -OX || px > W + OX || py < -OY || py > H + OY) continue;
+    const w = .6 + hash2(i, 9) * 1.3; ctx.fillStyle = i % 6 ? 'rgba(220,235,255,' + (.3 + .4 * Math.abs(Math.sin(t * 3 + i))) * k + ')' : hexA(c1, .8 * k); ctx.fillRect(px, py, w, w);
+  }
+  if (open > .04) for (let i = 0; i < 12; i++) { const a = i * 2.4 + dir * (1 - open) * 2.2, d = R * (.85 + hash2(i, 11) * .3) + 6; leaf(x + Math.cos(a) * d, y + Math.sin(a) * d, 2 + hash2(i, 13) * 2, a + t * 3, hexA(i % 2 ? c1 : c2, .7 * Math.sin(Math.PI * clamp(open * 1.1, 0, 1)))); }
 }
 
 /* the gate wakes: long blades of light, and motes drawn in on a curve */
 function drawGatePull(x, y, k, t) {
-  const [c1, c2] = PASSAGE_TINT[passageBiome()]; ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(x, y, 40 + k * 130, '#7fe8ff', .5 * k);
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * (i % 2 ? .9 : -.6), len = (50 + hash2(i, 4) * 120) * k, w = .05 + hash2(i, 6) * .06; ctx.fillStyle = hexA(i % 3 ? '#8fdcff' : c1, .2 * k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a - w) * len, y + Math.sin(a - w) * len); ctx.lineTo(x + Math.cos(a + w) * len, y + Math.sin(a + w) * len); ctx.fill(); }
+  const [c1, c2] = PASSAGE_TINT[passageBiome()]; ctx.save(); ctx.globalCompositeOperation = 'lighter'; softGlow(x, y, 34 + k * 40, '#7fe8ff', .45 * k);
   ctx.restore();
-  for (let i = 0; i < 46; i++) { const u = (hash2(i, 21) + t * 1.5) % 1, d = (1 - u) * (90 + hash2(i, 23) * 130), a = i * 2.399 + u * 3.6, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * .8, a2 = a - .16; ctx.strokeStyle = hexA(i % 3 ? '#cdf6ff' : i % 2 ? c1 : c2, Math.min(1, u * 1.6) * k); ctx.lineWidth = .8 + u * 1.4; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x + Math.cos(a2) * (d + 9), y + Math.sin(a2) * (d + 9) * .8); ctx.stroke(); }
-}
-
-/* the tunnel itself. u: 0 to 1 through it */
-function drawTunnelOfStars(u, t) {
-  const b = passageBiome(), [c1, c2] = PASSAGE_TINT[b], stone = GATE_STONE[b], cx = W / 2 + Math.sin(t * 2.1) * 16, cy = H / 2 + Math.cos(t * 1.7) * 10, far = Math.hypot(VW, VH) / 2 + 30;
-  const bg = ctx.createRadialGradient(cx, cy, 6, cx, cy, far); bg.addColorStop(0, '#fff6dc'); bg.addColorStop(.06, c1); bg.addColorStop(.2, '#6a4bd8'); bg.addColorStop(.5, '#24176a'); bg.addColorStop(1, '#070319'); ctx.fillStyle = bg; fillScreen();
-  for (let arm = 0; arm < 6; arm++) {                      // ribbons of light wound round the walls
-    const col = [c1, '#7fe8ff', '#a58bff', c2, '#5fb0ff', '#d59bff'][arm];
-    for (const [w0, al] of [[.2, .3], [.07, .75]]) { const L = [], M = []; for (let i = 0; i <= 34; i++) { const s = i / 34, r = 10 + Math.pow(s, 1.9) * far, a = arm / 6 * TAU + s * 3.4 - t * 2.3 + Math.sin(s * 5 + t * 3 + arm) * .12; L.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); M.push([cx + Math.cos(a + w0) * r, cy + Math.sin(a + w0) * r]); } poly(ctx, [...L, ...M.reverse()], hexA(col, al * (.55 + .45 * Math.sin(arm * 2 + t * 2)))); }
-  }
-  for (let i = 0; i < 120; i++) {                          // stars streaming past
-    const z = (hash2(i, 5) + t * (.75 + hash2(i, 8) * .5)) % 1, r = Math.pow(z, 2.4) * far, a = hash2(i, 2) * TAU + t * .35, r2 = r + 3 + z * z * 46; ctx.strokeStyle = i % 6 ? 'rgba(235,245,255,' + Math.min(1, z * 1.8) + ')' : hexA(c1, Math.min(1, z * 1.8)); ctx.lineWidth = .6 + z * 1.9; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
-  }
-  for (let q = 0; q < 3; q++) {                            // arches like the one he came in by, turning slowly as they go over
-    const z = (q / 3 + t * .8) % 1, r = 14 + Math.pow(z, 2.2) * far * 1.1, n = 14, al = clamp(z * 3, 0, 1) * clamp((1 - z) * 4, 0, 1); if (al <= .02) continue; ctx.save(); ctx.globalAlpha = al; ctx.translate(cx, cy); ctx.rotate(t * (q % 2 ? .7 : -.6) + q);
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, h = TAU / n * .4, r1 = r * .9, r2 = r * 1.1, P = (rr, aa) => [Math.cos(aa) * rr, Math.sin(aa) * rr], skip = hash2(i + q * 20, 6) > .84; if (skip) continue; poly(ctx, [P(r1, a - h), P(r2, a - h), P(r2, a + h), P(r1, a + h)], stone[0]); poly(ctx, [P(r1 * 1.02, a - h * .86), P(r2 * .985, a - h * .86), P(r2 * .985, a + h * .7), P(r1 * 1.02, a + h * .7)], stone[1]); poly(ctx, [P(r2 * .955, a - h * .86), P(r2 * .985, a - h * .86), P(r2 * .985, a + h * .7), P(r2 * .955, a + h * .7)], stone[2]); if (i % 2) { const [gx, gy] = P(r, a); disc(ctx, gx, gy, r * .024 + .5, r * .034 + .5, '#bff6ff'); } }
-    ctx.restore();
-  }
-  /* the traveller, turning over in the light, with a thread of stars behind him */
-  const p = G.player, ox = Math.sin(t * 2.6) * 26, oy = Math.cos(t * 3.4) * 13 + 6, size = 2.5 - easeOut(u) * .9 - Math.pow(u, 6) * 1.2, x = cx + ox * (1 - u * .6), y = cy + oy + 14 * (1 - u); if (p && size > .1) {
-    for (let i = 14; i > 0; i--) { const s = t - i * .035, tx = cx + Math.sin(s * 2.6) * 26 * (1 - u * .6), ty = cy + Math.cos(s * 3.4) * 13 + 20 * (1 - u) + i * 5.4; fourPoint(tx + Math.sin(i * 2 + t * 5) * 4, ty, (15 - i) * .3 + .6, i % 2 ? '#fff3b0' : '#9ff0ff'); }
-    softGlow(x, y, 46 * size / 2, '#cdf6ff', .7); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2.2) * .45 + u * TAU); ctx.scale(size, size); const h = p.form ? 10 : 12; if (p.form) drawAnimal(p.form, 0, h, 1.25, p.dir < 0, t, 'orion', true); else drawSprite(orionSprites.jump, 0, h, 1, p.dir < 0); ctx.restore();
-  }
-  const edge = Math.max(clamp(1 - u * 6, 0, 1), clamp((u - .72) / .28, 0, 1));                            // in from the dark, out into the light
-  if (u > .5) { const r = Math.pow(edge, 2) * far * 2.4 + 1, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, '#fffdf2'); g.addColorStop(.6, hexA('#fff3d0', .95)); g.addColorStop(1, hexA(c1, 0)); ctx.fillStyle = g; fillScreen(); }
-  else if (edge > 0) { ctx.fillStyle = 'rgba(13,7,48,' + edge + ')'; fillScreen(); }
+  for (let i = 0; i < 16; i++) { const u = (hash2(i, 21) + t * 1.5) % 1, d = (1 - u) * (90 + hash2(i, 23) * 130), a = i * 2.399 + u * 3.6, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * .8, a2 = a - .16; ctx.strokeStyle = hexA(i % 3 ? '#cdf6ff' : i % 2 ? c1 : c2, Math.min(1, u * 1.6) * k); ctx.lineWidth = .8 + u * 1.4; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x + Math.cos(a2) * (d + 9), y + Math.sin(a2) * (d + 9) * .8); ctx.stroke(); }
 }
 
 /* called over the finished picture of the level */
 function drawPassage(w) {
   const z = zoomNow(), p = G.player, at = (x, y) => [(x - G.cam.x) * z, (y - G.cam.y) * z], t = G.runTime + (w.t || 0);
-  if (w.phase === 'fly') { drawTunnelOfStars(clamp(w.t / WARP_FLY, 0, 1), w.t + 2); return; }
-  if (w.phase === 'in') { const q = G.portal, [x, y] = q ? at(q.x + q.w / 2, q.y + q.h - 27) : at(p.x + p.w / 2, p.y + p.h / 2), k = clamp(w.t / WARP_IN, 0, 1); drawGatePull(x, y, easeOut(Math.min(1, k * 2)) * clamp((1 - k) * 5, 0, 1), w.t); drawSpiral(x, y, 1 - easeInOut(clamp((k - .28) / .72, 0, 1)), w.t, 1); return; }
+  if (w.phase === 'in') { const q = G.portal, [x, y] = q ? at(q.x + q.w / 2, q.y + q.h - 27) : at(p.x + p.w / 2, p.y + p.h / 2), k = clamp(w.t / WARP_IN, 0, 1); drawGatePull(x, y, easeOut(Math.min(1, k * 2)) * clamp((1 - k) * 5, 0, 1), w.t); drawSpiral(x, y, 1 - easeInOut(clamp((k - .2) / .8, 0, 1)), w.t, 1); return; }
   const [x, y] = at(p.x + p.w / 2, p.y + p.h / 2);
   if (w.phase === 'done') { drawSpiral(x, y, clamp((G.finishTimer - .08) / .47, 0, 1), G.finishTimer, 1); return; }
-  const k = clamp(w.t / WARP_OUT, 0, 1); drawSpiral(x, y, easeOut(k), w.t, -1, w.from === 'gate');
-  if (w.from === 'gate' && k < .4) { ctx.fillStyle = 'rgba(255,250,232,' + (1 - k / .4) * .9 + ')'; fillScreen(); }                 // the light he came out of
+  const k = clamp(w.t / WARP_OUT, 0, 1); drawSpiral(x, y, easeOut(k), w.t, -1);
 }
 
 /* ################ src/52-second-look.js ################ */

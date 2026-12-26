@@ -55,12 +55,21 @@ const GALLOP = { cheetah: .4, wolf: .22 };
 
 /* ---------- where a jump leaves the ground, and where it lands ---------- */
 const QUAKE = 70;
-function heavyLanding(p) {                              // the ground jumps when an elephant lands
-  shake(5); Sound.play('slam'); rumble(.45, 110);
-  const cx = p.x + p.w / 2, by = p.y + p.h;
-  for (let i = 0; i < 10; i++) burst(cx - QUAKE + i * QUAKE / 5, by, G.biome.top, 1, 60);
-  abilityFX('ring', cx, by - 4, 1, '#ffe5a1');
-  for (const e of G.enemies) if (e.hittable() && e.onGround && Math.abs(e.x + e.w / 2 - cx) < QUAKE && Math.abs(e.y + e.h - by) < 12) e.takeHit('quake', Math.sign(e.x - p.x) || 1);
+/* the stretch of ground under your feet: it ends at a ledge or a wall. Nothing at all while in the air */
+function landUnder(p, reach = QUAKE) {
+  if (!p.onGround) return null;
+  const cx = p.x + p.w / 2, m = p.riding; if (m && m.w) return { l: Math.max(m.x, cx - reach), r: Math.min(m.x + m.w, cx + reach), y: m.y, m, mx: m.x, my: m.y };
+  const row = Math.floor((p.y + p.h + 3) / T), firm = x => { const c = tileAt(x, row); return (isSolidTile(c) || ONEWAY[c]) && !isSolidTile(tileAt(x, row - 1)); };
+  let a = Math.floor(cx / T); if (!firm(a)) a = [Math.floor((p.x + 1) / T), Math.floor((p.x + p.w - 1) / T)].find(firm); if (a === undefined) return null;
+  let b = a; while (firm(a - 1) && (a - 1) * T > cx - reach - T) a--; while (firm(b + 1) && (b + 1) * T < cx + reach) b++;
+  return { l: Math.max(a * T, cx - reach), r: Math.min((b + 1) * T, cx + reach), y: row * T };
+}
+function heavyLanding(p) {                              // the ground jumps when an elephant lands, as far as that ground goes
+  shake(4); Sound.play('slam'); rumble(.45, 110);
+  const cx = p.x + p.w / 2, land = landUnder(p); if (!land) return;
+  for (let i = 0; i < 10; i++) { const x = cx - QUAKE + i * QUAKE / 4.5; if (x > land.l && x < land.r) burst(x, land.y, groundLook(Math.floor(x / T)).top, 1, 60); }
+  abilityFX('ring', cx, land.y - 4, 1, '#ffe5a1'); G.fx[G.fx.length - 1].land = land;
+  for (const e of G.enemies) { const x = e.x + e.w / 2; if (e.hittable() && e.onGround && x > land.l - 4 && x < land.r + 4 && Math.abs(e.y + e.h - land.y) < 12) e.takeHit('quake', Math.sign(e.x - p.x) || 1); }
 }
 
 function poundLanding(p) {                              // the gorilla's fists open cracked stone all around

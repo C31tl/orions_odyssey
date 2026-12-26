@@ -276,13 +276,15 @@ function markSprite(name, gap, i, light) {
 }
 
 /* ---------- living details ---------- */
-function drawBalloons(camX, t) {
-  for (const [k, s, par, c] of [[0, .8, .05, ['#d8483f', '#ffe0a0']], [1, .5, .035, ['#3f78c8', '#ffffff']], [2, .62, .045, ['#d88a2c', '#8f4fb0']]]) {
+/* far off, so the air between tints them: their dyes are mixed into the colours of that sky */
+function drawBalloons(camX, t, light) {
+  const air = light.sky[1], dye = (c, k) => mixHex(c, air, k);
+  for (const [k, s, par, c] of [[0, .8, .05, ['#b8605a', '#e2cfa8']], [1, .5, .035, ['#5f82b0', '#dfe6ea']], [2, .62, .045, ['#bb8a58', '#8c6a98']]]) {
     const span = W + 260, x = ((k * 310 + 120 + t * (3 + k) - camX * par) % span + span) % span - 100, y = 66 + k * 22 + Math.sin(t * .5 + k * 2) * 5;
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(-7, 34); ctx.bezierCurveTo(-34, 8, -28, -30, 0, -30); ctx.bezierCurveTo(28, -30, 34, 8, 7, 34); ctx.closePath(); ctx.fillStyle = c[0]; ctx.fill(); ctx.save(); ctx.clip();
-    ctx.fillStyle = c[1]; for (const [a, w] of [[0, 5], [15, 3.4], [-15, 3.4]]) { ctx.beginPath(); ctx.ellipse(a, 0, w, 40, a * -.012, 0, TAU); ctx.fill(); }
-    disc(ctx, -11, -13, 8, 12, 'rgba(255,255,255,.28)'); disc(ctx, 24, 8, 14, 34, 'rgba(30,10,50,.2)'); ctx.restore();
-    ctx.strokeStyle = '#5a3c28'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, 34); ctx.lineTo(-5, 43); ctx.moveTo(6, 34); ctx.lineTo(5, 43); ctx.stroke(); ctx.fillStyle = '#8a5a30'; ctx.fillRect(-6, 43, 12, 8); ctx.fillStyle = '#c08a50'; ctx.fillRect(-6, 43, 12, 2); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(-7, 34); ctx.bezierCurveTo(-34, 8, -28, -30, 0, -30); ctx.bezierCurveTo(28, -30, 34, 8, 7, 34); ctx.closePath(); ctx.fillStyle = dye(c[0], .38 + k * .05); ctx.fill(); ctx.save(); ctx.clip();
+    ctx.fillStyle = dye(c[1], .42 + k * .05); for (const [a, w] of [[0, 5], [15, 3.4], [-15, 3.4]]) { ctx.beginPath(); ctx.ellipse(a, 0, w, 40, a * -.012, 0, TAU); ctx.fill(); }
+    disc(ctx, -11, -13, 8, 12, 'rgba(255,255,255,.14)'); disc(ctx, 24, 8, 14, 34, 'rgba(30,30,70,.13)'); ctx.restore();
+    ctx.strokeStyle = dye('#5a3c28', .4); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, 34); ctx.lineTo(-5, 43); ctx.moveTo(6, 34); ctx.lineTo(5, 43); ctx.stroke(); ctx.fillStyle = dye('#8a5a30', .4); ctx.fillRect(-6, 43, 12, 8); ctx.fillStyle = dye('#c08a50', .4); ctx.fillRect(-6, 43, 12, 2); ctx.restore();
   }
 }
 

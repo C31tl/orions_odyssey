@@ -41,8 +41,10 @@ function strideOf(p) {
 /* the view moves in whole pixels, in step with Orion: rounded apart, the two shiver against each other */
 function viewAt() {
   const p = G.player, c = G.cam; if (!p) return [Math.round(c.x), Math.round(c.y)];
-  const px = p.x + p.w / 2, py = p.y + p.h;
-  return [Math.round(px) - Math.round(px - c.x), Math.round(py) - Math.round(py - c.y)];
+  const px = p.x + p.w / 2, py = p.y + p.h, near = Math.abs(c.vy - c.y) < .8 && c.vy !== undefined;
+  /* up and down the view only moves when it has really moved a pixel: tied to a jumping Orion it flickered between two rows */
+  c.vy = p.riding ? Math.round(py) - Math.round(py - c.y) : near ? c.vy : Math.round(c.y);
+  return [Math.round(px) - Math.round(px - c.x), c.vy];
 }
 
 /* ---------- item icons ---------- */

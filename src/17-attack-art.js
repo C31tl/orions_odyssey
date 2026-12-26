@@ -18,6 +18,7 @@ function abilityFX(kind, x, y, dir, color, reach) {
   f.life = who || kind === 'guard' ? fxLife(who, kind) : .36;
   if (who && kind === 'dash') { const p = owner; f.owner = fxOwner; f.ox = x - (p.x + p.w / 2); f.oy = y - (p.y + p.h / 2); f.trail = []; }
   else if (who && owner && (kind === 'slash' || kind === 'roar' || kind === 'impact' && owner.form !== undefined && ANIMALS[who].attack === 'shot')) f.with = { o: owner, x: x - (owner.x + owner.w / 2), y: y - (owner.y + owner.h / 2), face: owner.dir, form: owner.form };      // a claw stroke belongs to the paw: it goes where the animal goes
+  if (who === 'elephant' && kind === 'slash' && owner) { f.land = landUnder(owner, 60); if (f.land) { f.land.dir = dir; f.land.at = clamp(x + dir * 12, f.land.l, f.land.r); } }
   G.fx.push(f);
   if (G.fx.length > 90) G.fx.splice(0, G.fx.length - 90);
 }
@@ -88,14 +89,18 @@ const STRIKE_ART = {
     crescent(r - 3, a - 1.1, a, 5, '#fff2b8');
     scatter(f, 9, (i, u, v) => { const t = a - u * 1.8; leaf(Math.cos(t) * (r + v * 10 * q), Math.sin(t) * (r + v * 10 * q) + q * q * 18, 4, t + q * 7 * v, i % 3 ? '#8fbf3f' : '#e8c45a'); });
   },
-  elephant(f, q) {                                // trunk smash: water fan and a cracking shock
-    const k = easeOut(q), floor = 10;
+  elephant(f, q) {                                // trunk smash: a fan of water, and on solid ground a cracking shock
+    const k = easeOut(q);
     crescent(14 + k * 26, -1.5, .5, 8 * (1 - q) + 1, '#d8ecff');
     scatter(f, 18, (i, a, b) => { const x = 8 + k * (20 + a * 42), y = -14 * b - Math.sin(Math.PI * q) * 22 * b + q * q * 30; disc(ctx, x, y, 2.6 * (1 - q) + .6, 3.2 * (1 - q) + .6, i % 3 ? '#57b8ff' : '#e8f6ff'); });
+    const g = f.land; if (!g) return;             // nothing to crack in the air
+    const mx = g.m ? g.m.x - g.mx : 0, my = g.m ? g.m.y - g.my : 0;
+    ctx.save(); ctx.scale(f.facing, 1); ctx.translate(mx - f.x, my - f.y); onLand(g); ctx.translate(g.at, g.y); ctx.scale(g.dir, 1);
     ctx.strokeStyle = '#3b2a18'; ctx.lineWidth = 1.6;
-    scatter(f, 5, (i, a, b) => { ctx.beginPath(); ctx.moveTo(14, floor); ctx.lineTo(14 + (i - 2) * 9 * k, floor + 3 + a * 3); ctx.lineTo(14 + (i - 2) * 17 * k, floor + 1 + b * 6); ctx.stroke(); });
-    for (const d of [-1, 1]) disc(ctx, 14 + d * k * 40, floor - 2, 8 * (1 - q) + 2, 4 * (1 - q) + 1, 'rgba(214,186,140,.85)');
-    scatter(f, 6, (i, a, b) => shard(14 + (a - .5) * 70 * k, floor - Math.sin(Math.PI * q) * (12 + b * 22), 3, q * 9 * a, '#8d8478'));
+    scatter(f, 5, (i, a, b) => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo((i - 2) * 9 * k, 3 + a * 3); ctx.lineTo((i - 2) * 17 * k, 1 + b * 6); ctx.stroke(); });
+    for (const d of [-1, 1]) disc(ctx, d * k * 40, -2, 8 * (1 - q) + 2, 4 * (1 - q) + 1, 'rgba(214,186,140,.85)');
+    scatter(f, 6, (i, a, b) => shard((a - .5) * 70 * k, -Math.sin(Math.PI * q) * (12 + b * 22), 3, q * 9 * a, '#8d8478'));
+    ctx.restore();
   },
   gorilla(f, q) {                                 // power punch: a great spectral fist
     const k = easeOut(clamp(q * 2.2, 0, 1)), x = 8 + k * 22;
@@ -206,6 +211,9 @@ function drawGuard(f, q) {
   for (let i = 0; i < 5; i++) fourPoint(Math.cos(Math.PI + i * .78) * f.reach * .75, 10 + Math.sin(Math.PI + i * .78) * f.reach * .55, 4 * (1 - q), '#fff');
 }
 
+/* what shakes the ground stays on that ground: nothing past a ledge or into a wall */
+function onLand(g) { ctx.beginPath(); ctx.rect(g.l, g.y - 90, g.r - g.l, 100); ctx.clip(); }
+
 function drawAttackArt() {
   if (!G.fx) return;
   for (const f of G.fx) {
@@ -220,6 +228,8 @@ function drawAttackArt() {
     } else {
       const c = f.with; let dir = f.dir;
       if (c && !c.o.dead && c.o.form === c.form) { const back = c.o.dir !== c.face ? -1 : 1; f.x = c.o.x + c.o.w / 2 + c.x * back; f.y = c.o.y + c.o.h / 2 + c.y; dir *= back; }
+      if (f.land && !f.who) onLand(f.land);
+      f.facing = dir;
       ctx.translate(f.x, f.y);
       if (f.move === 'guard') drawGuard(f, q);
       else if (!f.who) drawHitSpark(f, q);

@@ -1029,7 +1029,7 @@ function paintBackground(b, camX, camY, t, pad) {
     }
     ctx.globalAlpha = 1;
   }
-  if (light && light.balloons && dk < .5) drawBalloons(camX, t);
+  if (light && light.balloons && dk < .5) drawBalloons(camX, t, light);
 
   const drawLayer = layer => {
     let off = -(((camX * layer.speed + slide) % BG_P + BG_P) % BG_P);

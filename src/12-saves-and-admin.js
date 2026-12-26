@@ -464,6 +464,18 @@ let lastFrame = performance.now();
 
 let acc = 0;
 
+/* if one thing on the page cannot be drawn, the rest of it still is: finish the frame, and say what went wrong once */
+const saidWrong = new Set();
+function drawSafely(elapsed) {
+  try { frameDraw(elapsed); } catch (e) {
+    const what = String(e && e.message); if (!saidWrong.has(what)) { saidWrong.add(what); console.error(e); }
+    for (let i = 0; i < 40; i++) ctx.restore();            // undo whatever was left half set up
+    if (pixelText) try { pixelate(); } catch (e2) { pixelText = null; }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(SCALE, 0, 0, SCALE, OX * SCALE, OY * SCALE);
+    if (G.screen !== 'play') try { if (Keys.pressed('back')) back(); else UI.update(); } catch (e3) { /* the way out still works */ }
+  }
+}
+
 function loop(now) {
   requestAnimationFrame(loop);
   updateTouchAbilityIcon();
@@ -484,7 +496,7 @@ function loop(now) {
     }
     stepped = true;
   }
-  frameDraw(elapsed);
+  drawSafely(elapsed);
   if (stepped || !wasPlaying) {
     Keys.clear();
     Mouse.click = false;

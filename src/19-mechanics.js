@@ -122,7 +122,7 @@ const MECH = [
     for (const o of sigObjs('4')) {
       o.wait = Math.max(0, (o.wait || 0) - dt);
       if (!o.wait && touch(p, o.x - 9, o.y - 10, 18, 20)) {
-        o.wait = 1.6; s.float = bonded('puff') ? 5 : 2.4; taskHit('puff' + o.tx); p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
+        o.wait = 1.6; s.float = bonded('puff') ? 5 : 2.4; s.until = G.time + s.float + .1; taskHit('puff' + o.tx); p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
       }
     }
     if (p.onGround) s.float = 0;
@@ -141,7 +141,8 @@ const MECH = [
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * .4; disc(ctx, o.x + Math.cos(a) * 7, o.y + Math.sin(a) * 7, 1.6, 1.6, '#fff'); }
       disc(ctx, o.x, o.y, 2.5, 2.5, '#e8d060'); ctx.globalAlpha = 1;
     }
-    if (s.float > 0) { const p = G.player; for (let i = 0; i < 5; i++) disc(ctx, mid(p) - 10 + i * 5, p.y - 8 - Math.sin(t * 8 + i) * 2, 1.4, 1.4, '#fff'); }
+    const p = G.player; if (p.onGround || p.inWater || p.climbing || p.oops || G.dying || G.time > (s.until || 0)) s.float = 0;      // they let go the moment you touch down, even outside this stretch
+    if (s.float > 0) for (let i = -1; i < 2; i++) { const x = mid(p) + i * 7, y = p.y - 11 - Math.abs(i) * -3 - Math.sin(t * 5 + i) * 1.5; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(mid(p) + i * 2, p.y); ctx.lineTo(x, y); for (let q = -2; q < 3; q++) { ctx.moveTo(x, y); ctx.lineTo(x + q * 2.2, y - 4 + Math.abs(q)); } ctx.stroke(); }
   } },
 { key: 'acorns', name: 'Rolling Acorns', line: 'Giant acorns roll down the hollow. Hop them or climb above.', mk: '5', w: 38, period: 3,
   make(g, k) {
