@@ -72,18 +72,6 @@ function shadeGround(L, tx, ty, x, y, r, b) {
   if (!solid(tx, ty + 1)) { ctx.fillStyle = 'rgba(20,8,24,.32)'; ctx.fillRect(x, y + 13, T, 3); }
 }
 
-function drawCracked(x, y, tx, ty, b) {
-  const ice = b.key === 'ice', r = hash2(tx, ty + 7);
-  ctx.fillStyle = ice ? '#5f93b8' : '#4a4048'; ctx.fillRect(x, y, T, T);                              // mortar
-  ctx.fillStyle = ice ? '#a9dcf2' : '#9b8c80'; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
-  ctx.fillStyle = ice ? '#e4f8ff' : '#bcae9e'; ctx.fillRect(x + 1, y + 1, T - 2, 2); ctx.fillRect(x + 1, y + 1, 2, T - 3);
-  ctx.fillStyle = ice ? '#7fb8d8' : '#766963'; ctx.fillRect(x + 2, y + T - 3, T - 3, 2);
-  ctx.strokeStyle = ice ? '#4f86ad' : '#4a3d3a'; ctx.lineWidth = 1; ctx.beginPath();
-  if (r > .5) { ctx.moveTo(x + 4, y + 2); ctx.lineTo(x + 7, y + 7); ctx.lineTo(x + 6, y + 10); ctx.moveTo(x + 7, y + 7); ctx.lineTo(x + 12, y + 9); }
-  else { ctx.moveTo(x + 13, y + 14); ctx.lineTo(x + 9, y + 9); ctx.lineTo(x + 10, y + 5); ctx.moveTo(x + 9, y + 9); ctx.lineTo(x + 4, y + 11); }
-  ctx.stroke();
-}
-
 function drawGate(x, y, tx, ty, b) {                  // a door built by whoever lives here, keyed to the red crystal
   const left = tileAt(tx - 1, ty) !== 'D', right = tileAt(tx + 1, ty) !== 'D', top = tileAt(tx, ty - 1) !== 'D', foot = tileAt(tx, ty + 1) !== 'D', k = b.key;
   const box = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, w, h); };
@@ -119,16 +107,6 @@ function drawGate(x, y, tx, ty, b) {                  // a door built by whoever
     const cx = left ? x + 8 : x, g = .6 + Math.sin(G.time * 3) * .25; softGlow(cx, y + 8, 11, '#ff4a5e', g * .5);
     disc(ctx, cx, y + 8, 6, 6, 'rgba(30,12,20,.75)'); poly(ctx, [[cx, y + 3], [cx + 4, y + 8], [cx, y + 13], [cx - 4, y + 8]], '#d92f4a'); poly(ctx, [[cx, y + 3], [cx - 4, y + 8], [cx, y + 8]], '#ff8292');
   }
-}
-
-function drawSwitch(x, y, t, b) {                     // a red spirit crystal set in carved stone
-  const g = .6 + Math.sin(t * 4) * .4;
-  ctx.fillStyle = '#4a4552'; ctx.fillRect(x + 1, y + 1, T - 2, T - 1);
-  ctx.fillStyle = '#777184'; ctx.fillRect(x + 1, y + 1, T - 2, 2); ctx.fillRect(x, y + 13, T, 3);
-  softGlow(x + 8, y + 8, 15, '#ff4a5e', .3 + g * .2);
-  poly(ctx, [[x + 8, y + 2], [x + 13, y + 8], [x + 8, y + 13], [x + 3, y + 8]], '#d92f4a');
-  poly(ctx, [[x + 8, y + 2], [x + 3, y + 8], [x + 8, y + 8]], '#ff8292');
-  ctx.fillStyle = '#ffe3e8'; ctx.fillRect(x + 6, y + 5, 2, 2);
 }
 
 /* Juniper is the one lynx with a collar and a little bell */
@@ -189,25 +167,11 @@ function drawTiles(t) {
           }
           break;
         }
-        case 'i':
-          ctx.fillStyle = '#bfeaff';
-          ctx.fillRect(x, y, T, T);
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(x + 2 + r * 6, y + 2, 6, 2);
-          ctx.fillStyle = '#7fc4e8';
-          ctx.fillRect(x, y + 13, T, 3);
-          break;
+        case 'i': drawIceBlock(x, y, tx, ty); break;
         case 'B': drawCracked(x, y, tx, ty, b); break;
         case 'D': drawGate(x, y, tx, ty, b); break;
         case 'S': drawSwitch(x, y, t, b); break;
-        case '=':
-          ctx.fillStyle = '#6e4a22';
-          ctx.fillRect(x, y, T, 6);
-          ctx.fillStyle = b.top;
-          ctx.fillRect(x, y, T, 3);
-          ctx.fillStyle = '#4b3015';
-          ctx.fillRect(x + 7, y + 6, 2, 3);
-          break;
+        case '=': drawDeck(x, y, tx, ty, b); break;
         case '%': {
           const s = G.tileState[tileKey(tx, ty)];
           if (s && s.t >= 0.55) {
@@ -245,14 +209,7 @@ function drawTiles(t) {
         case 'q':
           drawQuicksand(tx, ty, x, y, t);
           break;
-        case 'v': {
-          const sw = Math.sin(t * 1.5 + ty * 0.6) * 2;
-          ctx.fillStyle = '#2d7a2d';
-          ctx.fillRect(x + 7 + sw, y, 3, T);
-          ctx.fillStyle = '#54b848';
-          ctx.fillRect(x + (ty % 2 ? 10 : 2) + sw, y + 4, 6, 4);
-          break;
-        }
+        case 'v': drawVine(x, y, tx, ty, t, b); break;
         case 'j':
           drawBouncer(b.key, x, y, t, tx);
           break;
@@ -557,7 +514,7 @@ function drawHUD() {
   if (p.sink > 0.3 && firstSight('sinking', G.level)) text('Sinking! Jump!', W / 2, DeviceInfo.mobile ? 102 : 62, 10, '#ffd29a', 'center');
 
   const boss = G.boss;
-  if (boss && !boss.gone && (boss.umbra || boss.king || G.player.x > boss.x - 360)) {
+  if (boss && !boss.gone && (boss.umbra || G.player.x > boss.x - 360)) {
     const bw = 210, bx = W / 2 - bw / 2, by = 31;
     if (boss.umbra) drawUmbraBar(boss);
     else drawBossBar(boss);

@@ -62,7 +62,7 @@ function addRelay(st, legs, hard) {
   st.skies = st.skies || [];
   legs.forEach(([animal, kind, v], i) => {
     const from = st.w, hint = i ? null : 'Spirit relay! Each animal gets you past one thing. Daze the next one and swap.';
-    if (kind === 'swim') { const c = gateChunk('swim', v, animal, hard); appendChunk(st, c.rows, hint, c.ceiling, c.depth); }
+    if (kind === 'swim') { const c = gateChunk('swim', 700 + legs.length * 10 + v, animal, hard); appendChunk(st, c.rows, hint, c.ceiling, c.depth); }
     else {
       const [w, make] = LEGS[kind](v);
       appendChunk(st, piece(w, g => { make(g); g.put(2, 1, 'R'); if (G.biome.key === 'ice') g.put(4, 1, 'f'); }), hint, true);

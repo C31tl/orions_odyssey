@@ -1138,7 +1138,7 @@ function buildStage(b, l, s) {
   const biome = BIOMES[b], m = MECH[b][l];
   const st = emptyStage();
   st.shrines = []; st.switchRequirements = {}; st.gateBarriers = []; st.sig = []; st.spans = [];
-  if (s === 2 && l === 6) { appendChunk(st, CHECKPOINT_CHUNK); addNook(st, b, l, s); appendChunk(st, CHUNK_ARENA); st.king = true; return st; }
+  if (s === 2 && l === 6) { appendChunk(st, leadRows(b)); appendChunk(st, kingRoad(b)); addNook(st, b, l, s); appendChunk(st, CHECKPOINT_CHUNK); appendChunk(st, kingHall(b)); st.king = true; return st; }
   const hard = isHard() ? 2 : Save.settings.easy ? 0 : 1;
   const gates = gatePlan(b, l)[s];
   const gate = i => {
@@ -1179,7 +1179,7 @@ function buildStage(b, l, s) {
   }
   st.places = placeFor(b, l, s, runs);
   if (s === 2) { flag(); appendChunk(st, sigArena(b, l)); st.guardian = true; }
-  else appendChunk(st, CHUNK_END);
+  else appendChunk(st, endRows(b, l, s));
   return st;
 }
 

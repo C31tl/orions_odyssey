@@ -2709,7 +2709,7 @@ function hitSwitch(tx, ty) {
     }
   }
   if (best >= 0) {
-    for (let x = best; x < best + 2; x++) {
+    for (let x = best; x < L.w && L.grid.some(r => r[x] === 'D'); x++) {        // the whole door, however thick
       for (let y = 0; y < ROWS; y++) {
         if (L.grid[y][x] === 'D') {
           L.grid[y][x] = ' ';
@@ -4005,7 +4005,7 @@ class Boss {
     this.shots = 0;
     this.moves = king ? KING_MOVES[kind].moves : ['charge', 'leap'];
     this.shot = king ? KING_MOVES[kind].shot : null;
-    this.name = king ? BIOMES[G.biomeIndex].kingName : 'Possessed ' + ANIMALS[kind].name + ' Guardian';
+    this.name = king ? BIOMES[G.biomeIndex].kingName : guardOf(G.biomeIndex, G.levelIndex).name + ' the ' + ANIMALS[kind].name;
   }
   hittable() {
     return this.state !== 'dazed' && this.inv <= 0;
@@ -4887,7 +4887,7 @@ function updatePlay(dt) {
   updateEffects(dt);
   if (G.finishTimer > 0) {
     G.finishTimer -= dt;
-    if (G.finishTimer <= 0) {
+    if (G.finishTimer <= 0 && !tellWhy()) {
       jumpTo('complete', ['title', 'gallery']);
     }
     return;
@@ -5177,18 +5177,6 @@ function shadeGround(L, tx, ty, x, y, r, b) {
   if (!solid(tx, ty + 1)) { ctx.fillStyle = 'rgba(20,8,24,.32)'; ctx.fillRect(x, y + 13, T, 3); }
 }
 
-function drawCracked(x, y, tx, ty, b) {
-  const ice = b.key === 'ice', r = hash2(tx, ty + 7);
-  ctx.fillStyle = ice ? '#5f93b8' : '#4a4048'; ctx.fillRect(x, y, T, T);                              // mortar
-  ctx.fillStyle = ice ? '#a9dcf2' : '#9b8c80'; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
-  ctx.fillStyle = ice ? '#e4f8ff' : '#bcae9e'; ctx.fillRect(x + 1, y + 1, T - 2, 2); ctx.fillRect(x + 1, y + 1, 2, T - 3);
-  ctx.fillStyle = ice ? '#7fb8d8' : '#766963'; ctx.fillRect(x + 2, y + T - 3, T - 3, 2);
-  ctx.strokeStyle = ice ? '#4f86ad' : '#4a3d3a'; ctx.lineWidth = 1; ctx.beginPath();
-  if (r > .5) { ctx.moveTo(x + 4, y + 2); ctx.lineTo(x + 7, y + 7); ctx.lineTo(x + 6, y + 10); ctx.moveTo(x + 7, y + 7); ctx.lineTo(x + 12, y + 9); }
-  else { ctx.moveTo(x + 13, y + 14); ctx.lineTo(x + 9, y + 9); ctx.lineTo(x + 10, y + 5); ctx.moveTo(x + 9, y + 9); ctx.lineTo(x + 4, y + 11); }
-  ctx.stroke();
-}
-
 function drawGate(x, y, tx, ty, b) {                  // a door built by whoever lives here, keyed to the red crystal
   const left = tileAt(tx - 1, ty) !== 'D', right = tileAt(tx + 1, ty) !== 'D', top = tileAt(tx, ty - 1) !== 'D', foot = tileAt(tx, ty + 1) !== 'D', k = b.key;
   const box = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, w, h); };
@@ -5224,16 +5212,6 @@ function drawGate(x, y, tx, ty, b) {                  // a door built by whoever
     const cx = left ? x + 8 : x, g = .6 + Math.sin(G.time * 3) * .25; softGlow(cx, y + 8, 11, '#ff4a5e', g * .5);
     disc(ctx, cx, y + 8, 6, 6, 'rgba(30,12,20,.75)'); poly(ctx, [[cx, y + 3], [cx + 4, y + 8], [cx, y + 13], [cx - 4, y + 8]], '#d92f4a'); poly(ctx, [[cx, y + 3], [cx - 4, y + 8], [cx, y + 8]], '#ff8292');
   }
-}
-
-function drawSwitch(x, y, t, b) {                     // a red spirit crystal set in carved stone
-  const g = .6 + Math.sin(t * 4) * .4;
-  ctx.fillStyle = '#4a4552'; ctx.fillRect(x + 1, y + 1, T - 2, T - 1);
-  ctx.fillStyle = '#777184'; ctx.fillRect(x + 1, y + 1, T - 2, 2); ctx.fillRect(x, y + 13, T, 3);
-  softGlow(x + 8, y + 8, 15, '#ff4a5e', .3 + g * .2);
-  poly(ctx, [[x + 8, y + 2], [x + 13, y + 8], [x + 8, y + 13], [x + 3, y + 8]], '#d92f4a');
-  poly(ctx, [[x + 8, y + 2], [x + 3, y + 8], [x + 8, y + 8]], '#ff8292');
-  ctx.fillStyle = '#ffe3e8'; ctx.fillRect(x + 6, y + 5, 2, 2);
 }
 
 /* Juniper is the one lynx with a collar and a little bell */
@@ -5294,25 +5272,11 @@ function drawTiles(t) {
           }
           break;
         }
-        case 'i':
-          ctx.fillStyle = '#bfeaff';
-          ctx.fillRect(x, y, T, T);
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(x + 2 + r * 6, y + 2, 6, 2);
-          ctx.fillStyle = '#7fc4e8';
-          ctx.fillRect(x, y + 13, T, 3);
-          break;
+        case 'i': drawIceBlock(x, y, tx, ty); break;
         case 'B': drawCracked(x, y, tx, ty, b); break;
         case 'D': drawGate(x, y, tx, ty, b); break;
         case 'S': drawSwitch(x, y, t, b); break;
-        case '=':
-          ctx.fillStyle = '#6e4a22';
-          ctx.fillRect(x, y, T, 6);
-          ctx.fillStyle = b.top;
-          ctx.fillRect(x, y, T, 3);
-          ctx.fillStyle = '#4b3015';
-          ctx.fillRect(x + 7, y + 6, 2, 3);
-          break;
+        case '=': drawDeck(x, y, tx, ty, b); break;
         case '%': {
           const s = G.tileState[tileKey(tx, ty)];
           if (s && s.t >= 0.55) {
@@ -5350,14 +5314,7 @@ function drawTiles(t) {
         case 'q':
           drawQuicksand(tx, ty, x, y, t);
           break;
-        case 'v': {
-          const sw = Math.sin(t * 1.5 + ty * 0.6) * 2;
-          ctx.fillStyle = '#2d7a2d';
-          ctx.fillRect(x + 7 + sw, y, 3, T);
-          ctx.fillStyle = '#54b848';
-          ctx.fillRect(x + (ty % 2 ? 10 : 2) + sw, y + 4, 6, 4);
-          break;
-        }
+        case 'v': drawVine(x, y, tx, ty, t, b); break;
         case 'j':
           drawBouncer(b.key, x, y, t, tx);
           break;
@@ -5662,7 +5619,7 @@ function drawHUD() {
   if (p.sink > 0.3 && firstSight('sinking', G.level)) text('Sinking! Jump!', W / 2, DeviceInfo.mobile ? 102 : 62, 10, '#ffd29a', 'center');
 
   const boss = G.boss;
-  if (boss && !boss.gone && (boss.umbra || boss.king || G.player.x > boss.x - 360)) {
+  if (boss && !boss.gone && (boss.umbra || G.player.x > boss.x - 360)) {
     const bw = 210, bx = W / 2 - bw / 2, by = 31;
     if (boss.umbra) drawUmbraBar(boss);
     else drawBossBar(boss);
@@ -7362,8 +7319,8 @@ function drawScene() {
 function playOpeningScene() {
   if (G.tutorial) return;
   if (G.umbraFight) return;
-  if (G.boss && G.boss.king) playScene('king', null, { title: G.boss.name, line: KING_MOVES[G.boss.kind].title, kind: G.boss.kind });
-  else if (G.biome.key === 'ice') playScene('blizzard');
+  if (G.boss && G.boss.king) return;                       // a king is met at the door of his own hall
+  if (G.biome.key === 'ice') playScene('blizzard');
   else if (G.biome.key === 'desert') playScene('quicksand');
 }
 
@@ -8365,20 +8322,6 @@ function drawMaskItem(x, y, t) {
   fourPoint(x + 10, y - 9, 3 + Math.sin(t * 5), '#fff');
 }
 
-function drawCheckpoints(t) {
-  for (const k of G.checkpoints) {
-    ctx.fillStyle = '#3b2a22'; ctx.fillRect(k.x - 2, k.y - 30, 3, 30); ctx.fillRect(k.x - 2, k.y - 31, 11, 3);
-    const ly = k.y - 24 + (k.lit ? Math.sin(t * 2) : 0);
-    if (k.lit) {
-      const g = ctx.createRadialGradient(k.x + 8, ly, 2, k.x + 8, ly, 30);
-      g.addColorStop(0, 'rgba(255,220,130,.6)'); g.addColorStop(1, 'rgba(255,220,130,0)');
-      ctx.fillStyle = g; ctx.fillRect(k.x - 22, ly - 30, 60, 60);
-    }
-    ctx.fillStyle = '#2b2034'; ctx.fillRect(k.x + 4, ly - 6, 9, 12);
-    ctx.fillStyle = k.lit ? '#ffe08a' : '#7d86a8'; ctx.fillRect(k.x + 6, ly - 4, 5, 8);
-  }
-}
-
 /* hazards and helpers are drawn from the same materials as the land around them */
 function hazardLook(key) {
   return {
@@ -9105,36 +9048,6 @@ function drawLyra(x, feet, scale, flip) {
 }
 
 /* ---------- what people did: clues in the levels, and the whole story ---------- */
-function drawNet(x, y, w, h) {                  // a weighted hunting net
-  ctx.strokeStyle = 'rgba(214,196,150,.9)'; ctx.lineWidth = 1;
-  ctx.save(); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w / 2, y - h * 2, x + w, y); ctx.clip();
-  for (let i = -h * 2; i < w + h * 2; i += 6) {
-    ctx.beginPath(); ctx.moveTo(x + i, y - h); ctx.lineTo(x + i + h, y); ctx.moveTo(x + i + h, y - h); ctx.lineTo(x + i, y); ctx.stroke();
-  }
-  ctx.restore();
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w / 2, y - h * 2, x + w, y); ctx.stroke();
-  for (const px of [x, x + w]) disc(ctx, px, y - 1, 2, 2, '#77706a');
-}
-
-function drawStump(x, y) {
-  ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x - 7, y - 9, 14, 9);
-  ctx.fillRect(x - 10, y - 2, 4, 2); ctx.fillRect(x + 6, y - 2, 4, 2);
-  disc(ctx, x, y - 9, 7, 2.5, '#d2a76e'); disc(ctx, x, y - 9, 3, 1, '#a87c4a');
-}
-
-function drawFence(x, y, n) {
-  ctx.fillStyle = '#8a6a48';
-  for (let i = 0; i < n; i++) { const tall = i === 2 ? 6 : 15; poly(ctx, [[x + i * 9, y], [x + i * 9, y - tall], [x + i * 9 + 2, y - tall - 3], [x + i * 9 + 4, y - tall], [x + i * 9 + 4, y]], '#8a6a48'); }
-  ctx.fillRect(x, y - 10, n * 9 - 5, 2);
-}
-
-function drawCage(x, y) {                       // left open and empty
-  ctx.strokeStyle = '#8d8a94'; ctx.lineWidth = 1.5;
-  ctx.strokeRect(x - 10, y - 16, 20, 16);
-  for (let i = -5; i <= 5; i += 5) { ctx.beginPath(); ctx.moveTo(x + i, y - 16); ctx.lineTo(x + i, y); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(x + 10, y - 16); ctx.lineTo(x + 19, y - 9); ctx.lineTo(x + 19, y - 1); ctx.stroke();
-}
-
 const CLUE_LINES = ['Tree stumps. Someone cut these down.', 'An old hunting net. Who set it?', 'A fence across the animals\u2019 paths...', 'An empty cage, its door bent open.'];
 
 function levelClues() {                          // the further Orion goes, the more he finds
@@ -9830,104 +9743,9 @@ function tallWall(g, x, n, from) { for (let h = from || 1; h <= 14; h++) g.run(x
 
 function switchDoor(g, x, tall) { tallWall(g, x, 2, tall + 1); for (let h = 1; h <= tall; h++) g.run(x, h, 2, 'D'); }
 
-const GATE_SHAPES = {
-  /* for great jumpers, and for the giraffe's neck */
-  wall: [
-    [28, g => { g.hill(12, 2, 7); g.coins(17, 3, 3); }],
-    [32, g => { g.hill(10, 3, 3); g.hill(13, 4, 8); g.coins(14, 10, 2); g.coins(21, 3, 3); }],
-    [32, g => { g.run(12, 1, 10, '^'); g.plat(11, 7, 12); g.coins(13, 9, 8); }],
-    [38, g => { g.hill(10, 6, 6); g.hill(16, 8, 12); g.coins(11, 8, 3); g.coins(18, 13, 4); }],
-    [36, g => { g.plat(11, 6, 4); g.plat(17, 12, 4); g.hill(22, 2, 12); g.coins(12, 7, 2); g.coins(18, 13, 2); g.run(16, 1, 6, '^'); }],
-    [32, g => { g.hill(11, 2, 7); g.run(13, 1, 2, '^'); g.hill(15, 2, 7); g.coins(13, 9, 2); g.coins(20, 3, 3); }],
-    [40, g => { g.hill(10, 14, 7); g.run(16, 8, 2, '^'); g.hill(24, 3, 5); g.hill(27, 3, 3); g.coins(16, 10, 2); g.coins(19, 9, 3); }]
-  ],
-  dash: [
-    [36, g => { g.pit(12, 13); g.coins(15, 4, 3); }],
-    [36, g => { g.pit(12, 11); g.hill(23, 7, 2); g.coins(15, 5, 3); }],
-    [38, g => { g.hill(8, 4, 3); g.pit(12, 13); g.coins(15, 5, 3); }],
-    [44, g => { g.pit(10, 10); g.pit(23, 10); g.coins(13, 4, 3); g.coins(26, 4, 3); }],
-    [38, g => { g.pit(11, 14); g.plat(17, 8, 3); g.coins(14, 4, 2); g.coins(20, 4, 2); }],
-    [40, g => { g.hill(9, 2, 1); g.hill(11, 2, 2); g.pit(13, 12); g.hill(25, 2, 2); g.hill(27, 2, 1); g.coins(17, 5, 3); }]
-  ],
-  fly: [
-    [40, g => { g.pit(11, 17); g.coins(14, 5, 3); g.coins(21, 6, 3); }],
-    [40, g => { g.pit(11, 14); g.hill(25, 8, 4); g.coins(15, 6, 3); g.coins(20, 7, 3); }],
-    [32, g => { tallWall(g, 0, 0); g.hill(13, 3, 10); g.coins(13, 12, 3); g.coins(20, 4, 3); }],
-    [44, g => { g.pit(10, 22); g.plat(20, 3, 2); g.coins(14, 6, 3); g.coins(20, 4, 2); g.coins(26, 6, 3); }],
-    [42, g => { g.pit(10, 19); g.hill(19, 2, 2); g.coins(19, 4, 2); g.coins(13, 6, 3); g.coins(24, 6, 3); }],
-    [40, g => { g.hill(7, 4, 3); g.pit(11, 18); g.hill(29, 6, 2); g.coins(15, 6, 3); g.coins(22, 5, 3); }]
-  ],
-  climb: [
-    [30, g => { g.hill(12, 4, 10); g.coins(12, 12, 4); }],
-    [34, g => { g.hill(11, 4, 9); g.hill(15, 5, 13); g.coins(11, 11, 3); g.coins(16, 14, 3); }],
-    [38, g => { g.hill(10, 3, 9); g.run(13, 1, 7, '^'); g.hill(20, 3, 10); g.coins(10, 11, 3); g.coins(20, 12, 3); }],
-    [30, g => { g.hill(13, 2, 13); g.coins(12, 6, 1); g.coins(12, 10, 1); g.coins(19, 3, 3); }],
-    [40, g => { g.hill(11, 18, 9); g.run(19, 10, 3, '^'); g.coins(13, 11, 3); g.coins(23, 11, 3); }],
-    [34, g => { g.plat(9, 3, 3); g.hill(13, 3, 12); g.hill(16, 6, 6); g.coins(13, 13, 3); g.coins(17, 8, 4); }]
-  ],
-  /* the rest reach to the sky, so nothing can hop over them */
-  break: [
-    [30, g => { tallWall(g, 12, 3, 4); for (let h = 1; h <= 3; h++) g.run(12, h, 3, 'B'); g.coins(19, 3, 3); }],
-    [36, g => { tallWall(g, 11, 10, 4); for (let h = 1; h <= 3; h++) { g.run(11, h, 2, 'B'); g.run(19, h, 2, 'B'); } g.coins(14, 2, 4); }],
-    [38, g => { for (const x of [11, 18, 25]) { tallWall(g, x, 2, 4); for (let h = 1; h <= 3; h++) g.run(x, h, 2, 'B'); g.coins(x + 3, 2, 2); } }],
-    [34, g => { g.hill(9, 3, 2); g.hill(12, 10, 3); tallWall(g, 15, 3, 7); for (let h = 4; h <= 6; h++) g.run(15, h, 3, 'B'); g.coins(19, 5, 3); }],
-    [36, g => { tallWall(g, 10, 18, 4); for (let h = 1; h <= 3; h++) g.run(22, h, 3, 'B'); g.coins(13, 2, 6); g.put(18, 1, 'e'); }],
-    [34, g => { tallWall(g, 12, 3, 6); for (let h = 1; h <= 5; h++) g.run(12, h, 3, 'B'); g.plat(7, 3, 3); g.coins(7, 5, 3); g.coins(20, 2, 4); }]
-  ],
-  /* a crystal is never just standing by the road: it takes a climb, a drop, a jump shot or a clear line */
-  switch: [
-    /* on a high shelf beyond a bed of thorns: climb to its height first */
-    [40, g => { g.plat(8, 3, 3); g.plat(12, 5, 3); g.run(16, 1, 5, '^'); g.plat(21, 5, 3); g.put(22, 6, 'S'); switchDoor(g, 31, 3); g.coins(12, 7, 3); g.coins(35, 2, 3); }],
-    /* across a wide pit, behind a wall: only a shot in mid-jump clears the top */
-    [42, g => { g.hill(10, 3, 2); g.pit(13, 5); g.plat(14, 3, 2); g.hill(20, 1, 3); g.plat(23, 4, 3); g.put(24, 5, 'S'); g.put(22, 5, '#'); g.put(22, 4, '#'); switchDoor(g, 33, 3); g.coins(14, 5, 2); g.coins(37, 2, 3); }],
-    /* in a slot under the ceiling: line up with the gap */
-    [42, g => { g.plat(9, 3, 3); g.hill(13, 4, 5); for (let h = 8; h <= 14; h++) g.run(20, h, 6, '#'); g.put(24, 7, 'S'); g.run(20, 6, 6, '#'); g.run(20, 5, 6, '#'); g.coins(14, 7, 3); switchDoor(g, 33, 3); g.coins(37, 2, 3); }],
-    /* up a staircase and back over your shoulder */
-    [42, g => { g.put(11, 7, 'S'); g.plat(10, 6, 3); g.plat(15, 3, 3); g.plat(19, 5, 3); g.plat(23, 7, 3); g.run(14, 1, 9, '^'); g.coins(23, 9, 3); switchDoor(g, 33, 3); g.coins(37, 2, 3); }],
-    /* two of them: the first over a pit, the second on a high shelf */
-    [54, g => { g.hill(8, 3, 2); g.pit(11, 4); g.plat(17, 4, 3); g.put(18, 5, 'S'); switchDoor(g, 23, 3); g.plat(28, 3, 3); g.plat(32, 5, 3); g.run(28, 1, 8, '^'); for (let h = 8; h <= 14; h++) g.put(38, h, '#'); g.run(37, 5, 2, '#'); g.put(38, 6, 'S'); g.coins(32, 7, 3); switchDoor(g, 45, 3); g.coins(49, 2, 3); }],
-    /* sunk in a well beside the road: drop to the ledge, shoot, climb out */
-    [42, g => { g.hill(9, 2, 3); g.hill(11, 9, 6); for (const x of [14, 15, 16]) for (let h = 4; h <= 6; h++) g.put(x, h, ' '); g.put(17, 4, 'S'); g.coins(14, 5, 2); g.plat(21, 3, 2); switchDoor(g, 33, 3); g.coins(37, 2, 3); }]
-  ],
-  tunnel: [
-    [30, g => { tallWall(g, 11, 9, 2); g.coins(12, 1, 3); g.coins(23, 2, 3); }],
-    [36, g => { tallWall(g, 10, 5, 2); tallWall(g, 20, 6, 2); g.coins(16, 2, 3); g.coins(29, 2, 3); }],
-    [38, g => { tallWall(g, 12, 16, 2); g.coins(14, 1, 3); g.coins(20, 1, 3); }],
-    [34, g => { g.hill(9, 3, 2); g.hill(12, 12, 3); tallWall(g, 14, 9, 5); g.coins(16, 4, 4); g.coins(27, 2, 3); }],
-    [36, g => { tallWall(g, 11, 4, 2); tallWall(g, 15, 5, 4); tallWall(g, 20, 4, 2); g.coins(16, 2, 3); g.coins(27, 2, 3); }],
-    [32, g => { g.run(8, 1, 1, '^'); tallWall(g, 13, 8, 2); g.coins(14, 1, 6); g.coins(25, 3, 3); }]
-  ]
-};
-
-function swimRows(w, x0, lid, floor) {             // a flooded passage under a wall that reaches the sky
-  const rows = [];
-  for (let y = 0; y < 21; y++) {
-    let line = '';
-    for (let x = 0; x < w; x++) {
-      const inPool = x >= x0 && x < x0 + lid + 10, under = x >= x0 + 5 && x < x0 + 5 + lid;
-      const d = y - 11;
-      line += d < 0 ? (under ? '#' : ' ') : !inPool ? '#' : under && d < 7 ? '#' : d < floor ? '~' : '#';
-    }
-    rows.push(line);
-  }
-  const put = (x, y, c) => { rows[y] = rows[y].slice(0, x) + c + rows[y].slice(x + 1); };
-  put(2, 10, 'f'); put(w - 6, 10, 'f'); put(x0 + 3, 12, 'c'); put(x0 + lid + 6, 12, 'c');
-  for (let i = 1; i < lid; i += 3) put(x0 + 5 + i, 18, 'c');
-  return rows;
-}
-
-const SWIM_SHAPES = [[6, 10], [12, 10], [3, 10], [9, 9], [15, 10], [8, 10]];
-
-function gateChunk(type, n, animal, hard) {
-  if (type === 'swim') {
-    const lid = SWIM_SHAPES[n % SWIM_SHAPES.length][0];
-    const rows = swimRows(lid + 24, 7, lid, 10);
-    rows[10] = rows[10].slice(0, 5) + 'R' + rows[10].slice(6);
-    return { rows, ceiling: true, depth: 10 };
-  }
-  const list = GATE_SHAPES[type], [w, make] = list[n % list.length];
-  const rows = piece(w, g => { make(g); g.put(4, 1, 'R'); });
-  return { rows, ceiling: type === 'break' || type === 'switch' || type === 'tunnel' };
+function gateChunk(type, n, animal, hard) {             // the obstacles themselves are in 47-fresh-ground.js
+  if (type === 'swim') return { rows: freshSwim('swim' + n), ceiling: true, depth: 10 };
+  return { rows: freshGate(type, n), ceiling: type === 'break' || type === 'switch' || type === 'tunnel' };
 }
 
 function gateHint(type, animal) {
@@ -9951,12 +9769,12 @@ const SAVANNA_GATES = [                              // the giraffe is needed al
 
 const gatePlan = (b, l) => (b === 1 ? SAVANNA_GATES : GATE_PLAN)[l];
 
-function shapeNumber(b, l, s, k) {                   // count earlier gates of this kind, so shapes rotate
-  const type = BIOMES[b].gates[gatePlan(b, l)[s][k]][0];
-  let n = b;
+function shapeNumber(b, l, s, k) {                   // count the earlier gates of this kind, so no two in a kingdom share a number
+  const kind = (L, S, K) => K ? gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, -1)[0] : gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, S)[0], type = kind(l, s, k);
+  let n = b * 100 + b;
   for (let L = 0; L < 7; L++) for (let S = 0; S < 3; S++) for (let K = 0; K < gatePlan(b, L)[S].length; K++) {
     if (L === l && S === s && K === k) return n;
-    if (BIOMES[b].gates[gatePlan(b, L)[S][K]][0] === type) n++;
+    if (kind(L, S, K) === type) n++;
   }
   return n;
 }
@@ -10170,7 +9988,7 @@ function loadStage__saidOnce(previous, s, form, hp) {
   if (G.tutorial) return;
   G.level.hints = G.level.hints.filter(h => !(Save.told && Save.told['hint:' + h.text]));
   if (/possess it$/.test(G.bannerSub) && told('guardian')) G.bannerSub = 'Level guardian';
-  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of the ' + BIOMES[b].name;
+  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name;
   if (G.umbraFight && told('umbra-banner')) G.bannerSub = 'The final battle';
 }
 
@@ -11374,7 +11192,7 @@ function buildStage(b, l, s) {
   const biome = BIOMES[b], m = MECH[b][l];
   const st = emptyStage();
   st.shrines = []; st.switchRequirements = {}; st.gateBarriers = []; st.sig = []; st.spans = [];
-  if (s === 2 && l === 6) { appendChunk(st, CHECKPOINT_CHUNK); addNook(st, b, l, s); appendChunk(st, CHUNK_ARENA); st.king = true; return st; }
+  if (s === 2 && l === 6) { appendChunk(st, leadRows(b)); appendChunk(st, kingRoad(b)); addNook(st, b, l, s); appendChunk(st, CHECKPOINT_CHUNK); appendChunk(st, kingHall(b)); st.king = true; return st; }
   const hard = isHard() ? 2 : Save.settings.easy ? 0 : 1;
   const gates = gatePlan(b, l)[s];
   const gate = i => {
@@ -11415,7 +11233,7 @@ function buildStage(b, l, s) {
   }
   st.places = placeFor(b, l, s, runs);
   if (s === 2) { flag(); appendChunk(st, sigArena(b, l)); st.guardian = true; }
-  else appendChunk(st, CHUNK_END);
+  else appendChunk(st, endRows(b, l, s));
   return st;
 }
 
@@ -11600,7 +11418,7 @@ function nextBeat(c) {
   c.len = 0;
   for (const [id, m] of Object.entries(b.do || {})) {
     const a = c.actors[id];
-    for (const key of ['mode', 'flip', 'pose', 'a', 's', 'sy', 'emote', 'kind', 'spin']) if (m[key] !== undefined) a[key] = m[key];
+    for (const key of ['mode', 'flip', 'pose', 'a', 's', 'sy', 'emote', 'kind', 'spin', 'beast']) if (m[key] !== undefined) a[key] = m[key];
     if (m.emote) a.emoteAt = c.T;
     if (m.at) { a.x = m.at[0]; a.y = m.at[1]; }
     if (m.to) {
@@ -11710,7 +11528,7 @@ function drawActor(c, a) {
     const pose = a.hop ? 'jump' : a.moving ? walkPose(T * 17) : a.pose;
     drawSprite(orionSprites[pose] || orionSprites.idle, a.x, a.y, a.s, flip, sx, sy);
   } else if (ANIMALS[a.kind]) {
-    if (a.crown && isBeast(a.kind)) drawBeast(a.kind, a.x, a.y, a.flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, true, a.s / 4 * sx, sy / sx);
+    if ((a.crown || a.beast) && isBeast(a.kind)) drawBeast(a.kind, a.x, a.y, a.flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.s / (a.crown ? 4 : 2.6) * sx, sy / sx);
     else drawAnimal(a.kind, a.x, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap', sx, sy);
     if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
   } else if (a.kind === 'umbra') {
@@ -11812,7 +11630,7 @@ function drawFilm(c) {
   if (S.confetti) { const col = ['#ffe45c', '#ff6b8b', '#6ee7ff', '#9dff8a', '#e58bff']; for (let i = 0; i < 60; i++) { ctx.fillStyle = col[i % 5]; ctx.fillRect(hash2(i, 1) * W + Math.sin(c.T * 2 + i) * 10, (c.T * (25 + hash2(i, 2) * 40) + hash2(i, 3) * 220) % 220, 3, 3); } }
   for (const id of c.order) drawEmote(c, c.actors[id], (x, y) => [dx + 240 + jx + (x - c.cam.x) * c.cam.z, dy + 150 + jy + (y - c.cam.y) * c.cam.z]);
   if (b && b.flash && c.bt < .7) { ctx.fillStyle = 'rgba(255,250,225,' + (1 - c.bt / .7) + ')'; fillScreen(); }
-  if (b && b.memory) {                             // a remembered moment: warm and soft at the edges
+  if (b && b.memory === 2) { ctx.fillStyle = 'rgba(255,190,110,.12)'; fillScreen(); const v = ctx.createRadialGradient(W / 2, H / 2, 130, W / 2, H / 2, W * .66); v.addColorStop(0, 'rgba(60,24,40,0)'); v.addColorStop(1, 'rgba(60,24,40,.6)'); ctx.fillStyle = v; fillScreen(); } else if (b && b.memory) {                             // a remembered moment: warm and soft at the edges
     ctx.fillStyle = 'rgba(255,190,110,.22)'; fillScreen();
     const v = ctx.createRadialGradient(W / 2, H / 2, 90, W / 2, H / 2, W * .62); v.addColorStop(0, 'rgba(255,240,210,0)'); v.addColorStop(1, 'rgba(255,240,210,.85)'); ctx.fillStyle = v; fillScreen();
   }
@@ -11828,7 +11646,7 @@ function drawFilm(c) {
     ctx.restore();
   }
   if (b && b.say) {
-    const [who, line] = b.say, info = WHO[who] || ['#ffe9b0', null], q = easeOut(clamp(c.bt / .18, 0, 1));
+    const [who, line] = b.say, V = c.spec.voice && c.spec.voice.name === who ? c.spec.voice : null, inShadow = V && c.actors[V.id].mode === 'evil' && !b.memory, info = V ? [inShadow ? '#d884ff' : '#b9f29a', V.kind] : WHO[who] || ['#ffe9b0', null], q = easeOut(clamp(c.bt / .18, 0, 1));
     const narr = who === 'Narrator', f = fitLines(line, 10, narr ? 400 : 370), bw = Math.ceil(Math.max(f.w, narr ? 0 : 60)) + 34, bh = (narr ? 13 : 18) + f.rows.length * 14, bx = narr ? W / 2 - bw / 2 : 58, by = H - 58 + (1 - q) * 10;
     panel(bx, by, bw, bh, 'rgba(14,8,30,.94)', info[0]);
     if (!narr) {
@@ -11837,8 +11655,9 @@ function drawFilm(c) {
       if (who === 'Orion') drawSprite(orionSprites.idle, 32, by + 80, 3.4, false);
       else if (who === 'Umbra') drawUmbraBeast(32, by + 92, .95, { phase: 0, t: c.T, look: -1 });
       else if (who === 'Lyra') drawLyra(32, by + 52, 2.6, false);
+      else if (V) drawAnimal(V.kind, 32, by + 45, { giraffe: 2.4, elephant: 2.1, bird: 3 }[V.kind] || 2.5, false, c.T, inShadow ? 'evil' : 'free', false);
       ctx.restore();
-      panel(bx + 8, by - 9, 44, 13, info[0], info[0]); text(who, bx + 30, by - 7, 8, '#1a0e30', 'center', false);
+      const pw = Math.max(44, Math.ceil(wide(who, 8)) + 14); panel(bx + 8, by - 9, pw, 13, info[0], info[0]); text(who, bx + 8 + pw / 2, by - 7, 8, '#1a0e30', 'center', false);
     }
     let left = c.chars;                                    // typed out row by row, so words never jump
     f.rows.forEach((r, i) => { if (left > 0) text(r.slice(0, left), narr ? W / 2 - wide(r, 10) / 2 : bx + 12, by + (narr ? 7 : 11) + i * 14, 10, '#fff', 'left'); left -= r.length + 1; });
@@ -11862,66 +11681,7 @@ const NIGHT = paintedSet('#070b26', '#2b2a66', '#2f4a2b', '#1c2a1c', { stars: tr
 
 const VOID = paintedSet('#0b0214', '#3b0b52', '#5a2384', '#241234', { stars: '#c9a0ff' });
 
-/* ---------- guardians: one entrance for each way an animal moves ---------- */
-const GUARD_LINES = [
-  [['A rabbit, guarding the meadow gate?', 'Those eyes. That isn\u2019t you in there. Hold still, I\u2019ll help.'], ['Listen. The birds have stopped singing.', 'Come down here. I\u2019ll get your song back.'], ['Acorns everywhere, and not one of them buried.', 'You\u2019ve forgotten your winter. Let me help you remember.'], ['Juniper? ...No. Your ears are darker.', 'But you\u2019re a lynx. Maybe you saw her. First I have to wake you.'], ['You again, little one? Your whole warren is looking for you.', 'All right. Round two.'], ['The windmill has stopped turning. So has the birdsong.', 'Nearly there. Stay with me.']],
-  [['Easy. I only want to cross your plain.', 'Fast, then. So I\u2019ll have to be patient.'], ['A lion shouldn\u2019t look that lost.', 'Roar all you like. I\u2019m not leaving you like this.'], ['The herd ran right past you. They were calling.', 'They want you back. So do I.'], ['You can see over every storm. Did you see her pass?', 'You can\u2019t hear me yet. Soon.'], ['Those are old tusk marks. You were digging for water.', 'Let me take the shadow off you.'], ['Lightning, and you didn\u2019t even flinch.', 'That\u2019s the shadow. You\u2019re scared of storms. I know.']],
-  [['The pack is howling, and one voice is missing.', 'It\u2019s yours, isn\u2019t it?'], ['That tree had honey in it. You walked right past.', 'Now I know something is wrong.'], ['Those are her prints under your feet.', 'You were the last to see her. Wake up and tell me.'], ['You mind this canopy. You\u2019ve let the vines go.', 'Big fists. I\u2019ll be quick on mine.'], ['Nothing on the ground is safe from those eyes.', 'Good thing I jump.'], ['Again, old friend? The shadow doesn\u2019t give up.', 'Neither do I.']],
-  [['You\u2019re standing guard over an empty rookery.', 'Your family is waiting. Let\u2019s get you to them.'], ['No song tonight? The sky is waiting for you.', 'I\u2019ll help you find the tune.'], ['You\u2019re shivering. Polar bears don\u2019t shiver.', 'That cold isn\u2019t the ice. It\u2019s Umbra.'], ['She walked past here. You watched her, didn\u2019t you?', 'I\u2019ll ask again when your eyes are your own.'], ['Deep water, and you wouldn\u2019t come up for air.', 'Come on. Up you come.'], ['The palace doors are frozen open.', 'Last guard before the Emperor. Let me through, please.']],
-  [['Caravans used to stop for you.', 'Keep your water. I just want you back.'], ['You write poems in the sand. This one stops halfway.', 'Let\u2019s finish it.'], ['Her tracks go straight into your tunnel.', 'I have to get by. I\u2019m sorry.'], ['Even the sand is trying to swallow you.', 'Then take my hand. So to speak.'], ['These traps were built to catch your kind.', 'People did that. I know. Let me do something better.'], ['The last well before the tomb.', 'Almost, Juniper. Almost there.']]
-];
-
-function guardianFilm(b, l) {
-  const kind = G.boss.kind || BIOMES[b].animals[l % BIOMES[b].animals.length], a = ANIMALS[kind], [line1, line2] = GUARD_LINES[b][l], name = G.boss.name;
-  const beast = A('g', kind, 700, { s: 4.4, flip: true, mode: 'evil' });
-  const enter = {
-    flyer:   [{ at: [440, -30], to: [350, GROUND - 46], in: 1.1, pose: 'flap' }, { to: [350, GROUND], in: .5, hop: 0, slide: true }],
-    hopper:  [{ at: [520, GROUND], to: [420, GROUND], in: .5, hop: 90 }, { to: [345, GROUND], in: .5, hop: 60 }],
-    charger: [{ at: [600, GROUND], to: [300, GROUND], in: .7, flip: true }, { to: [350, GROUND], in: .4, hop: 14, face: false }],
-    slider:  [{ at: [600, GROUND], to: [330, GROUND], in: .8, slide: true, flip: true }, { to: [350, GROUND], in: .3, hop: 20, face: false }],
-    shooter: [{ at: [350, -40], to: [350, GROUND], in: .55, slide: true }, { to: [350, GROUND], in: .4, hop: 34 }],
-    walker:  [{ at: [540, GROUND], to: [395, GROUND], in: 1.3, flip: true }, { to: [350, GROUND], in: .7 }]
-  }[a.ai] || [{ at: [540, GROUND], to: [350, GROUND], in: 1.4 }, {}];
-  return {
-    set: levelSet(b, l, 'rgba(30,8,50,.22)'),
-    cast: [A('p', 'paws', 190, { s: 1 }), beast, A('o', 'orion', -30)],
-    beats: [
-      { cam: { x: 200, z: 1.15 }, camIn: .01, do: { o: { to: [120, GROUND], in: 1.1 } } },
-      { say: ['Orion', line1], cam: { x: 240, z: 1 }, do: { o: { pose: 'idle' } } },
-      { do: { g: enter[0] }, sfx: a.ai === 'flyer' ? 'flap' : 'whoosh', d: 1.5 },
-      { do: { g: enter[1], o: { emote: '!', to: [104, GROUND], in: .35, hop: 16, face: false } }, sfx: 'thump', shake: 4, d: 1 },
-      { cam: { x: 330, y: 158, z: 1.7 }, camIn: .5, do: { g: { to: [350, GROUND], in: .5, hop: 12, face: false } }, sfx: 'cry:' + kind, shake: 6, d: 1.3 },
-      { title: ['SHADOWED ' + a.name.toUpperCase(), 'Guardian of ' + BIOMES[b].levels[l]], cam: { x: 270, z: 1.12 }, d: 2.2 },
-      { say: ['Orion', line2], cam: { x: 240, z: 1 }, do: { o: { to: [135, GROUND], in: .4, flip: false } } }
-    ]
-  };
-}
-
-const KING_SCENES = {
-  rabbit:   ['Your Majesty? You used to open the spring festival.', 'You\u2019ll open it again. I promise.'],
-  lion:     ['The King who settled every quarrel on the plain.', 'You\u2019d hate seeing yourself like this. Let\u2019s end it.'],
-  bear:     ['Asleep on the throne? No. Your eyes are open.', 'Wake up properly, and then take that nap.'],
-  penguin:  ['Emperor. The whole rookery is waiting for your call.', 'They can wait a little longer. Not much.'],
-  scorpion: ['The last King. She passed you to reach him, didn\u2019t she?', 'Five kingdoms. Yours is the last one still in the dark.']
-};
-
-function kingFilm(kind) {
-  const b = BIOMES.findIndex(x => x.king === kind), lines = KING_SCENES[kind];
-  return {
-    set: levelSet(b, 6, 'rgba(40,6,66,.34)'),
-    cast: [A('g', kind, 352, { s: 6.4, flip: true, a: 0, mode: 'evil' }), A('c', 'crown', 368, { y: -40, s: 3.6, mode: 'none' }), A('o', 'orion', -30)],
-    beats: [
-      { cam: { x: 205, z: 1.15 }, camIn: .01, do: { o: { to: [112, GROUND], in: 1.3 } } },
-      { say: ['Orion', lines[0]], do: { o: { pose: 'idle' } } },
-      { cam: { x: 345, y: 140, z: 1.5 }, do: { g: { a: 1, at: [352, GROUND + 90], to: [352, GROUND], in: 1.1, slide: true } }, sfx: 'thump', shake: 5, d: 1.5 },
-      { do: { c: { at: [368, -40], to: [368, 96], in: .8, slide: true } }, sfx: 'whoosh', d: 1 },
-      { do: { g: { to: [352, GROUND], in: .55, hop: 26, face: false }, o: { emote: '!' } }, sfx: 'cry:' + kind, shake: 9, d: 1.4 },
-      { title: [G.boss ? G.boss.name.toUpperCase() : BIOMES[b].kingName.toUpperCase(), 'King of the ' + BIOMES[b].name], cam: { x: 265, z: 1.08 }, d: 2.3 },
-      { say: ['Orion', lines[1]], cam: { x: 240, z: 1 } }
-    ]
-  };
-}
-
+/* guardians and kings have a file of their own: 49-guardians.js */
 /* ---------- Juniper's trail: one find in every level ---------- */
 const CLUES = [
   [['paws', 'Small prints. The left forepaw has a nick in it. That\u2019s Juniper.'], ['tuft', 'Her winter coat. She always did shed all over my bed.'], ['paws', 'She stopped under this oak. She never could ignore a squirrel.'], ['claws', 'Claw marks, high up. She climbed here to look back.', 'back'], ['flower', 'She used to sleep in flowers like these. The prints circle it twice.'], ['bell', 'The bell from her collar. She came through the windmill field.'], ['collar', 'Her collar. She didn\u2019t lose this. She was pulling at it.']],
@@ -12212,7 +11972,8 @@ function updatePlay__story(previous, dt) {
   if (G.screen !== 'play' || G.cine || G.paused || G.tutorial || G.umbraFight || !G.level || !G.level.sig) return;
   const p = G.player, b = G.biomeIndex, l = G.levelIndex;
   if (!p.onGround || p.riding) return;
-  if (G.level.guardian && G.boss && !G.boss.king && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('intro:' + b + ':' + l, guardianFilm(b, l));
+  if (G.level.guardian && G.boss && !G.boss.king && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('meet:' + b + ':' + l, guardianFilm(b, l));
+  else if (G.level.king && G.boss && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('meet:' + b + ':6', kingFilm(G.boss.kind));
   else if (G.stageIndex === 1 && G.checkpoints.length && p.x > G.checkpoints[0].x - 4 && p.x < G.checkpoints[0].x + 90) playFilm('clue:' + b + ':' + l, clueFilm(b, l));
 }
 
@@ -13347,7 +13108,7 @@ function drawLevelDetails(b, l) {
   ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(258, y + 7, 1, 38);
   disc(ctx, 280, y + 36, 14, 3, 'rgba(0,0,0,.4)');
   drawAnimal(levelKind(bi, l), 280, y + 37, l === 6 ? 1.3 : 1.15, true, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
-  text(l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');
+  text(done ? guardOf(bi, l).name : l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');      // once you have met them, they have a name
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.14)';
   ctx.fillRect(298, y + 7, 1, 38); ctx.fillRect(388, y + 7, 1, 38);
@@ -14544,7 +14305,7 @@ function detourKeepsake(b, t) {
 /* =====================================================================
    TERRAIN  -  the ground between each level's own ideas.
    Every kingdom has five shapes of its own, each in three layouts (and a
-   mirror image), mixed with older shapes so no stretch is ever met twice.
+   layout met once), and the rest is drawn up per stage by 47-fresh-ground.js.
    Each entry: (v) => [width, build]. Heights are tiles above the ground.
    ===================================================================== */
 const mound = (g, x, n, h, ch) => { g.hill(x, n, h, ch); g.coins(x, h + 2, Math.min(n, 3)); };
@@ -14707,36 +14468,19 @@ const TERRAIN = [
   }]
 }];
 
-/* older shapes each land keeps; each appears once as built and once mirrored */
-const KEPT = [
-  ['rolling', 'stumps', 'canopy', 'ferries', 'fork', 'islands', 'valley', 'tunnel', 'crumble', 'hurdles', 'mesa'],
-  ['rolling', 'canopy', 'ruins', 'crumble', 'vents', 'stumps', 'fork', 'valley', 'islands', 'hurdles', 'pyramid'],
-  ['canopy', 'stones', 'tunnel', 'crumble', 'fork', 'beat', 'valley', 'ferries', 'stumps', 'hurdles', 'vines'],
-  ['glacier', 'islands', 'stones', 'belts', 'beat', 'icefall', 'ferries', 'valley', 'stumps', 'hurdles', 'springs'],
-  ['mirage', 'timers', 'valley', 'sands', 'crumble', 'rolling', 'vents', 'fork', 'belts', 'hurdles', 'tower']
-];
-
-/* 42 places a kingdom (7 levels x 3 stages x 2), easiest layouts first */
+/* 42 places a kingdom (7 levels x 3 stages x 2). The shapes above fill fifteen of them, one layout each and none twice;
+   the rest is drawn up fresh in 47-fresh-ground.js. Easier layouts come first. */
 const DECKS = TERRAIN.map((own, b) => {
-  const names = Object.keys(own), old = KEPT[b];
-  const fresh = v => names.map(k => ({ k, v: v % 3, own: true, flip: v === 3 }));
-  const kept = flip => old.map(k => ({ k, flip }));
-  const mix = (a, c) => { const out = []; for (let i = 0; i < Math.max(a.length, c.length); i++) { if (c[i]) out.push(c[i]); if (a[i]) out.push(a[i]); } return out; };
-  return [...mix(kept(false), fresh(0)), ...fresh(1), ...mix(kept(true), fresh(2)), ...fresh(3)];
+  const names = Object.keys(own), out = [];
+  for (let i = 0, k = 0; i < 42; i++) { const v = Math.floor(k / names.length); out.push(i % 14 % 3 === 1 && v < 3 ? { k: names[k++ % names.length], v, own: true } : { n: i - k }); }
+  return out;
 });
-
-/* shapes that only work left-to-right are never mirrored */
-const ONE_WAY_SHAPES = ['springs', 'vines', 'glacier', 'pyramid'];
-
-function mirrorRows(rows) { return rows.map(r => r.split('').reverse().map(c => c === '<' ? '>' : c === '>' ? '<' : c).join('')); }
 
 function terrainPick(b, l, s, j) { return b === 0 && l === 0 ? { k: OPENING[s * 2 + j] } : DECKS[b][l * 6 + s * 2 + j]; }
 
 function terrainRows(b, l, s, j, o) {
   const e = terrainPick(b, l, s, j);
-  const [w, make] = e.own ? TERRAIN[b][e.k](e.v) : SEG[e.k](o);
-  let rows = piece(w, make);
-  if (e.flip && !ONE_WAY_SHAPES.includes(e.k)) rows = mirrorRows(rows);
+  const rows = e.n !== undefined ? freshRows(b, e.n) : piece(...(e.own ? TERRAIN[b][e.k](e.v) : SEG[e.k](o)));
   if (b === 3) rows[PIECE_AIR - 1] = rows[PIECE_AIR - 1][0] + 'f' + rows[PIECE_AIR - 1].slice(2);   // a campfire at the start of each stretch
   return rows;
 }
@@ -15139,7 +14883,7 @@ function addRelay(st, legs, hard) {
   st.skies = st.skies || [];
   legs.forEach(([animal, kind, v], i) => {
     const from = st.w, hint = i ? null : 'Spirit relay! Each animal gets you past one thing. Daze the next one and swap.';
-    if (kind === 'swim') { const c = gateChunk('swim', v, animal, hard); appendChunk(st, c.rows, hint, c.ceiling, c.depth); }
+    if (kind === 'swim') { const c = gateChunk('swim', 700 + legs.length * 10 + v, animal, hard); appendChunk(st, c.rows, hint, c.ceiling, c.depth); }
     else {
       const [w, make] = LEGS[kind](v);
       appendChunk(st, piece(w, g => { make(g); g.put(2, 1, 'R'); if (G.biome.key === 'ice') g.put(4, 1, 'f'); }), hint, true);
@@ -17488,31 +17232,7 @@ Object.assign(Sound, {
    in a hollow that looks like solid ground until you step inside.
    ===================================================================== */
 
-/* [width, builder, hollow]. hollow = [first x, last x, lowest h, highest h, the x where you get in] */
-const NOOKS = {
-  seen: [
-    /* up a zigzag of ledges, higher than the road ever goes */
-    [24, g => { g.plat(5, 3, 3); g.plat(10, 6, 3); g.plat(5, 9, 3); g.plat(11, 11, 3); g.put(12, 12, '*'); g.coins(5, 4, 3); g.coins(10, 7, 2); }],
-    /* over the hill, then turn round and jump back */
-    [24, g => { g.hill(11, 2, 2); g.hill(13, 5, 4); g.plat(6, 7, 3); g.put(7, 8, '*'); g.coins(14, 6, 3); }],
-    /* on the roof: get up at the far end and come back across the thorns */
-    [28, g => { g.run(8, 5, 11, '#'); g.put(12, 6, '^'); g.put(15, 6, '^'); g.put(9, 6, '*'); g.hill(21, 2, 2); g.coins(10, 2, 4); }],
-    /* down a shaft in the middle of a crag */
-    [28, g => { g.plat(5, 3, 3); g.hill(9, 11, 6); for (const x of [13, 14, 15]) for (let h = 1; h <= 6; h++) g.put(x, h, ' '); g.put(15, 3, '='); g.put(13, 1, '*'); g.coins(10, 7, 2); g.coins(17, 7, 2); }]
-  ],
-  hidden: [
-    /* halfway up the far side of a crag, level with a small ledge */
-    [27, g => { g.plat(4, 3, 3); g.hill(9, 9, 6); for (let x = 11; x <= 17; x++) for (const h of [3, 4]) g.put(x, h, ' '); g.plat(19, 2, 3); g.put(12, 3, '*'); g.coins(14, 3, 3); g.coins(11, 8, 5); }, [11, 17, 3, 4, 17]],
-    /* inside a hill, from the side you have already passed */
-    [26, g => { g.hill(7, 2, 2); g.hill(9, 9, 4); for (let x = 11; x <= 17; x++) for (const h of [1, 2]) g.put(x, h, ' '); g.put(12, 1, '*'); g.coins(14, 1, 3); g.coins(11, 6, 4); }, [11, 17, 1, 2, 17]],
-    /* the cellar runs back the way you came */
-    [24, g => { for (const x of [15, 16]) for (let h = 0; h >= -2; h--) g.put(x, h, ' '); for (let x = 7; x <= 14; x++) for (const h of [-1, -2]) g.put(x, h, ' '); g.put(8, -2, '*'); g.coins(10, -2, 3); }, [7, 14, -2, -1, 14]],
-    /* a notch in a hilltop, with more to it than there seems */
-    [27, g => { g.plat(4, 3, 3); g.hill(8, 11, 6); for (const x of [15, 16]) for (const h of [4, 5, 6]) g.put(x, h, ' '); for (let x = 10; x <= 14; x++) for (const h of [4, 5]) g.put(x, h, ' '); g.put(11, 4, '*'); g.coins(13, 4, 2); g.coins(9, 7, 3); }, [10, 14, 4, 5, 14]]
-  ]
-};
 const hiddenStage = (b, l) => (b + l + 1) % 3;
-function nookFor(b, l, s) { return s === hiddenStage(b, l) ? NOOKS.hidden[(b * 3 + l) % 4] : NOOKS.seen[b + l + s === 0 ? 0 : (b * 7 + l * 2 + s) % 4]; }
 function addNook(st, b, l, s) {
   const [w, make, hollow] = nookFor(b, l, s), from = st.w; appendChunk(st, piece(w, make));
   if (hollow) (st.hollows = st.hollows || []).push({ x0: from + hollow[0], x1: from + hollow[1], y0: SURFACE - hollow[3], y1: SURFACE - hollow[2], door: from + hollow[4], in: hollow[4] === hollow[0] ? 1 : -1 });
@@ -17563,6 +17283,668 @@ function drawEffects__blueStar(previous) {
   if (s > .5) { drawStar(x, y, s, 0, BLUE_STAR); fourPoint(x + 1, y + 1, s * .42, '#e9f8ff'); }
 }
 const RELICS_IN_LAND = 28, RELICS_IN_ALL = 140;
+
+/* ################ src/47-fresh-ground.js ################ */
+/* =====================================================================
+   FRESH GROUND  -  layouts drawn up per stage instead of picked off a shelf.
+   A stretch of ground is two or three of the kingdom's own features in sizes
+   and an order that belong to that one place. Ability gates and relic nooks
+   work the same way. Everything is drawn from a fixed number, so a stage is
+   the same every time it is played. REDRAW holds the few that had to be
+   drawn again because the first version could not be crossed.
+   ===================================================================== */
+const REDRAW = {};
+
+function dice(name) {                                    // the same name always rolls the same numbers
+  let s = 7 + (REDRAW[name] || 0) * 7919; for (let i = 0; i < name.length; i++) s = (s * 131 + name.charCodeAt(i)) % 1000003;
+  const f = makeRng(s + 11); for (let i = 0; i < 3; i++) f();
+  const r = { f, i: (a, b) => a + Math.floor(f() * (b - a + 1)), p: k => f() < k, of: a => a[Math.floor(f() * a.length)] };
+  r.mix = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+  return r;
+}
+
+/* rock that goes all the way down, for standing in pits and pools */
+const pillar = (g, x, n, h, ch) => { for (let k = -3; k <= h; k++) g.run(x, k, n, ch || '#'); };
+
+/* a chain of footholds across `len` tiles that Orion can always follow */
+function footholds(g, x, len, r, o = {}) {
+  let cx = x, h = o.from || 0, i = 0;
+  const lo = o.lo || 1, hi = o.hi || 4, put = o.put || ((X, H, n) => ledge(g, X, H, n, o.ch ? o.ch(i) : '='));
+  while (x + len - cx > (h > 3 ? 4 : 3)) {
+    let next = clamp(h + r.of(i ? [-2, -1, 1, 1, 2] : [1, 2, 2]), lo, hi); if (next === h && i) next = clamp(h + (h >= hi ? -1 : 1), lo, hi);
+    const left = x + len - cx, gap = Math.min(next - h > 1 ? r.i(1, 2) : r.i(2, 3), left - 2), n = Math.min(r.i(o.min || 2, o.max || 4), left - gap);
+    if (n < 2) break;
+    put(cx + gap, next, n); cx += gap + n; h = next; i++;
+  }
+}
+
+/* features: (g, x, r, d) => width. d runs from 0 (first level) to 1 (last) */
+const FEATURE = {
+  knolls(g, x, r, d) { let h = r.i(1, 3), cx = x; for (let i = r.i(2, 3); i > 0; i--) { const n = r.i(2, 5); if (i % 2) mound(g, cx, n, h); else g.hill(cx, n, h); cx += n; h = clamp(h + r.of([-2, -1, 1, 2, 3]), 1, 6); } return cx - x; },
+  saddle(g, x, r, d) {
+    const a = r.i(2, 3), b = r.i(2, 4), n = r.i(2, 4), m = r.i(2, 4), gap = r.i(4, 7);
+    mound(g, x, n, a); g.hill(x + n + gap, m, b); if (r.p(.4 + d * .4)) g.run(x + n + 1, 1, gap - 2, '^'); else foes(g, x + n + 2);
+    if (gap > 5 || b > a + 1) ledge(g, x + n + 2, a + 1, gap - 3); return n + gap + m;
+  },
+  causeway(g, x, r, d) { const n = r.i(8, 12 + Math.round(d * 4)); g.pit(x, n); footholds(g, x, n, r); return n; },
+  stilts(g, x, r, d) { const n = r.i(9, 14); g.pit(x, n); footholds(g, x, n, r, { lo: 1, hi: 3, max: d > .5 ? 2 : 3, put: (X, h, w) => { pillar(g, X, w, h); g.coins(X, h + 2, 1); } }); return n; },
+  hollow(g, x, r, d) { const n = r.i(6, 10); for (const h of [0, -1]) g.run(x, h, n, ' '); if (r.p(.5)) { ledge(g, x + r.i(1, 2), 2, n - 4); g.coins(x + 2, -1, 3); } else { pillar(g, x + (n >> 1) - 1, 2, 1); g.coins(x + 1, -1, Math.min(2, (n >> 1) - 2)); } foes(g, x + n - 2); return n; },
+  cairn(g, x, r, d) { const h = r.i(5, 6), n = r.i(2, 5), k = r.i(2, 3); ledge(g, x, r.i(2, 3), k); mound(g, x + k + r.i(1, 2), n, h); const at = k + 2 + n; if (r.p(.6)) ledge(g, x + at + 1, r.i(2, 4), 3); return at + 4; },
+  gallery(g, x, r, d) { const n = r.i(8, 13), h = r.i(4, 5); ledge(g, x, 2, 2); g.plat(x + 4, h, n); g.coins(x + 5, h + 1, n - 2, r.i(1, 2)); for (let i = x + 6; i < x + n + 1; i += r.i(5, 7)) if (r.p(.35 + d * .5)) g.run(i, 1, 2, '^'); else foes(g, i); return n + 5; },
+  fork(g, x, r, d) { const n = r.i(10, 14); g.pit(x, n); footholds(g, x, n, r, { hi: 2 }); ledge(g, x - 1, 3, 2); g.plat(x + 3, 6, n - 5); g.coins(x + 4, 7, n - 7); return n; },
+  thornbed(g, x, r, d) { const n = r.i(7, 11 + Math.round(d * 3)); g.run(x, 1, n, '^'); ledge(g, x - 1, 3, 3); footholds(g, x + 2, n - 2, r, { from: 3, lo: 3, hi: 5 }); return n; },
+  tors(g, x, r, d) { let cx = x; const k = r.i(2, 3); for (let i = 0; i < k; i++) { g.hill(cx, r.i(1, 2), r.i(1, 3)); g.coins(cx, 5, 1); cx += r.i(4, 6); if (i < k - 1 && r.p(.3 + d * .4)) g.put(cx - 2, 1, '^'); } return cx - x - 2; },
+  /* grasslands */
+  bounce(g, x, r, d) { const h = r.i(6, 7), n = r.i(3, 6); g.put(x, 1, 'j'); mound(g, x + r.i(2, 3), n, h); g.coins(x, 5, 1); return n + 4; },
+  lilies(g, x, r, d) { const n = r.i(9, 14); g.pool(x, n); footholds(g, x, n, r, { hi: 3, max: 3, ch: i => d > .4 && i % 2 ? '%' : '=' }); return n; },
+  terrace(g, x, r, d) { const up = r.p(.5), k = r.i(3, 4), n = r.i(2, 4), rise = r.i(1, 2); let cx = x; for (let i = 0; i < k; i++) { const h = 1 + (up ? i : k - 1 - i) * rise; if (!up && !i && h > 3) { ledge(g, cx, 3, 2); cx += 3; } g.hill(cx, n, h); g.coins(cx, h + 1, i % 2 ? n : 0); cx += n; } return cx - x; },
+  /* savanna */
+  thermals(g, x, r, d) { const n = r.i(8, 11), u = r.i(3, 4), at = x + ((n - u) >> 1); g.pit(x, n); for (let h = -1; h <= 8; h++) g.run(at, h, u, 'u'); g.coins(at, 7, u); if (r.p(.5)) ledge(g, at + u + 1, 6, 3); return n; },
+  ramparts(g, x, r, d) { const n = r.i(10, 14), h = r.i(2, 3); g.hill(x, n, h); for (let i = r.i(2, 3); i < n - 2; i += r.i(3, 5)) { if (r.p(.3 + d * .3)) g.put(x + i, h + 1, '^'); else g.hill(x + i, 1, h + r.i(1, 2)); g.coins(x + i + 1, h + 2, 1); } foes(g, x + n - 2 + 3); return n + 2; },
+  kopje(g, x, r, d) { const a = r.i(2, 3), b = a + r.i(1, 2), c = r.i(1, 3); g.hill(x, 2, a); mound(g, x + 2, r.i(3, 5), b); g.hill(x + 7, 2, c); g.pit(x + 9, r.i(2, 3)); return 12; },
+  /* forest */
+  vines(g, x, r, d) { const h = r.i(6, 9), n = r.i(3, 5); for (let k = 1; k <= h + 1; k++) g.put(x, k, 'v'); mound(g, x + 1, n, h); g.coins(x, 4, 1); if (r.p(.6)) ledge(g, x + n + 3, r.i(3, 5), 3); return n + 6; },
+  logs(g, x, r, d) { const n = r.i(10, 15); g.pit(x, n); footholds(g, x, n, r, { ch: () => '%', hi: 4 }); return n; },
+  beats(g, x, r, d) { const k = r.i(2, 4); let h = 1; g.pit(x, k * 5 + 2); for (let i = 0; i < k; i++) { ledge(g, x + 1 + i * 5, h, 4, i % 2 ? '2' : '1'); h = clamp(h + r.of([-1, 1, 1, 2]), 1, 5); } return k * 5 + 2; },
+  roots(g, x, r, d) { const n = r.i(3, 4), a = r.i(2, 3); mound(g, x, n, a); g.pit(x + n, r.i(3, 4)); g.hill(x + n + 4, 2, a + 1); if (r.p(.5)) g.hill(x + n + 6, r.i(2, 4), r.i(1, 2)); return n + 10; },
+  /* ice */
+  icehills(g, x, r, d) { let cx = x; for (let i = r.i(2, 3); i > 0; i--) { const n = r.i(3, 5); g.run(cx, 0, n, 'i'); if (r.p(.7)) { const h = r.i(1, 3); mound(g, cx, n, h, 'i'); } cx += n; const q = r.i(2, 3); if (i > 1) { g.pit(cx, q); cx += q; } } return cx - x; },
+  belts(g, x, r, d) { const n = r.i(8, 11); g.run(x, 0, n, r.p(.5) ? '<' : '>'); const t = r.i(3, n - 5); g.run(x + t, 1, r.i(1, 2), '^'); g.coins(x + t, 4, 2); if (r.p(.5)) ledge(g, x + r.i(1, 4), 4, 3); return n; },
+  bergs(g, x, r, d) { const n = r.i(10, 15); g.pool(x, n); footholds(g, x, n, r, { hi: 3, max: 3, put: (X, h, w) => { for (let k = -2; k <= h; k++) g.run(X, k, w, 'i'); g.coins(X, h + 2, 1); } }); return n; },
+  icestair(g, x, r, d) { const k = r.i(2, 4), n = r.i(2, 3); for (let i = 0; i < k; i++) g.hill(x + i * n, n, i + 1, 'i'); g.coins(x + (k - 1) * n, k + 2, n); const q = r.i(3, 4); g.pit(x + k * n, q); ledge(g, x + k * n + q + 1, r.i(2, 3), 3); return k * n + q + 4; },
+  /* desert */
+  sinks(g, x, r, d) { const n = r.i(8, 13); g.pool(x, n, 'q'); footholds(g, x, n, r, { hi: 3 }); return n; },
+  mirages(g, x, r, d) { const k = r.i(2, 4), odd = r.i(0, 1); let h = r.i(1, 2); g.pool(x, k * 5 + 1, 'q'); for (let i = 0; i < k; i++) { ledge(g, x + 1 + i * 5, h, 3, (i + odd) % 2 ? 'm' : '='); h = clamp(h + r.of([-1, 1, 1]), 1, 4); } return k * 5 + 1; },
+  darttiles(g, x, r, d) { let cx = x; for (let i = r.i(2, 3); i > 0; i--) { g.run(cx, 1, 2, 'T'); g.coins(cx, 3, 2); cx += r.i(5, 7); if (r.p(.4) && i > 1) g.hill(cx - 3, 1, r.i(1, 2)); } return cx - x - 3; },
+  ziggurat(g, x, r, d) { const k = r.i(2, 4), s = r.i(1, 2), top = r.i(2, 5); for (let i = 0; i < k; i++) g.hill(x + i * s, top + (k - 1 - i) * s * 2, i + 1); g.coins(x + (k - 1) * s, k + 2, Math.min(top, 4)); return top + (k - 1) * s * 2; }
+};
+
+/* what each kingdom's ground is made of. Its own features come round first */
+const FEATURES_OF = [
+  ['bounce', 'lilies', 'terrace', 'knolls', 'saddle', 'causeway', 'hollow', 'cairn', 'gallery', 'fork', 'tors', 'thornbed'],
+  ['thermals', 'ramparts', 'kopje', 'cairn', 'tors', 'gallery', 'stilts', 'saddle', 'thornbed', 'causeway', 'terrace', 'hollow'],
+  ['vines', 'logs', 'beats', 'roots', 'stilts', 'fork', 'thornbed', 'hollow', 'knolls', 'gallery', 'cairn', 'causeway'],
+  ['icehills', 'belts', 'bergs', 'icestair', 'stilts', 'beats', 'saddle', 'causeway', 'cairn', 'tors', 'fork', 'knolls'],
+  ['sinks', 'mirages', 'darttiles', 'ziggurat', 'ramparts', 'thermals', 'belts', 'tors', 'stilts', 'cairn', 'hollow', 'thornbed']
+];
+
+/* the features are dealt like cards: all twelve go round before any comes up again */
+const DEALT = FEATURES_OF.map((all, b) => { const r = dice('deal' + b), out = []; while (out.length < 160) { let next = r.mix(all); while (out.length && next.slice(0, 2).some(k => out.slice(-2).includes(k))) next = r.mix(all); out.push(...next); } return out; });
+
+function freshRows(b, n) {                               // the n-th stretch of kingdom b
+  const r = dice('ground' + b + ':' + n), d = clamp(n / 28, 0, 1), W = r.i(32, 38);
+  let made = 0;
+  const rows = piece(64, g => {
+    let x = r.i(3, 5);
+    for (let i = 0; i < 4; i++) {
+      const w = FEATURE[DEALT[b][(n * 3 + i) % 160]](g, x, r, d);
+      x += w; made = x + r.i(3, 4);
+      if (x > W - 10) break;
+      const rest = r.i(3, 5); if (rest > 3 && r.p(.6)) foes(g, x + 1); x += rest;
+    }
+    g.put(made - 2, 1, 'e');
+  });
+  return rows.map(q => q.slice(0, made));
+}
+
+/* ---------- ability gates ---------- */
+/* what lies before and after the obstacle, so that two gates of one kind never share an approach */
+function porch(g, x, n, r, low) {                           // always easy going: any animal can cross it
+  if (n < 3) return;
+  const kind = low ? r.of([0, 2, 4, 5]) : r.i(0, 6);   // before a tall wall nothing may serve as a step up
+  if (kind === 0) g.hill(x, n - 1, 1); else if (kind === 1) { g.hill(x + 1, n - 1, 1); g.hill(x + 2, Math.max(1, n - 3), 2); } else if (kind === 2) { g.run(x + 1, 0, n - 2, ' '); g.coins(x + 1, 0, n - 2); }
+  else if (kind === 3) ledge(g, x, 3, Math.min(n, 4)); else if (kind === 4) { g.hill(x, 1, 1); g.hill(x + n - 1, 1, 1); g.coins(x + 1, 2, n - 2); } else if (kind === 5) g.coins(x, r.i(2, 3), n); else { g.hill(x + 1, 1, 2); g.coins(x + 1, 4, 1); }
+}
+const crystal = (g, x, h) => g.put(x, h, 'S');
+
+const GATE_CORES = {
+  /* for great jumpers, and for the giraffe's neck */
+  wall: [
+    (g, x, r) => { const n = r.i(2, 5); mound(g, x, n, 7); return n; },
+    (g, x, r) => { const a = r.i(2, 4), n = r.i(3, 6), h = r.i(2, 3); g.hill(x, a, h); mound(g, x + a, n, h + 5); return a + n; },
+    (g, x, r) => { const n = r.i(8, 12); g.run(x, 1, n, '^'); g.plat(x - 1, 7, n + 2); g.coins(x, 9, n - 1); return n; },
+    (g, x, r) => { const a = r.i(4, 7), n = r.i(4, 8); g.hill(x, a, 6); g.hill(x + a, n, 12); g.coins(x + 1, 8, 3); g.coins(x + a + 1, 13, n - 2); return a + n; },
+    (g, x, r) => { const n = r.i(2, 3); g.plat(x, 6, 4); g.plat(x + 6, 12, 4); g.hill(x + 11, n, 12); g.run(x + 5, 1, 6, '^'); g.coins(x + 1, 7, 2); g.coins(x + 7, 13, 2); return 11 + n; },
+    (g, x, r) => { const t = r.i(2, 4), a = r.i(2, 3); g.hill(x, a, 7); g.run(x + a, 1, t, '^'); g.hill(x + a + t, a, r.i(6, 7)); g.coins(x + a, 9, t); return a * 2 + t; },
+    (g, x, r) => { const n = r.i(8, 14); g.hill(x, n, 7); g.run(x + (n >> 1) - 1, 8, 2, '^'); g.hill(x + n, 3, 5); g.hill(x + n + 3, 3, 3); g.coins(x + (n >> 1) - 1, 10, 2); return n + 6; },
+    (g, x, r) => { const a = r.i(2, 3), k = r.i(3, 4); g.hill(x, a, 7); g.plat(x + a + 1, 6, k); g.hill(x + a + k + 2, 3, 5); g.run(x + a, 1, k + 2, '^'); g.coins(x + a + 1, 8, k); return a + k + 5; }
+  ],
+  dash: [
+    (g, x, r) => { const n = r.i(12, 14); g.pit(x, n); g.coins(x + 3, 4, r.i(3, 6)); return n; },
+    (g, x, r) => { const n = r.i(10, 12), h = r.i(1, 2), w = r.i(3, 7); g.pit(x, n); g.hill(x + n, w, h); g.coins(x + 3, 5, 3); return n + w; },
+    (g, x, r) => { const h = r.i(1, 3), a = r.i(5, 7); g.hill(x, a, h); g.pit(x + a, 13); g.coins(x + a + 3, h + 3, 4); return a + 13; },
+    (g, x, r) => { const n = r.i(9, 10), w = r.i(4, 6); g.pit(x, n); g.pit(x + n + w, n); g.coins(x + 3, 4, 3); g.coins(x + n + w + 3, 4, 3); return n * 2 + w; },
+    (g, x, r) => { const n = r.i(13, 14); g.pit(x, n); g.plat(x + r.i(4, 7), 8, 3); g.coins(x + 2, 4, 2); g.coins(x + n - 5, 4, 2); return n; },
+    (g, x, r) => { const k = r.i(2, 3); g.hill(x, 3, 1); g.hill(x + 3, 4, 2); g.pit(x + 7, 12); g.hill(x + 19, k, 2); g.hill(x + 19 + k, 2, 1); g.coins(x + 11, 5, 3); return 21 + k; },
+    (g, x, r) => { const n = r.i(10, 11), w = r.i(4, 5); g.pit(x, n); pillar(g, x + n, w, 1); g.pit(x + n + w, 9); g.coins(x + n, 3, w); return n + w + 9; },
+    (g, x, r) => { const a = r.i(5, 6); for (const h of [0, -1]) g.run(x, h, a, ' '); g.coins(x + 1, -1, 3); g.pit(x + a + 5, 12); g.hill(x + a + 17, 3, 1); return a + 20; }
+  ],
+  fly: [
+    (g, x, r) => { const n = r.i(15, 18); g.pit(x, n); g.coins(x + 3, 5, 3); g.coins(x + 10, 6, 3); return n; },
+    (g, x, r) => { const n = r.i(13, 15), h = r.i(3, 5); g.pit(x, n); g.hill(x + n, r.i(4, 7), h); g.coins(x + 4, 6, 3); g.coins(x + 9, 7, 3); return n + 7; },
+    (g, x, r) => { const n = r.i(2, 4), h = r.i(9, 11); mound(g, x, n, h); return n; },
+    (g, x, r) => { const n = r.i(20, 22), k = r.i(8, 11), h = r.i(2, 4); g.pit(x, n); ledge(g, x + k, h, 2); g.coins(x + 4, 6, 3); g.coins(x + n - 6, 6, 3); return n; },
+    (g, x, r) => { const n = r.i(18, 20), k = r.i(8, 10), h = r.i(1, 3); g.pit(x, n); pillar(g, x + k, 2, h); g.coins(x + k, h + 2, 2); g.coins(x + 3, 6, 3); return n; },
+    (g, x, r) => { const h = r.i(2, 3); g.hill(x, 4, h); g.pit(x + 4, 18); g.hill(x + 22, r.i(4, 6), 2); g.coins(x + 8, 6, 3); g.coins(x + 15, 5, 3); return 28; },
+    (g, x, r) => { const k = r.i(6, 8), h = r.i(6, 8); g.pit(x, k * 2 + 2); pillar(g, x + k, 2, h); g.coins(x + k, h + 2, 2); g.coins(x + 2, 5, 3); return k * 2 + 2; }
+  ],
+  climb: [
+    (g, x, r) => { mound(g, x, 4, 10); return 4; },
+    (g, x, r) => { g.hill(x, 4, 9); g.hill(x + 4, 5, 13); g.coins(x, 11, 3); g.coins(x + 5, 14, 3); return 9; },
+    (g, x, r) => { g.hill(x, 3, 9); g.run(x + 3, 1, 7, '^'); g.hill(x + 10, 3, 10); g.coins(x, 11, 3); g.coins(x + 10, 12, 3); return 13; },
+    (g, x, r) => { g.hill(x, 2, 13); g.coins(x - 1, 6, 1); g.coins(x - 1, 10, 1); return 2; },
+    (g, x, r) => { g.hill(x, 18, 9); g.run(x + 8, 10, 3, '^'); g.coins(x + 2, 11, 3); g.coins(x + 12, 11, 3); return 18; },
+    (g, x, r) => { g.plat(x, 3, 3); g.hill(x + 4, 3, 12); g.hill(x + 7, 6, 6); g.coins(x + 4, 13, 3); g.coins(x + 8, 8, 4); return 13; }
+  ],
+  /* the rest reach to the sky, so nothing can hop over them */
+  break: [
+    (g, x, r) => { const n = r.i(2, 5), h = r.i(2, 4); rubble(g, x, n, h); return n; },
+    (g, x, r) => { const a = r.i(2, 3), room = r.i(4, 8); tallWall(g, x, a * 2 + room, 4); for (const X of [x, x + a + room]) for (let h = 1; h <= 3; h++) g.run(X, h, a, 'B'); g.coins(x + a + 1, 2, room - 2); return a * 2 + room; },
+    (g, x, r) => { const gap = r.i(4, 6); for (let i = 0; i < 3; i++) { rubble(g, x + i * (gap + 2), 2, 2 + (i + gap) % 3); if (i < 2) g.coins(x + i * (gap + 2) + 3, 2, 2); } return gap * 2 + 6; },
+    (g, x, r) => { const h = r.i(2, 3), n = r.i(7, 11), k = r.i(2, 3); g.hill(x, 3, 1); g.hill(x + 3, n, h); rubble(g, x + 6, k, 3, h); g.coins(x + 7 + k, h + 2, n - 5 - k); return n + 3; },
+    (g, x, r) => { const n = r.i(12, 18), at = r.i(4, n - 5), k = r.i(2, 4); tallWall(g, x, n, 4); for (let h = 1; h <= 3; h++) g.run(x + at, h, k, 'B'); g.coins(x + 1, 2, at - 1); foes(g, x + at + k + 1); return n; },
+    (g, x, r) => { const k = r.i(2, 3), h = r.i(4, 5); ledge(g, x, 3, 3); rubble(g, x + 5, k, h); return k + 5; },
+    (g, x, r) => { const a = r.i(2, 3), gap = r.i(5, 7); rubble(g, x, a, 3); g.hill(x + a + 2, gap + a - 2, 1); rubble(g, x + a + gap, a, 3, 1); g.coins(x + a + 2, 3, gap - 3); return a * 2 + gap; },
+    (g, x, r) => { const n = r.i(6, 9); tallWall(g, x, n, 4); for (let i = 0; i < n; i += 3) for (let h = 1; h <= 3; h++) g.run(x + i, h, 2, 'B'); return n; },
+    (g, x, r) => { const k = r.i(2, 3); for (let i = 0; i < 3; i++) for (let h = 1; h <= i + 1; h++) g.put(x + i, h, 'B'); rubble(g, x + 6, k, 4); g.coins(x + 3, 3, 2); return 6 + k; }
+  ],
+  /* a crystal is never just standing by the road: it takes a climb, a drop, a jump shot or a clear line */
+  switch: [
+    /* on a high shelf beyond a bed of thorns: climb to its height first */
+    (g, x, r) => { const a = r.i(2, 4), t = r.i(4, 6), h = r.i(4, 5); g.plat(x, h - 2, a); g.plat(x + a + 1, h, 3); g.run(x + a + 4, 1, t, '^'); g.plat(x + a + t + 4, h, 3); crystal(g, x + a + t + 5, h + 1); g.coins(x + a + 1, h + 2, 3); const D = x + a + t + 9 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
+    /* across a wide pit, behind a wall: only a shot in mid-jump clears the top */
+    (g, x, r) => { const n = r.i(5, 6), a = r.i(2, 4); g.hill(x, a, 2); g.pit(x + a, n); g.plat(x + a + 1, 3, 2); g.hill(x + a + n + 2, 1, 3); g.plat(x + a + n + 5, 4, 3); crystal(g, x + a + n + 6, 5); g.put(x + a + n + 4, 5, '#'); g.put(x + a + n + 4, 4, '#'); g.coins(x + a + 1, 5, 2); const D = x + a + n + 10 + r.i(1, 5); crystalDoor(g, D, r); return D + 3 - x; },
+    /* in a slot under the ceiling: line up with the gap */
+    (g, x, r) => { const a = r.i(3, 6), e = r.i(5, 7); g.plat(x, 3, 3); g.hill(x + 4, a, 5); const s = x + 4 + a + 3; for (let h = 8; h <= 14; h++) g.run(s, h, e, '#'); crystal(g, s + e - 2, 7); g.run(s, 6, e, '#'); g.run(s, 5, e, '#'); g.coins(x + 5, 7, a - 1); const D = s + e + r.i(5, 8); crystalDoor(g, D, r); return D + 3 - x; },
+    /* up a staircase and back over your shoulder */
+    (g, x, r) => { const s = r.i(3, 4); crystal(g, x + 1, 7); g.plat(x, 6, 3); for (let i = 0; i < 3; i++) g.plat(x + 5 + i * s, 3 + i * 2, 3); g.run(x + 4, 1, s * 2 + 2, '^'); g.coins(x + 5 + s * 2, 9, 3); const D = x + 11 + s * 2 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
+    /* two of them: the first over a pit, the second on a high shelf */
+    (g, x, r) => { const p = r.i(3, 5), m = r.i(3, 5); g.hill(x, 3, 2); g.pit(x + 3, p); g.plat(x + p + 5, 4, 3); crystal(g, x + p + 6, 5); const A = x + p + 10 + r.i(0, 2); crystalDoor(g, A, r); const y = A + 2 + m; g.plat(y, 3, 3); g.plat(y + 4, 5, 3); g.run(y, 1, 8, '^'); for (let h = 8; h <= 14; h++) g.put(y + 10, h, '#'); g.run(y + 9, 5, 2, '#'); crystal(g, y + 10, 6); g.coins(y + 4, 7, 3); const D = y + 14 + r.i(2, 4); crystalDoor(g, D, r); return D + 3 - x; },
+    /* sunk in a well beside the road: drop to the ledge, shoot, climb out */
+    (g, x, r) => { const w = r.i(3, 4), e = r.i(2, 4), n = 5 + w + e; g.hill(x, 2, 3); g.hill(x + 2, n - 2, 6); for (let i = 0; i < w; i++) for (let h = 4; h <= 6; h++) g.put(x + 5 + i, h, ' '); crystal(g, x + 5 + w, 5); g.coins(x + 5, 5, w - 1); g.plat(x + n + 1, 3, 2); const D = x + n + 5 + r.i(2, 6); crystalDoor(g, D, r); return D + 3 - x; },
+    /* tucked in behind a wall: over the top, turn round, throw back the way you came */
+    (g, x, r) => { const h = r.i(3, 4), n = r.i(5, 8); if (h > 3) ledge(g, x, 2, 2); g.hill(x + 3, 2, h); crystal(g, x + 5, r.i(1, 2)); g.coins(x + 3, h + 2, 2); g.run(x + 9, 1, 2, '^'); const D = x + 9 + n + r.i(2, 4); crystalDoor(g, D, r); return D + 3 - x; },
+    /* on a pillar out in a pit: jump from the brink and throw as you pass its height */
+    (g, x, r) => { const h = r.i(3, 5), p = r.i(3, 4); g.hill(x, r.i(3, 4), 2); g.pit(x + 5, p * 2 + 2); pillar(g, x + 5 + p, 2, h); crystal(g, x + 6 + p, h + 1); g.plat(x + 6, 2, 2); g.plat(x + p * 2 + 4, 3, 2); g.coins(x + 6, 4, 2); const D = x + p * 2 + 10 + r.i(1, 4); crystalDoor(g, D, r); return D + 3 - x; },
+    /* down among the thorns between two crags: throw from the high side */
+    (g, x, r) => { const a = r.i(3, 4), t = r.i(6, 7); g.hill(x, 2, 2); g.hill(x + 2, a, 3); g.run(x + 2 + a, 1, t, '^'); g.hill(x + 1 + a + t, 1, 1); crystal(g, x + 1 + a + t, 2); g.hill(x + 2 + a + t, a, 3); ledge(g, x + 3 + a, 5, 3); const D = x + 5 + a * 2 + t + r.i(3, 5); crystalDoor(g, D, r); return D + 3 - x; },
+    /* under a long roof: the way in is at the far end */
+    (g, x, r) => { const n = r.i(6, 9); g.hill(x, 1, 3); g.hill(x + 1, n, 5); for (let i = 2; i <= n; i++) for (const h of [2, 3]) g.put(x + i, h, ' '); crystal(g, x + 2, 2); g.coins(x + 2, 7, n - 2); g.plat(x + n + 2, 2, 2); const D = x + n + 7 + r.i(2, 4); crystalDoor(g, D, r); return D + 3 - x; },
+    /* over the lintel of its own gate: throw high, or climb and throw level */
+    (g, x, r) => { const n = r.i(3, 4), k = r.i(2, 3); g.plat(x, 3, n); g.plat(x + n + k, 6, 3); g.coins(x, 5, n); const D = x + n + k + 7 + r.i(0, 2); switchDoor(g, D, 3); g.put(D - 1, 6, '#'); crystal(g, D - 1, 7); return D + 3 - x; },
+    /* one before the wall and one behind it, in reach of the same ledge */
+    (g, x, r) => { const t = r.i(4, 5); g.plat(x, 3, 3); crystal(g, x + 7, 4); g.hill(x + 7, 1, 3); g.run(x + 4, 1, 3, '^'); g.plat(x + 9, 5, 3); g.run(x + 9, 1, t, '^'); g.hill(x + 9 + t, 2, 4); crystal(g, x + 13 + t, 2); g.put(x + 13 + t, 1, '#'); g.coins(x + 9, 7, 3); const D = x + 17 + t + r.i(2, 3); crystalDoor(g, D, r); return D + 3 - x; }
+  ],
+  tunnel: [
+    (g, x, r) => { const n = r.i(6, 12); tallWall(g, x, n, 2); g.coins(x + 1, 1, r.i(2, n - 2)); return n; },
+    (g, x, r) => { const a = r.i(4, 7), b = r.i(4, 7), gap = r.i(4, 6); tallWall(g, x, a, 2); tallWall(g, x + a + gap, b, 2); g.coins(x + a + 1, 2, gap - 2); return a + b + gap; },
+    (g, x, r) => { const n = r.i(13, 17); tallWall(g, x, n, 2); g.coins(x + 2, 1, 3); g.coins(x + r.i(7, 9), 1, 3); return n; },
+    (g, x, r) => { const h = r.i(2, 3), n = r.i(6, 9); g.hill(x, 3, 1); g.hill(x + 3, n + 4, h); tallWall(g, x + 5, n, h + 2); g.coins(x + 7, h + 1, 4); return n + 7; },
+    (g, x, r) => { const a = r.i(3, 5), m = r.i(4, 6), h = r.i(4, 5); tallWall(g, x, a, 2); tallWall(g, x + a, m, h); tallWall(g, x + a + m, a, 2); g.coins(x + a + 1, 2, m - 2); return a * 2 + m; },
+    (g, x, r) => { const n = r.i(6, 9); g.run(x, 1, 1, '^'); tallWall(g, x + 5, n, 2); g.coins(x + 6, 1, n - 2); return n + 5; },
+    (g, x, r) => { const n = r.i(3, 4), gap = r.i(3, 4); for (let i = 0; i < 3; i++) { tallWall(g, x + i * (n + gap), n, 2); if (i < 2) g.coins(x + i * (n + gap) + n, 1, gap); } return n * 3 + gap * 2; },
+    (g, x, r) => { const a = r.i(5, 7), h = r.i(1, 2); tallWall(g, x, a, 2); g.hill(x + a + 3, a + 5, h); tallWall(g, x + a + 6, a, h + 2); g.coins(x + 1, 1, a - 2); g.coins(x + a + 7, h + 1, a - 2); return a * 2 + 8; },
+    (g, x, r) => { const a = r.i(4, 6), p = r.i(2, 3); tallWall(g, x, a, 2); g.pit(x + a + 4, p); tallWall(g, x + a + p + 8, a, 2); g.coins(x + a + 4, 3, p); return a * 2 + p + 8; }
+  ]
+};
+function crystalDoor(g, x, r) { const n = r.i(1, 3), tall = r.i(2, 5); tallWall(g, x, n, tall + 1); for (let h = 1; h <= tall; h++) g.run(x, h, n, 'D'); if (tall > 2 && r.p(.4)) g.hill(x + n, r.i(2, 3), 1); }      // no step right after a low lintel: there is no headroom to hop
+function rubble(g, x, n, h, on = 0) { tallWall(g, x, n, on + h + 1); for (let k = on + 1; k <= on + h; k++) g.run(x, k, n, 'B'); }      // cracked stone under rock that goes up for ever
+
+function freshSwim(name) {                               // a flooded passage; the rock above and the bed below roll as you go
+  const r = dice(name), lid = r.i(4, 15), left = r.i(4, 6), right = r.i(4, 7), x0 = r.i(6, 8), lead = r.i(4, 7), w = x0 + left + lid + right + lead, H = 21, rows = [];
+  const a = r.i(0, 9), wave = r.i(2, 4), under = [], bed = [];
+  for (let x = -1; x <= w; x++) under[x + 1] = 6 + Math.round(Math.sin((x + a) / wave));
+  for (let x = 0; x < w; x++) bed[x] = x < x0 + 2 || x >= x0 + left + lid + right - 2 ? 10 : clamp(9 + Math.round(Math.sin((x + a * 2) / 3)), Math.max(under[x], under[x + 1], under[x + 2]) + 3, 10);
+  under.shift();
+  for (let y = 0; y < H; y++) {
+    let line = '';
+    for (let x = 0; x < w; x++) { const d = y - 11, pool = x >= x0 && x < x0 + left + lid + right, roof = x >= x0 + left && x < x0 + left + lid; line += d < 0 ? (roof ? '#' : ' ') : !pool ? '#' : roof && d < under[x] ? '#' : d < bed[x] ? '~' : '#'; }
+    rows.push(line.split(''));
+  }
+  rows[10][2] = 'f'; rows[10][w - 3] = 'f'; rows[10][5] = 'R'; rows[12][x0 + 2] = 'c'; rows[12][x0 + left + lid + 1] = 'c';
+  for (let x = x0 + left + 1; x < x0 + left + lid; x += 3) rows[11 + under[x] + 1][x] = 'c';
+  return rows.map(q => q.join(''));
+}
+
+function freshGate(type, n) {                            // n picks the obstacle; every other size comes from its own dice
+  const cores = GATE_CORES[type], r = dice(type + n), core = cores[n % cores.length], before = r.i(3, 6), after = r.i(3, 7);
+  let w = 0;
+  const rows = piece(90, g => { const x = 6 + before + r.i(1, 2) + (type === 'dash' ? 3 : type === 'fly' ? 1 : 0), end = x + core(g, x, r); if (type !== 'dash') porch(g, 6, before, r, type === 'wall'); porch(g, end + 3, after, r); w = end + 3 + after + r.i(1, 3); g.put(4, 1, 'R'); });
+  return rows.map(q => q.slice(0, w));
+}
+
+/* ---------- the ends of stages ---------- */
+function endRows(b, l, s) {                              // the last few steps up to the portal
+  const r = dice('end' + b + l + s), k = r.i(0, 5), w = r.i(20, 25), x = w - 6, h = [0, 1, 2, 0, 1, 0][k];
+  return piece(w, g => {
+    if (k === 0) { const n = r.i(4, 8); ledge(g, 2, 2, 2); g.plat(6, r.i(4, 5), n); g.coins(6, 6, n); }
+    if (k === 1) { g.hill(w - 11, 11, 1); mound(g, 4, r.i(2, 4), 2); }
+    if (k === 2) { g.hill(w - 12, 3, 1); g.hill(w - 9, 9, 2); g.coins(4, 2, r.i(3, 6)); }
+    if (k === 3) { g.run(4, 0, 6, ' '); g.coins(4, 0, 6); ledge(g, 5, 3, 4); }
+    if (k === 4) { const n = r.i(2, 3); g.hill(3, n, 2); g.hill(3 + n, n, 3); g.coins(3 + n, 5, n); g.hill(w - 10, 10, 1); }
+    if (k === 5) for (let i = 0; i < 3; i++) g.coins(3 + i * 3, 2 + (i === 1 ? r.i(1, 2) : 0), 2);
+    if (r.p(.7)) foes(g, k === 1 || k === 4 ? 9 : 11); g.put(x, h + 1, 'O');
+  });
+}
+
+/* ---------- where the star relics are ---------- */
+/* each returns its width; hidden ones also say where the hollow is: [first x, last x, lowest h, highest h, the x where you get in] */
+const NOOK_KINDS = {
+  seen: [
+    /* up a zigzag of ledges, higher than the road ever goes */
+    (g, r) => { const x = r.i(4, 7), s = r.i(4, 5), k = r.i(3, 4); let h = 3; for (let i = 0; i < k; i++) { const at = x + (i % 2) * s + (i > 1 ? r.i(0, 1) : 0); g.plat(at, h, 3); if (i < k - 1) { g.coins(at, h + 1, r.i(1, 3)); h += s > 4 ? 2 : r.i(2, 3); } else g.put(at + 1, h + 1, '*'); } return x + s + r.i(8, 13); },
+    /* over the hill, then turn round and jump back */
+    (g, r) => { const x = r.i(9, 13), a = r.i(2, 3), h = r.i(4, 5), n = r.i(3, 6), k = r.i(2, 4); g.hill(x, a, 2); g.hill(x + a, n, h); g.plat(x + a - 3 - k, h + 2, k); g.put(x + a - 3 - k, h + 3, '*'); g.coins(x + a + 1, h + 1, n - 1); return x + a + n + r.i(5, 8); },
+    /* on the roof: get up at the far end and come back across the thorns */
+    (g, r) => { const x = r.i(6, 9), n = r.i(9, 13), a = r.i(3, 4); g.run(x, 5, n, '#'); g.put(x + a, 6, '^'); if (n > 10) g.put(x + a + 3 + r.i(0, 1), 6, '^'); g.put(x + 1, 6, '*'); g.hill(x + n + 2, r.i(2, 4), 2); g.coins(x + 2, 2, r.i(3, 6)); return x + n + r.i(9, 12); },
+    /* down a shaft in the middle of a crag */
+    (g, r) => { const x = r.i(8, 10), a = r.i(3, 5), c = r.i(3, 5), h = r.i(5, 7); g.plat(x - 4, 3, 3); g.hill(x, a + c + 3, h); for (let i = 0; i < 3; i++) for (let k = 1; k <= h; k++) g.put(x + a + i, k, ' '); const side = r.i(0, 1); g.put(x + a + (side ? 0 : 2), 3, '='); g.put(x + a + (side ? 2 : 0), 1, '*'); g.coins(x + 1, h + 1, a - 1); g.coins(x + a + 4, h + 1, c - 1); return x + a + c + 3 + r.i(5, 8); },
+    /* down a well, under the lip on the near side */
+    (g, r) => { const x = r.i(9, 13), n = r.i(3, 5), k = r.i(3, 4); for (let h = 0; h >= -2; h--) g.run(x, h, n, ' '); for (const h of [-1, -2]) g.run(x - k, h, k, ' '); g.put(x - k, -2, '*'); g.plat(x + n + 2, 3, 3); g.coins(x + n + 2, 4, 3); if (r.p(.5)) g.hill(x - k - 3, 2, 1); return x + n + r.i(8, 11); },
+    /* stairs that climb back the way you came */
+    (g, r) => { const s = r.i(4, 5), x = r.i(4, 6), k = r.i(3, 4); for (let i = 0; i < k; i++) { const at = x + (k - 1 - i) * s, h = 2 + i * 2 + (i > 1 ? 1 : 0); g.plat(at, h, r.i(2, 3)); if (i === k - 1) g.put(at + 1, h + 1, '*'); else g.coins(at, h + 1, 2); } return x + k * s + r.i(5, 9); },
+    /* along a rotten branch that will not hold you long */
+    (g, r) => { const x = r.i(5, 7), s = 4; g.hill(x + s * 3 + 1, r.i(2, 6), 3); let h = 5; for (let i = 2; i >= 0; i--) { g.plat(x + i * s, h, i ? 3 : 2, i ? '%' : '='); if (i) g.coins(x + i * s, h + 1, 2); else g.put(x, h + 1, '*'); h += r.i(1, 2); } return x + s * 3 + r.i(10, 13); },
+    /* in a niche on the far side of a crag, in plain sight once you look back */
+    (g, r) => { const x = r.i(7, 10), n = r.i(6, 9), h = r.i(5, 6), k = r.i(3, n - 2); g.plat(x - 4, 3, 3); g.hill(x, n, h); for (let i = 0; i < k; i++) for (const q of [h - 3, h - 2]) g.put(x + n - 1 - i, q, ' '); g.put(x + n - k, h - 3, '*'); g.plat(x + n + 1, Math.max(1, h - 4), r.i(2, 3)); g.coins(x + 1, h + 2, n - 2); return x + n + r.i(8, 11); }
+  ],
+  hidden: [
+    /* halfway up the far side of a crag, level with a small ledge */
+    (g, r) => { const x = r.i(8, 10), n = r.i(8, 11), h = r.i(5, 7), q = h - 3, k = r.i(5, n - 2), a = x + n - k, z = x + n - 1; g.plat(x - 4, 3, 3); g.hill(x, n, h); for (let X = a; X <= z; X++) for (const H of [q, q + 1]) g.put(X, H, ' '); g.plat(z + 2, q - 1, 3); g.put(a + 1, q, '*'); g.coins(a + 3, q, k - 4); g.coins(x + 2, h + 2, n - 4); return [z + r.i(8, 11), [a, z, q, q + 1, z]]; },
+    /* inside a hill, from the side you have already passed */
+    (g, r) => { const x = r.i(6, 8), n = r.i(8, 11), h = r.i(4, 5), k = r.i(5, n - 2), a = x + 2 + n - k, z = x + 1 + n; g.hill(x, 2, 2); g.hill(x + 2, n, h); for (let X = a; X <= z; X++) for (const H of [1, 2]) g.put(X, H, ' '); g.put(a + 1, 1, '*'); g.coins(a + 3, 1, k - 4); g.coins(x + 4, h + 2, n - 4); return [z + r.i(7, 10), [a, z, 1, 2, z]]; },
+    /* the cellar runs back the way you came */
+    (g, r) => { const k = r.i(6, 9), x = r.i(6, 8), n = r.i(2, 3), z = x + k - 1; for (let i = 0; i < n; i++) for (let h = 0; h >= -2; h--) g.put(z + 1 + i, h, ' '); for (let X = x; X <= z; X++) for (const h of [-1, -2]) g.put(X, h, ' '); g.put(x + 1, -2, '*'); g.coins(x + 3, -2, k - 4); if (r.p(.6)) mound(g, x + 1, r.i(2, 4), r.i(1, 2)); return [z + n + r.i(6, 9), [x, z, -2, -1, z]]; },
+    /* a notch in a hilltop, with more to it than there seems */
+    (g, r) => { const x = r.i(7, 9), k = r.i(4, 6), c = r.i(2, 4), h = r.i(5, 6), a = x + 2, z = a + k - 1; g.plat(x - 4, 3, 3); g.hill(x, 2 + k + 2 + c, h); for (const X of [z + 1, z + 2]) for (let H = h - 2; H <= h; H++) g.put(X, H, ' '); for (let X = a; X <= z; X++) for (const H of [h - 2, h - 1]) g.put(X, H, ' '); g.put(a + 1, h - 2, '*'); g.coins(a + 3, h - 2, k - 3); g.coins(x + 1, h + 1, 3); return [z + c + r.i(7, 10), [a, z, h - 2, h - 1, z]]; },
+    /* behind the top step of a stair, once you are on your way down it */
+    (g, r) => { const x = r.i(7, 9), n = r.i(7, 9), s = r.i(3, 5), k = r.i(5, n - 2), a = x + n - k, z = x + n - 1, q = r.i(2, 3), h = q + 4; g.plat(x - 4, 3, 3); g.hill(x, n, h); g.hill(x + n, s, q); g.hill(x + n + s, 2, 1); for (let X = a; X <= z; X++) for (const H of [q + 1, q + 2]) g.put(X, H, ' '); g.put(a + 1, q + 1, '*'); g.coins(a + 3, q + 1, k - 4); g.coins(x + 1, h + 1, r.i(2, 5)); return [z + s + r.i(8, 10), [a, z, q + 1, q + 2, z]]; }
+  ]
+};
+const nookCount = (b, l, s) => { let n = 0; for (let L = 0; L < 7; L++) for (let S = 0; S < 3; S++) { if (L === l && S === s) return n; if ((S === hiddenStage(b, L)) === (s === hiddenStage(b, l))) n++; } return n; };
+function nookFor(b, l, s) {                              // [width, builder, hollow]
+  const list = NOOK_KINDS[s === hiddenStage(b, l) ? 'hidden' : 'seen'], name = 'nook' + b + l + s, make = b + l + s === 0 ? list[0] : list[(nookCount(b, l, s) + b * 3) % list.length];
+  let out; piece(60, g => { out = make(g, dice(name)); });
+  const [w, hollow] = Array.isArray(out) ? out : [out];
+  return [w, g => make(g, dice(name)), hollow];
+}
+
+/* ---------- five kings, five ways in, five halls ---------- */
+const KING_ROADS = [
+  /* the spring festival: long tables, a cake in tiers, and drums to bounce on */
+  [66, g => { ledge(g, 5, 2, 5); ledge(g, 12, 2, 5); g.put(19, 1, 'j'); g.hill(23, 13, 2); g.hill(25, 9, 4); mound(g, 27, 5, 6); g.put(38, 1, 'j'); g.plat(41, 7, 6); g.coins(41, 8, 6); g.run(41, 1, 6, '^'); ledge(g, 49, 4, 4); ledge(g, 55, 2, 5); foes(g, 10, 21, 62); }],
+  /* the court: broad steps, and a pair of scales that will not balance */
+  [70, g => { for (let i = 0; i < 3; i++) g.hill(5 + i * 4, i === 2 ? 8 : 4, i + 1); g.coins(14, 5, 5); g.pit(22, 14); pillar(g, 28, 2, 6); ledge(g, 23, 3, 4); ledge(g, 31, 2, 4); g.coins(28, 8, 2); for (let i = 0; i < 3; i++) g.hill(40 + i * 4, i === 0 ? 8 : 4, 3 - i); g.pit(54, 9); ledge(g, 56, 2, 5); foes(g, 20, 38, 66); }],
+  /* the den: a loft up the vines, rotten boards, and a hollow the size of a very large bear */
+  [68, g => { for (let h = 1; h <= 8; h++) g.put(6, h, 'v'); g.hill(7, 5, 7); g.coins(8, 9, 3); g.plat(13, 6, 3, '%'); g.plat(18, 5, 3, '%'); g.plat(23, 4, 3, '%'); g.coins(18, 6, 3); g.run(13, 1, 12, '^'); for (const h of [0, -1, -2]) g.run(30, h, 12, ' '); g.coins(32, -2, 8); g.plat(34, 1, 4); g.hill(46, 3, 3); g.hill(49, 3, 5); mound(g, 52, 3, 3); foes(g, 28, 40, 62); }],
+  /* the parade ground: ranks of ice, evenly spaced, and a floor that marches */
+  [72, g => { g.put(4, 1, 'f'); g.pool(8, 25); [0, 1, 2, 1, 0].forEach((h, i) => { for (let k = -2; k <= h; k++) g.run(10 + i * 5, k, 2, 'i'); g.coins(10 + i * 5, h + 2, 2); }); g.put(35, 1, 'f'); g.run(38, 0, 10, '>'); g.run(42, 1, 2, '^'); g.coins(42, 4, 2); g.run(48, 0, 10, '<'); g.run(52, 1, 2, '^'); g.coins(52, 4, 2); g.put(61, 1, 'f'); ledge(g, 62, 3, 4); foes(g, 34, 60, 68); }],
+  /* the trials: patience, nerve, then trust in what cannot be seen to hold */
+  [74, g => { for (const x of [6, 12, 18]) { g.run(x, 1, 2, 'T'); g.coins(x, 3, 2); } g.pit(24, 13); pillar(g, 27, 1, 2); pillar(g, 31, 1, 3); pillar(g, 34, 1, 2); for (const [x, h] of [[27, 4], [31, 5], [34, 4]]) g.coins(x, h, 1); g.hill(39, 3, 1); g.pool(45, 21, 'q'); [['=', 1], ['m', 2], ['m', 3], ['=', 2]].forEach(([c, h], i) => ledge(g, 46 + i * 5, h, 3, c)); foes(g, 10, 42, 70); }]
+];
+const KING_HALLS = [
+  g => { g.put(5, 1, 'j'); g.put(26, 1, 'j'); g.plat(3, 6, 5); g.plat(24, 6, 5); g.plat(12, 3, 8); g.coins(14, 4, 4); g.put(4, 7, 'h'); },
+  g => { g.plat(5, 3, 4); g.plat(23, 3, 4); g.plat(11, 5, 3); g.plat(18, 5, 3); g.coins(11, 6, 3); g.coins(18, 6, 3); g.put(6, 4, 'h'); },
+  g => { g.plat(2, 3, 4); g.plat(8, 5, 5); g.plat(17, 4, 7); g.plat(27, 2, 4); g.coins(9, 6, 3); g.coins(18, 5, 5); g.put(3, 4, 'h'); },
+  g => { g.run(7, 0, 18, 'i'); g.plat(4, 3, 3); g.plat(10, 3, 3); g.plat(19, 3, 3); g.plat(25, 3, 3); g.plat(14, 6, 4); g.coins(14, 7, 4); g.put(5, 4, 'h'); },
+  g => { g.plat(3, 2, 3); g.plat(8, 4, 3); g.plat(14, 6, 4); g.plat(21, 4, 3); g.plat(26, 2, 3); g.coins(8, 5, 3); g.coins(21, 5, 3); g.put(15, 7, 'h'); }
+];
+const kingRoad = b => piece(...KING_ROADS[b]);
+const kingHall = b => piece(32, g => { KING_HALLS[b](g); g.put(23, 1, 'X'); });
+
+/* ################ src/48-crafted-props.js ################ */
+/* =====================================================================
+   CRAFTED PROPS  -  the everyday things: platforms and what holds them up,
+   ice, cracked walls, crystals, vines, lanterns, and the marks people left.
+   Each is made of what its kingdom has to hand.
+   ===================================================================== */
+const inkBox = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+const inkLine = (pts, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); };
+
+/* ---------- what holds a platform up ---------- */
+const PROP_WOOD = { grass: ['#4d3520', '#71502f'], savanna: ['#7c5a2e', '#b08a50'], forest: ['#2b2419', '#4a3d28'], ice: ['#7fb2d6', '#c4e6f7'], desert: ['#a27a46', '#cda468'] };
+
+function drawStilt(key, x, y0, y1, seed) {               // slim, and darker than anything you can stand on
+  const [d, m] = PROP_WOOD[key] || PROP_WOOD.grass, h = y1 - y0; if (h < 3) return;
+  if (key === 'desert') { for (let y = y1; y > y0; y -= 7) { const q = Math.min(7, y - y0), o = hash2(seed, y >> 3) > .5 ? .6 : -.6; inkBox(x - 2.5 + o, y - q, 5, q, d); inkBox(x - 2.5 + o, y - q, 2, q - 1, m); } inkBox(x - 4, y1 - 3, 8, 3, d); inkBox(x - 4, y0, 8, 2.5, m); }
+  else if (key === 'ice') { poly(ctx, [[x - 3.6, y0], [x + 3.6, y0], [x + 1.6, y0 + h * .55], [x + 3, y1], [x - 3, y1], [x - 1.6, y0 + h * .55]], d); poly(ctx, [[x - 2.6, y0], [x - .6, y0], [x - .8, y1], [x - 2, y1], [x - 1, y0 + h * .55]], m); }
+  else if (key === 'forest') { ctx.lineCap = 'round'; for (const [w, c, o] of [[4.4, d, 0], [1.6, m, -1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + o, y0); ctx.bezierCurveTo(x + 5 + o, y0 + h * .3, x - 5 + o, y0 + h * .7, x + o, y1); ctx.stroke(); } inkLine([[x, y1 - 1], [x - 5, y1 + .5]], 2, d); inkLine([[x, y1 - 1], [x + 5, y1 + .5]], 2, d); ctx.lineCap = 'butt'; }
+  else { inkBox(x - 1.8, y0, 3.6, h, d); inkBox(x - 1.8, y0, 1.4, h, m); if (key === 'savanna') for (let y = y0 + 9; y < y1 - 3; y += 13) { inkBox(x - 2.3, y, 4.6, 2, '#e2cb95'); } else { inkBox(x - 3, y1 - 2.5, 6, 2.5, '#5c5a52'); inkBox(x - 3, y1 - 2.5, 6, 1, '#84826f'); } }
+}
+
+function drawSupports(t) {                               // behind the ground: every platform and floating roof stands on something
+  const L = G.level, g = L.grid, key = G.biome.key, c0 = Math.max(0, Math.floor(G.cam.x / T) - 24), c1 = Math.min(L.w - 1, Math.floor((G.cam.x + W) / T) + 24);
+  if (!PROP_WOOD[key]) return;
+  const foot = (x, y) => { let k = y + 1; while (k < ROWS && !isSolidTile(g[k][x]) && g[k][x] !== '=') k++; return k < ROWS ? k : -1; };
+  for (let y = 1; y < SURFACE; y++) for (let x = c0; x <= c1; x++) {
+    const ch = g[y][x]; if (ch !== '=' && ch !== '#' && ch !== '%') continue;
+    let n = 1; while (x + n < L.w && g[y][x + n] === ch) n++;
+    if (ch === '#') {                                      // only rock with nothing under it and nothing beside it
+      let free = n < 30 && !isSolidTile(g[y][x - 1] || '#') && !isSolidTile(g[y][x + n] || '#'); for (let i = 0; free && i < n; i++) if (g[y + 1][x + i] !== ' ' && g[y + 1][x + i] !== 'c') free = false;
+      let up = y; while (free && up > 0 && g[up - 1][x] === '#') up--; if (!free || up < 3) { x += n - 1; continue; }
+    }
+    if (g[y][x - 1] === ch) { x += n - 1; continue; }
+    if (ch === '%' && Array.from({ length: n }, (_, i) => G.tileState[tileKey(x + i, y)]).some(q => q && q.t >= .55)) { x += n - 1; continue; }      // its props go when it does
+    const at = n < 3 ? [x + n / 2] : [x + .45, x + n - .45], mids = Math.floor((n - 1) / 6); for (let i = 1; i <= mids; i++) at.push(x + n * i / (mids + 1));
+    const feet = at.map(a => foot(clamp(Math.floor(a), 0, L.w - 1), y)), top = y * T + (ch === '#' ? T - 2 : 6);
+    at.forEach((a, i) => { if (feet[i] > 0 && feet[i] - y < 13) drawStilt(key, a * T, top, feet[i] * T + 1, x * 3 + i); });
+    if (n > 2 && n < 7 && (key === 'grass' || key === 'savanna') && feet[0] === feet[1] && feet[0] - y > 2) {      // a cross-brace keeps two posts true
+      const c = PROP_WOOD[key][0], a = at[0] * T, b = at[1] * T, h = Math.min((feet[0] - y) * T - 14, b - a); inkLine([[a, top + 4], [b, top + 4 + h]], 1.6, c); inkLine([[b, top + 4], [a, top + 4 + h]], 1.6, c);
+    }
+    x += n - 1;
+  }
+}
+
+/* ---------- the platform itself ---------- */
+function drawDeck(x, y, tx, ty, b) {
+  const L = tileAt(tx - 1, ty) !== '=', R = tileAt(tx + 1, ty) !== '=', r = hash2(tx, ty + 3), k = b.key;
+  if (k === 'ice') {
+    inkBox(x, y + 2, T, 6, '#8fc6e6'); inkBox(x, y + 2, T, 2, '#d5effb'); inkBox(x + r * 9, y + 5, 5, 1, '#b8e0f3');
+    for (let i = 0; i < 3; i++) { const h = 2 + hash2(tx * 3 + i, ty) * 6; poly(ctx, [[x + 1 + i * 5.3, y + 8], [x + 5 + i * 5.3, y + 8], [x + 3 + i * 5.3, y + 8 + h]], i % 2 ? '#c9ebf9' : '#a5d5ee'); }
+    for (let i = 0; i < 4; i++) disc(ctx, x + 2 + i * 4, y + 1.5, 2.8, 1.8 + hash2(i, tx) * .8, '#f6fbff'); inkBox(x, y - .2, T, 1.4, '#ffffff');
+    if (L) disc(ctx, x, y + 3, 2, 3, '#f6fbff'); if (R) disc(ctx, x + T, y + 3, 2, 3, '#e3f2fb');
+  } else if (k === 'desert') {
+    inkBox(x, y, T, 8, '#c9995c'); inkBox(x, y, T, 1.8, '#f3d9a0'); inkBox(x, y + 6.4, T, 1.6, '#94683a'); inkBox(x + 3, y + 3, 4, 2, '#a87840'); inkBox(x + 10, y + 3, 3, 2, '#a87840');
+    let a = tx; while (tileAt(a - 1, ty) === '=') a--; const c = ['#b8463c', '#2f8f86', '#d08a2c'][Math.floor(hash2(a, ty) * 3)];
+    if (hash2(a, ty + 5) > .45) for (let i = 0; i < 4; i++) { poly(ctx, [[x + i * 4, y + 8], [x + i * 4 + 4, y + 8], [x + i * 4 + 2, y + 12]], i % 2 ? c : shadeHex(c, 34)); }
+    if (L) inkBox(x - 1, y - .5, 3, 9, '#e0b878'); if (R) inkBox(x + T - 2, y - .5, 3, 9, '#a87840');
+  } else if (k === 'savanna') {                          // poles lashed side by side, with thatch hanging under
+    for (let i = 0; i < 5; i++) { const h = 3 + hash2(tx * 5 + i, ty) * 4; inkBox(x + i * 3.3, y + 6, 2, h, i % 2 ? '#c49b48' : '#dcb660'); }
+    for (const [d, c] of [[0, '#e7c27c'], [2.4, '#c4934e'], [4.8, '#96683a']]) inkBox(x - (L ? 2 - d * .3 : 0), y + d, T + (L ? 2 : 0) + (R ? 2 - d * .3 : 0), 2.4, c);
+    if (tx % 2 || L || R) { const c = x + (L ? 3 : R ? 11 : 7); inkBox(c, y - .4, 2.4, 8, '#f0dfb0'); inkBox(c + 1.8, y - .4, .8, 8, '#a88f58'); }
+  } else if (k === 'grass' || k === 'forest') {          // a split log, with whatever has taken root on it
+    const f = k === 'forest', [d, m, l] = f ? ['#35291b', '#594530', '#7c6244'] : ['#5b3c21', '#8a6038', '#b88752'], turf = b.bare ? null : [b.top, b.topDark];
+    inkBox(x, y, T, 7.5, m); inkBox(x, y + 5.5, T, 2, d); inkBox(x, y + 1, T, 1.4, l); inkBox(x + r * 8, y + 3.5, 6, .9, d); inkBox(x + (1 - r) * 9, y + 4.7, 4, .8, l);
+    if (r > .72) { disc(ctx, x + 8, y + 4, 1.8, 1.3, d); disc(ctx, x + 8, y + 4, .8, .6, l); }
+    if (L) { disc(ctx, x, y + 3.8, 2, 3.8, l); disc(ctx, x, y + 3.8, 1.1, 2.2, m); } if (R) { disc(ctx, x + T, y + 3.8, 2, 3.8, d); disc(ctx, x + T, y + 3.8, 1.1, 2.2, m); }
+    if (turf) {
+      inkBox(x, y - .5, T, 2.4, turf[0]); for (let i = 0; i < 4; i++) { const h = 1 + hash2(tx * 7 + i, ty) * 3; inkBox(x + i * 4 + .5, y + 1.5, 2.6, h, i % 2 ? turf[0] : turf[1]); }
+      if (r < .34) for (let i = 0, n = 2 + Math.floor(r * 9); i < n; i++) { const s = Math.sin(G.time * 1.4 + tx + i * .6) * i * .35; inkBox(x + 9 + s, y + 7 + i * 4, 1, 4, turf[1]); disc(ctx, x + 9.5 + s + (i % 2 ? 1.8 : -1.8), y + 9 + i * 4, 1.7, 1.2, turf[0], i % 2 ? .5 : -.5); }
+    }
+  } else { inkBox(x, y, T, 6, '#6e4a22'); inkBox(x, y, T, 3, b.top); inkBox(x + 7, y + 6, 2, 3, '#4b3015'); }
+}
+
+/* ---------- ice you can stand on ---------- */
+function drawIceBlock(x, y, tx, ty) {
+  const same = (a, c) => { const q = tileAt(a, c); return q === 'i' || q === '#'; }, up = !same(tx, ty - 1), L = !same(tx - 1, ty), R = !same(tx + 1, ty), D = !same(tx, ty + 1), r = hash2(tx, ty);
+  let deep = 0; while (deep < 4 && tileAt(tx, ty - 1 - deep) === 'i') deep++;
+  inkBox(x, y, T, T, ['#a9dcf4', '#93cdec', '#7fbce0', '#70add5', '#66a3cd'][deep]);
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, T, T); ctx.clip();                                    // long gleams run through the whole block, not tile by tile
+  for (const [o, w, a] of [[0, 9, .22], [17, 3, .3], [41, 14, .12]]) { const s = (((x + y + o) % 58) + 58) % 58; for (const q of [-s, 58 - s]) poly(ctx, [[x + q + T, y], [x + q + w + T, y], [x + q + w, y + T], [x + q, y + T]], 'rgba(255,255,255,' + a + ')'); }
+  ctx.restore();
+  if (r > .7) { disc(ctx, x + 4 + r * 6, y + 9, 1.5, 1.5, 'rgba(255,255,255,.55)'); disc(ctx, x + 11 - r * 4, y + 12.5, .9, .9, 'rgba(255,255,255,.5)'); }
+  else if (r < .22) inkLine([[x + 3, y + 13], [x + 7, y + 9], [x + 6, y + 6], [x + 11, y + 3]], .9, 'rgba(255,255,255,.6)');
+  if (L) { inkBox(x, y, 1.6, T, '#e2f6ff'); inkBox(x + 1.6, y, 1.4, T, 'rgba(255,255,255,.3)'); } if (R) { inkBox(x + T - 2.4, y, 2.4, T, '#5796c2'); } if (D) inkBox(x, y + T - 2, T, 2, '#4d8ab6');
+  if (up) { inkBox(x, y, T, 2, '#ffffff'); inkBox(x, y + 2, T, 1.2, '#d9f2fd'); const g = (G.time * 26 + 400 - tx * 16) % 220; if (g > 0 && g < 16) inkBox(x + g, y, 5, 2, '#fffbe0'); if (r > .55) disc(ctx, x + r * 11, y + .6, 4, 1.6, '#ffffff'); }
+}
+
+/* ---------- cracked stone: a heap of boulders wedged under the rock ---------- */
+const BROKEN = { grass: ['#4b463e', '#8f897a', '#bdb6a2', '#6a6458'], savanna: ['#5a3522', '#b27a52', '#dba67a', '#875536'], forest: ['#262d29', '#66756b', '#93a496', '#46524a'], ice: ['#3f719c', '#8dc4e6', '#dbf3ff', '#5f9cc6'], desert: ['#6b4825', '#c39a62', '#ebcb95', '#957042'] };
+function drawCracked(x, y, tx, ty, b) {
+  const [gap, m, l, d] = BROKEN[b.key] || BROKEN.grass, r = hash2(tx * 3, ty * 5), q = hash2(ty, tx + 9), same = (a, c) => tileAt(a, c) === 'B';
+  inkBox(x, y, T, T, gap);
+  const stone = (cx, cy, rx, ry, s) => { const p = [], n = 7; for (let i = 0; i < n; i++) { const a = i / n * TAU + s, e = .86 + hash2(tx + i, ty + s * 9) * .22; p.push([cx + Math.cos(a) * rx * e, cy + Math.sin(a) * ry * e]); } poly(ctx, p, d); poly(ctx, p.map(([a, c]) => [cx + (a - cx) * .9 - .4, cy + (c - cy) * .86 - .8]), m); poly(ctx, p.filter(([, c]) => c < cy + 1).map(([a, c]) => [cx + (a - cx) * .72 - .6, cy + (c - cy) * .8 - .8]), l); };
+  if (r > .45) stone(x + 8, y + 8, 8.4, 8.2, r * 3); else if (r > .2) { stone(x + 5.2, y + 5.6, 6, 6, q * 3); stone(x + 11.4, y + 11, 5.6, 5.4, r * 5); } else { stone(x + 10.4, y + 5.4, 6, 5.8, q * 4); stone(x + 5, y + 11.4, 6, 5, r * 5); }
+  ctx.lineCap = 'round';                                 // the crack climbs from stone to stone, which is what marks it as breakable
+  const j = c => 8 + (hash2(tx + 31, c) - .5) * 9; const pts = [[x + j(ty), y], [x + 5 + q * 7, y + 5], [x + 11 - q * 6, y + 10], [x + j(ty + 1), y + T]];
+  inkLine(pts, 1.8, gap); inkLine([pts[1], [x + (r > .5 ? 15 : 1), y + 3 + r * 4]], 1.2, gap); inkLine([pts[2], [x + (r > .5 ? 2 : 14), y + 13]], 1.1, gap); ctx.lineCap = 'butt';
+  if (!same(tx, ty + 1)) { for (let i = 0; i < 3; i++) disc(ctx, x + 2 + i * 6 + r * 2, y + T - .5, 1.8, 1.3, i % 2 ? m : d); }
+  if (b.key === 'ice' && r > .6) inkBox(x + 4, y + 3, 4, 1, '#ffffff'); else if (!b.bare && (b.key === 'grass' || b.key === 'forest') && q > .7) disc(ctx, x + 12, y + 3, 3, 1.3, b.top);
+}
+
+/* ---------- the crystal: a cluster grown out of a rock, not a button on a box ---------- */
+function drawSwitch(x, y, t, b) {
+  const g = .6 + Math.sin(t * 4) * .4, [d, m, l] = (KINGDOM_STUFF[b.key] || KINGDOM_STUFF.grass).rock;
+  softGlow(x + 8, y + 6, 17, '#ff4a5e', .32 + g * .2);
+  poly(ctx, [[x, y + T], [x + 1, y + 11], [x + 4, y + 9], [x + 8, y + 11], [x + 12, y + 9], [x + 15, y + 11], [x + T, y + T]], d); poly(ctx, [[x + 1.5, y + T], [x + 2, y + 12], [x + 4.5, y + 10], [x + 7, y + 12], [x + 6, y + T]], m); inkBox(x + 9, y + 13, 5, 1.5, m); inkBox(x + 3, y + 10.5, 2, 1, l);
+  for (const [cx, h, w, a] of [[3.6, 7.5, 2.2, -.35], [12.6, 7, 2.2, .4], [8, 13, 3.6, 0]]) { ctx.save(); ctx.translate(x + cx, y + 12); ctx.rotate(a); poly(ctx, [[0, -h], [w, -h * .66], [w * .8, 0], [-w * .8, 0], [-w, -h * .66]], '#a81f3c'); poly(ctx, [[0, -h], [w * .15, -h * .55], [0, 0], [-w * .8, 0], [-w, -h * .66]], '#ee4b63'); poly(ctx, [[0, -h], [-w * .2, -h * .6], [-w, -h * .66]], '#ffc0ca'); ctx.restore(); }
+  fourPoint(x + 6.5, y + 3.5, 1.6 + g * 1.6, '#fff1f3');
+}
+
+/* ---------- vines ---------- */
+function drawVine(x, y, tx, ty, t, b) {
+  const s = k => Math.sin(t * 1.5 + k * .6) * 2, a = s(ty), c = s(ty + 1), top = tileAt(tx, ty - 1) !== 'v', foot = tileAt(tx, ty + 1) !== 'v', ice = b.key === 'ice', dry = b.key === 'savanna' || b.key === 'desert', [d, m, l] = ice ? ['#5f8fb0', '#9cc9e2', '#e2f6ff'] : dry ? ['#7a6a2c', '#a99a48', '#d6c878'] : ['#23602a', '#3f9440', '#83cf5e'];
+  for (const [o, w, col] of [[0, 3.4, d], [-.7, 1.2, m]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x + 8 + a + o, y - .5); ctx.bezierCurveTo(x + 11 + a + o, y + 5, x + 5 + c + o, y + 11, x + 8 + c + o, y + T + .5); ctx.stroke(); }
+  for (const [dy, side] of [[4, ty % 2 ? 1 : -1], [11, ty % 2 ? -1 : 1]]) { const k = lerp(a, c, dy / T), lx = x + 8 + k + side * 4.6, ly = y + dy; disc(ctx, lx, ly, 4, 2.4, d, side * .45); disc(ctx, lx - .3, ly - .6, 3.4, 1.8, m, side * .45); inkLine([[x + 8 + k + side * 1.5, ly + .4], [lx + side * 2.4, ly - .8 + side * .2]], .7, l); }
+  if (top) { disc(ctx, x + 8 + a, y, 5, 2.6, d); disc(ctx, x + 7 + a, y - .6, 3.6, 1.7, m); } if (foot) disc(ctx, x + 9 + c, y + T - 1, 2, 2, m);
+}
+
+/* ---------- lanterns: every kingdom keeps a light for travellers in its own way ---------- */
+function drawLantern(k, t) {
+  const x = k.x, y = k.y, lit = k.lit, key = G.biome.key, fl = Math.sin(t * 9 + x) * .8, sway = lit ? Math.sin(t * 2) * .1 : 0;
+  const flame = (fx, fy, s) => { if (!lit) return; poly(ctx, [[fx - 2.6 * s, fy], [fx - 1.8 * s, fy - 4 * s], [fx + fl, fy - 9 * s], [fx + 2 * s, fy - 4 * s], [fx + 2.6 * s, fy]], '#ff9a32'); poly(ctx, [[fx - 1.4 * s, fy], [fx + fl * .5, fy - 5.6 * s], [fx + 1.4 * s, fy]], '#fff0a0'); };
+  const glow = (gx, gy) => { if (lit) softGlow(gx, gy, 34, '#ffdc82', .55 + Math.sin(t * 5) * .06); };
+  if (key === 'savanna') {                                 // a carved post with a fire bowl
+    glow(x + 1, y - 36); inkBox(x - 4, y - 28, 10, 28, '#7d4a26'); inkBox(x - 4, y - 28, 3, 28, '#a9683a'); for (const [q, c] of [[-26, '#e0b04a'], [-17, '#b8463c'], [-8, '#e8dcc0']]) { inkBox(x - 5, y + q, 12, 3, c); inkBox(x - 5, y + q + 2, 12, 1, 'rgba(40,15,10,.35)'); }
+    inkBox(x - 1.5, y - 22, 1.6, 2.4, '#2c170c'); inkBox(x + 2, y - 22, 1.6, 2.4, '#2c170c'); inkBox(x - 1, y - 12.5, 4, 1.4, '#2c170c'); poly(ctx, [[x - 8, y - 34], [x + 10, y - 34], [x + 6, y - 28], [x - 4, y - 28]], '#5b3a2a'); inkBox(x - 8, y - 35, 18, 2, '#c08a4e'); if (!lit) disc(ctx, x + 1, y - 35, 5, 1.6, '#3a2c2a'); flame(x + 1, y - 34, 1.2);
+  } else if (key === 'forest') {                           // a bent sapling with a jar of fireflies
+    ctx.lineCap = 'round'; for (const [w, c, o] of [[4, '#33261a', 0], [1.4, '#6b5236', -1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - 2 + o, y); ctx.bezierCurveTo(x - 7 + o, y - 20, x - 4 + o, y - 40, x + 9 + o, y - 34); ctx.stroke(); } ctx.lineCap = 'butt';
+    for (const [a, c, s] of [[-5, -24, -1], [-3, -33, 1], [3, -37, -1]]) disc(ctx, x + a, y + c, 3.6, 2, s > 0 ? '#5cab58' : '#3a7d48', s * .5);
+    glow(x + 9, y - 22); inkLine([[x + 9, y - 34], [x + 9, y - 28]], 1, '#cdb98a'); ctx.save(); ctx.translate(x + 9, y - 28); ctx.rotate(sway); inkBox(-4, 0, 8, 2, '#8a6a42'); inkBox(-5, 2, 10, 11, lit ? 'rgba(255,240,170,.75)' : 'rgba(180,214,220,.55)'); inkBox(-5, 2, 2, 11, 'rgba(255,255,255,.6)'); inkBox(-5, 12, 10, 1.4, 'rgba(60,80,80,.6)'); for (let i = 0; i < 4; i++) { const a = t * (1.2 + i * .3) + i * 2; inkBox(Math.cos(a) * 3 - .7, 7 + Math.sin(a * 1.3) * 3.4, 1.6, 1.6, lit ? '#fffbd0' : '#6f8f6a'); } ctx.restore();
+  } else if (key === 'ice') {                              // a lamp frozen into a block, on a post of driftwood
+    inkBox(x - 1.5, y - 20, 4, 20, '#6a6076'); inkBox(x - 1.5, y - 20, 1.4, 20, '#9a92a8'); for (let i = 0; i < 4; i++) disc(ctx, x - 5 + i * 4, y - 1, 3.4, 2.2, '#ffffff'); glow(x + .5, y - 27);
+    poly(ctx, [[x - 7, y - 20], [x - 8, y - 32], [x - 3, y - 37], [x + 5, y - 36], [x + 9, y - 31], [x + 8, y - 20]], lit ? '#d8ecd8' : '#9ed0ea'); poly(ctx, [[x - 7, y - 20], [x - 8, y - 32], [x - 3, y - 37], [x - 3, y - 20]], lit ? '#fff6cf' : '#d9f3ff'); disc(ctx, x + .5, y - 26, 3.4, 4.6, lit ? '#ffd873' : '#5d87a8'); flame(x + .5, y - 23, .7); disc(ctx, x, y - 36.5, 7, 2.4, '#ffffff'); poly(ctx, [[x + 5, y - 20], [x + 8, y - 20], [x + 6.4, y - 14]], '#c9ebf9');
+  } else if (key === 'desert') {                           // an oil lamp on a plinth
+    inkBox(x - 5, y - 20, 11, 20, '#b98a50'); inkBox(x - 5, y - 20, 3.4, 20, '#e0b878'); inkBox(x - 7, y - 23, 15, 3.4, '#ecca90'); inkBox(x - 7, y - 3, 15, 3, '#a27440'); disc(ctx, x + .5, y - 11, 3.2, 3.2, '#8d6030'); disc(ctx, x + .5, y - 11, 1.3, 1.3, '#f2d8a0');
+    glow(x + 9, y - 30); disc(ctx, x, y - 26, 7, 3.4, '#b9791e'); disc(ctx, x - 1, y - 27, 5.4, 2, '#f0c04c'); poly(ctx, [[x + 4, y - 28], [x + 11, y - 31], [x + 10, y - 27], [x + 5, y - 24]], '#d29a30'); ctx.strokeStyle = '#d29a30'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x - 7.5, y - 27, 2.6, 0, TAU); ctx.stroke(); disc(ctx, x, y - 30, 1.7, 1.4, '#f0c04c'); flame(x + 10.5, y - 30, .85);
+  } else {                                                 // a shepherd's crook with a storm lantern and a sprig of clover
+    ctx.lineCap = 'round'; for (const [w, c, o] of [[3.6, '#5b3c21', 0], [1.3, '#a87a4a', -.8]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - 3 + o, y); ctx.lineTo(x - 3 + o, y - 30); ctx.bezierCurveTo(x - 3 + o, y - 43, x + 12 + o, y - 43, x + 10 + o, y - 33); ctx.stroke(); } ctx.lineCap = 'butt';
+    for (const [a, c] of [[-6, -2], [0, -2], [-3, -4]]) disc(ctx, x + a, y + c, 2.6, 2, a ? '#3f9a3c' : '#7fd45c'); glow(x + 10, y - 23); ctx.save(); ctx.translate(x + 10, y - 33); ctx.rotate(sway); inkLine([[0, 0], [0, 4]], 1, '#3b2a22'); poly(ctx, [[-4.5, 6], [0, 3], [4.5, 6]], '#54425a'); inkBox(-4, 6, 8, 10, lit ? '#ffe08a' : '#8d97b8'); inkBox(-4, 6, 2, 10, lit ? '#fff6cf' : '#c2cbe4'); inkBox(-5, 6, 1.4, 10, '#3f3247'); inkBox(3.6, 6, 1.4, 10, '#3f3247'); inkBox(-5.5, 15.5, 11, 2.4, '#54425a'); if (lit) { disc(ctx, 0, 12, 1.8, 3.2 + fl * .3, '#ff9a32'); disc(ctx, 0, 13, 1, 1.8, '#fffbd8'); } ctx.restore();
+  }
+}
+function drawCheckpoints(t) { for (const k of G.checkpoints) drawLantern(k, t); }
+
+/* ---------- what people left behind ---------- */
+function drawNet(x, y, w, h) {                           // rope mesh sagging between two stakes, weighted along the hem
+  const N = Math.max(4, Math.round(w / 5)), at = (u, v) => [x + u * w, y - (h * (1 - v) * (.72 + .28 * Math.pow(Math.abs(u * 2 - 1), 1.6))) - (v > .99 ? 0 : 0) + Math.sin(u * 9) * .5 * (1 - v)];
+  for (const s of [0, 1]) { const px = x + s * w; inkLine([[px, y + 1], [px + (s ? 1.6 : -1.6), y - h * 1.12]], 2.4, '#5b3c21'); inkLine([[px - .5, y], [px + (s ? 1.1 : -2.1), y - h * 1.1]], .9, '#a87a4a'); }
+  ctx.lineWidth = .9; ctx.strokeStyle = '#a08a5c'; ctx.beginPath(); const rows = Math.max(3, Math.round(h / 4));
+  for (let i = -rows; i <= N; i++) for (const d of [1, -1]) { let first = true; for (let r = 0; r <= rows; r++) { const u = (d > 0 ? i + r : i + rows - r) / N; if (u < 0 || u > 1) { first = true; continue; } const [a, b] = at(u, r / rows); first ? ctx.moveTo(a, b) : ctx.lineTo(a, b); first = false; } } ctx.stroke();
+  ctx.strokeStyle = '#e2cf9c'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= N; i++) { const [a, b] = at(i / N, 0); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); } ctx.stroke();
+  for (let i = 0; i <= N; i += 2) { disc(ctx, x + i / N * w, y - .6, 1.7, 1.5, '#5d5862'); disc(ctx, x + i / N * w - .4, y - 1.1, .7, .6, '#a9a4b0'); }
+}
+
+function drawStump(x, y) {                               // cut clean, with the wedge and chips still lying there
+  poly(ctx, [[x - 12, y + 1], [x - 7, y - 4], [x - 6.5, y - 10], [x + 6.5, y - 10], [x + 7, y - 4], [x + 12, y + 1]], '#4d3320'); poly(ctx, [[x - 10, y + 1], [x - 5.4, y - 4], [x - 5, y - 10], [x + 1.4, y - 10], [x + .6, y + 1]], '#7d5733');
+  for (const a of [-3.4, -.4, 3.4]) inkBox(x + a, y - 7, .9, 5, '#3a2616'); disc(ctx, x, y - 10, 7, 2.7, '#5f4127'); disc(ctx, x, y - 10.3, 6.2, 2.2, '#e0b87c'); disc(ctx, x + .3, y - 10.3, 4.2, 1.4, '#c4955a'); disc(ctx, x + .5, y - 10.3, 3, .95, '#e0b87c'); disc(ctx, x + .7, y - 10.3, 1.2, .5, '#a87a45');
+  poly(ctx, [[x + 3, y - 11.6], [x + 7, y - 13], [x + 6.6, y - 9.6]], '#7d5733'); for (const [a, b] of [[-13, -.6], [10, -.9], [14, -.3]]) poly(ctx, [[x + a, y + b], [x + a + 3, y + b - 1.4], [x + a + 3.6, y + b + .4]], '#e8c690');
+}
+
+function drawFence(x, y, n) {                            // rough posts and two strands of wire; one post has been knocked over
+  const w = n * 9 - 5; for (let i = 0; i < n; i++) { const px = x + i * 9 + 2, low = i === 2; ctx.save(); ctx.translate(px, y + 1); ctx.rotate(low ? .55 : (hash2(i, 5) - .5) * .12); const h = low ? 13 : 16 + hash2(i, 3) * 3; inkBox(-2, -h, 4.2, h, '#5b4029'); inkBox(-2, -h, 1.6, h, '#96714a'); poly(ctx, [[-2, -h], [2.2, -h], [.6, -h - 2.6]], '#b58c5e'); inkBox(-.6, -h * .5, 1, 3, '#3a2818'); ctx.restore(); }
+  for (const h of [13, 7]) { ctx.strokeStyle = '#6f6b76'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= n - 1; i++) { const px = x + i * 9 + 2, drop = i === 2 ? 4 : 0; i ? ctx.quadraticCurveTo(px - 4.5, y - h + 2.4 + drop * .6, px, y - h + drop) : ctx.moveTo(px, y - h); } ctx.stroke(); for (let q = 6; q < w; q += 9) { inkLine([[x + q - 1.4, y - h + .2], [x + q + 1.4, y - h + 3]], .8, '#b9b5c2'); inkLine([[x + q + 1.4, y - h + .2], [x + q - 1.4, y - h + 3]], .8, '#b9b5c2'); } }
+}
+
+function drawCage(x, y) {                                // left open and empty: straw on the floor, the lock hanging
+  inkBox(x - 11, y - 19, 22, 19, 'rgba(24,18,34,.35)'); inkBox(x - 12, y - 3, 24, 3.4, '#6b4a2c'); inkBox(x - 12, y - 3, 24, 1.2, '#a1763f'); for (let i = 0; i < 9; i++) inkLine([[x - 10 + i * 2.3, y - 3], [x - 9 + i * 2.3 + hash2(i, 4) * 3, y - 5 - hash2(i, 2) * 2]], .8, i % 2 ? '#e4c668' : '#b9953e');
+  for (let i = 0; i < 6; i++) { inkBox(x - 11 + i * 4.2, y - 19, 1.7, 16.5, '#4f4b5a'); inkBox(x - 11 + i * 4.2, y - 19, .7, 16.5, '#a9a5b6'); }
+  inkBox(x - 12.5, y - 21, 25, 3, '#4f4b5a'); inkBox(x - 12.5, y - 21, 25, 1, '#b3afc0'); inkBox(x - 12, y - 11.5, 24, 1.5, '#5d5968'); ctx.strokeStyle = '#6f6b7c'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y - 22, 2.6, 0, TAU); ctx.stroke();
+  poly(ctx, [[x + 12, y - 18], [x + 21, y - 13.5], [x + 21, y + 1], [x + 12, y - 1]], 'rgba(24,18,34,.22)'); for (let i = 0; i < 4; i++) { const k = i / 3; inkLine([[x + 12 + k * 9, y - 18 + k * 4.5], [x + 12 + k * 9, y - 1 + k * 2]], 1.4, i % 2 ? '#7b778a' : '#a9a5b6'); } inkLine([[x + 12, y - 18], [x + 21, y - 13.5]], 1.6, '#8d899c'); inkLine([[x + 12, y - 1], [x + 21, y + 1]], 1.6, '#5d5968');
+  inkBox(x + 19.4, y - 7, 3.6, 3.6, '#b9791e'); inkBox(x + 19.4, y - 7, 3.6, 1.2, '#f0c04c');
+}
+
+/* ---------- burrows, shafts and passages have earth behind them, not sky ---------- */
+function earthBacks() {
+  const L = G.level; if (!PROP_WOOD[G.biome.key] || G.tutorial) return;
+  if (!L.backs) {
+    const g = L.grid, S = (x, y) => y < 0 || y >= ROWS || x < 0 || x >= L.w || g[y][x] === '#' || g[y][x] === 'i'; L.backs = new Map();
+    for (let x = 0; x < L.w; x++) for (let y = 2; y < ROWS; y++) {
+      if (S(x, y) || 'B~quD'.includes(g[y][x])) continue;
+      const deep = y - SURFACE; let roof = 0; for (let k = 1; k <= 3 && !roof; k++) if (S(x, y - k)) roof = S(x, y - k - 1) ? k : -1;
+      let floor = 0; for (let k = 1; k <= 3 && !floor; k++) if (S(x, y + k)) floor = k;
+      const thorny = y + 1 < ROWS && g[y + 1][x] === '^' || g[y][x] === '^';
+      if (roof > 0 && floor || deep >= 1 && !thorny && g[y][x] !== '^') L.backs.set(x + ',' + y, deep >= 1 && roof <= 0 ? .55 : 1);
+    }
+  }
+  const c0 = Math.floor(G.cam.x / T) - 1, c1 = c0 + Math.ceil(W / T) + 3;
+  for (let x = c0; x <= c1; x++) for (let y = 0; y < ROWS; y++) { const k = L.backs.get(x + ',' + y); if (!k) continue; const c = groundLook(x), r = hash2(x, y + 9); inkBox(x * T, y * T, T, T, shadeHex(c.ground, -46)); inkBox(x * T + r * 10, y * T + 3 + r * 8, 4, 3, shadeHex(c.ground, r > .5 ? -58 : -36)); inkBox(x * T + (1 - r) * 11, y * T + 11 - r * 6, 3, 2, shadeHex(c.ground, -36)); if (!L.backs.get(x + ',' + (y - 1))) { inkBox(x * T, y * T, T, 5, 'rgba(10,4,14,.28)'); } if (!L.backs.get((x - 1) + ',' + y) && isSolidTile(tileAt(x - 1, y))) inkBox(x * T, y * T, 4, T, 'rgba(10,4,14,.22)'); }
+}
+function drawTiles__props(previous, t) { earthBacks(); drawKingHall(t); drawSupports(t); previous(t); }
+
+/* ################ src/49-guardians.js ################ */
+/* =====================================================================
+   GUARDIANS AND KINGS  -  who they are, and why each let the shadow in.
+   Umbra never breaks a door down. It finds the thing you are most afraid of
+   losing, or most tired of carrying, and offers to take it away.
+   hello / dark / vow: before the fight (Orion, the shadow in them, Orion)
+   why: what happened, in their own words.  bye: the last thing they say.
+   past: what their memory shows (net, cage, fence, stump, fire, crowd, alone)
+   ===================================================================== */
+const WHO_GUARDS = [
+  [ { name: 'Clover', past: 'alone', hello: 'That\u2019s Clover. She greets everyone who comes through this gate.', dark: 'No one comes in. No one goes out.', vow: 'You never turned anyone away in your life. Hold still, I\u2019ll help.', why: 'Something was crying outside the gate, so I let it in. I always let them in.', bye: 'I\u2019d still open it. But next time I\u2019ll ask its name first.' },
+    { name: 'Pip', past: 'net', hello: 'Pip sings the sun up. Nobody has heard her for days.', dark: 'Hush. If you sing, they find you.', vow: 'Nobody will catch you while I\u2019m here. Come down.', why: 'My song led the hunters to our hedge. The shadow said: then never sing again.', bye: 'Now listen to this one. I\u2019ve been saving it up all week.' },
+    { name: 'Hazel', past: 'stump', hello: 'Hazel counts every acorn twice. And not one of these is buried.', dark: 'Mine. All mine. They took the rest.', vow: 'Nobody is here to steal, Hazel. Let me help you remember.', why: 'They cut down the oak with our whole winter inside it. I was so angry that I said yes.', bye: 'Take an acorn. ...One. I\u2019ll know.' },
+    { name: 'Ash', past: 'alone', hello: 'Juniper? ...No. Your ears are darker. You\u2019re Ash, from the ridge.', dark: 'Go home, boy. Cats don\u2019t need people.', vow: 'Maybe you saw her. First I have to wake you.', why: 'I told everyone I needed no one. So when it came for me, there was no one to call.', bye: 'Your lynx did call for someone, the whole way past. She called for you.' },
+    { name: 'Burdock', past: 'alone', hello: 'Clover\u2019s brother, Burdock. He told the warren he\u2019d be back by supper.', dark: 'I can hold it. I can hold it by myself.', vow: 'You don\u2019t have to. That\u2019s why I came.', why: 'I went in to fight it alone, to keep my sister safe. It likes it when you\u2019re alone.', bye: 'Did she see me lose? ...Tell her I tripped.' },
+    { name: 'Fennel', past: 'stump', hello: 'The windmill has stopped. Old Fennel never lets it stop.', dark: 'If nothing moves, nothing can be lost.', vow: 'Nothing can be found, either. Stay with me, Fennel.', why: 'I lost my nest to the new road. It offered to stop every wheel in the world.', bye: 'The wind\u2019s up. Off you go, before I start on the story of my youth.' } ],
+  [ { name: 'Zuri', past: 'fence', hello: 'Zuri outran the sunset once. She\u2019ll tell you so herself.', dark: 'Keep running. Stop, and they fence you in.', vow: 'You can stop now. I\u2019ll be patient.', why: 'One morning there was a fence across my plain. I hit it at full speed. It said: then never stop again.', bye: 'Race you to the trees? I\u2019ll give you until yesterday.' },
+    { name: 'Tau', past: 'crowd', hello: 'Tau, the King\u2019s nephew. Best mane on the plain, and he knows it.', dark: 'A lion is never afraid. Never. Never.', vow: 'Roar all you like. I\u2019m not leaving you like this.', why: 'When the hunters came, I hid. I told no one. It already knew.', bye: 'Being scared is allowed? Even with this mane? ...Huh.' },
+    { name: 'Marula', past: 'cage', hello: 'Marula never forgets a face. She\u2019s looking straight through mine.', dark: 'I remember every one they took. Every one.', vow: 'Your herd is calling you. Remember them, too.', why: 'I carry everyone we\u2019ve lost, by name. It offered to carry them for me. I was tired.', bye: 'Now I have your name as well, Orion. I\u2019ll keep it somewhere sunny.' },
+    { name: 'Wema', past: 'fire', hello: 'Wema sees a storm a whole day early. She didn\u2019t see this one.', dark: 'I saw it coming. I saw it, and nobody listened.', vow: 'I\u2019m listening now, Wema.', why: 'I warned them about the smoke, and they laughed. The shadow didn\u2019t laugh.', bye: 'There\u2019s weather ahead of you. And past it, one very small lynx, walking east.' },
+    { name: 'Kito', past: 'crowd', hello: 'Zuri\u2019s little brother, Kito. He limps, so he watches the canyon.', dark: 'Too slow. Too slow to save them.', vow: 'You held this canyon alone for three days. That isn\u2019t slow.', why: 'Everyone ran, and I couldn\u2019t. It said I\u2019d never be left behind again.', bye: 'Tell my sister I kept up with a Spiritwalker. She\u2019ll be unbearable about it.' },
+    { name: 'Kesi', past: 'fire', hello: 'Lightning, and old Kesi didn\u2019t even flinch. She hates storms.', dark: 'Let it burn. I\u2019ve stopped feeling it.', vow: 'That\u2019s the shadow. You\u2019re scared of storms. So am I.', why: 'I was tired of being afraid of thunder. It took the fear, and everything else went with it.', bye: 'Stand by me until it passes? ...For your sake, of course.' } ],
+  [ { name: 'Rune', past: 'net', hello: 'The pack is howling, and one voice is missing. Rune\u2019s.', dark: 'Packs break. Better never to have one.', vow: 'They\u2019re still howling for you. Listen.', why: 'A trap had my paw, so I sent the pack on. Then I hated them for going.', bye: 'Hear that? Third from the left is my brother. Always flat.' },
+    { name: 'Hob', past: 'stump', hello: 'Hob walked right past a tree full of honey. Something is very wrong.', dark: 'Not hungry. Not anything.', vow: 'You once cried over an empty hive. Come back, Hob.', why: 'They cleared my valley while I slept. I woke up to stumps. I didn\u2019t want to be awake.', bye: 'Is that honey? Was that honey there the whole time?' },
+    { name: 'Tamsin', past: 'alone', hello: 'No pranks. No bananas. Tamsin hasn\u2019t laughed in a week.', dark: 'Nothing is funny. It was never funny.', vow: 'You were the last to see Juniper. Wake up and tell me.', why: 'I teased it. I thought it was a game. It asked me why I always laugh alone.', bye: 'Your lynx came through with a barefoot girl. I threw them a banana. They shared it.' },
+    { name: 'Moss', past: 'stump', hello: 'Moss plants a tree for every one that falls. His hands are empty.', dark: 'Why plant? They only cut.', vow: 'Because you told me someone has to. Hold on, Moss.', why: 'I planted a thousand. One morning they had cut them all. It asked me why I bother.', bye: 'Here, a seed. It isn\u2019t much. None of them are, at first.' },
+    { name: 'Sable', past: 'cage', hello: 'Nothing on the ground is safe from Sable\u2019s eyes.', dark: 'I see you. I see everything you\u2019ll do.', vow: 'Good thing I jump.', why: 'I saw the cages from the sky, and I did nothing. It said: then close your eyes.', bye: 'I\u2019ll fly ahead and look. Properly, this time.' },
+    { name: 'Rowan', past: 'alone', hello: 'Rowan. He came down under the roots to look for his brother.', dark: 'Lost. We\u2019re all lost. Stay lost.', vow: 'Rune is home, and he\u2019s asking for you. He says you sing flat.', why: 'I followed Rune\u2019s voice down here in the dark. It wasn\u2019t Rune\u2019s voice.', bye: 'Flat? I have perfect pitch. I\u2019ll tell him so myself.' } ],
+  [ { name: 'Pemberton', past: 'crowd', hello: 'Pemberton. Formal at all times. Even now, apparently.', dark: 'One must stand guard. One must never sit.', vow: 'You\u2019re guarding an empty rookery. Your family is waiting. At ease.', why: 'They left me in charge. I was so afraid of a mistake that I let it make every choice.', bye: 'Forgive my appearance. And my falling over. And that, just now.' },
+    { name: 'Lull', past: 'crowd', hello: 'No song tonight, Lull? The sky is waiting for you.', dark: 'I sang, and only the ice answered.', vow: 'Then I\u2019ll answer. Badly. Come on.', why: 'When the ships came, the others swam away. I sang so they\u2019d find me. Something else did.', bye: 'That was the worst harmony I\u2019ve ever heard. Please do it again some time.' },
+    { name: 'Berg', past: 'alone', hello: 'Berg can sit out a whole winter. But he\u2019s shivering.', dark: 'The ice goes. Every year, more of it goes.', vow: 'Polar bears don\u2019t shiver. That cold is Umbra.', why: 'My floe was melting under me. It said it could give me somewhere to stand.', bye: 'Sit. Watch the ice with me for a day or two. ...No? Young people.' },
+    { name: 'Tuppence', past: 'crowd', hello: 'Tuppence dances with the lights. I\u2019ve never seen her so stiff.', dark: 'Left. Right. Left. Don\u2019t think. Don\u2019t stop.', vow: 'You watched Juniper go by, didn\u2019t you? Wake up and tell me.', why: 'I slipped, and everyone laughed. It showed me how never to slip again. It was awful.', bye: 'The lynx? She stopped to see me dance. The girl with her almost smiled.' },
+    { name: 'Brine', past: 'net', hello: 'Deep water, and Brine won\u2019t come up for air.', dark: 'It\u2019s quiet down here. Leave me.', vow: 'Quiet isn\u2019t the same as safe. Up you come.', why: 'There were nets right across the bay. I dived under them, and under, and forgot the way up.', bye: 'Breathe in. There. Best thing in the world, and nobody charges for it.' },
+    { name: 'Hoarfrost', past: 'alone', hello: 'Hoarfrost, the Emperor\u2019s last guard. He\u2019d never leave his post.', dark: 'None pass. That is all I am.', vow: 'You\u2019re his friend, too. Let me through, please.', why: 'I saw the shadow take him, and I stayed at my post. Orders. What good are orders?', bye: 'Go in. If he asks, I was never asleep. ...I may have been asleep.' } ],
+  [ { name: 'Bashir', past: 'crowd', hello: 'Bashir. Caravans used to cross the desert just to argue with him.', dark: 'Everything has a price. Everyone gets sold.', vow: 'Keep your water. I just want you back.', why: 'They sold my brothers at the market, one by one. It said no one would ever own me again.', bye: 'You saved my life. For that, a discount. A small one. Let\u2019s not get emotional.' },
+    { name: 'Quill', past: 'crowd', hello: 'Quill writes poems in the sand. This one stops halfway.', dark: 'Everyone flinches. So flinch.', vow: 'I\u2019m not flinching. Let\u2019s finish it.', why: 'I read a poem to a traveller. He raised his boot. The shadow said it was a good poem.', bye: 'It ends: and somebody stayed to hear it. ...Too much? Too much.' },
+    { name: 'Sella', past: 'fence', hello: 'Her tracks go straight into your tunnel, Sella.', dark: 'No one comes down. No one is dug up.', vow: 'I have to get by. I\u2019m sorry. I\u2019ll be careful with you.', why: 'Diggers came for gold and broke open our homes. I begged for someone to seal the tunnels.', bye: 'Left, left, then down. Mind the third step. Nobody ever minds the third step.' },
+    { name: 'Amira', past: 'alone', hello: 'Amira pulls travellers out of the quicksand. Now she\u2019s the one sinking.', dark: 'Let go. It\u2019s easier if you let go.', vow: 'Then take my hand. So to speak.', why: 'Someone was calling from the sand. I reached and reached. There was never anyone there.', bye: 'Never stand still, child. That\u2019s all the wisdom I have. It\u2019s good, though.' },
+    { name: 'Razi', past: 'cage', hello: 'These traps were built to catch your kind, Razi.', dark: 'Then let them catch everyone.', vow: 'People did that. I know. Let me do something better.', why: 'I broke their traps for years. Every morning there were more. I got tired of being kind.', bye: 'A human who fixes things. Now I\u2019ll have to rewrite my whole speech.' },
+    { name: 'Wadi', past: 'alone', hello: 'The last well before the tomb. Wadi never let anyone go thirsty.', dark: 'There isn\u2019t enough. There\u2019s never enough.', vow: 'There was always enough when you shared it.', why: 'The well ran low, and I was afraid. It told me to guard the water. Even from the thirsty.', bye: 'Drink. You have a long walk left. It isn\u2019t as long as it was.' } ]
+];
+
+const THE_KINGS = {
+  rabbit:   { name: 'Thistlefoot', past: 'cage', hello: 'Your Majesty? You used to open the spring festival.', dark: 'No more festivals. They hear the music, and they come.', vow: 'You\u2019ll open it again. I promise.',
+    why: ['They came to my festival, and I made them welcome. I thought they had come to dance.', 'They had brought cages. After that I only wanted walls. It gave me walls.'], ask: 'Would you ever open the doors again?', bye: 'As wide as they go. And you, dear boy, are judging the pies.' },
+  lion:     { name: 'Aurelion', past: 'fence', hello: 'The King who settled every quarrel on the plain.', dark: 'I have heard enough. All of them are guilty.', vow: 'You always hear both sides. So hear mine.',
+    why: ['Every quarrel has two sides. I went looking for theirs, and found only fences.', 'It told me to stop looking. That is the one unjust thing I have ever done.'], ask: 'There\u2019s one human who\u2019s sorry. He\u2019s right here.', bye: 'Then the case is open again. Go on, Orion. Bring me the rest of it.' },
+  bear:     { name: 'Oakenpaw', past: 'stump', hello: 'Asleep on the throne? No. Your eyes are open.', dark: 'I slept. I slept, and they cut it all down.', vow: 'Nobody blames you. Wake up properly, and then take that nap.',
+    why: ['I heard the axes. I thought: five more minutes. When I looked, half my forest was gone.', 'It promised I would never sleep again. That is not a gift, you know. Not a gift at all.'], ask: 'I\u2019ll keep watch now. Go to sleep, Your Majesty.', bye: 'Five minutes. Wake me when the trees are back.' },
+  penguin:  { name: 'Waddleton', past: 'crowd', hello: 'Emperor. The whole rookery is waiting for your call.', dark: 'In line. If no one moves, no one is missing.', vow: 'They can wait a little longer. Not much.',
+    why: ['I count them every night. One night the ships had come, and the count was short.', 'It said they could all stand still for ever, and I would never lose another. I shook on it.'], ask: 'Count them now.', bye: '...Every one. And one extra. That\u2019s you, boy. Stand up straight.' },
+  scorpion: { name: 'Sandsting', past: 'crowd', hello: 'The last King. She passed you to reach it, didn\u2019t she?', dark: 'They all fear the sting. Very well. Fear it.', vow: 'Five kingdoms. Yours is the last one still in the dark.',
+    why: ['All my life they crossed the road when they saw me. I kept my tail low. I was careful.', 'It said: why be careful, for people who never look? And I was so tired of being careful.'], ask: 'You let Juniper through. You could have stopped her.', bye: 'I could not stop much. I stopped myself from that. Go. It is lonelier than you think.' }
+};
+const guardOf = (b, l) => l === 6 ? THE_KINGS[BIOMES[b].king] : WHO_GUARDS[b][l];
+
+/* ---------- before the fight ---------- */
+function guardianFilm(b, l) {
+  const kind = BIOMES[b].animals[l % BIOMES[b].animals.length], a = ANIMALS[kind], g = WHO_GUARDS[b][l], small = 4.2;
+  const enter = {
+    flyer:   [{ at: [440, -30], to: [350, GROUND - 46], in: 1.1, pose: 'flap' }, { to: [350, GROUND], in: .5, hop: 0, slide: true }],
+    hopper:  [{ at: [520, GROUND], to: [420, GROUND], in: .5, hop: 90 }, { to: [345, GROUND], in: .5, hop: 60 }],
+    charger: [{ at: [600, GROUND], to: [300, GROUND], in: .7, flip: true }, { to: [350, GROUND], in: .4, hop: 14, face: false }],
+    slider:  [{ at: [600, GROUND], to: [330, GROUND], in: .8, slide: true, flip: true }, { to: [350, GROUND], in: .3, hop: 20, face: false }],
+    shooter: [{ at: [350, -40], to: [350, GROUND], in: .55, slide: true }, { to: [350, GROUND], in: .4, hop: 34 }],
+    walker:  [{ at: [540, GROUND], to: [395, GROUND], in: 1.3, flip: true }, { to: [350, GROUND], in: .7 }]
+  }[a.ai] || [{ at: [540, GROUND], to: [350, GROUND], in: 1.4 }, {}];
+  return {
+    set: levelSet(b, l, 'rgba(30,8,50,.22)'), voice: { name: g.name, kind, id: 'g' },
+    cast: [A('p', 'paws', 190, { s: 1 }), A('g', kind, 700, { s: small, flip: true, mode: 'evil', beast: true }), A('o', 'orion', -30)],
+    beats: [
+      { cam: { x: 200, z: 1.15 }, camIn: .01, do: { o: { to: [120, GROUND], in: 1.1 } }, d: 1.1 },
+      { do: { g: enter[0], o: { pose: 'idle' } }, cam: { x: 240, z: 1 }, sfx: a.ai === 'flyer' ? 'flap' : 'whoosh', d: 1.4 },
+      { do: { g: enter[1], o: { emote: '!', to: [104, GROUND], in: .35, hop: 16, face: false } }, sfx: 'thump', shake: 4, d: 1 },
+      { say: ['Orion', g.hello] },
+      { cam: { x: 330, y: 158, z: 1.6 }, camIn: .5, say: [g.name, g.dark], do: { g: { to: [350, GROUND], in: .5, hop: 12, face: false } }, sfx: 'cry:' + kind, shake: 6 },
+      { title: [g.name.toUpperCase(), a.name + ', guardian of ' + BIOMES[b].levels[l]], cam: { x: 270, z: 1.12 }, d: 2.1 },
+      { say: ['Orion', g.vow], cam: { x: 240, z: 1 }, do: { o: { to: [135, GROUND], in: .4, flip: false } } }
+    ]
+  };
+}
+
+function kingFilm(kind) {
+  const b = BIOMES.findIndex(x => x.king === kind), k = THE_KINGS[kind];
+  return {
+    set: levelSet(b, 6, 'rgba(40,6,66,.34)'), voice: { name: k.name, kind, id: 'g' },
+    cast: [A('g', kind, 352, { s: 5.4, flip: true, a: 0, mode: 'evil', crown: true }), A('o', 'orion', -30)],
+    beats: [
+      { cam: { x: 205, z: 1.15 }, camIn: .01, do: { o: { to: [112, GROUND], in: 1.3 } } },
+      { say: ['Orion', k.hello], do: { o: { pose: 'idle' } } },
+      { cam: { x: 345, y: 140, z: 1.5 }, do: { g: { a: 1, at: [352, GROUND + 90], to: [352, GROUND], in: 1.1, slide: true } }, sfx: 'thump', shake: 5, d: 1.5 },
+      { say: [k.name, k.dark], do: { g: { to: [352, GROUND], in: .55, hop: 26, face: false }, o: { emote: '!' } }, sfx: 'cry:' + kind, shake: 9 },
+      { title: [BIOMES[b].kingName.toUpperCase(), 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name], cam: { x: 265, z: 1.08 }, d: 2.3 },
+      { say: ['Orion', k.vow], cam: { x: 240, z: 1 } }
+    ]
+  };
+}
+
+/* ---------- after it: the shadow lifts, and they tell him why ---------- */
+const DUSKS = [['#6a4a6a', '#f0a878', '#5a8a48', '#5b3c28'], ['#7a3f3a', '#f2b070', '#a88440', '#7a4a28'], ['#26384a', '#7a9a80', '#38684a', '#33261a'], ['#2f3f78', '#a8b8e0', '#dcecf8', '#5f84ac'], ['#8a4a48', '#f6c080', '#d8a860', '#94683a']];
+function pastBeat(b, g, kind, size, king, extra) {             // the memory: who they were, what was done, and what came to them afterwards
+  const small = size * .74, tall = kind === 'giraffe' || kind === 'elephant', px = 330, folk = (from, to, w) => ({ a: 1, at: [from, GROUND], to: [to, GROUND], in: w });
+  const what = {
+    net:   { q: { kind: 'net', a: 1, s: 7, at: [px, -50], to: [px, GROUND], in: .7, wait: .5, slide: true }, v1: folk(540, 400, 1.3), v2: folk(580, 432, 1.5) },
+    cage:  { q: { kind: 'cage', a: 1, s: 5, at: [px + 6, -50], to: [px + 6, GROUND], in: .7, wait: .6, slide: true }, v1: folk(540, 396, 1.4), v2: folk(580, 428, 1.6) },
+    fence: { q: { kind: 'fence', a: 1, s: 3, at: [292, GROUND + 40], to: [292, GROUND], in: .8, wait: .3, slide: true }, v1: folk(540, 392, 1.3), v2: folk(580, 424, 1.5) },
+    stump: { q: { kind: 'stump', a: 1, s: 5, at: [px - 30, GROUND] }, q2: { kind: 'stump', a: 1, s: 4, at: [px + 34, GROUND] }, q3: { kind: 'stump', a: 1, s: 4.4, at: [px + 92, GROUND] } },
+    fire:  { q: { kind: 'fire', a: 1, s: 3, at: [px - 12, GROUND] }, q2: { kind: 'fire', a: 1, s: 3, at: [px + 24, GROUND] }, q3: { kind: 'fire', a: 1, s: 3, at: [px + 66, GROUND] } },
+    crowd: { v1: folk(270, 356, 3.4), v2: folk(300, 392, 3.4), v3: folk(330, 428, 3.4) },
+    alone: {}
+  }[g.past];
+  return Object.assign({ set: paintedSet(...DUSKS[b], { stars: b === 3 || g.past === 'alone' }), memory: 2, flash: true, cam: { x: 240, y: 155, z: 1.12 }, camIn: .01,
+    do: Object.assign({ o: { a: 0 }, g: { a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', emote: '...' }, sm: { a: .9, s: 2, at: [112, GROUND], tween: { s: [tall ? 9 : 7, 2.6, .8] } } }, what) }, extra);
+}
+const clearPast = { sm: { a: 0 }, q: { a: 0 }, q2: { a: 0 }, q3: { a: 0 }, v1: { a: 0 }, v2: { a: 0 }, v3: { a: 0 } };
+const pastCast = () => [A('q', 'net', 0, { a: 0 }), A('q2', 'stump', 0, { a: 0 }), A('q3', 'stump', 0, { a: 0 }), A('v1', 'villager', 0, { a: 0 }), A('v2', 'villager', 0, { a: 0 }), A('v3', 'villager', 0, { a: 0 }), A('sm', 'smoke', 0, { a: 0, s: 2 })];
+
+function freedFilm(b, l) {
+  const king = l === 6, g = guardOf(b, l), kind = king ? BIOMES[b].king : BIOMES[b].animals[l % BIOMES[b].animals.length], size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
+  const lifts = { do: { g: { mode: 'free', beast: false, to: [330, GROUND], in: .6, hop: king ? 14 : 26, face: false, tween: { sy: [1, .4] } }, sm: { tween: { a: [0, .9], s: [11, .9] } }, o: { emote: '!' } }, flash: true, sfx: 'heart', shake: 5, d: 1.5 };
+  const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free' }, o: { a: 1, at: [205, GROUND], flip: false } }) });
+  const beats = [
+    { cam: { x: 300, y: 158, z: 1.4 }, camIn: .01, do: { sm: { a: .9, at: [330, GROUND], s: 6 }, o: { to: [205, GROUND], in: .9 } }, sfx: 'possess', d: 1 }, lifts,
+    pastBeat(b, g, kind, size, king, { say: [g.name, king ? g.why[0] : g.why] })
+  ];
+  if (king) beats.push({ say: [g.name, g.why[1]], memory: 2, cam: { x: 200, y: 160, z: 1.4 }, camIn: 2.2, do: { sm: { to: [176, GROUND], in: 1.6, slide: true, tween: { s: [10, 1.6] } }, g: { mode: 'evil' } }, sfx: 'whoosh' }, back(['Orion', g.ask]), { say: [g.name, g.bye], cam: { x: 290, y: 150, z: 1.3 }, do: { g: { emote: '\u2665' } }, sfx: 'cry:' + kind });
+  else { const last = back([g.name, g.bye]); last.sfx = 'cry:' + kind; beats.push(last); }
+  beats.push({ d: 1.7, cam: { x: 250, y: 150, z: 1.05 }, sfx: king ? 'win' : 'jump', do: king ? { g: { sy: kind === 'bear' ? .74 : 1, emote: kind === 'bear' ? 'zzz' : '\u2665', to: [330, GROUND], in: .7, hop: kind === 'bear' ? 0 : 18, face: false }, o: { to: [205, GROUND], in: .5, wait: .3, hop: 24, emote: '!' } }
+    : { g: ai === 'flyer' ? { to: [470, 20], in: 1.4, slide: true, flip: false } : ai === 'slider' ? { to: [560, GROUND], in: 1.1, slide: true, flip: false } : { to: [560, GROUND], in: 1.4, hop: ai === 'hopper' ? 46 : 0, flip: false }, o: { emote: '\u2665' } } });
+  return { set: now, voice: { name: g.name, kind, id: 'g' }, cast: [...pastCast(), A('g', kind, 330, { s: size, flip: true, mode: 'evil', sy: .86, crown: king, beast: !king }), A('o', 'orion', 120)], beats };
+}
+
+/* the level is won, but before the tally they get to say it */
+function tellWhy() {
+  const b = G.biomeIndex, l = G.levelIndex; if (G.tutorial || G.umbraFight || !G.level || !(G.level.guardian || G.level.king) || !guardOf(b, l)) return false;
+  return playFilm('freed:' + b + ':' + l, Object.assign(freedFilm(b, l), { onDone: () => jumpTo('complete', ['title', 'gallery']) }));
+}
+
+/* ---------- the kings' halls: what each of them loved, left as it was when the shadow came ---------- */
+function drawKingHall(t) {
+  const L = G.level; if (!L || !L.king || G.umbraFight) return;
+  const x0 = (L.w - 32) * T, y = SURFACE * T, k = G.biome.king; if (G.cam.x + W < x0 - 60) return;
+  const dim = c => shadeHex(c, -34), box = (x, yy, w, h, c) => inkBox(x0 + x, y + yy, w, h, dim(c)), X = v => x0 + v;
+  if (k === 'rabbit') {                                    // festival tables still laid, bunting still up
+    for (let i = 0; i < 4; i++) { const a = X(20 + i * 122), w = 118; ctx.strokeStyle = dim('#c9b48a'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a, y - 132); ctx.quadraticCurveTo(a + w / 2, y - 104, a + w, y - 132); ctx.stroke(); for (let j = 1; j < 9; j++) { const u = j / 9, fy = y - 132 + 56 * u * (1 - u), s = Math.sin(t * 1.6 + j + i) * 1.2; poly(ctx, [[a + u * w - 4, fy], [a + u * w + 4, fy], [a + u * w + s, fy + 9]], dim(['#e0564a', '#f0b83c', '#5fae5a', '#5a8ed0'][j % 4])); } }
+    for (const a of [96, 330]) { box(a, -20, 92, 4, '#a8773f'); box(a + 6, -16, 4, 16, '#7d5528'); box(a + 82, -16, 4, 16, '#7d5528'); for (let i = 0; i < 5; i++) poly(ctx, [[X(a + i * 19), y - 20], [X(a + 16 + i * 19), y - 20], [X(a + 8 + i * 19), y - 11]], dim('#e8dcc0')); for (let i = 0; i < 3; i++) { disc(ctx, X(a + 18 + i * 28), y - 22, 9, 2, dim('#d8d2c8')); disc(ctx, X(a + 18 + i * 28), y - 24.5, 7, 3.4, dim('#cf8f45')); disc(ctx, X(a + 18 + i * 28), y - 26, 4.6, 1.5, dim('#e8b868')); } }
+  } else if (k === 'lion') {                               // the scales, tipped all one way
+    box(244, -96, 7, 96, '#b8873c'); box(230, -6, 36, 6, '#96692c'); disc(ctx, X(247.5), y - 100, 6, 6, dim('#e8bc58')); const tilt = .2 + Math.sin(t * .8) * .02; ctx.save(); ctx.translate(X(247.5), y - 92); ctx.rotate(tilt); inkBox(-64, -2, 128, 4, dim('#d8a648')); ctx.restore();
+    for (const s of [-1, 1]) { const px = X(247.5) + s * 62 * Math.cos(tilt), py = y - 92 + s * 62 * Math.sin(tilt); inkLine([[px, py], [px - 15, py + 34]], 1, dim('#c9a45a')); inkLine([[px, py], [px + 15, py + 34]], 1, dim('#c9a45a')); poly(ctx, [[px - 19, py + 34], [px + 19, py + 34], [px + 11, py + 42], [px - 11, py + 42]], dim('#d8a648')); }
+    for (let i = 0; i < 3; i++) { box(40 + i * 18, -8 - i * 8, 70 - i * 18, 8 + i * 8, i % 2 ? '#a87a4a' : '#956a3e'); box(402, -8 - i * 8, 70 - i * 18, 8 + i * 8, i % 2 ? '#a87a4a' : '#956a3e'); }
+  } else if (k === 'bear') {                               // the bed he should be in
+    box(170, -30, 176, 30, '#5b3f26'); box(160, -62, 14, 62, '#6b4a2c'); box(342, -46, 14, 46, '#6b4a2c'); for (const [a, h] of [[167, -64], [349, -48]]) disc(ctx, X(a), y + h, 10, 5, dim('#8a6238')); disc(ctx, X(202), y - 38, 28, 12, dim('#e2d8c4')); disc(ctx, X(200), y - 41, 22, 7, dim('#f6efdf'));
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) box(224 + i * 17, -42 + j * 14, 17, 14, ['#8e4a3c', '#c9a04a', '#4f7a5a'][(i + j * 2) % 3]); for (let i = 0; i < 7; i++) disc(ctx, X(232 + i * 17), y - 13, 9, 4, dim(['#8e4a3c', '#c9a04a', '#4f7a5a'][(i + 1) % 3]));
+    box(120, -26, 26, 26, '#6b4a2c'); disc(ctx, X(133), y - 28, 14, 3, dim('#8a6238')); box(129, -38, 8, 10, '#e6dcc4'); if (Math.sin(t * 1.3) > -.9) softGlow(X(133), y - 42, 18, '#ffcf7a', .4); poly(ctx, [[X(131), y - 38], [X(133), y - 45], [X(135), y - 38]], '#ffc65a');
+  } else if (k === 'penguin') {                            // the nightly count, scratched into slabs of ice
+    for (const [a, h] of [[92, 96], [212, 112], [332, 90]]) { poly(ctx, [[X(a), y], [X(a + 3), y - h + 8], [X(a + 20), y - h], [X(a + 62), y - h + 4], [X(a + 80), y - h + 12], [X(a + 84), y]], dim('#a9cdea')); poly(ctx, [[X(a), y], [X(a + 3), y - h + 8], [X(a + 20), y - h], [X(a + 16), y]], dim('#d6ecfa')); disc(ctx, X(a + 40), y - h + 5, 38, 4, '#e6f3fc'); for (let r = 0; r < 4; r++) for (let i = 0; i < 3; i++) { const q = a + 22 + i * 19, c = y - h + 18 + r * 17; for (let j = 0; j < 4; j++) inkLine([[X(q + j * 3.2), c], [X(q + j * 3.2 + .6), c + 10]], 1.2, '#4c6aa8'); inkLine([[X(q - 2), c + 9], [X(q + 12), c + 2]], 1.2, '#4c6aa8'); } }
+    for (const a of [44, 452]) { box(a, -88, 4, 88, '#b9c4e4'); const s = Math.sin(t * 2 + a) * 2; poly(ctx, [[X(a + 4), y - 86], [X(a + 32), y - 82 + s], [X(a + 26), y - 72 + s], [X(a + 32), y - 60 + s], [X(a + 4), y - 62]], dim('#5a78c8')); disc(ctx, X(a + 14), y - 74 + s * .5, 5, 5, dim('#f0c04c')); }
+  } else {                                                 // a long table set for guests who never came
+    for (const a of [52, 440]) { box(a, -110, 20, 110, '#b98a50'); box(a, -110, 6, 110, '#d8ac6c'); box(a - 5, -116, 30, 8, '#e0b878'); box(a - 5, -8, 30, 8, '#a27440'); for (let i = 0; i < 4; i++) disc(ctx, X(a + 10), y - 92 + i * 22, 4, 4, dim('#7d5128')); }
+    box(150, -26, 212, 6, '#a3713a'); for (const a of [158, 252, 346]) box(a, -20, 8, 20, '#7d5128'); for (let i = 0; i < 7; i++) { const a = 164 + i * 29; disc(ctx, X(a), y - 28, 8, 2, dim('#e8c888')); box(a + 9, -37, 4, 9, '#c79a40'); box(a + 7, -39, 8, 2.6, '#e8c45c'); }
+    for (let i = 0; i < 6; i++) { box(166 + i * 34, -14, 16, 3, '#96683a'); box(168 + i * 34, -11, 3, 11, '#7d5128'); box(177 + i * 34, -11, 3, 11, '#7d5128'); }
+  }
+  if (G.boss && !G.boss.gone) for (let i = 0; i < 7; i++) { const a = X(40 + i * 70 + hash2(i, 3) * 30), h = 40 + hash2(i, 5) * 70; ctx.strokeStyle = 'rgba(92,26,132,.34)'; ctx.lineWidth = 3 + hash2(i, 8) * 3; ctx.beginPath(); ctx.moveTo(a, y); ctx.bezierCurveTo(a + Math.sin(t + i) * 14, y - h * .4, a - 14, y - h * .7, a + Math.sin(t * .8 + i) * 18, y - h); ctx.stroke(); }      // the shadow has a hold of all of it
+}
 
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================
@@ -17765,6 +18147,7 @@ useItem = layered(useItem,
   useItem__pop);
 
 drawTiles = layered(drawTiles,
+  drawTiles__props,
   drawTiles__hollows);
 updatePlay = layered(updatePlay,
   updatePlay__hollows);

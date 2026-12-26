@@ -168,104 +168,9 @@ function tallWall(g, x, n, from) { for (let h = from || 1; h <= 14; h++) g.run(x
 
 function switchDoor(g, x, tall) { tallWall(g, x, 2, tall + 1); for (let h = 1; h <= tall; h++) g.run(x, h, 2, 'D'); }
 
-const GATE_SHAPES = {
-  /* for great jumpers, and for the giraffe's neck */
-  wall: [
-    [28, g => { g.hill(12, 2, 7); g.coins(17, 3, 3); }],
-    [32, g => { g.hill(10, 3, 3); g.hill(13, 4, 8); g.coins(14, 10, 2); g.coins(21, 3, 3); }],
-    [32, g => { g.run(12, 1, 10, '^'); g.plat(11, 7, 12); g.coins(13, 9, 8); }],
-    [38, g => { g.hill(10, 6, 6); g.hill(16, 8, 12); g.coins(11, 8, 3); g.coins(18, 13, 4); }],
-    [36, g => { g.plat(11, 6, 4); g.plat(17, 12, 4); g.hill(22, 2, 12); g.coins(12, 7, 2); g.coins(18, 13, 2); g.run(16, 1, 6, '^'); }],
-    [32, g => { g.hill(11, 2, 7); g.run(13, 1, 2, '^'); g.hill(15, 2, 7); g.coins(13, 9, 2); g.coins(20, 3, 3); }],
-    [40, g => { g.hill(10, 14, 7); g.run(16, 8, 2, '^'); g.hill(24, 3, 5); g.hill(27, 3, 3); g.coins(16, 10, 2); g.coins(19, 9, 3); }]
-  ],
-  dash: [
-    [36, g => { g.pit(12, 13); g.coins(15, 4, 3); }],
-    [36, g => { g.pit(12, 11); g.hill(23, 7, 2); g.coins(15, 5, 3); }],
-    [38, g => { g.hill(8, 4, 3); g.pit(12, 13); g.coins(15, 5, 3); }],
-    [44, g => { g.pit(10, 10); g.pit(23, 10); g.coins(13, 4, 3); g.coins(26, 4, 3); }],
-    [38, g => { g.pit(11, 14); g.plat(17, 8, 3); g.coins(14, 4, 2); g.coins(20, 4, 2); }],
-    [40, g => { g.hill(9, 2, 1); g.hill(11, 2, 2); g.pit(13, 12); g.hill(25, 2, 2); g.hill(27, 2, 1); g.coins(17, 5, 3); }]
-  ],
-  fly: [
-    [40, g => { g.pit(11, 17); g.coins(14, 5, 3); g.coins(21, 6, 3); }],
-    [40, g => { g.pit(11, 14); g.hill(25, 8, 4); g.coins(15, 6, 3); g.coins(20, 7, 3); }],
-    [32, g => { tallWall(g, 0, 0); g.hill(13, 3, 10); g.coins(13, 12, 3); g.coins(20, 4, 3); }],
-    [44, g => { g.pit(10, 22); g.plat(20, 3, 2); g.coins(14, 6, 3); g.coins(20, 4, 2); g.coins(26, 6, 3); }],
-    [42, g => { g.pit(10, 19); g.hill(19, 2, 2); g.coins(19, 4, 2); g.coins(13, 6, 3); g.coins(24, 6, 3); }],
-    [40, g => { g.hill(7, 4, 3); g.pit(11, 18); g.hill(29, 6, 2); g.coins(15, 6, 3); g.coins(22, 5, 3); }]
-  ],
-  climb: [
-    [30, g => { g.hill(12, 4, 10); g.coins(12, 12, 4); }],
-    [34, g => { g.hill(11, 4, 9); g.hill(15, 5, 13); g.coins(11, 11, 3); g.coins(16, 14, 3); }],
-    [38, g => { g.hill(10, 3, 9); g.run(13, 1, 7, '^'); g.hill(20, 3, 10); g.coins(10, 11, 3); g.coins(20, 12, 3); }],
-    [30, g => { g.hill(13, 2, 13); g.coins(12, 6, 1); g.coins(12, 10, 1); g.coins(19, 3, 3); }],
-    [40, g => { g.hill(11, 18, 9); g.run(19, 10, 3, '^'); g.coins(13, 11, 3); g.coins(23, 11, 3); }],
-    [34, g => { g.plat(9, 3, 3); g.hill(13, 3, 12); g.hill(16, 6, 6); g.coins(13, 13, 3); g.coins(17, 8, 4); }]
-  ],
-  /* the rest reach to the sky, so nothing can hop over them */
-  break: [
-    [30, g => { tallWall(g, 12, 3, 4); for (let h = 1; h <= 3; h++) g.run(12, h, 3, 'B'); g.coins(19, 3, 3); }],
-    [36, g => { tallWall(g, 11, 10, 4); for (let h = 1; h <= 3; h++) { g.run(11, h, 2, 'B'); g.run(19, h, 2, 'B'); } g.coins(14, 2, 4); }],
-    [38, g => { for (const x of [11, 18, 25]) { tallWall(g, x, 2, 4); for (let h = 1; h <= 3; h++) g.run(x, h, 2, 'B'); g.coins(x + 3, 2, 2); } }],
-    [34, g => { g.hill(9, 3, 2); g.hill(12, 10, 3); tallWall(g, 15, 3, 7); for (let h = 4; h <= 6; h++) g.run(15, h, 3, 'B'); g.coins(19, 5, 3); }],
-    [36, g => { tallWall(g, 10, 18, 4); for (let h = 1; h <= 3; h++) g.run(22, h, 3, 'B'); g.coins(13, 2, 6); g.put(18, 1, 'e'); }],
-    [34, g => { tallWall(g, 12, 3, 6); for (let h = 1; h <= 5; h++) g.run(12, h, 3, 'B'); g.plat(7, 3, 3); g.coins(7, 5, 3); g.coins(20, 2, 4); }]
-  ],
-  /* a crystal is never just standing by the road: it takes a climb, a drop, a jump shot or a clear line */
-  switch: [
-    /* on a high shelf beyond a bed of thorns: climb to its height first */
-    [40, g => { g.plat(8, 3, 3); g.plat(12, 5, 3); g.run(16, 1, 5, '^'); g.plat(21, 5, 3); g.put(22, 6, 'S'); switchDoor(g, 31, 3); g.coins(12, 7, 3); g.coins(35, 2, 3); }],
-    /* across a wide pit, behind a wall: only a shot in mid-jump clears the top */
-    [42, g => { g.hill(10, 3, 2); g.pit(13, 5); g.plat(14, 3, 2); g.hill(20, 1, 3); g.plat(23, 4, 3); g.put(24, 5, 'S'); g.put(22, 5, '#'); g.put(22, 4, '#'); switchDoor(g, 33, 3); g.coins(14, 5, 2); g.coins(37, 2, 3); }],
-    /* in a slot under the ceiling: line up with the gap */
-    [42, g => { g.plat(9, 3, 3); g.hill(13, 4, 5); for (let h = 8; h <= 14; h++) g.run(20, h, 6, '#'); g.put(24, 7, 'S'); g.run(20, 6, 6, '#'); g.run(20, 5, 6, '#'); g.coins(14, 7, 3); switchDoor(g, 33, 3); g.coins(37, 2, 3); }],
-    /* up a staircase and back over your shoulder */
-    [42, g => { g.put(11, 7, 'S'); g.plat(10, 6, 3); g.plat(15, 3, 3); g.plat(19, 5, 3); g.plat(23, 7, 3); g.run(14, 1, 9, '^'); g.coins(23, 9, 3); switchDoor(g, 33, 3); g.coins(37, 2, 3); }],
-    /* two of them: the first over a pit, the second on a high shelf */
-    [54, g => { g.hill(8, 3, 2); g.pit(11, 4); g.plat(17, 4, 3); g.put(18, 5, 'S'); switchDoor(g, 23, 3); g.plat(28, 3, 3); g.plat(32, 5, 3); g.run(28, 1, 8, '^'); for (let h = 8; h <= 14; h++) g.put(38, h, '#'); g.run(37, 5, 2, '#'); g.put(38, 6, 'S'); g.coins(32, 7, 3); switchDoor(g, 45, 3); g.coins(49, 2, 3); }],
-    /* sunk in a well beside the road: drop to the ledge, shoot, climb out */
-    [42, g => { g.hill(9, 2, 3); g.hill(11, 9, 6); for (const x of [14, 15, 16]) for (let h = 4; h <= 6; h++) g.put(x, h, ' '); g.put(17, 4, 'S'); g.coins(14, 5, 2); g.plat(21, 3, 2); switchDoor(g, 33, 3); g.coins(37, 2, 3); }]
-  ],
-  tunnel: [
-    [30, g => { tallWall(g, 11, 9, 2); g.coins(12, 1, 3); g.coins(23, 2, 3); }],
-    [36, g => { tallWall(g, 10, 5, 2); tallWall(g, 20, 6, 2); g.coins(16, 2, 3); g.coins(29, 2, 3); }],
-    [38, g => { tallWall(g, 12, 16, 2); g.coins(14, 1, 3); g.coins(20, 1, 3); }],
-    [34, g => { g.hill(9, 3, 2); g.hill(12, 12, 3); tallWall(g, 14, 9, 5); g.coins(16, 4, 4); g.coins(27, 2, 3); }],
-    [36, g => { tallWall(g, 11, 4, 2); tallWall(g, 15, 5, 4); tallWall(g, 20, 4, 2); g.coins(16, 2, 3); g.coins(27, 2, 3); }],
-    [32, g => { g.run(8, 1, 1, '^'); tallWall(g, 13, 8, 2); g.coins(14, 1, 6); g.coins(25, 3, 3); }]
-  ]
-};
-
-function swimRows(w, x0, lid, floor) {             // a flooded passage under a wall that reaches the sky
-  const rows = [];
-  for (let y = 0; y < 21; y++) {
-    let line = '';
-    for (let x = 0; x < w; x++) {
-      const inPool = x >= x0 && x < x0 + lid + 10, under = x >= x0 + 5 && x < x0 + 5 + lid;
-      const d = y - 11;
-      line += d < 0 ? (under ? '#' : ' ') : !inPool ? '#' : under && d < 7 ? '#' : d < floor ? '~' : '#';
-    }
-    rows.push(line);
-  }
-  const put = (x, y, c) => { rows[y] = rows[y].slice(0, x) + c + rows[y].slice(x + 1); };
-  put(2, 10, 'f'); put(w - 6, 10, 'f'); put(x0 + 3, 12, 'c'); put(x0 + lid + 6, 12, 'c');
-  for (let i = 1; i < lid; i += 3) put(x0 + 5 + i, 18, 'c');
-  return rows;
-}
-
-const SWIM_SHAPES = [[6, 10], [12, 10], [3, 10], [9, 9], [15, 10], [8, 10]];
-
-function gateChunk(type, n, animal, hard) {
-  if (type === 'swim') {
-    const lid = SWIM_SHAPES[n % SWIM_SHAPES.length][0];
-    const rows = swimRows(lid + 24, 7, lid, 10);
-    rows[10] = rows[10].slice(0, 5) + 'R' + rows[10].slice(6);
-    return { rows, ceiling: true, depth: 10 };
-  }
-  const list = GATE_SHAPES[type], [w, make] = list[n % list.length];
-  const rows = piece(w, g => { make(g); g.put(4, 1, 'R'); });
-  return { rows, ceiling: type === 'break' || type === 'switch' || type === 'tunnel' };
+function gateChunk(type, n, animal, hard) {             // the obstacles themselves are in 47-fresh-ground.js
+  if (type === 'swim') return { rows: freshSwim('swim' + n), ceiling: true, depth: 10 };
+  return { rows: freshGate(type, n), ceiling: type === 'break' || type === 'switch' || type === 'tunnel' };
 }
 
 function gateHint(type, animal) {
@@ -289,12 +194,12 @@ const SAVANNA_GATES = [                              // the giraffe is needed al
 
 const gatePlan = (b, l) => (b === 1 ? SAVANNA_GATES : GATE_PLAN)[l];
 
-function shapeNumber(b, l, s, k) {                   // count earlier gates of this kind, so shapes rotate
-  const type = BIOMES[b].gates[gatePlan(b, l)[s][k]][0];
-  let n = b;
+function shapeNumber(b, l, s, k) {                   // count the earlier gates of this kind, so no two in a kingdom share a number
+  const kind = (L, S, K) => K ? gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, -1)[0] : gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, S)[0], type = kind(l, s, k);
+  let n = b * 100 + b;
   for (let L = 0; L < 7; L++) for (let S = 0; S < 3; S++) for (let K = 0; K < gatePlan(b, L)[S].length; K++) {
     if (L === l && S === s && K === k) return n;
-    if (BIOMES[b].gates[gatePlan(b, L)[S][K]][0] === type) n++;
+    if (kind(L, S, K) === type) n++;
   }
   return n;
 }
@@ -508,7 +413,7 @@ function loadStage__saidOnce(previous, s, form, hp) {
   if (G.tutorial) return;
   G.level.hints = G.level.hints.filter(h => !(Save.told && Save.told['hint:' + h.text]));
   if (/possess it$/.test(G.bannerSub) && told('guardian')) G.bannerSub = 'Level guardian';
-  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of the ' + BIOMES[b].name;
+  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name;
   if (G.umbraFight && told('umbra-banner')) G.bannerSub = 'The final battle';
 }
 

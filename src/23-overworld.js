@@ -451,7 +451,7 @@ function drawLevelDetails(b, l) {
   ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(258, y + 7, 1, 38);
   disc(ctx, 280, y + 36, 14, 3, 'rgba(0,0,0,.4)');
   drawAnimal(levelKind(bi, l), 280, y + 37, l === 6 ? 1.3 : 1.15, true, G.time, open ? (done ? 'free' : 'evil') : 'shadow', false);
-  text(l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');
+  text(done ? guardOf(bi, l).name : l === 6 ? 'King' : 'Guardian', 280, y + 41, 6, '#c8bfe6', 'center');      // once you have met them, they have a name
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.14)';
   ctx.fillRect(298, y + 7, 1, 38); ctx.fillRect(388, y + 7, 1, 38);

@@ -4,31 +4,7 @@
    in a hollow that looks like solid ground until you step inside.
    ===================================================================== */
 
-/* [width, builder, hollow]. hollow = [first x, last x, lowest h, highest h, the x where you get in] */
-const NOOKS = {
-  seen: [
-    /* up a zigzag of ledges, higher than the road ever goes */
-    [24, g => { g.plat(5, 3, 3); g.plat(10, 6, 3); g.plat(5, 9, 3); g.plat(11, 11, 3); g.put(12, 12, '*'); g.coins(5, 4, 3); g.coins(10, 7, 2); }],
-    /* over the hill, then turn round and jump back */
-    [24, g => { g.hill(11, 2, 2); g.hill(13, 5, 4); g.plat(6, 7, 3); g.put(7, 8, '*'); g.coins(14, 6, 3); }],
-    /* on the roof: get up at the far end and come back across the thorns */
-    [28, g => { g.run(8, 5, 11, '#'); g.put(12, 6, '^'); g.put(15, 6, '^'); g.put(9, 6, '*'); g.hill(21, 2, 2); g.coins(10, 2, 4); }],
-    /* down a shaft in the middle of a crag */
-    [28, g => { g.plat(5, 3, 3); g.hill(9, 11, 6); for (const x of [13, 14, 15]) for (let h = 1; h <= 6; h++) g.put(x, h, ' '); g.put(15, 3, '='); g.put(13, 1, '*'); g.coins(10, 7, 2); g.coins(17, 7, 2); }]
-  ],
-  hidden: [
-    /* halfway up the far side of a crag, level with a small ledge */
-    [27, g => { g.plat(4, 3, 3); g.hill(9, 9, 6); for (let x = 11; x <= 17; x++) for (const h of [3, 4]) g.put(x, h, ' '); g.plat(19, 2, 3); g.put(12, 3, '*'); g.coins(14, 3, 3); g.coins(11, 8, 5); }, [11, 17, 3, 4, 17]],
-    /* inside a hill, from the side you have already passed */
-    [26, g => { g.hill(7, 2, 2); g.hill(9, 9, 4); for (let x = 11; x <= 17; x++) for (const h of [1, 2]) g.put(x, h, ' '); g.put(12, 1, '*'); g.coins(14, 1, 3); g.coins(11, 6, 4); }, [11, 17, 1, 2, 17]],
-    /* the cellar runs back the way you came */
-    [24, g => { for (const x of [15, 16]) for (let h = 0; h >= -2; h--) g.put(x, h, ' '); for (let x = 7; x <= 14; x++) for (const h of [-1, -2]) g.put(x, h, ' '); g.put(8, -2, '*'); g.coins(10, -2, 3); }, [7, 14, -2, -1, 14]],
-    /* a notch in a hilltop, with more to it than there seems */
-    [27, g => { g.plat(4, 3, 3); g.hill(8, 11, 6); for (const x of [15, 16]) for (const h of [4, 5, 6]) g.put(x, h, ' '); for (let x = 10; x <= 14; x++) for (const h of [4, 5]) g.put(x, h, ' '); g.put(11, 4, '*'); g.coins(13, 4, 2); g.coins(9, 7, 3); }, [10, 14, 4, 5, 14]]
-  ]
-};
 const hiddenStage = (b, l) => (b + l + 1) % 3;
-function nookFor(b, l, s) { return s === hiddenStage(b, l) ? NOOKS.hidden[(b * 3 + l) % 4] : NOOKS.seen[b + l + s === 0 ? 0 : (b * 7 + l * 2 + s) % 4]; }
 function addNook(st, b, l, s) {
   const [w, make, hollow] = nookFor(b, l, s), from = st.w; appendChunk(st, piece(w, make));
   if (hollow) (st.hollows = st.hollows || []).push({ x0: from + hollow[0], x1: from + hollow[1], y0: SURFACE - hollow[3], y1: SURFACE - hollow[2], door: from + hollow[4], in: hollow[4] === hollow[0] ? 1 : -1 });

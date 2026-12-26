@@ -37,7 +37,7 @@ class Boss {
     this.shots = 0;
     this.moves = king ? KING_MOVES[kind].moves : ['charge', 'leap'];
     this.shot = king ? KING_MOVES[kind].shot : null;
-    this.name = king ? BIOMES[G.biomeIndex].kingName : 'Possessed ' + ANIMALS[kind].name + ' Guardian';
+    this.name = king ? BIOMES[G.biomeIndex].kingName : guardOf(G.biomeIndex, G.levelIndex).name + ' the ' + ANIMALS[kind].name;
   }
   hittable() {
     return this.state !== 'dazed' && this.inv <= 0;

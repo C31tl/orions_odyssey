@@ -13,36 +13,6 @@ function drawLyra(x, feet, scale, flip) {
 }
 
 /* ---------- what people did: clues in the levels, and the whole story ---------- */
-function drawNet(x, y, w, h) {                  // a weighted hunting net
-  ctx.strokeStyle = 'rgba(214,196,150,.9)'; ctx.lineWidth = 1;
-  ctx.save(); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w / 2, y - h * 2, x + w, y); ctx.clip();
-  for (let i = -h * 2; i < w + h * 2; i += 6) {
-    ctx.beginPath(); ctx.moveTo(x + i, y - h); ctx.lineTo(x + i + h, y); ctx.moveTo(x + i + h, y - h); ctx.lineTo(x + i, y); ctx.stroke();
-  }
-  ctx.restore();
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w / 2, y - h * 2, x + w, y); ctx.stroke();
-  for (const px of [x, x + w]) disc(ctx, px, y - 1, 2, 2, '#77706a');
-}
-
-function drawStump(x, y) {
-  ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x - 7, y - 9, 14, 9);
-  ctx.fillRect(x - 10, y - 2, 4, 2); ctx.fillRect(x + 6, y - 2, 4, 2);
-  disc(ctx, x, y - 9, 7, 2.5, '#d2a76e'); disc(ctx, x, y - 9, 3, 1, '#a87c4a');
-}
-
-function drawFence(x, y, n) {
-  ctx.fillStyle = '#8a6a48';
-  for (let i = 0; i < n; i++) { const tall = i === 2 ? 6 : 15; poly(ctx, [[x + i * 9, y], [x + i * 9, y - tall], [x + i * 9 + 2, y - tall - 3], [x + i * 9 + 4, y - tall], [x + i * 9 + 4, y]], '#8a6a48'); }
-  ctx.fillRect(x, y - 10, n * 9 - 5, 2);
-}
-
-function drawCage(x, y) {                       // left open and empty
-  ctx.strokeStyle = '#8d8a94'; ctx.lineWidth = 1.5;
-  ctx.strokeRect(x - 10, y - 16, 20, 16);
-  for (let i = -5; i <= 5; i += 5) { ctx.beginPath(); ctx.moveTo(x + i, y - 16); ctx.lineTo(x + i, y); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(x + 10, y - 16); ctx.lineTo(x + 19, y - 9); ctx.lineTo(x + 19, y - 1); ctx.stroke();
-}
-
 const CLUE_LINES = ['Tree stumps. Someone cut these down.', 'An old hunting net. Who set it?', 'A fence across the animals\u2019 paths...', 'An empty cage, its door bent open.'];
 
 function levelClues() {                          // the further Orion goes, the more he finds

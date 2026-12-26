@@ -1,7 +1,7 @@
 /* =====================================================================
    TERRAIN  -  the ground between each level's own ideas.
    Every kingdom has five shapes of its own, each in three layouts (and a
-   mirror image), mixed with older shapes so no stretch is ever met twice.
+   layout met once), and the rest is drawn up per stage by 47-fresh-ground.js.
    Each entry: (v) => [width, build]. Heights are tiles above the ground.
    ===================================================================== */
 const mound = (g, x, n, h, ch) => { g.hill(x, n, h, ch); g.coins(x, h + 2, Math.min(n, 3)); };
@@ -164,36 +164,19 @@ const TERRAIN = [
   }]
 }];
 
-/* older shapes each land keeps; each appears once as built and once mirrored */
-const KEPT = [
-  ['rolling', 'stumps', 'canopy', 'ferries', 'fork', 'islands', 'valley', 'tunnel', 'crumble', 'hurdles', 'mesa'],
-  ['rolling', 'canopy', 'ruins', 'crumble', 'vents', 'stumps', 'fork', 'valley', 'islands', 'hurdles', 'pyramid'],
-  ['canopy', 'stones', 'tunnel', 'crumble', 'fork', 'beat', 'valley', 'ferries', 'stumps', 'hurdles', 'vines'],
-  ['glacier', 'islands', 'stones', 'belts', 'beat', 'icefall', 'ferries', 'valley', 'stumps', 'hurdles', 'springs'],
-  ['mirage', 'timers', 'valley', 'sands', 'crumble', 'rolling', 'vents', 'fork', 'belts', 'hurdles', 'tower']
-];
-
-/* 42 places a kingdom (7 levels x 3 stages x 2), easiest layouts first */
+/* 42 places a kingdom (7 levels x 3 stages x 2). The shapes above fill fifteen of them, one layout each and none twice;
+   the rest is drawn up fresh in 47-fresh-ground.js. Easier layouts come first. */
 const DECKS = TERRAIN.map((own, b) => {
-  const names = Object.keys(own), old = KEPT[b];
-  const fresh = v => names.map(k => ({ k, v: v % 3, own: true, flip: v === 3 }));
-  const kept = flip => old.map(k => ({ k, flip }));
-  const mix = (a, c) => { const out = []; for (let i = 0; i < Math.max(a.length, c.length); i++) { if (c[i]) out.push(c[i]); if (a[i]) out.push(a[i]); } return out; };
-  return [...mix(kept(false), fresh(0)), ...fresh(1), ...mix(kept(true), fresh(2)), ...fresh(3)];
+  const names = Object.keys(own), out = [];
+  for (let i = 0, k = 0; i < 42; i++) { const v = Math.floor(k / names.length); out.push(i % 14 % 3 === 1 && v < 3 ? { k: names[k++ % names.length], v, own: true } : { n: i - k }); }
+  return out;
 });
-
-/* shapes that only work left-to-right are never mirrored */
-const ONE_WAY_SHAPES = ['springs', 'vines', 'glacier', 'pyramid'];
-
-function mirrorRows(rows) { return rows.map(r => r.split('').reverse().map(c => c === '<' ? '>' : c === '>' ? '<' : c).join('')); }
 
 function terrainPick(b, l, s, j) { return b === 0 && l === 0 ? { k: OPENING[s * 2 + j] } : DECKS[b][l * 6 + s * 2 + j]; }
 
 function terrainRows(b, l, s, j, o) {
   const e = terrainPick(b, l, s, j);
-  const [w, make] = e.own ? TERRAIN[b][e.k](e.v) : SEG[e.k](o);
-  let rows = piece(w, make);
-  if (e.flip && !ONE_WAY_SHAPES.includes(e.k)) rows = mirrorRows(rows);
+  const rows = e.n !== undefined ? freshRows(b, e.n) : piece(...(e.own ? TERRAIN[b][e.k](e.v) : SEG[e.k](o)));
   if (b === 3) rows[PIECE_AIR - 1] = rows[PIECE_AIR - 1][0] + 'f' + rows[PIECE_AIR - 1].slice(2);   // a campfire at the start of each stretch
   return rows;
 }

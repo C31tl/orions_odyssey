@@ -367,7 +367,7 @@ function hitSwitch(tx, ty) {
     }
   }
   if (best >= 0) {
-    for (let x = best; x < best + 2; x++) {
+    for (let x = best; x < L.w && L.grid.some(r => r[x] === 'D'); x++) {        // the whole door, however thick
       for (let y = 0; y < ROWS; y++) {
         if (L.grid[y][x] === 'D') {
           L.grid[y][x] = ' ';

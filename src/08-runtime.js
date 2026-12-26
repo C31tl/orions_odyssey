@@ -378,7 +378,7 @@ function updatePlay(dt) {
   updateEffects(dt);
   if (G.finishTimer > 0) {
     G.finishTimer -= dt;
-    if (G.finishTimer <= 0) {
+    if (G.finishTimer <= 0 && !tellWhy()) {
       jumpTo('complete', ['title', 'gallery']);
     }
     return;

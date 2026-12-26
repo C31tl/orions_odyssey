@@ -168,20 +168,6 @@ function drawMaskItem(x, y, t) {
   fourPoint(x + 10, y - 9, 3 + Math.sin(t * 5), '#fff');
 }
 
-function drawCheckpoints(t) {
-  for (const k of G.checkpoints) {
-    ctx.fillStyle = '#3b2a22'; ctx.fillRect(k.x - 2, k.y - 30, 3, 30); ctx.fillRect(k.x - 2, k.y - 31, 11, 3);
-    const ly = k.y - 24 + (k.lit ? Math.sin(t * 2) : 0);
-    if (k.lit) {
-      const g = ctx.createRadialGradient(k.x + 8, ly, 2, k.x + 8, ly, 30);
-      g.addColorStop(0, 'rgba(255,220,130,.6)'); g.addColorStop(1, 'rgba(255,220,130,0)');
-      ctx.fillStyle = g; ctx.fillRect(k.x - 22, ly - 30, 60, 60);
-    }
-    ctx.fillStyle = '#2b2034'; ctx.fillRect(k.x + 4, ly - 6, 9, 12);
-    ctx.fillStyle = k.lit ? '#ffe08a' : '#7d86a8'; ctx.fillRect(k.x + 6, ly - 4, 5, 8);
-  }
-}
-
 /* hazards and helpers are drawn from the same materials as the land around them */
 function hazardLook(key) {
   return {

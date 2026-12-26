@@ -40,7 +40,7 @@ function nextBeat(c) {
   c.len = 0;
   for (const [id, m] of Object.entries(b.do || {})) {
     const a = c.actors[id];
-    for (const key of ['mode', 'flip', 'pose', 'a', 's', 'sy', 'emote', 'kind', 'spin']) if (m[key] !== undefined) a[key] = m[key];
+    for (const key of ['mode', 'flip', 'pose', 'a', 's', 'sy', 'emote', 'kind', 'spin', 'beast']) if (m[key] !== undefined) a[key] = m[key];
     if (m.emote) a.emoteAt = c.T;
     if (m.at) { a.x = m.at[0]; a.y = m.at[1]; }
     if (m.to) {
@@ -150,7 +150,7 @@ function drawActor(c, a) {
     const pose = a.hop ? 'jump' : a.moving ? walkPose(T * 17) : a.pose;
     drawSprite(orionSprites[pose] || orionSprites.idle, a.x, a.y, a.s, flip, sx, sy);
   } else if (ANIMALS[a.kind]) {
-    if (a.crown && isBeast(a.kind)) drawBeast(a.kind, a.x, a.y, a.flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, true, a.s / 4 * sx, sy / sx);
+    if ((a.crown || a.beast) && isBeast(a.kind)) drawBeast(a.kind, a.x, a.y, a.flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.s / (a.crown ? 4 : 2.6) * sx, sy / sx);
     else drawAnimal(a.kind, a.x, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap', sx, sy);
     if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
   } else if (a.kind === 'umbra') {
@@ -252,7 +252,7 @@ function drawFilm(c) {
   if (S.confetti) { const col = ['#ffe45c', '#ff6b8b', '#6ee7ff', '#9dff8a', '#e58bff']; for (let i = 0; i < 60; i++) { ctx.fillStyle = col[i % 5]; ctx.fillRect(hash2(i, 1) * W + Math.sin(c.T * 2 + i) * 10, (c.T * (25 + hash2(i, 2) * 40) + hash2(i, 3) * 220) % 220, 3, 3); } }
   for (const id of c.order) drawEmote(c, c.actors[id], (x, y) => [dx + 240 + jx + (x - c.cam.x) * c.cam.z, dy + 150 + jy + (y - c.cam.y) * c.cam.z]);
   if (b && b.flash && c.bt < .7) { ctx.fillStyle = 'rgba(255,250,225,' + (1 - c.bt / .7) + ')'; fillScreen(); }
-  if (b && b.memory) {                             // a remembered moment: warm and soft at the edges
+  if (b && b.memory === 2) { ctx.fillStyle = 'rgba(255,190,110,.12)'; fillScreen(); const v = ctx.createRadialGradient(W / 2, H / 2, 130, W / 2, H / 2, W * .66); v.addColorStop(0, 'rgba(60,24,40,0)'); v.addColorStop(1, 'rgba(60,24,40,.6)'); ctx.fillStyle = v; fillScreen(); } else if (b && b.memory) {                             // a remembered moment: warm and soft at the edges
     ctx.fillStyle = 'rgba(255,190,110,.22)'; fillScreen();
     const v = ctx.createRadialGradient(W / 2, H / 2, 90, W / 2, H / 2, W * .62); v.addColorStop(0, 'rgba(255,240,210,0)'); v.addColorStop(1, 'rgba(255,240,210,.85)'); ctx.fillStyle = v; fillScreen();
   }
@@ -268,7 +268,7 @@ function drawFilm(c) {
     ctx.restore();
   }
   if (b && b.say) {
-    const [who, line] = b.say, info = WHO[who] || ['#ffe9b0', null], q = easeOut(clamp(c.bt / .18, 0, 1));
+    const [who, line] = b.say, V = c.spec.voice && c.spec.voice.name === who ? c.spec.voice : null, inShadow = V && c.actors[V.id].mode === 'evil' && !b.memory, info = V ? [inShadow ? '#d884ff' : '#b9f29a', V.kind] : WHO[who] || ['#ffe9b0', null], q = easeOut(clamp(c.bt / .18, 0, 1));
     const narr = who === 'Narrator', f = fitLines(line, 10, narr ? 400 : 370), bw = Math.ceil(Math.max(f.w, narr ? 0 : 60)) + 34, bh = (narr ? 13 : 18) + f.rows.length * 14, bx = narr ? W / 2 - bw / 2 : 58, by = H - 58 + (1 - q) * 10;
     panel(bx, by, bw, bh, 'rgba(14,8,30,.94)', info[0]);
     if (!narr) {
@@ -277,8 +277,9 @@ function drawFilm(c) {
       if (who === 'Orion') drawSprite(orionSprites.idle, 32, by + 80, 3.4, false);
       else if (who === 'Umbra') drawUmbraBeast(32, by + 92, .95, { phase: 0, t: c.T, look: -1 });
       else if (who === 'Lyra') drawLyra(32, by + 52, 2.6, false);
+      else if (V) drawAnimal(V.kind, 32, by + 45, { giraffe: 2.4, elephant: 2.1, bird: 3 }[V.kind] || 2.5, false, c.T, inShadow ? 'evil' : 'free', false);
       ctx.restore();
-      panel(bx + 8, by - 9, 44, 13, info[0], info[0]); text(who, bx + 30, by - 7, 8, '#1a0e30', 'center', false);
+      const pw = Math.max(44, Math.ceil(wide(who, 8)) + 14); panel(bx + 8, by - 9, pw, 13, info[0], info[0]); text(who, bx + 8 + pw / 2, by - 7, 8, '#1a0e30', 'center', false);
     }
     let left = c.chars;                                    // typed out row by row, so words never jump
     f.rows.forEach((r, i) => { if (left > 0) text(r.slice(0, left), narr ? W / 2 - wide(r, 10) / 2 : bx + 12, by + (narr ? 7 : 11) + i * 14, 10, '#fff', 'left'); left -= r.length + 1; });
@@ -302,66 +303,7 @@ const NIGHT = paintedSet('#070b26', '#2b2a66', '#2f4a2b', '#1c2a1c', { stars: tr
 
 const VOID = paintedSet('#0b0214', '#3b0b52', '#5a2384', '#241234', { stars: '#c9a0ff' });
 
-/* ---------- guardians: one entrance for each way an animal moves ---------- */
-const GUARD_LINES = [
-  [['A rabbit, guarding the meadow gate?', 'Those eyes. That isn\u2019t you in there. Hold still, I\u2019ll help.'], ['Listen. The birds have stopped singing.', 'Come down here. I\u2019ll get your song back.'], ['Acorns everywhere, and not one of them buried.', 'You\u2019ve forgotten your winter. Let me help you remember.'], ['Juniper? ...No. Your ears are darker.', 'But you\u2019re a lynx. Maybe you saw her. First I have to wake you.'], ['You again, little one? Your whole warren is looking for you.', 'All right. Round two.'], ['The windmill has stopped turning. So has the birdsong.', 'Nearly there. Stay with me.']],
-  [['Easy. I only want to cross your plain.', 'Fast, then. So I\u2019ll have to be patient.'], ['A lion shouldn\u2019t look that lost.', 'Roar all you like. I\u2019m not leaving you like this.'], ['The herd ran right past you. They were calling.', 'They want you back. So do I.'], ['You can see over every storm. Did you see her pass?', 'You can\u2019t hear me yet. Soon.'], ['Those are old tusk marks. You were digging for water.', 'Let me take the shadow off you.'], ['Lightning, and you didn\u2019t even flinch.', 'That\u2019s the shadow. You\u2019re scared of storms. I know.']],
-  [['The pack is howling, and one voice is missing.', 'It\u2019s yours, isn\u2019t it?'], ['That tree had honey in it. You walked right past.', 'Now I know something is wrong.'], ['Those are her prints under your feet.', 'You were the last to see her. Wake up and tell me.'], ['You mind this canopy. You\u2019ve let the vines go.', 'Big fists. I\u2019ll be quick on mine.'], ['Nothing on the ground is safe from those eyes.', 'Good thing I jump.'], ['Again, old friend? The shadow doesn\u2019t give up.', 'Neither do I.']],
-  [['You\u2019re standing guard over an empty rookery.', 'Your family is waiting. Let\u2019s get you to them.'], ['No song tonight? The sky is waiting for you.', 'I\u2019ll help you find the tune.'], ['You\u2019re shivering. Polar bears don\u2019t shiver.', 'That cold isn\u2019t the ice. It\u2019s Umbra.'], ['She walked past here. You watched her, didn\u2019t you?', 'I\u2019ll ask again when your eyes are your own.'], ['Deep water, and you wouldn\u2019t come up for air.', 'Come on. Up you come.'], ['The palace doors are frozen open.', 'Last guard before the Emperor. Let me through, please.']],
-  [['Caravans used to stop for you.', 'Keep your water. I just want you back.'], ['You write poems in the sand. This one stops halfway.', 'Let\u2019s finish it.'], ['Her tracks go straight into your tunnel.', 'I have to get by. I\u2019m sorry.'], ['Even the sand is trying to swallow you.', 'Then take my hand. So to speak.'], ['These traps were built to catch your kind.', 'People did that. I know. Let me do something better.'], ['The last well before the tomb.', 'Almost, Juniper. Almost there.']]
-];
-
-function guardianFilm(b, l) {
-  const kind = G.boss.kind || BIOMES[b].animals[l % BIOMES[b].animals.length], a = ANIMALS[kind], [line1, line2] = GUARD_LINES[b][l], name = G.boss.name;
-  const beast = A('g', kind, 700, { s: 4.4, flip: true, mode: 'evil' });
-  const enter = {
-    flyer:   [{ at: [440, -30], to: [350, GROUND - 46], in: 1.1, pose: 'flap' }, { to: [350, GROUND], in: .5, hop: 0, slide: true }],
-    hopper:  [{ at: [520, GROUND], to: [420, GROUND], in: .5, hop: 90 }, { to: [345, GROUND], in: .5, hop: 60 }],
-    charger: [{ at: [600, GROUND], to: [300, GROUND], in: .7, flip: true }, { to: [350, GROUND], in: .4, hop: 14, face: false }],
-    slider:  [{ at: [600, GROUND], to: [330, GROUND], in: .8, slide: true, flip: true }, { to: [350, GROUND], in: .3, hop: 20, face: false }],
-    shooter: [{ at: [350, -40], to: [350, GROUND], in: .55, slide: true }, { to: [350, GROUND], in: .4, hop: 34 }],
-    walker:  [{ at: [540, GROUND], to: [395, GROUND], in: 1.3, flip: true }, { to: [350, GROUND], in: .7 }]
-  }[a.ai] || [{ at: [540, GROUND], to: [350, GROUND], in: 1.4 }, {}];
-  return {
-    set: levelSet(b, l, 'rgba(30,8,50,.22)'),
-    cast: [A('p', 'paws', 190, { s: 1 }), beast, A('o', 'orion', -30)],
-    beats: [
-      { cam: { x: 200, z: 1.15 }, camIn: .01, do: { o: { to: [120, GROUND], in: 1.1 } } },
-      { say: ['Orion', line1], cam: { x: 240, z: 1 }, do: { o: { pose: 'idle' } } },
-      { do: { g: enter[0] }, sfx: a.ai === 'flyer' ? 'flap' : 'whoosh', d: 1.5 },
-      { do: { g: enter[1], o: { emote: '!', to: [104, GROUND], in: .35, hop: 16, face: false } }, sfx: 'thump', shake: 4, d: 1 },
-      { cam: { x: 330, y: 158, z: 1.7 }, camIn: .5, do: { g: { to: [350, GROUND], in: .5, hop: 12, face: false } }, sfx: 'cry:' + kind, shake: 6, d: 1.3 },
-      { title: ['SHADOWED ' + a.name.toUpperCase(), 'Guardian of ' + BIOMES[b].levels[l]], cam: { x: 270, z: 1.12 }, d: 2.2 },
-      { say: ['Orion', line2], cam: { x: 240, z: 1 }, do: { o: { to: [135, GROUND], in: .4, flip: false } } }
-    ]
-  };
-}
-
-const KING_SCENES = {
-  rabbit:   ['Your Majesty? You used to open the spring festival.', 'You\u2019ll open it again. I promise.'],
-  lion:     ['The King who settled every quarrel on the plain.', 'You\u2019d hate seeing yourself like this. Let\u2019s end it.'],
-  bear:     ['Asleep on the throne? No. Your eyes are open.', 'Wake up properly, and then take that nap.'],
-  penguin:  ['Emperor. The whole rookery is waiting for your call.', 'They can wait a little longer. Not much.'],
-  scorpion: ['The last King. She passed you to reach him, didn\u2019t she?', 'Five kingdoms. Yours is the last one still in the dark.']
-};
-
-function kingFilm(kind) {
-  const b = BIOMES.findIndex(x => x.king === kind), lines = KING_SCENES[kind];
-  return {
-    set: levelSet(b, 6, 'rgba(40,6,66,.34)'),
-    cast: [A('g', kind, 352, { s: 6.4, flip: true, a: 0, mode: 'evil' }), A('c', 'crown', 368, { y: -40, s: 3.6, mode: 'none' }), A('o', 'orion', -30)],
-    beats: [
-      { cam: { x: 205, z: 1.15 }, camIn: .01, do: { o: { to: [112, GROUND], in: 1.3 } } },
-      { say: ['Orion', lines[0]], do: { o: { pose: 'idle' } } },
-      { cam: { x: 345, y: 140, z: 1.5 }, do: { g: { a: 1, at: [352, GROUND + 90], to: [352, GROUND], in: 1.1, slide: true } }, sfx: 'thump', shake: 5, d: 1.5 },
-      { do: { c: { at: [368, -40], to: [368, 96], in: .8, slide: true } }, sfx: 'whoosh', d: 1 },
-      { do: { g: { to: [352, GROUND], in: .55, hop: 26, face: false }, o: { emote: '!' } }, sfx: 'cry:' + kind, shake: 9, d: 1.4 },
-      { title: [G.boss ? G.boss.name.toUpperCase() : BIOMES[b].kingName.toUpperCase(), 'King of the ' + BIOMES[b].name], cam: { x: 265, z: 1.08 }, d: 2.3 },
-      { say: ['Orion', lines[1]], cam: { x: 240, z: 1 } }
-    ]
-  };
-}
-
+/* guardians and kings have a file of their own: 49-guardians.js */
 /* ---------- Juniper's trail: one find in every level ---------- */
 const CLUES = [
   [['paws', 'Small prints. The left forepaw has a nick in it. That\u2019s Juniper.'], ['tuft', 'Her winter coat. She always did shed all over my bed.'], ['paws', 'She stopped under this oak. She never could ignore a squirrel.'], ['claws', 'Claw marks, high up. She climbed here to look back.', 'back'], ['flower', 'She used to sleep in flowers like these. The prints circle it twice.'], ['bell', 'The bell from her collar. She came through the windmill field.'], ['collar', 'Her collar. She didn\u2019t lose this. She was pulling at it.']],
@@ -652,7 +594,8 @@ function updatePlay__story(previous, dt) {
   if (G.screen !== 'play' || G.cine || G.paused || G.tutorial || G.umbraFight || !G.level || !G.level.sig) return;
   const p = G.player, b = G.biomeIndex, l = G.levelIndex;
   if (!p.onGround || p.riding) return;
-  if (G.level.guardian && G.boss && !G.boss.king && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('intro:' + b + ':' + l, guardianFilm(b, l));
+  if (G.level.guardian && G.boss && !G.boss.king && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('meet:' + b + ':' + l, guardianFilm(b, l));
+  else if (G.level.king && G.boss && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('meet:' + b + ':6', kingFilm(G.boss.kind));
   else if (G.stageIndex === 1 && G.checkpoints.length && p.x > G.checkpoints[0].x - 4 && p.x < G.checkpoints[0].x + 90) playFilm('clue:' + b + ':' + l, clueFilm(b, l));
 }
 

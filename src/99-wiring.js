@@ -198,6 +198,7 @@ useItem = layered(useItem,
   useItem__pop);
 
 drawTiles = layered(drawTiles,
+  drawTiles__props,
   drawTiles__hollows);
 updatePlay = layered(updatePlay,
   updatePlay__hollows);

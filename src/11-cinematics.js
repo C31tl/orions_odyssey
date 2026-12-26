@@ -375,8 +375,8 @@ function drawScene() {
 function playOpeningScene() {
   if (G.tutorial) return;
   if (G.umbraFight) return;
-  if (G.boss && G.boss.king) playScene('king', null, { title: G.boss.name, line: KING_MOVES[G.boss.kind].title, kind: G.boss.kind });
-  else if (G.biome.key === 'ice') playScene('blizzard');
+  if (G.boss && G.boss.king) return;                       // a king is met at the door of his own hall
+  if (G.biome.key === 'ice') playScene('blizzard');
   else if (G.biome.key === 'desert') playScene('quicksand');
 }
 
