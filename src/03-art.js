@@ -631,7 +631,7 @@ function drawAnimal(kind, x, y, scale, flip, t, mode, moving, sx, sy) {
     return;
   }
   const frame = moving ? Math.floor(t * 7) % 2 : 0;
-  drawSprite(animalSprite(kind, frame, mode || 'free'), x, y, scale, flip, sx, sy);
+  drawSprite(turned(animalSprite(kind, frame, mode || 'free'), kind, TURN), x, y, scale, flip, sx, sy);
 }
 
 function drawCrown(x, y, s, t) {

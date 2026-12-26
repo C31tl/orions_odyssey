@@ -591,14 +591,14 @@ class Player {
         const pose = this.onGround ? (moving ? 'walk' : 'perch') : this.flapping || this.vy < -40 ? 'flap' : 'glide';
         const frame = this.flapping ? Math.floor((this.owlFlapPhase + 0.25) * 8) % 8 : undefined;
         drawOwl(cx, by, 1.25, q.flip, this.t, 'orion', pose, frame, scx, scy);
-      } else drawAnimal(this.form, cx, by, 1.25, q.flip, this.inWater ? (this.swim || 0) * .5 : this.t, 'orion', moving || this.climbing || this.inWater, scx, scy);
+      } else inTurn(q, () => drawAnimal(this.form, cx, by, 1.25, q.flip, this.inWater ? (this.swim || 0) * .5 : this.t, 'orion', moving || this.climbing || this.inWater, scx, scy));
       drawStar(cx, this.y - (this.form === 'owl' ? 11 : a.small || this.sliding ? 12 : 11), 3.5, this.t, '#ffcf4d');
     } else {
       let pose = 'idle'; const steps = strideOf(this);
       if (!this.onGround && !this.inWater) pose = 'jump';
       else if (this.inWater) pose = ['run1', 'jump', 'run2', 'jump'][Math.floor((this.swim || 0) * 2.6) % 4];     // kicking
       else if (moving) pose = walkPose(steps);
-      drawSprite(orionSprites[pose], cx + this.dir * 1, by, 1, q.flip, sx, sy);
+      drawSprite(orionNow(pose, q), cx + (q.view === 2 ? 0 : q.flip ? -1 : 1), by, 1, q.flip, sx, sy);
     }
     drawBeforePowers(this);
   }

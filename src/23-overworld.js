@@ -411,7 +411,7 @@ function drawMapOrion(t) {
   ctx.save();
   ctx.translate(x, y + 3 - lift - bob - 14);
   ctx.scale(size * Math.cos(spin), size);
-  drawSprite(orionSprites[pose], 0, 14, 1.45, map.face < 0);
+  const q = faceTurn('map', map.face < 0, t); drawSprite(orionNow(pose, q), 0, 14, 1.45, q.flip);
   ctx.restore();
 }
 
@@ -487,7 +487,7 @@ function drawGallery() {
     const roam = Math.sin(t * .8 + l * 2), ax = x + (king ? 34 : 24) + roam * 4, ay = y - (king ? 1 : 5);
     things.push({ y: ay, draw: () => {
       disc(ctx, ax, ay, king ? 14 : 9, 3, 'rgba(0,0,0,.25)');
-      drawAnimal(levelKind(bi, l), ax, ay + 1, king ? 2 : 1.35, Math.cos(t * .8 + l * 2) < 0, t + l, open ? (done ? 'free' : 'evil') : 'shadow', open && Math.abs(Math.cos(t * .8 + l * 2)) > .5);
+      const q = faceTurn('stop' + l, Math.cos(t * .8 + l * 2) < 0, t, 5); inTurn(q, () => drawAnimal(levelKind(bi, l), ax, ay + 1, king ? 2 : 1.35, q.flip, t + l, open ? (done ? 'free' : 'evil') : 'shadow', open && Math.abs(Math.cos(t * .8 + l * 2)) > .5));
       if (king && done) drawCrown(ax, ay - 34, 1.1, t);
     } });
   }

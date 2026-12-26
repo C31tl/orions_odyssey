@@ -81,7 +81,7 @@ function beastBox(kind, x, y, scale, flip, trim, mode) {
 function drawHero(kind, p, camX, t, moving, sy) {
   const x = p.x - (camX || 0), blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;
   const q = turnPose(p, 11, t); if (p.shade !== undefined) castFlat(kind, x, p.y, 1.25, q.flip, t, moving, p.shade);
-  if (!blink) leaning(x, p.y, q.lean, () => drawAnimal(kind, x, p.y, 1.25, q.flip, t, 'orion', moving, (1 + p.squash * .5) * q.w, (1 - p.squash * .5) * (sy || 1) * q.h));
+  if (!blink) leaning(x, p.y, q.lean, () => inTurn(q, () => drawAnimal(kind, x, p.y, 1.25, q.flip, t, 'orion', moving, 1 + p.squash * .5, (1 - p.squash * .5) * (sy || 1) * q.h)));
   drawStar(x, p.y - 27 * (sy || 1), 3.5, t, '#ffcf4d');
 }
 

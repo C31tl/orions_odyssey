@@ -17,6 +17,7 @@ function abilityFX(kind, x, y, dir, color, reach) {
   const f = { kind: 'art', move: kind, who, x, y, dir: dir || 1, color: color || '#fff59a', reach: reach || 24, age: 0, seed: Math.random() * 99 };
   f.life = who || kind === 'guard' ? fxLife(who, kind) : .36;
   if (who && kind === 'dash') { const p = owner; f.owner = fxOwner; f.ox = x - (p.x + p.w / 2); f.oy = y - (p.y + p.h / 2); f.trail = []; }
+  else if (who && owner && (kind === 'slash' || kind === 'roar' || kind === 'impact' && owner.form !== undefined && ANIMALS[who].attack === 'shot')) f.with = { o: owner, x: x - (owner.x + owner.w / 2), y: y - (owner.y + owner.h / 2), face: owner.dir, form: owner.form };      // a claw stroke belongs to the paw: it goes where the animal goes
   G.fx.push(f);
   if (G.fx.length > 90) G.fx.splice(0, G.fx.length - 90);
 }
@@ -217,12 +218,14 @@ function drawAttackArt() {
       if (p && (f.owner ? !p.dead && p.state !== 'dazed' : p.form === f.who) && f.age < f.life * .7) { f.trail.push([p.x + p.w / 2 - p.dir * 6, p.y + p.h / 2]); if (f.trail.length > 14) f.trail.shift(); }
       if (p) drawRush(f, q);
     } else {
+      const c = f.with; let dir = f.dir;
+      if (c && !c.o.dead && c.o.form === c.form) { const back = c.o.dir !== c.face ? -1 : 1; f.x = c.o.x + c.o.w / 2 + c.x * back; f.y = c.o.y + c.o.h / 2 + c.y; dir *= back; }
       ctx.translate(f.x, f.y);
       if (f.move === 'guard') drawGuard(f, q);
       else if (!f.who) drawHitSpark(f, q);
       else if (STRIKE_ART[f.who]) {
         const ring = f.who === 'lion' || f.who === 'hyena';
-        if (!ring) ctx.scale(f.dir, 1);
+        if (!ring) ctx.scale(dir, 1);
         STRIKE_ART[f.who](f, q);
       }
     }

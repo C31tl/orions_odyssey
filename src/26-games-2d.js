@@ -403,7 +403,7 @@ GAMES[2] = {
       if (f.warn > 0) { for (let k = 0; k < 3; k++) disc(ctx, f.x - 6 + k * 6, water - 1 - Math.abs(Math.sin(t * 14 + k)) * 4, 1.8, 1.8, f.kind === 'gold' ? '#fff0a0' : '#f0feff'); }
       else drawFish(f, t);
     }
-    if (g.hawk) drawAnimal('hawk', g.hawk.x, g.hawk.y + 8, 1.5, g.hawk.dir < 0, t * 2, 'evil', true);
+    if (g.hawk) { const q = turnPose(g.hawk, 7, t); inTurn(q, () => drawAnimal('hawk', g.hawk.x, g.hawk.y + 8, 1.5, q.flip, t * 2, 'evil', true)); }
     for (const q of g.flying) if (q.t > 0) drawFish({ kind: q.kind, x: lerp(q.x, q.tx, q.t), y: lerp(q.y, q.ty, q.t) - Math.sin(q.t * Math.PI) * 24, vx: q.tx - q.x || 1, vy: (q.t - .5) * 90 }, t);
     if (g.swipe > 0) { const r = this.paw(g), k = 1 - g.swipe / .32, cx = p.x, cy = p.y - 28; ctx.strokeStyle = g.frenzy > 0 ? '#ffb03a' : '#fff'; ctx.lineWidth = 3.5 - k * 2; for (const rr of [r.w - 18, r.w - 28]) { ctx.beginPath(); ctx.arc(cx, cy, rr, p.dir > 0 ? -1 + k * .5 : Math.PI - 1 + k * .5, p.dir > 0 ? .5 + k * .5 : Math.PI + .5 + k * .5); ctx.stroke(); } }
     if (g.stun > 0) for (let k = 0; k < 3; k++) fourPoint(p.x + Math.cos(t * 9 + k * 2.1) * 13, p.y - 36 + Math.sin(t * 9 + k * 2.1) * 4, 3, '#ffe45c');
@@ -621,7 +621,7 @@ GAMES[4] = {
     for (const o of g.foes) {
       if (o.born > 0 && o.kind === 'weed') { if (Math.floor(t * 8) % 2) text(o.x < 0 ? '! \u25b6' : '\u25c0 !', o.x < 0 ? 16 : v.w - 16, gy - 26, 11, '#ff5a2a', 'center'); continue; }
       if (o.born > 0) { if (Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) disc(ctx, o.x + k * 4, o.y - 2, 2, 2, '#f0d098'); continue; }
-      if (o.kind === 'scorp') castFlat('scorpion', o.x, o.y, 1.15, o.v < 0, t, true, gy), drawAnimal('scorpion', o.x, o.y, 1.15, o.v < 0, t, 'evil', true);
+      if (o.kind === 'scorp') castFlat('scorpion', o.x, o.y, 1.15, o.v < 0, t, true, gy), o.dir = o.v, inTurn(turnPose(o, 7, t), () => drawAnimal('scorpion', o.x, o.y, 1.15, turnPose(o, 7, t).flip, t, 'evil', true));
       else { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.x / 9); ctx.strokeStyle = '#7a5428'; ctx.lineWidth = 1.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 0, 9, 4 + k, k * .8, 0, TAU); ctx.stroke(); } ctx.restore(); }
     }
     const blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;

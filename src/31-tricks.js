@@ -15,6 +15,7 @@ function skyTrick(p) {
   if (!isBird(p.form) || p.inWater || p.climbing) return false;
   if (!p.onGround) {                                      // fold the wings and drop
     if (p.diving) return true;
+    if (p.form === 'bat') { sonicBeam(p); return true; }    // the bat does not dive: it sings straight down
     p.diving = true; p.flapping = false; p.attackCool = .3; Sound.play('whoosh'); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#d7f4ff');
     return true;
   }
@@ -43,7 +44,7 @@ function skyTrick(p) {
 
 /* press Jump in the middle of a dive and the speed turns into a climb, once per flight */
 function skyMoves(p, dt) {
-  p.trickCool = Math.max(0, (p.trickCool || 0) - dt);
+  p.trickCool = Math.max(0, (p.trickCool || 0) - dt); tickBeam(p, dt);
   if (p.ringAt && (p.ringAt.t += dt) > .5) p.ringAt = null;
   if (p.onGround || p.inWater) p.swooped = false;
   if (!(p.form in WINGS) || p.stun > 0) return;

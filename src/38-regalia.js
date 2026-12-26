@@ -51,13 +51,14 @@ function beastSprite(kind, frame, mode, king) {
   const run = x => { let best = [0, 0], s = -1; for (let y = 0; y <= H0; y++) { if (get(x, y)) { if (s < 0) s = y; } else if (s >= 0) { if (y - s > best[1]) best = [s, y - s]; s = -1; } } return best; };
   /* the crown of the head (ears and horns are too thin to count), and where the neck begins behind it */
   let crown = [W0 * .7, P], brow = W0 * .62; for (let y = P; y < H0 && crown[1] === P; y++) { let s = -1; for (let x = Math.floor(W0 * .5); x <= W0; x++) { if (get(x, y)) { if (s < 0) s = x; } else { if (s >= 0 && x - s >= k * 4.5) { crown = [(s + x) / 2, y || 1]; brow = s; break; } s = -1; } } }
+  if (kind === 'penguin') { crown = [P + 8 * k, P + k]; brow = P + 6 * k; }      // his head is up the middle, not out in front
   const put = (x, y, c) => { if (get(x, y) || c[1]) col[y * W0 + x] = c[0]; };
   if ((mode !== 'free' || king) && !['squirrel', 'monkey'].includes(kind)) {
     const neck = Math.min(P + bw * .8, brow - 1); let a = 0, b = -1, s0 = -1, was = null;                // the longest smooth stretch of back, between tail and neck
     for (let x = P + Math.round(bw * .06); x <= neck + 1; x++) { const [top, len] = run(x), ok = len > bh * .22 && x < neck, smooth = ok && was !== null && Math.abs(top - was) <= Math.max(k, bh * .07); if (!smooth) { if (s0 >= 0 && x - 1 - s0 > b - a) { a = s0; b = x - 1; } s0 = ok ? x : -1; } was = ok ? top : null; }
     if (b - a > bw * .62) a = b - Math.round(bw * .62);
     /* an animal that stands upright has no back to lay it on: it hangs from the shoulders, below the face */
-    let shoulder = 0; if (b - a < bw * .2) { shoulder = Math.round(crown[1] + (H0 - P - crown[1]) * .42); a = P; b = P + bw - 1; while (a < b && !get(a, shoulder + 2)) a++; while (b > a && !get(b, shoulder + 2)) b--; b = Math.round(a + (b - a) * .72); }
+    let shoulder = 0; if (b - a < bw * .2) { shoulder = Math.round(crown[1] + (H0 - P - crown[1]) * .42); a = P; b = P + bw - 1; while (a < b && !get(a, shoulder + 2)) a++; while (b > a && !get(b, shoulder + 2)) b--; b = Math.round(a + (b - a) * (kind === 'penguin' ? .36 : .72)); }
     const back = x => { const [top, len] = run(x), y = Math.max(top, shoulder); return [y, top + len - y]; };
     const evil = mode === 'evil';
     if (king) {                                            // a mantle of velvet, gold at the hem, white fur at the collar
@@ -97,7 +98,7 @@ function drawBeast(kind, cx, by, flip, t, mode, moving, king, s = 1, sy = 1) {
     }
   }
   ctx.save(); ctx.translate(Math.round(cx), Math.round(by)); ctx.scale(flip ? -u : u, u * sy); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(B.c, -B.c.width / 2, -(B.c.height - B.pad));
-  if (king) { crownArt = crownArt || rasterize(CROWN, Object.assign({}, ICON_PAL, { r: '#ff3b5c', b: '#38b6ff' })); ctx.drawImage(crownArt, Math.round(B.crown[0] - 9.5), Math.round(B.crown[1] - 8 + breath)); }
+  const art = turned(B.c, kind, TURN, king ? 3 : 2, B.pad); ctx.drawImage(art, -B.c.width / 2, -(B.c.height - B.pad));
+  if (king) { crownArt = crownArt || rasterize(CROWN, Object.assign({}, ICON_PAL, { r: '#ff3b5c', b: '#38b6ff' })); ctx.drawImage(crownArt, Math.round((art.crownAt ? art.crownAt(B.crown[0] + B.c.width / 2) - B.c.width / 2 : B.crown[0]) - 9.5), Math.round(B.crown[1] - 8 + breath)); }
   ctx.restore();
 }

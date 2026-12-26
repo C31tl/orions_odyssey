@@ -4,12 +4,12 @@ function isHard() { return difficulty() === 'hard'; }
 const lyraSprite = rasterize(ORION_TOP.concat(ORION_POSES.idle),
   Object.assign({}, ORION_COLORS, { y: '#d9ccff', r: '#5b2a86', t: '#7d6bb5', g: '#fff59a', p: '#4a3a6e', o: '#3b2a55', k: '#2b1b4a' }));
 
-function drawLyra(x, feet, scale, flip) {
-  const d = flip ? -1 : 1, u = scale;
+function drawLyra(x, feet, scale, flip, view = 0) {
+  const d = view === 2 ? 0 : flip ? -1 : 1, u = scale;     // face on, her hair falls straight down behind her
   ctx.fillStyle = '#bfaef0';                       // long hair falling behind
   ctx.fillRect(x - d * 7 * u - 1.5 * u, feet - 21 * u, 3 * u, 13 * u);
   ctx.fillRect(x - d * 5 * u - 1.5 * u, feet - 22 * u, 3 * u, 10 * u);
-  drawSprite(lyraSprite, x, feet, scale, flip);
+  drawSprite(turned(lyraSprite, 'orion', view), x, feet, scale, flip);
 }
 
 /* ---------- what people did: clues in the levels, and the whole story ---------- */

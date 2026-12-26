@@ -479,7 +479,7 @@ function updatePlay(dt) {
         if (e.hittable()) e.takeHit('attack', p.dir);
       } else if (e.inv <= 0) {
         const move = e.a && { melee: 'slash', kick: 'slash', roar: 'roar' }[e.a.attack];
-        if (p.inv <= 0 && move) enemyFX(e, move, e.x + e.w / 2 + e.dir * e.w / 2, e.y + e.h * .5, e.dir, '#171126', e.a.reach || 24);
+        if (p.inv <= 0 && move && !e.strike) enemyFX(e, move, e.x + e.w / 2 + e.dir * e.w / 2, e.y + e.h * .5, e.dir, '#171126', e.a.reach || 24);
         p.hurt(e.x);
       }
     }

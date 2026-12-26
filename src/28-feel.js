@@ -283,7 +283,7 @@ function Player_draw__feel(previous) {
     ctx.save(); ctx.translate(cx + ox, by); ctx.scale(sx, sy); ctx.translate(-cx, -by);
     previous.call(this); ctx.restore();
   } else previous.call(this);
-  drawMeters(this); drawPowerBars(this); drawSkyRing(this);
+  drawBeamOf(this); drawMeters(this); drawPowerBars(this); drawSkyRing(this);
   if (this.pound && this.diving) for (const k of [-1, 1]) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(cx + k * 9, by - 34, 1.5, 14); }
 }
 
@@ -319,13 +319,60 @@ function drawHaze(b) {
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
 
-/* ---------- turning round: brake and lean, narrow through the middle, open out the other way ---------- */
+/* ---------- turning round: the head looks back first, the body swings after it, and nothing is ever thinner than it is ---------- */
+/* Four drawings, not a squeeze: 1 looking over the shoulder, 2 face on, 3 three-quarters, then side on again. */
+let TURN = 0;                                              // the drawing drawAnimal, drawBeast and orionNow should use just now
 function turnPose(o, speed = 11, now = G.time) {
   const want = o.dir < 0 ? -1 : 1, gap = now - o.turnT;
   if (o.turnF === undefined || !(gap >= 0) || gap > .25) o.turnF = want; else o.turnF = approach(o.turnF, want, gap * speed);
   o.turnT = now;
-  const f = o.turnF, k = 1 - Math.abs(f), going = f !== want;
-  return { flip: f === 0 ? want < 0 : f < 0, w: 1 - k * .52, h: 1 - Math.sin(Math.min(1, k * 1.2) * Math.PI) * .07, lean: going ? -want * k * .13 : 0 };
+  const u = (1 + o.turnF * want) / 2, view = u >= .999 ? 0 : u < .34 ? 1 : u < .66 ? 2 : 3, dip = Math.sin(u * Math.PI);
+  return { flip: view === 1 ? want > 0 : want < 0, view, w: 1, h: 1 - dip * .035, lean: -want * dip * .035 };
 }
+function inTurn(q, fn) { const was = TURN; TURN = q.view || 0; fn(); TURN = was; }
+/* for things that only know which way they face, not how long ago they turned */
+const facers = {};
+function faceTurn(name, left, now = G.time, speed = 9) { const o = facers[name] || (facers[name] = {}); o.dir = left ? -1 : 1; return turnPose(o, speed, now); }
+
+/* the head of each animal, in the cells of its drawing: first column, last row (and first row, if something else is above it). Everything else is body. */
+const HEADS = { goldsheep: [10, 6], rabbit: [8, 8], bird: [6, 6], squirrel: [7, 8], lynx: [8, 9], cheetah: [9, 8], lion: [7, 9], elephant: [8, 11, 0, 10], giraffe: [9, 8], wolf: [8, 8], bear: [7, 9], monkey: [5, 8], gorilla: [5, 5], hawk: [6, 6], penguin: [4, 5], seal: [7, 9], polarbear: [7, 9], camel: [10, 8], scorpion: [9, 11, 6], snake: [9, 10], fox: [8, 7], hedgehog: [10, 10], hyena: [7, 7] };
+const turnedArt = new WeakMap(), SWING = { 1: [.95, .1, 0], 2: [.7, 1, 1], 3: [.87, .5, .5] };      // how foreshortened the body is, how far it has swung in, and how far the head has
+function turned(spr, kind, view, k = 1, pad = 0) {
+  const head = HEADS[kind]; if (!view || kind !== 'orion' && !head) return spr;
+  let set = turnedArt.get(spr); if (!set) turnedArt.set(spr, set = {}); if (set[view]) return set[view];
+  const W0 = spr.width, H0 = spr.height, out = document.createElement('canvas'); out.width = W0; out.height = H0; const g = out.getContext('2d'); g.imageSmoothingEnabled = false;
+  if (kind === 'orion') {                                  // shoulders stay as broad as ever; it is the face and the cape that come round
+    const top = 10, slide = [0, 0, -1, 0][view];
+    g.drawImage(spr, 0, top, W0, H0 - top, 0, top, W0, H0 - top);
+    if (view === 2) { g.clearRect(0, top, 2, 8); g.save(); g.translate(14, 0); g.scale(-1, 1); g.drawImage(spr, 1, top, 2, 7, 1, top, 2, 7); g.restore(); g.drawImage(spr, 3, top, 9, 8, 3, top, 9, 8); } else if (view === 3) g.clearRect(0, top + 1, 2, 8);
+    g.save(); if (view === 1) { g.translate(W0, 0); g.scale(-1, 1); } g.drawImage(spr, 0, 0, W0, top, slide, 0, W0, top); g.restore();
+    return (set[view] = out);
+  }
+  const [h0, hy, h1 = 0, trunk = 0] = head, X = pad + h0 * k, Y = pad + (hy + 1) * k + (k > 1 ? 1 : 0), top = h1 ? pad + h1 * k - (k > 1 ? 1 : 0) : 0, src = spr.getContext('2d').getImageData(0, 0, W0, H0), px = src.data, on = (x, y) => px[(y * W0 + x) * 4 + 3] > 20;
+  let nose = X; for (let y = top; y < Y; y++) for (let x = X; x < W0; x++) if (on(x, y) && x > nose) nose = x;
+  const hw = nose - X + 1, body = document.createElement('canvas'); body.width = W0; body.height = H0; const d = new ImageData(new Uint8ClampedArray(px), W0, H0), q = d.data, legs = pad + 13 * k;
+  const dark = (x, y) => px[(y * W0 + x) * 4] + px[(y * W0 + x) * 4 + 1] + px[(y * W0 + x) * 4 + 2] < 130;
+  for (let y = top; y < Y; y++) for (let x = X; x < W0; x++) q[(y * W0 + x) * 4 + 3] = 0;
+  if (trunk) for (let y = Y; y < pad + (hy + 2) * k; y++) for (let x = pad + trunk * k + (k > 1 ? 1 : 0); x < W0; x++) q[(y * W0 + x) * 4 + 3] = 0;
+  if (h1) for (let y = top - k; y < top; y++) for (let x = pad + (h0 + 2) * k; x < W0; x++) q[(y * W0 + x) * 4 + 3] = 0;
+  if (k > 1) for (let y = top; y < Y; y++) { let x = X - 1; while (x > X - 4 && on(x, y) && dark(x, y)) x--; if (!on(x, y)) for (x++; x < X; x++) q[(y * W0 + x) * 4 + 3] = 0; }      // a scrap of the neck's own outline
+  for (let y = Y - 1; y > top; y--) if (on(X - 1, y) && !(k > 1 && dark(X - 1, y))) for (let x = X; x < Math.min(W0, X + 5 * k); x++) if (q[((y + 1) * W0 + x) * 4 + 3] > 20) for (let c = 0; c < 4; c++) q[(y * W0 + x) * 4 + c] = q[(y * W0 + X - 1) * 4 + c];      // chest and neck, where the head was hiding them
+  body.getContext('2d').putImageData(d, 0, 0);
+  let a = W0, b = 0; for (let y = pad; y < legs; y++) for (let x = 0; x < W0; x++) if (q[(y * W0 + x) * 4 + 3] > 20) { a = Math.min(a, x); b = Math.max(b, x + 1); }
+  const [thin, swung, led] = SWING[view], bw = b - a, nw = Math.round(Math.max(Math.min(bw, 9 * k), bw * thin)), mid0 = (a + b) / 2, mid1 = lerp(mid0, W0 / 2, swung), left = Math.round(mid1 - nw / 2);
+  const legRow = legs + k < H0 ? legs + Math.floor(k / 2) : -1;
+  if (legRow > 0) for (let x = 0, s = -1; x <= W0; x++) { const f = x < W0 && [0, k, 2 * k].some(dy => legRow + dy < H0 && q[((legRow + dy) * W0 + x) * 4 + 3] > 20); if (f && s < 0) s = x; if (!f && s >= 0) { const n = x - s, c = (s + n / 2 - mid0) * (nw / bw) + mid1; g.drawImage(body, s, legs, n, H0 - legs, Math.round(c - n / 2), legs, n, H0 - legs); s = -1; } }
+  g.drawImage(body, a, 0, bw, legs, left, 0, nw, legs);
+  const home = view === 1 ? X - 2 * k : Math.round(lerp(X, W0 / 2 - hw / 2, led));
+  g.save(); if (view === 1) { g.translate(home + hw, 0); g.scale(-1, 1); } else g.translate(home, 0); g.drawImage(spr, X, top, hw, Y - top, 0, top, hw, Y - top); g.restore();
+  if (k > 1) {                                             // the big ones are inked: close the line wherever a seam has opened it
+    const im = g.getImageData(0, 0, W0, H0), z = im.data, was = z.slice(), op = (x, y) => x >= 0 && y >= 0 && x < W0 && y < H0 && was[(y * W0 + x) * 4 + 3] > 20, lit = (x, y) => op(x, y) && was[(y * W0 + x) * 4] + was[(y * W0 + x) * 4 + 1] + was[(y * W0 + x) * 4 + 2] >= 130;
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) if (!op(x, y) && (lit(x - 1, y) || lit(x + 1, y) || lit(x, y - 1) || lit(x, y + 1))) { const i = (y * W0 + x) * 4; z[i] = 26; z[i + 1] = 16; z[i + 2] = 28; z[i + 3] = 255; }
+    g.putImageData(im, 0, 0);
+  }
+  out.crownAt = x => view === 1 ? home + hw - (x - X) : home + (x - X);
+  return (set[view] = out);
+}
+const orionNow = (pose, q) => turned(orionSprites[pose] || orionSprites.idle, 'orion', q.view);
 /* draw something mid-turn: it leans from its feet */
 function leaning(cx, by, lean, fn) { ctx.save(); ctx.translate(cx, by); ctx.rotate(lean); ctx.translate(-cx, -by); fn(); ctx.restore(); }

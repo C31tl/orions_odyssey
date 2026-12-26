@@ -124,6 +124,7 @@ function burst(x, y, color, n, power) {
 }
 
 function floatText(x, y, str, color) {
+  for (let i = 0; i < 4 && G.floats.some(f => f.life > .6 && Math.abs(f.x - x) < 60 && Math.abs(f.y - y) < 11); i++) y -= 12;      // never one on top of another
   G.floats.push({ x, y, str, color: color || '#fff', life: 1.1 });
 }
 
@@ -358,7 +359,7 @@ function hitSwitch(tx, ty) {
     return;
   }
   L.switchesOn.push([tx, ty]);
-  L.grid[ty][tx] = '#';
+  crystalBreaks(L, tx, ty);
   let best = -1;
   for (let x = tx; x < L.w; x++) {
     if (L.grid.some(r => r[x] === 'D')) {
@@ -492,7 +493,7 @@ class Enemy {
     if (!nearby) {
       if (this.a.ai === 'flyer') {
         this.x = clamp(this.x, this.hx - 72, this.hx + 72);
-        this.y = this.hy - 34 + Math.sin(this.t * 1.5) * 12;
+        this.y = this.hy - 44 + Math.sin(this.t * 1.5) * 12;
         if (boxHitsSolid(this.x, this.y, this.w, this.h)) this.y = this.hy - 24;
         return;
       }
@@ -518,7 +519,7 @@ class Enemy {
         this.x = oldX;
         this.turn(-this.dir);
       }
-      this.y = this.hy - 34 + Math.sin(this.t * 2.2) * 20;
+      this.y = this.hy - 44 + Math.sin(this.t * 2.2) * 12;
       if (boxHitsSolid(this.x, this.y, this.w, this.h)) this.y = oldY;
       return;
     }
@@ -614,7 +615,7 @@ class Enemy {
     const dazed = this.state === 'dazed';
     if (dazed && this.daze < 1.5 && Math.floor(this.t * 10) % 2) ctx.globalAlpha = 0.55;
     const q = turnPose(this, 7);
-    leaning(cx, by, q.lean, () => drawAnimal(this.kind, cx, by, 1.25, q.flip, this.t, dazed ? 'free' : 'evil', !dazed && !(this.rest > 0), q.w, (dazed ? 0.82 : 1) * q.h));
+    leaning(cx, by, q.lean, () => inTurn(q, () => drawAnimal(this.kind, cx, by, 1.25, q.flip, this.t, dazed ? 'free' : 'evil', !dazed && !(this.rest > 0), q.w, (dazed ? 0.82 : 1) * q.h)));
     ctx.globalAlpha = 1;
     if (dazed) {
       for (let i = 0; i < 3; i++) {

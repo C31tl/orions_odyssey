@@ -171,7 +171,10 @@ Player.prototype.attack = layered(Player.prototype.attack,
 Player.prototype.draw = layered(Player.prototype.draw,
   Player_draw__feel);
 Enemy.prototype.draw = layered(Enemy.prototype.draw,
-  Enemy_draw__warning);
+  Enemy_draw__warning,
+  Enemy_draw__strikes);
+Enemy.prototype.update = layered(Enemy.prototype.update,
+  Enemy_update__strikes);
 updatePlay = layered(updatePlay,
   updatePlay__fallen);
 drawHUD = layered(drawHUD,

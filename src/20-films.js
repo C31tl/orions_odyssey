@@ -148,14 +148,14 @@ function drawActor(c, a) {
   a.dir = a.flip ? -1 : 1; const q = turnPose(a, 9, T), flip = q.flip; sx *= q.w; sy *= q.h;
   if (a.kind === 'orion') {
     const pose = a.hop ? 'jump' : a.moving ? walkPose(T * 17) : a.pose;
-    drawSprite(orionSprites[pose] || orionSprites.idle, a.x, a.y, a.s, flip, sx, sy);
+    drawSprite(orionNow(pose, q), a.x, a.y, a.s, flip, sx, sy);
   } else if (ANIMALS[a.kind]) {
-    if ((a.crown || a.beast) && isBeast(a.kind)) drawBeast(a.kind, a.x, a.y, a.flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.s / (a.crown ? 4 : 2.6) * sx, sy / sx);
-    else drawAnimal(a.kind, a.x, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap', sx, sy);
+    if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x, a.y, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.s / (a.crown ? 4 : 2.6) * sx, sy / sx));
+    else inTurn(q, () => drawAnimal(a.kind, a.x, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap', sx, sy));
     if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
   } else if (a.kind === 'umbra') {
     drawUmbraBeast(a.x, a.y + Math.sin(T * 1.8) * 2.5 - 2, a.s * .72, { phase: a.phase || 0, t: T, look: -1, roar: a.pose === 'roar' ? Math.abs(Math.sin(T * 9)) * .6 : 0 });
-  } else if (a.kind === 'lyra') drawLyra(a.x, a.y - (a.moving ? Math.abs(Math.sin(T * 10)) * 3 : 0), a.s * (sy > .9 ? 1 : sy), a.flip);
+  } else if (a.kind === 'lyra') drawLyra(a.x, a.y - (a.moving ? Math.abs(Math.sin(T * 10)) * 3 : 0), a.s * (sy > .9 ? 1 : sy), flip, q.view);
   else drawProp(a, T);
   ctx.restore();
 }

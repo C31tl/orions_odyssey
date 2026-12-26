@@ -46,14 +46,14 @@ const FEATURE = {
   gallery(g, x, r, d) { const n = r.i(8, 13), h = r.i(4, 5); ledge(g, x, 2, 2); g.plat(x + 4, h, n); g.coins(x + 5, h + 1, n - 2, r.i(1, 2)); for (let i = x + 6; i < x + n + 1; i += r.i(5, 7)) if (r.p(.35 + d * .5)) g.run(i, 1, 2, '^'); else foes(g, i); return n + 5; },
   fork(g, x, r, d) { const n = r.i(10, 14); g.pit(x, n); footholds(g, x, n, r, { hi: 2 }); ledge(g, x - 1, 3, 2); g.plat(x + 3, 6, n - 5); g.coins(x + 4, 7, n - 7); return n; },
   thornbed(g, x, r, d) { const n = r.i(7, 11 + Math.round(d * 3)); g.run(x, 1, n, '^'); ledge(g, x - 1, 3, 3); footholds(g, x + 2, n - 2, r, { from: 3, lo: 3, hi: 5 }); return n; },
-  tors(g, x, r, d) { let cx = x; const k = r.i(2, 3); for (let i = 0; i < k; i++) { g.hill(cx, r.i(1, 2), r.i(1, 3)); g.coins(cx, 5, 1); cx += r.i(4, 6); if (i < k - 1 && r.p(.3 + d * .4)) g.put(cx - 2, 1, '^'); } return cx - x - 2; },
+  tors(g, x, r, d) { let cx = x; const k = r.i(2, 3); for (let i = 0; i < k; i++) { g.hill(cx, r.i(2, 3), r.i(1, 3)); g.coins(cx, 5, 1); cx += r.i(4, 6); if (i < k - 1 && r.p(.3 + d * .4)) g.put(cx - 2, 1, '^'); } return cx - x - 2; },
   /* grasslands */
   bounce(g, x, r, d) { const h = r.i(6, 7), n = r.i(3, 6); g.put(x, 1, 'j'); mound(g, x + r.i(2, 3), n, h); g.coins(x, 5, 1); return n + 4; },
   lilies(g, x, r, d) { const n = r.i(9, 14); g.pool(x, n); footholds(g, x, n, r, { hi: 3, max: 3, ch: i => d > .4 && i % 2 ? '%' : '=' }); return n; },
   terrace(g, x, r, d) { const up = r.p(.5), k = r.i(3, 4), n = r.i(2, 4), rise = r.i(1, 2); let cx = x; for (let i = 0; i < k; i++) { const h = 1 + (up ? i : k - 1 - i) * rise; if (!up && !i && h > 3) { ledge(g, cx, 3, 2); cx += 3; } g.hill(cx, n, h); g.coins(cx, h + 1, i % 2 ? n : 0); cx += n; } return cx - x; },
   /* savanna */
   thermals(g, x, r, d) { const n = r.i(8, 11), u = r.i(3, 4), at = x + ((n - u) >> 1); g.pit(x, n); for (let h = -1; h <= 8; h++) g.run(at, h, u, 'u'); g.coins(at, 7, u); if (r.p(.5)) ledge(g, at + u + 1, 6, 3); return n; },
-  ramparts(g, x, r, d) { const n = r.i(10, 14), h = r.i(2, 3); g.hill(x, n, h); for (let i = r.i(2, 3); i < n - 2; i += r.i(3, 5)) { if (r.p(.3 + d * .3)) g.put(x + i, h + 1, '^'); else g.hill(x + i, 1, h + r.i(1, 2)); g.coins(x + i + 1, h + 2, 1); } foes(g, x + n - 2 + 3); return n + 2; },
+  ramparts(g, x, r, d) { const n = r.i(10, 14), h = r.i(2, 3); g.hill(x, n, h); for (let i = r.i(2, 3); i < n - 3; i += r.i(4, 6)) { if (r.p(.3 + d * .3)) g.put(x + i, h + 1, '^'); else g.hill(x + i, 2, h + r.i(1, 2)); g.coins(x + i + 1, h + 2, 1); } foes(g, x + n - 2 + 3); return n + 2; },
   kopje(g, x, r, d) { const a = r.i(2, 3), b = a + r.i(1, 2), c = r.i(1, 3); g.hill(x, 2, a); mound(g, x + 2, r.i(3, 5), b); g.hill(x + 7, 2, c); g.pit(x + 9, r.i(2, 3)); return 12; },
   /* forest */
   vines(g, x, r, d) { const h = r.i(6, 9), n = r.i(3, 5); for (let k = 1; k <= h + 1; k++) g.put(x, k, 'v'); mound(g, x + 1, n, h); g.coins(x, 4, 1); if (r.p(.6)) ledge(g, x + n + 3, r.i(3, 5), 3); return n + 6; },
@@ -68,7 +68,7 @@ const FEATURE = {
   /* desert */
   sinks(g, x, r, d) { const n = r.i(8, 13); g.pool(x, n, 'q'); footholds(g, x, n, r, { hi: 3 }); return n; },
   mirages(g, x, r, d) { const k = r.i(2, 4), odd = r.i(0, 1); let h = r.i(1, 2); g.pool(x, k * 5 + 1, 'q'); for (let i = 0; i < k; i++) { ledge(g, x + 1 + i * 5, h, 3, (i + odd) % 2 ? 'm' : '='); h = clamp(h + r.of([-1, 1, 1]), 1, 4); } return k * 5 + 1; },
-  darttiles(g, x, r, d) { let cx = x; for (let i = r.i(2, 3); i > 0; i--) { g.run(cx, 1, 2, 'T'); g.coins(cx, 3, 2); cx += r.i(5, 7); if (r.p(.4) && i > 1) g.hill(cx - 3, 1, r.i(1, 2)); } return cx - x - 3; },
+  darttiles(g, x, r, d) { let cx = x; for (let i = r.i(2, 3); i > 0; i--) { g.run(cx, 1, 2, 'T'); g.coins(cx, 3, 2); cx += r.i(5, 7); if (r.p(.4) && i > 1) g.hill(cx - 3, 2, r.i(1, 2)); } return cx - x - 3; },
   ziggurat(g, x, r, d) { const k = r.i(2, 4), s = r.i(1, 2), top = r.i(2, 5); for (let i = 0; i < k; i++) g.hill(x + i * s, top + (k - 1 - i) * s * 2, i + 1); g.coins(x + (k - 1) * s, k + 2, Math.min(top, 4)); return top + (k - 1) * s * 2; }
 };
 
@@ -106,7 +106,7 @@ function porch(g, x, n, r, low) {                           // always easy going
   if (n < 3) return;
   const kind = low ? r.of([0, 2, 4, 5]) : r.i(0, 6);   // before a tall wall nothing may serve as a step up
   if (kind === 0) g.hill(x, n - 1, 1); else if (kind === 1) { g.hill(x + 1, n - 1, 1); g.hill(x + 2, Math.max(1, n - 3), 2); } else if (kind === 2) { g.run(x + 1, 0, n - 2, ' '); g.coins(x + 1, 0, n - 2); }
-  else if (kind === 3) ledge(g, x, 3, Math.min(n, 4)); else if (kind === 4) { g.hill(x, 1, 1); g.hill(x + n - 1, 1, 1); g.coins(x + 1, 2, n - 2); } else if (kind === 5) g.coins(x, r.i(2, 3), n); else { g.hill(x + 1, 1, 2); g.coins(x + 1, 4, 1); }
+  else if (kind === 3) ledge(g, x, 3, Math.min(n, 4)); else if (kind === 4) { g.hill(x, 2, 1); if (n > 4) g.hill(x + n - 2, 2, 1); g.coins(x + 1, 2, n - 2); } else if (kind === 5) g.coins(x, r.i(2, 3), n); else { g.hill(x + 1, 2, 2); g.coins(x + 1, 4, 1); }
 }
 const crystal = (g, x, h) => g.put(x, h, 'S');
 
@@ -166,13 +166,13 @@ const GATE_CORES = {
     /* on a high shelf beyond a bed of thorns: climb to its height first */
     (g, x, r) => { const a = r.i(2, 4), t = r.i(4, 6), h = r.i(4, 5); g.plat(x, h - 2, a); g.plat(x + a + 1, h, 3); g.run(x + a + 4, 1, t, '^'); g.plat(x + a + t + 4, h, 3); crystal(g, x + a + t + 5, h + 1); g.coins(x + a + 1, h + 2, 3); const D = x + a + t + 9 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
     /* across a wide pit, behind a wall: only a shot in mid-jump clears the top */
-    (g, x, r) => { const n = r.i(5, 6), a = r.i(2, 4); g.hill(x, a, 2); g.pit(x + a, n); g.plat(x + a + 1, 3, 2); g.hill(x + a + n + 2, 1, 3); g.plat(x + a + n + 5, 4, 3); crystal(g, x + a + n + 6, 5); g.put(x + a + n + 4, 5, '#'); g.put(x + a + n + 4, 4, '#'); g.coins(x + a + 1, 5, 2); const D = x + a + n + 10 + r.i(1, 5); crystalDoor(g, D, r); return D + 3 - x; },
+    (g, x, r) => { const n = r.i(5, 6), a = r.i(2, 4); g.hill(x, a, 2); g.pit(x + a, n); g.plat(x + a + 1, 3, 2); g.hill(x + a + n + 2, 2, 3); g.plat(x + a + n + 5, 4, 3); crystal(g, x + a + n + 6, 5); g.run(x + a + n + 3, 5, 2, '#'); g.run(x + a + n + 3, 4, 2, '#'); g.coins(x + a + 1, 5, 2); const D = x + a + n + 10 + r.i(1, 5); crystalDoor(g, D, r); return D + 3 - x; },
     /* in a slot under the ceiling: line up with the gap */
     (g, x, r) => { const a = r.i(3, 6), e = r.i(5, 7); g.plat(x, 3, 3); g.hill(x + 4, a, 5); const s = x + 4 + a + 3; for (let h = 8; h <= 14; h++) g.run(s, h, e, '#'); crystal(g, s + e - 2, 7); g.run(s, 6, e, '#'); g.run(s, 5, e, '#'); g.coins(x + 5, 7, a - 1); const D = s + e + r.i(5, 8); crystalDoor(g, D, r); return D + 3 - x; },
     /* up a staircase and back over your shoulder */
     (g, x, r) => { const s = r.i(3, 4); crystal(g, x + 1, 7); g.plat(x, 6, 3); for (let i = 0; i < 3; i++) g.plat(x + 5 + i * s, 3 + i * 2, 3); g.run(x + 4, 1, s * 2 + 2, '^'); g.coins(x + 5 + s * 2, 9, 3); const D = x + 11 + s * 2 + r.i(2, 5); crystalDoor(g, D, r); return D + 3 - x; },
     /* two of them: the first over a pit, the second on a high shelf */
-    (g, x, r) => { const p = r.i(3, 5), m = r.i(3, 5); g.hill(x, 3, 2); g.pit(x + 3, p); g.plat(x + p + 5, 4, 3); crystal(g, x + p + 6, 5); const A = x + p + 10 + r.i(0, 2); crystalDoor(g, A, r); const y = A + 2 + m; g.plat(y, 3, 3); g.plat(y + 4, 5, 3); g.run(y, 1, 8, '^'); for (let h = 8; h <= 14; h++) g.put(y + 10, h, '#'); g.run(y + 9, 5, 2, '#'); crystal(g, y + 10, 6); g.coins(y + 4, 7, 3); const D = y + 14 + r.i(2, 4); crystalDoor(g, D, r); return D + 3 - x; },
+    (g, x, r) => { const p = r.i(3, 5), m = r.i(3, 5); g.hill(x, 3, 2); g.pit(x + 3, p); g.plat(x + p + 5, 4, 3); crystal(g, x + p + 6, 5); const A = x + p + 10 + r.i(0, 2); crystalDoor(g, A, r); const y = A + 2 + m; g.plat(y, 3, 3); g.plat(y + 4, 5, 3); g.run(y, 1, 8, '^'); for (let h = 8; h <= 14; h++) g.run(y + 10, h, 3, '#'); g.run(y + 9, 5, 4, '#'); g.run(y + 11, 6, 2, '#'); g.run(y + 11, 7, 2, '#'); crystal(g, y + 10, 6); g.coins(y + 4, 7, 3); const D = y + 16 + r.i(2, 4); crystalDoor(g, D, r); return D + 3 - x; },
     /* sunk in a well beside the road: drop to the ledge, shoot, climb out */
     (g, x, r) => { const w = r.i(3, 4), e = r.i(2, 4), n = 5 + w + e; g.hill(x, 2, 3); g.hill(x + 2, n - 2, 6); for (let i = 0; i < w; i++) for (let h = 4; h <= 6; h++) g.put(x + 5 + i, h, ' '); crystal(g, x + 5 + w, 5); g.coins(x + 5, 5, w - 1); g.plat(x + n + 1, 3, 2); const D = x + n + 5 + r.i(2, 6); crystalDoor(g, D, r); return D + 3 - x; },
     /* tucked in behind a wall: over the top, turn round, throw back the way you came */
@@ -200,7 +200,7 @@ const GATE_CORES = {
     (g, x, r) => { const a = r.i(4, 6), p = r.i(2, 3); tallWall(g, x, a, 2); g.pit(x + a + 4, p); tallWall(g, x + a + p + 8, a, 2); g.coins(x + a + 4, 3, p); return a * 2 + p + 8; }
   ]
 };
-function crystalDoor(g, x, r) { const n = r.i(1, 3), tall = r.i(2, 5); tallWall(g, x, n, tall + 1); for (let h = 1; h <= tall; h++) g.run(x, h, n, 'D'); if (tall > 2 && r.p(.4)) g.hill(x + n, r.i(2, 3), 1); }      // no step right after a low lintel: there is no headroom to hop
+function crystalDoor(g, x, r) { const n = r.i(2, 3), tall = r.i(2, 5); tallWall(g, x, n, tall + 1); for (let h = 1; h <= tall; h++) g.run(x, h, n, 'D'); if (tall > 2 && r.p(.4)) g.hill(x + n, r.i(2, 3), 1); }      // no step right after a low lintel: there is no headroom to hop
 function rubble(g, x, n, h, on = 0) { tallWall(g, x, n, on + h + 1); for (let k = on + 1; k <= on + h; k++) g.run(x, k, n, 'B'); }      // cracked stone under rock that goes up for ever
 
 function freshSwim(name) {                               // a flooded passage; the rock above and the bed below roll as you go
@@ -293,7 +293,7 @@ const KING_ROADS = [
   /* the parade ground: ranks of ice, evenly spaced, and a floor that marches */
   [72, g => { g.put(4, 1, 'f'); g.pool(8, 25); [0, 1, 2, 1, 0].forEach((h, i) => { for (let k = -2; k <= h; k++) g.run(10 + i * 5, k, 2, 'i'); g.coins(10 + i * 5, h + 2, 2); }); g.put(35, 1, 'f'); g.run(38, 0, 10, '>'); g.run(42, 1, 2, '^'); g.coins(42, 4, 2); g.run(48, 0, 10, '<'); g.run(52, 1, 2, '^'); g.coins(52, 4, 2); g.put(61, 1, 'f'); ledge(g, 62, 3, 4); foes(g, 34, 60, 68); }],
   /* the trials: patience, nerve, then trust in what cannot be seen to hold */
-  [74, g => { for (const x of [6, 12, 18]) { g.run(x, 1, 2, 'T'); g.coins(x, 3, 2); } g.pit(24, 13); pillar(g, 27, 1, 2); pillar(g, 31, 1, 3); pillar(g, 34, 1, 2); for (const [x, h] of [[27, 4], [31, 5], [34, 4]]) g.coins(x, h, 1); g.hill(39, 3, 1); g.pool(45, 21, 'q'); [['=', 1], ['m', 2], ['m', 3], ['=', 2]].forEach(([c, h], i) => ledge(g, 46 + i * 5, h, 3, c)); foes(g, 10, 42, 70); }]
+  [74, g => { for (const x of [6, 12, 18]) { g.run(x, 1, 2, 'T'); g.coins(x, 3, 2); } g.pit(24, 13); pillar(g, 26, 2, 2); pillar(g, 30, 2, 3); pillar(g, 34, 2, 2); for (const [x, h] of [[27, 4], [31, 5], [34, 4]]) g.coins(x, h, 1); g.hill(39, 3, 1); g.pool(45, 21, 'q'); [['=', 1], ['m', 2], ['m', 3], ['=', 2]].forEach(([c, h], i) => ledge(g, 46 + i * 5, h, 3, c)); foes(g, 10, 42, 70); }]
 ];
 const KING_HALLS = [
   g => { g.put(5, 1, 'j'); g.put(26, 1, 'j'); g.plat(3, 6, 5); g.plat(24, 6, 5); g.plat(12, 3, 8); g.coins(14, 4, 4); g.put(4, 7, 'h'); },

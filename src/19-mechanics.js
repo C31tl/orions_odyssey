@@ -92,7 +92,7 @@ const MECH = [
       if (!o.used) { for (let i = 0; i < 5; i++) disc(ctx, o.x + Math.cos(i * TAU / 5 - 1.57) * 3.6, y + 8 + Math.sin(i * TAU / 5 - 1.57) * 3.6, 2.2, 2.2, '#fff3f6'); disc(ctx, o.x, y + 8, 2, 2, '#ffd23f'); }
     }
   } },
-{ key: 'puff', name: 'Caps and Dandelions', line: 'Float on dandelions. Press jump on a mushroom for a big bounce.', mk: '34', w: 36,
+{ key: 'puff', name: 'Caps and Dandelions', line: 'Float on dandelions. Press jump as you land on a mushroom for a big bounce.', mk: '34', w: 36,
   make(g, k) {
     if (k >= 2) {
       const [h, gap] = pick(k - 2, [[7, 10], [8, 12], [9, 13], [10, 15]]);
@@ -110,14 +110,14 @@ const MECH = [
     g.put(31, 1, 'e');
   },
   update(s, dt, p) {
-    s.press = Keys.pressed('jump') || Keys.pressed('jumpAlt') ? .2 : Math.max(0, (s.press || 0) - dt);
+    /* a generous beat: a press up to a third of a second early, holding on from just before, or a touch late all give the big one */
+    const tap = Keys.pressed('jump') || Keys.pressed('jumpAlt'), early = Save.settings.easy ? .45 : .34, late = Save.settings.easy ? .3 : .22;
+    s.press = tap ? early : Math.max(0, (s.press || 0) - dt); s.since = tap ? 0 : (s.since || 0) + dt; s.late = Math.max(0, (s.late || 0) - dt);
+    const spring = (o, big) => { p.vy = big ? -600 : -300; p.springing = true; p.riding = null; p.flaps = 0; p.airJump = true; p.buffer = 0; o.sq = 1; s.press = 0; s.float = 0; s.late = big ? 0 : late; s.on = o; Sound.play('spring'); burst(o.x, o.y + 6, big ? '#fff59a' : '#ffb0d0', big ? 16 : 6, 90); };
     for (const o of sigObjs('3')) {
       o.sq = Math.max(0, (o.sq || 0) - dt * 4);
-      if (p.vy >= 0 && touch(p, o.x - 9, o.y + 4, 18, 12)) {
-        const big = s.press > 0;
-        p.vy = big ? -600 : -300; p.springing = true; p.riding = null; p.flaps = 0; o.sq = 1; s.press = 0; s.float = 0;
-        Sound.play('spring'); burst(o.x, o.y + 6, big ? '#fff59a' : '#ffb0d0', big ? 16 : 6, 90);
-      }
+      if (p.vy >= 0 && touch(p, o.x - 12, o.y + 3, 24, 13)) spring(o, s.press > 0 || (Keys.is('jump') || Keys.is('jumpAlt')) && s.since < .7);
+      else if (tap && s.late > 0 && s.on === o && p.vy < 0) spring(o, true);
     }
     for (const o of sigObjs('4')) {
       o.wait = Math.max(0, (o.wait || 0) - dt);

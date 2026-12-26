@@ -98,12 +98,37 @@ function drawCracked(x, y, tx, ty, b) {
 }
 
 /* ---------- the crystal: a cluster grown out of a rock, not a button on a box ---------- */
-function drawSwitch(x, y, t, b) {
+function drawSwitch(x, y, t, b, life = 1) {              // life runs out when it is struck: it flares, comes apart and is gone
   const g = .6 + Math.sin(t * 4) * .4, [d, m, l] = (KINGDOM_STUFF[b.key] || KINGDOM_STUFF.grass).rock;
-  softGlow(x + 8, y + 6, 17, '#ff4a5e', .32 + g * .2);
+  if (life > 0) softGlow(x + 8, y + 6, 17 + (1 - life) * 22, '#ff4a5e', (.32 + g * .2) * (life < 1 ? life * 1.6 : 1));
   poly(ctx, [[x, y + T], [x + 1, y + 11], [x + 4, y + 9], [x + 8, y + 11], [x + 12, y + 9], [x + 15, y + 11], [x + T, y + T]], d); poly(ctx, [[x + 1.5, y + T], [x + 2, y + 12], [x + 4.5, y + 10], [x + 7, y + 12], [x + 6, y + T]], m); inkBox(x + 9, y + 13, 5, 1.5, m); inkBox(x + 3, y + 10.5, 2, 1, l);
-  for (const [cx, h, w, a] of [[3.6, 7.5, 2.2, -.35], [12.6, 7, 2.2, .4], [8, 13, 3.6, 0]]) { ctx.save(); ctx.translate(x + cx, y + 12); ctx.rotate(a); poly(ctx, [[0, -h], [w, -h * .66], [w * .8, 0], [-w * .8, 0], [-w, -h * .66]], '#a81f3c'); poly(ctx, [[0, -h], [w * .15, -h * .55], [0, 0], [-w * .8, 0], [-w, -h * .66]], '#ee4b63'); poly(ctx, [[0, -h], [-w * .2, -h * .6], [-w, -h * .66]], '#ffc0ca'); ctx.restore(); }
-  fourPoint(x + 6.5, y + 3.5, 1.6 + g * 1.6, '#fff1f3');
+  [[3.6, 7.5, 2.2, -.35], [12.6, 7, 2.2, .4], [8, 13, 3.6, 0]].forEach(([cx, h, w, a], i) => {
+    const u = clamp(life * 1.5 - i * .25, 0, 1); ctx.save(); ctx.translate(x + cx, y + 12); ctx.rotate(a);
+    if (u <= 0) { poly(ctx, [[-w * .8, 0], [-w * .5, -2.4], [0, -1.2], [w * .5, -3], [w * .8, 0]], '#6d2438'); inkBox(-w * .5, -2, 1, 1, '#a8596b'); ctx.restore(); return; }        // a dull stub is all that stays
+    h *= .35 + u * .65; poly(ctx, [[0, -h], [w, -h * .66], [w * .8, 0], [-w * .8, 0], [-w, -h * .66]], '#a81f3c'); poly(ctx, [[0, -h], [w * .15, -h * .55], [0, 0], [-w * .8, 0], [-w, -h * .66]], '#ee4b63'); poly(ctx, [[0, -h], [-w * .2, -h * .6], [-w, -h * .66]], '#ffc0ca');
+    if (life < 1) { ctx.globalAlpha *= clamp((life - .45) * 2.2, 0, 1); poly(ctx, [[0, -h], [w, -h * .66], [w * .8, 0], [-w * .8, 0], [-w, -h * .66]], '#fff4f0'); }
+    ctx.restore();
+  });
+  if (life >= 1) fourPoint(x + 6.5, y + 3.5, 1.6 + g * 1.6, '#fff1f3');
+}
+
+/* one in a hollow of the rock leaves the hollow; one standing in the open leaves nothing in the way */
+const CRYSTAL_GOES = .8;
+function crystalBreaks(L, tx, ty) {
+  const niche = ty > 0 && isSolidTile(L.grid[ty - 1][tx]); (L.spent = L.spent || []).push({ tx, ty, niche, at: G.time });
+  L.grid[ty][tx] = niche ? '#' : ' ';
+  const x = tx * T + 8, y = ty * T + 6; for (let i = 0; i < 14; i++) burst(x + (hash2(i, tx) - .5) * 9, y + (hash2(tx, i) - .5) * 9, ['#ee4b63', '#ffc0ca', '#a81f3c'][i % 3], 1, 60 + i * 6);
+}
+function drawSpentCrystals(t) {
+  for (const s of G.level.spent || []) {
+    const x = s.tx * T, y = s.ty * T, k = (G.time - s.at) / CRYSTAL_GOES, b = groundLook(s.tx); if (k < 0 || x < G.cam.x - 40 || x > G.cam.x + W + 40) continue;
+    if (!s.niche && k > 1) continue;
+    ctx.save();
+    if (s.niche) { inkBox(x, y, T, T, shadeHex(b.ground, -58)); inkBox(x, y, T, 4, 'rgba(10,4,14,.35)'); inkBox(x + 3, y + 5, 4, 2, shadeHex(b.ground, -44)); inkBox(x + 10, y + 8, 3, 2, shadeHex(b.ground, -70)); } else ctx.globalAlpha = clamp((1 - k) * 2.2, 0, 1);
+    drawSwitch(x, y, t, b, clamp(1 - k, 0, .999));
+    ctx.restore();
+    if (k < 1.3) for (let i = 0; i < 9; i++) { const u = clamp(k * 1.1 - i * .05, 0, 1); if (u <= 0 || u >= 1) continue; const sx = x + 8 + (hash2(i, s.tx) - .5) * (10 + u * 26), sy = y + 7 - u * (14 + hash2(s.ty, i) * 26); ctx.save(); ctx.globalAlpha = 1 - u; shard(sx, sy, 3.2 * (1 - u * .6), i + u * 5, i % 2 ? '#ff8da0' : '#ffe3e8'); ctx.restore(); }      // splinters of light drift up and go out
+  }
 }
 
 /* ---------- vines ---------- */
@@ -180,8 +205,12 @@ function earthBacks() {
       const thorny = y + 1 < ROWS && g[y + 1][x] === '^' || g[y][x] === '^';
       if (roof > 0 && floor || deep >= 1 && !thorny && g[y][x] !== '^') L.backs.set(x + ',' + y, deep >= 1 && roof <= 0 ? .55 : 1);
     }
+    for (let y = 0; y < SURFACE + 1; y++) for (let x = 0; x < L.w; x++) {         // an overhang is not a burrow: it needs a wall at one end, or some length
+      if (!L.backs.has(x + ',' + y)) continue; let n = 1; while (L.backs.has((x + n) + ',' + y)) n++;
+      if (n < 5 && !S(x - 1, y) && !S(x + n, y)) for (let q = 0; q < n; q++) L.backs.delete((x + q) + ',' + y); x += n;
+    }
   }
   const c0 = Math.floor(G.cam.x / T) - 1, c1 = c0 + Math.ceil(W / T) + 3;
   for (let x = c0; x <= c1; x++) for (let y = 0; y < ROWS; y++) { const k = L.backs.get(x + ',' + y); if (!k) continue; const c = groundLook(x), r = hash2(x, y + 9); inkBox(x * T, y * T, T, T, shadeHex(c.ground, -46)); inkBox(x * T + r * 10, y * T + 3 + r * 8, 4, 3, shadeHex(c.ground, r > .5 ? -58 : -36)); inkBox(x * T + (1 - r) * 11, y * T + 11 - r * 6, 3, 2, shadeHex(c.ground, -36)); if (!L.backs.get(x + ',' + (y - 1))) { inkBox(x * T, y * T, T, 5, 'rgba(10,4,14,.28)'); } if (!L.backs.get((x - 1) + ',' + y) && isSolidTile(tileAt(x - 1, y))) inkBox(x * T, y * T, 4, T, 'rgba(10,4,14,.22)'); }
 }
-function drawTiles__props(previous, t) { earthBacks(); drawKingHall(t); drawSupports(t); previous(t); }
+function drawTiles__props(previous, t) { earthBacks(); drawKingHall(t); drawSupports(t); previous(t); drawSpentCrystals(t); }
