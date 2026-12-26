@@ -239,20 +239,8 @@ function drawCurrent(d, x, y, tx, t) {
 
 function drawFeatureTile(ch, tx, ty, t) {
   const x = tx * T, y = ty * T;
-  if (ch === 'u') {
-    if (ty >= SURFACE && tileAt(tx, ty + 1) !== 'u') {   // the air comes out of a rock chimney
-      ctx.fillStyle = '#5a4a44'; ctx.fillRect(x, y + 8, T, T * 4);
-      ctx.fillStyle = '#8a766a'; ctx.fillRect(x, y + 8, T, 4);
-      ctx.fillStyle = '#1c1416'; ctx.fillRect(x + 3, y + 9, 3, 3); ctx.fillRect(x + 10, y + 9, 3, 3);
-      disc(ctx, x + 8, y + 5 - (t * 14 + tx * 5) % 6, 3, 2, 'rgba(235,252,255,.45)');
-    }
-    ctx.fillStyle = 'rgba(200,245,255,.10)'; ctx.fillRect(x, y, T, T);
-    ctx.fillStyle = 'rgba(235,252,255,.75)';
-    for (let i = 0; i < 2; i++) {
-      const k = (t * (1.3 + i * .4) + hash2(tx * 3 + i, ty)) % 1;
-      ctx.fillRect(x + 2 + hash2(tx, i + 7) * 11 + Math.sin(t * 4 + ty + i) * 2, y + T - k * T, 1.5, 6);
-    }
-  } else if (ch === 'T') {
+  if (ch === 'u') return;                                  // the whole column is drawn at once, by drawUpdrafts
+  if (ch === 'T') {
     // thorns that push up out of a mound of soil
     const st = trapState(tx), key = G.biome.key, hz = hazardLook(key);
     const h = st === 'up' ? 11 : st === 'warn' ? 3 + Math.sin(t * 40) : 0;

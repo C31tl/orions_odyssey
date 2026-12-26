@@ -277,18 +277,7 @@ const MARKS = {
   icebergs: [200, (i) => { const b = Math.sin(G.time + i) * 3; poly(ctx, [[-60, -22 + b], [-30, -94 + b], [-10, -66 + b], [14, -118 + b], [58, -22 + b]], '#dff6ff'); poly(ctx, [[14, -118 + b], [58, -22 + b], [18, -30 + b]], '#a4d8ea'); ctx.fillStyle = 'rgba(40,130,170,.6)'; ctx.fillRect(-105, -22, 210, 22); }],
   crystals: [150, (i) => { for (let k = 0; k < 4; k++) { const x = -40 + k * 26, h = 50 + hash2(i, k) * 80, c = ['#a78bfa', '#7fe0d0', '#c4a0ff', '#8fc4ff'][(i + k) % 4]; poly(ctx, [[x - 11, 0], [x - 8, -h], [x, -h - 15], [x + 8, -h], [x + 11, 0]], c); poly(ctx, [[x, -h - 15], [x + 8, -h], [x + 11, 0], [x, 0]], 'rgba(60,30,110,.35)'); } }],
   peaks: [170, (i) => { const h = 130 + i % 3 * 30; poly(ctx, [[-100, 0], [0, -h], [100, 0]], '#8a96ac'); poly(ctx, [[-32, -h * .68], [0, -h], [32, -h * .68], [12, -h * .74], [-8, -h * .62]], '#fff'); }],
-  whales: [340, (i) => {                                // a humpback rolling past behind the ice
-    const x = Math.sin(G.time * .3 + i) * 40, y = -118 + Math.sin(G.time * .8 + i * 2) * 8, f = Math.sin(G.time * 1.6 + i) * 7;
-    ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round';
-    const body = () => { ctx.beginPath(); ctx.moveTo(66, 4); ctx.bezierCurveTo(60, -24, 10, -32, -30, -14); ctx.quadraticCurveTo(-58, -4, -84, f * .4); ctx.quadraticCurveTo(-56, 10, -30, 14); ctx.bezierCurveTo(10, 30, 62, 26, 66, 4); ctx.closePath(); };
-    poly(ctx, [[-80, f * .4], [-108, f - 18], [-98, f], [-106, f + 14]], '#23436e');
-    body(); ctx.fillStyle = '#2f5688'; ctx.fill(); ctx.save(); ctx.clip();
-    disc(ctx, 30, 26, 62, 20, '#b9d5ea'); ctx.strokeStyle = 'rgba(60,100,150,.45)'; ctx.lineWidth = 1.2; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(64, 10 + k * 3); ctx.quadraticCurveTo(26, 13 + k * 4, -12, 10 + k * 4); ctx.stroke(); }
-    disc(ctx, 0, -24, 56, 9, 'rgba(160,205,240,.35)'); ctx.restore();
-    poly(ctx, [[16, 12], [-6, 34 + f * .4], [-14, 32 + f * .4], [2, 10]], '#23436e'); poly(ctx, [[-22, -15], [-34, -25], [-38, -11]], '#23436e');
-    disc(ctx, 46, 1, 2.6, 2.6, '#0d1c33'); disc(ctx, 46.8, .2, .9, .9, '#fff'); ctx.restore();
-    for (let k = 0; k < 6; k++) { ctx.strokeStyle = 'rgba(200,235,255,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + 58 + Math.sin(k + G.time) * 6, y - 22 - k * 13, 1.5 + k * .4, 0, TAU); ctx.stroke(); }
-  }],
+  whales: [340, i => drawFarWhale(i)],
   icepalace: [210, (i) => { for (const [x, w, h] of [[-58, 24, 92], [-26, 52, 70], [0, 28, 146], [52, 24, 104]]) { ctx.fillStyle = '#c4d4fa'; ctx.fillRect(x - w / 2, -h, w, h); poly(ctx, [[x - w / 2 - 3, -h], [x, -h - 34], [x + w / 2 + 3, -h]], '#e8a8e0'); ctx.fillStyle = '#6a7cc8'; ctx.fillRect(x - 3, -h + 14, 6, 12); } }],
   dunes: [240, (i) => { disc(ctx, 0, 16, 150, 64 + i % 2 * 24, '#e4b468'); disc(ctx, 34, 24, 100, 52, '#d39c50'); }],
   oases: [260, (i) => { disc(ctx, 0, -2, 70, 9, '#5fc0d8'); for (const [x, h, lean] of [[-30, 86, -10], [14, 108, 12], [40, 66, 18]]) { ctx.strokeStyle = '#8a6034'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.quadraticCurveTo(x, -h * .6, x + lean, -h); ctx.stroke(); for (let k = 0; k < 5; k++) { const a = -2.9 + k * .7; ctx.strokeStyle = '#3f8a4c'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + lean, -h); ctx.quadraticCurveTo(x + lean + Math.cos(a) * 20, -h + Math.sin(a) * 22, x + lean + Math.cos(a) * 34, -h + Math.sin(a) * 10 + 10); ctx.stroke(); } } }],
@@ -412,7 +401,7 @@ function loadStage__saidOnce(previous, s, form, hp) {
   previous(s, form, hp);
   if (G.tutorial) return;
   G.level.hints = G.level.hints.filter(h => !(Save.told && Save.told['hint:' + h.text]));
-  if (/possess it$/.test(G.bannerSub) && told('guardian')) G.bannerSub = 'Level guardian';
+  if (/possess it$/.test(G.bannerSub) && told('guardian')) G.bannerSub = guardOf(b, l).name + ' needs you';
   if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name;
   if (G.umbraFight && told('umbra-banner')) G.bannerSub = 'The final battle';
 }

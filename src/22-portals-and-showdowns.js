@@ -369,13 +369,13 @@ function drawHUD__showdown(previous, ...args) {
   if (S.ring < 1.4 && !boss.gone) text('ENRAGED!', W / 2, 68, 18, '#ff5c74', 'center');
   if (S.down !== null) {
     if (S.down < .2) { ctx.fillStyle = 'rgba(255,255,255,' + (.8 * (1 - S.down / .2)) + ')'; ctx.fillRect(-OX, -OY, VW, VH); }
-    if (S.down < 1.6 && !boss.umbra) showBand(S.down, 1.6, boss.king ? 'KING SUBDUED' : 'GUARDIAN DOWN', 'Now free it from the shadow', '#fff59a');
+    if (S.down < 1.6 && !boss.umbra) showBand(S.down, 1.6, boss.king ? 'KING SUBDUED' : 'GUARDIAN DOWN', 'Hurry, break the shadow\u2019s hold!', '#fff59a');
   }
-  if (S.free && S.free.t > .5) showBand(S.free.t - .5, 9, 'FREED!', ANIMALS[boss.kind].name + (boss.king ? ' King' : '') + ' is itself again', '#9dff8a');
+  if (S.free && S.free.t > .5) showBand(S.free.t - .5, 9, 'FREED!', (boss.king ? boss.name : guardOf(G.biomeIndex, G.levelIndex).name) + ' is free of the shadow', '#9dff8a');
   if (S.card) {
     const c = S.card;
     letterbox(clamp(Math.min(c.t * 5, (c.dur - c.t) * 5), 0, 1));
-    showBand(c.t, c.dur, boss.name.toUpperCase(), boss.king ? KING_MOVES[boss.kind].title : 'It guards the way. Break the shadow\u2019s grip.', '#ffcf4d', boss.king ? 'THE KING AWAITS' : 'GUARDIAN');
+    showBand(c.t, c.dur, boss.name.toUpperCase(), boss.king ? KING_MOVES[boss.kind].title : GUARD_CARDS[G.biomeIndex][G.levelIndex], '#ffcf4d', boss.king ? 'THE KING AWAITS' : 'GUARDIAN');
   }
 }
 

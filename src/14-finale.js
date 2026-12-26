@@ -195,12 +195,6 @@ function updatePlay__finale(previous, dt) {
 function startUmbra__finale(previous) { G.phaseCard = null; G.purify = null; umbraChip = 1; previous(); }
 
 /* ---------- the ending, repainted ---------- */
-function endGround(top, body) {
-  ctx.fillStyle = body; ctx.fillRect(-OX, 188, VW, BASE_H);
-  ctx.fillStyle = top; ctx.fillRect(-OX, 186, VW, 5);
-  for (let x = -OX; x < VW; x += 9) ctx.fillRect(x, 182 + hash2(x | 0, 1) * 3, 2, 5);
-}
-
 function endMotes(t, color, n) {
   for (let i = 0; i < n; i++) {
     const x = (hash2(i, 11) * W + Math.sin(t * .8 + i) * 18), y = 180 - ((t * (6 + hash2(i, 12) * 14) + hash2(i, 13) * 180) % 180);

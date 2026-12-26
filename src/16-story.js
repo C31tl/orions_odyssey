@@ -13,7 +13,7 @@ function drawLyra(x, feet, scale, flip, view = 0) {
 }
 
 /* ---------- what people did: clues in the levels, and the whole story ---------- */
-const CLUE_LINES = ['Tree stumps. Someone cut these down.', 'An old hunting net. Who set it?', 'A fence across the animals\u2019 paths...', 'An empty cage, its door bent open.'];
+const CLUE_LINES = ['Tree stumps. Someone cut these down.', 'An old hunting net. Who set it?', 'A fence across the animals\u2019 paths...', 'An empty cage, its door bent open.', 'Harpoons, left in the ice. The ships were here.', 'Diggings. They were looking for gold.'];
 
 function levelClues() {                          // the further Orion goes, the more he finds
   const L = G.level;
@@ -21,13 +21,16 @@ function levelClues() {                          // the further Orion goes, the 
   L.clues = [];
   const l = G.levelIndex;
   if (G.tutorial || G.umbraFight || G.boss && G.boss.king || l < 2) return L.clues;
-  const kinds = l < 3 ? [0] : l < 4 ? [0, 1] : l < 5 ? [0, 1, 2] : [0, 1, 2, 3];
+  const kinds = CLUES_OF[clamp(G.biomeIndex, 0, 4)].slice(0, clamp(l - 1, 1, 4)), busy = (G.shrines || []).map(q => q.x).concat((G.checkpoints || []).map(q => q.x), (SIG.parts || []).flatMap(q => q.o.map(o => o.x)), G.portal ? [G.portal.x + 16] : [], (G.enemies || []).filter(e => e && !e.dead).map(e => e.x));
   let last = -99, n = 0;
   for (let x = 22; x < L.w - 14; x++) {
     if (x - last < 34) continue;
+    if (busy.some(q => Math.abs(q - x * T - 14) < 58)) continue;            // never on top of an animal, a lantern or anything that works
     let flat = true;
     for (let d = -1; d <= 2; d++) if (!isSolidTile(L.grid[SURFACE][x + d]) || L.grid[SURFACE - 1][x + d] !== ' ' || L.grid[SURFACE - 2][x + d] !== ' ') flat = false;
-    if (flat) { L.clues.push({ x: x * T + 8, kind: kinds[n++ % kinds.length] }); last = x; }
+    if (!flat) continue;
+    let kind = kinds[n++ % kinds.length]; const p = placeAt(x * T + 8); if (p && !PLACES[p.kind].sky && (kind === 0 || kind === 2 || kind === 4)) kind = kinds.includes(1) ? 1 : 3;      // nobody fells trees in a cellar
+    L.clues.push({ x: x * T + 8, kind }); last = x;
   }
   return L.clues;
 }
@@ -38,6 +41,8 @@ function drawCheckpoints__clues(previous, t) {
     if (c.kind === 0) { drawStump(c.x, y); drawStump(c.x + 20, y); }
     else if (c.kind === 1) drawNet(c.x - 6, y, 32, 12);
     else if (c.kind === 2) drawFence(c.x - 4, y, 5);
+    else if (c.kind === 4) drawHarpoons(c.x, y);
+    else if (c.kind === 5) drawDiggings(c.x, y);
     else drawCage(c.x + 6, y);
     Save.clues = Save.clues || {};
     if (!Save.clues[c.kind] && Math.abs(G.player.x - c.x) < 40 && G.banner <= 0) {

@@ -530,10 +530,10 @@ function drawEffects__kingdomGuardians(previous) {
     if (h.x === null) continue;
     const warn = h.wait > 0;
     if (warn && h.t !== 'seed') { if (h.wait < .8) { ctx.fillStyle = Math.floor(t * 12) % 2 ? '#ff5c74' : '#fff59a'; ctx.fillRect(h.x - 10, floor - 3, 20, 3); text('!', h.x, floor - 18, 9, '#ff5c74', 'center'); } continue; }
-    if (h.t === 'seed') { disc(ctx, h.x, h.y, 7, 7, '#7a4a21'); disc(ctx, h.x, h.y - 3, 6, 3, '#c98f4a'); ctx.fillStyle = '#fff3c4'; ctx.fillRect(h.x + Math.cos(t * 14) * 3, h.y + Math.sin(t * 14) * 3, 2, 2); }
-    if (h.t === 'devil') for (let i = 0; i < 6; i++) disc(ctx, h.x + Math.sin(t * 16 + i) * (3 + i), h.y - 4 - i * 7, 4 + i * 1.6, 3, i % 2 ? 'rgba(232,197,122,.85)' : 'rgba(180,140,80,.7)');
-    if (h.t === 'root') for (const d of [-6, 0, 6]) poly(ctx, [[h.x + d - 4, floor], [h.x + d * 1.3, floor - 44 + Math.abs(d) * 2], [h.x + d + 4, floor]], d ? '#4a3018' : '#6b4a2c');
-    if (h.t === 'ice') poly(ctx, [[h.x - 5, h.y], [h.x + 5, h.y], [h.x, h.y + 15]], '#dff4ff');
-    if (h.t === 'spout') { ctx.fillStyle = 'rgba(232,168,74,.85)'; ctx.fillRect(h.x - 8, floor - 52, 16, 52); for (let i = 0; i < 6; i++) disc(ctx, h.x + Math.sin(t * 20 + i) * 6, floor - 52 + i * 3, 4, 3, '#ffd98a'); }
+    if (h.t === 'seed') drawRollingSeed(h, t);
+    if (h.t === 'devil') drawDustDevil(h.x, floor, t, 2);
+    if (h.t === 'root') drawSnareRoot(h.x, floor, h.life);
+    if (h.t === 'ice') drawFallingSpear(h.x, h.y);
+    if (h.t === 'spout') drawSandSpout(h.x, floor, h.life, t);
   }
 }

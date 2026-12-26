@@ -275,7 +275,7 @@ function drawMedal(x, y, m, r) { disc(ctx, x, y, r, r, MEDAL_COLOR[m]); disc(ctx
 
 function drawHUD__levelIdentity(previous) {
   if (G.screen === 'play' && !G.umbraFight && !G.tutorial && TW.sky) {
-    if (!indoors()) drawSky(G.time);
+    if (!indoors()) outOfDoors(() => drawSky(G.time));
     if (TW.kind === 'dark') drawDarkness(Save.settings.easy ? .62 : isHard() ? .9 : .82);
     else if (TW.kind === 'dusk') drawDarkness(.3);
     if (TW.kind === 'gust') {

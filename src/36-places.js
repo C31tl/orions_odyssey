@@ -86,3 +86,9 @@ function drawEffects__places(previous) {
 }
 
 function drawAmbient__places(previous, b, t, subtle) { if (G.screen === 'play' && indoors()) return; previous(b, t, subtle); }
+
+/* rain and snow stop at the door: nothing falls inside a room you can see from the road */
+function outOfDoors(fn) {
+  const rooms = (G.level.places || []).filter(p => !PLACES[p.kind].sky), z = zoomNow(); if (!rooms.length) return fn();
+  ctx.save(); ctx.beginPath(); ctx.rect(-OX - 2, -OY - 2, VW + 4, VH + 4); for (const p of rooms) ctx.rect((p.a * T - G.cam.x) * z, -OY - 3, (p.b - p.a) * T * z, VH + 6); ctx.clip('evenodd'); fn(); ctx.restore();
+}

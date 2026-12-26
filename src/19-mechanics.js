@@ -319,7 +319,7 @@ const MECH = [
   draw(s, t) {
     for (const o of sigObjs('5')) {
       const x = o.x + Math.sin(G.time * 1.4 + o.x) * 18;
-      for (let i = 0; i < 10; i++) { ctx.strokeStyle = 'rgba(190,140,80,' + (.85 - i * .06) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x + Math.sin(t * 8 + i) * 3, GY - 3 - i * 6, 4 + i * 1.6, 2.5, 0, t * 9 + i, t * 9 + i + 4.6); ctx.stroke(); }
+      drawDustDevil(x, GY, t, o.x);
     }
   } },
 { key: 'teeter', name: 'Teeter Bones', line: 'The old bones tip under your weight. Keep your balance.', mk: '6', w: 38,
@@ -336,11 +336,7 @@ const MECH = [
     m.y = m.cy + (on ? (mid(p) - m.cx) * Math.tan(m.ang) : 0);
     if (on) { const push = Math.sin(m.ang) * 130 * dt; if (!boxHitsSolid(p.x + push, p.y, p.w, p.h)) p.x += push; }
   },
-  look(m) {
-    ctx.save(); ctx.translate(m.cx, m.cy + 4); poly(ctx, [[-7, 16], [0, 2], [7, 16]], '#9a6a3a'); ctx.rotate(m.ang);
-    ctx.fillStyle = '#efe2c6'; ctx.fillRect(-34, -4, 68, 7); for (const x of [-34, 34]) { disc(ctx, x, -4, 4, 4, '#efe2c6'); disc(ctx, x, 3, 4, 4, '#efe2c6'); }
-    ctx.restore();
-  } },
+  look(m) { drawTeeterBone(m); } },
 { key: 'storm', name: 'Storm Clouds', line: 'Lightning on the rods wakes the clouds. Cross while they glow.', mk: '7', w: 38, period: 5,
   make(g, k) {
     const n = pick(k, [2, 3, 3, 4, 3, 4]), gap = n * 5 + 1;
@@ -404,7 +400,7 @@ const MECH = [
     for (const [w, a] of [[50, .10], [34, .10]]) poly(ctx, [[x - w + 60, y], [x + w + 60, y], [x + w, GY], [x - w, GY]], 'rgba(255,240,170,' + a + ')');
     for (let i = 0; i < 9; i++) { const u = (G.time * .12 + hash2(i, 5)) % 1; ctx.fillStyle = 'rgba(255,248,205,.8)'; ctx.fillRect(x - 36 + hash2(i, 6) * 72 + 60 * (1 - u), y + u * 230, 1.6, 1.6); }
   },
-  draw(s, t) { for (const o of sigObjs('3')) { if (this.amber(s, o)) { ctx.fillStyle = '#e8a83a'; ctx.fillRect(o.x - 8, o.y + 12, 16, 4); ctx.fillStyle = '#fff0b0'; ctx.fillRect(o.x - 8, o.y + 12, 16, 1.4); ctx.fillRect(o.x - 3 + (o.tx % 3) * 3, o.y + 14, 3, 1); continue; } ctx.fillStyle = '#c8901c'; ctx.fillRect(o.x - 8, o.y + 11, 16, 5); disc(ctx, o.x + Math.sin(o.x) * 4, o.y + 12, 3, 2 + Math.sin(t * 2 + o.x), '#ffd050'); } } },
+  draw(s, t) { for (const o of sigObjs('3')) drawSap(o, t, this.amber(s, o)); } },
 { key: 'rope', name: 'Swinging Vines', line: 'Leap onto a swinging vine, then jump off at the top of the swing.', mk: '4', w: 38, period: 2.8,
   make(g, k) {
     const n = pick(k, [1, 1, 2, 2, 2, 2]), gap = n === 1 ? 11 + k : [17, 18, 19, 16][k - 2];
@@ -451,8 +447,8 @@ const MECH = [
   },
   draw(s, t) {
     const ph = this.phase();
-    for (const o of sigObjs('5')) { disc(ctx, o.x, o.y + 4, 12, 9, '#4a4f66'); disc(ctx, o.x - 9, o.y - 4, 7, 7, '#5a6078'); poly(ctx, [[o.x - 14, o.y - 8], [o.x - 12, o.y - 20], [o.x - 7, o.y - 10]], '#5a6078'); if (ph) text(ph === 1 ? '!' : 'AWOOO', o.x - 8, o.y - 34, ph === 1 ? 14 : 9, '#cfd8ff', 'center'); }
-    if (ph === 2) { ctx.strokeStyle = 'rgba(207,216,255,.6)'; ctx.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = s.x1 - ((t * 260 + i * 70) % (s.x1 - s.x0)); ctx.beginPath(); ctx.arc(x, GY - 30 - (i % 3) * 22, 9, 1.9, 4.4); ctx.stroke(); } }
+    for (const o of sigObjs('5')) { drawHowler(o, t, ph); if (ph) text(ph === 1 ? '!' : 'AWOOO', o.x - 8, o.y - 34, ph === 1 ? 14 : 9, '#cfd8ff', 'center'); }
+    if (ph === 2) drawHowlWaves(s, t);
   } },
 { key: 'watch', name: 'The Watcher', line: 'Freeze while the great owl\u2019s eyes are open.', mk: '6', w: 38, period: 4.6,
   make(g, k) {
@@ -658,7 +654,13 @@ const MECH = [
     else if (p.onGround) s.boost = 0;
     if (s.boost && !p.onGround) { if (p.vy < -80) taskHit('surf' + s.k); const f = 135 * dt; if (p.vx >= 0 && !boxHitsSolid(p.x + f, p.y, p.w, p.h)) p.x += f; }
   },
-  draw(s, t) { for (const o of sigObjs('3')) { ctx.fillStyle = '#ffe9b0'; ctx.fillRect(o.x - 8, o.y + 14, 16, 4); ctx.fillStyle = '#c98a30'; const x = ((t * 60) % 8); poly(ctx, [[o.x - 6 + x, o.y + 13], [o.x + x, o.y + 16], [o.x - 6 + x, o.y + 18]], '#c98a30'); } } },
+  draw(s, t) {                                             // the sand itself runs: ripples, a gleam, and a clear way it is going
+    for (const o of sigObjs('3')) {
+      const y = o.y + 15, X = o.x - 8; ctx.fillStyle = '#ffe9b0'; ctx.fillRect(X, y - 1, 16, 4); ctx.fillStyle = '#e0ae5c'; ctx.fillRect(X, y + 3, 16, 2);
+      for (let i = 0; i < 2; i++) { const u = (t * 4.4 + i * .5 + o.tx * .5) % 1, x = X + u * 16; poly(ctx, [[x - 4, y - 2.4], [x + 2, y + 1], [x - 4, y + 4.4], [x - 1.4, y + 1]], 'rgba(190,120,40,' + Math.sin(u * Math.PI) * .95 + ')'); }
+      const k = (t * 1.6 + o.tx * .21) % 1; ctx.fillStyle = 'rgba(255,240,200,' + (1 - k) * .8 + ')'; ctx.fillRect(X + k * 16, y - 3 - k * 6, 2.2, 1.6);
+    }
+  } },
 { key: 'mirage', name: 'Mirage Road', line: 'Some of this road is only heat. It fades beneath you.', mk: '', w: 38, period: 3.4,
   make(g, k) {
     g.pool(5, 27, 'q');
@@ -680,8 +682,8 @@ const MECH = [
   update(s, dt, p) { for (const o of sigObjs('4')) for (const d of this.darts(o)) if (!bonded('darts') && touch(p, d.x - 6, d.y - 2, 12, 4)) p.hurt(d.x + 10); },
   draw() {
     for (const o of sigObjs('4')) {
-      ctx.fillStyle = '#6a5a42'; ctx.fillRect(o.x - 6, o.y - 2, 14, 18); disc(ctx, o.x - 4, o.y + 4, 8, 7, '#8a7a5a'); disc(ctx, o.x - 7, o.y + 2, 2, 2, '#ff5030'); ctx.fillStyle = '#2a2016'; ctx.fillRect(o.x - 12, o.y + 7, 5, 4);
-      for (const d of this.darts(o)) { ctx.fillStyle = '#4a3418'; ctx.fillRect(d.x - 6, d.y - 1, 12, 2); poly(ctx, [[d.x - 10, d.y], [d.x - 5, d.y - 3], [d.x - 5, d.y + 3]], '#9dff5a'); }
+      drawSerpentStatue(o, G.time);
+      for (const d of this.darts(o)) drawSerpentDart(d);
     }
   } },
 { key: 'sands', name: 'Hungry Basin', line: 'You sink slowly at first. Spring off before it takes you.', mk: '', w: 40,
@@ -722,8 +724,11 @@ const MECH = [
     for (const o of sigObjs('5')) { o.wait = Math.max(0, (o.wait || 0) - dt); if (!o.wait && touch(p, o.x - 8, o.y, 16, 16)) { o.wait = 6; s.water = 1; taskHit('jar' + o.tx); Sound.play('splash'); burst(o.x, o.y + 6, '#8fd8ff', 14, 70); } }
     if (!s.water) { s.water = .35; p.hurt(mid(p) + p.dir * 20); floatText(p.x, p.y - 12, 'So thirsty!', '#ffd29a'); }
   },
-  draw() { for (const o of sigObjs('5')) { ctx.globalAlpha = o.wait ? .35 : 1; disc(ctx, o.x, o.y + 9, 7, 7, '#b5622c'); ctx.fillStyle = '#b5622c'; ctx.fillRect(o.x - 3, o.y - 1, 6, 5); disc(ctx, o.x, o.y, 4, 2, '#6fc8ff'); ctx.globalAlpha = 1; } },
-  hud(s) { const w = s.water === undefined ? 1 : s.water; panel(W / 2 - 52, 30, 104, 9, 'rgba(50,20,5,.75)'); ctx.fillStyle = w < .25 ? '#ff6a3a' : '#5ac8ff'; ctx.fillRect(W / 2 - 50, 32, 100 * w, 5); text('WATER', W / 2, 41, 7, '#fff', 'center'); } },
+  draw() { for (const o of sigObjs('5')) drawWaterJar(o, G.time); },
+  hud(s) {
+    const w = s.water === undefined ? 1 : s.water, low = w < .25; panel(4, 48, 128, 16, 'rgba(50,20,5,.75)', low ? '#ff8a5a' : '#8fd6f5');
+    text('WATER', 10, 52, 7, low ? '#ffd0b8' : '#bfe9ff'); ctx.fillStyle = '#3a2016'; ctx.fillRect(44, 53, 80, 6); ctx.fillStyle = low && Math.floor(G.time * 6) % 2 ? '#ffb08a' : low ? '#ff6a3a' : '#5ac8ff'; ctx.fillRect(44, 53, 80 * w, 6); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(44, 53, 80 * w, 1.5);
+  } },
 { key: 'glyphs', name: 'Sun and Moon Stones', line: 'Each plate swaps which stones are solid: sun or moon.', mk: '789', w: 40,
   make(g, k) {
     /* 7 = sun stone (solid first), 8 = moon stone, 9 = plate */
@@ -1229,7 +1234,7 @@ function startLevel__mechanics(previous, b, l) {
 }
 
 /* the glow level's light: it drains inside worm tunnels, settles back to normal outside them, and never jumps */
-const lampBase = () => Save.settings.easy ? 120 : isHard() ? 90 : 104;
+const lampBase = () => Save.settings.easy ? 140 : isHard() ? 96 : 122;
 
 function lampTick(dt) {
   if (SIG.fuel === undefined) SIG.fuel = SIG.lamp = lampBase();
@@ -1255,7 +1260,7 @@ function drawDarkness__mechanics(previous, alpha) {
     const r = SIG.lamp || lampBase();
     const x = (mid(G.player) - G.cam.x), y = (G.player.y + 8 - G.cam.y);
     const g = ctx.createRadialGradient(x, y, r * .35, x, y, r);
-    g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(4,3,10,.97)');
+    g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(10,9,26,.88)');
     const boss = G.boss;
     if (!boss || boss.gone) { ctx.fillStyle = g; fillScreen(); return; }
     darkCanvas = darkCanvas || document.createElement('canvas');       // same dark, with the boss cut out of it

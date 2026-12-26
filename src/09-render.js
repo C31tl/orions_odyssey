@@ -194,7 +194,8 @@ function drawTiles(t) {
           break;
         case '~': {
           const top = ty === 0 || L.grid[ty - 1][tx] === ' ';
-          ctx.fillStyle = 'rgba(66,156,228,.48)';               // the rest of its colour lies in front of the swimmers
+          let deep = 0; while (deep < 9 && ty - deep > 0 && L.grid[ty - deep - 1][tx] !== ' ') deep++;
+          ctx.fillStyle = 'rgba(' + Math.round(70 - deep * 5) + ',' + Math.round(162 - deep * 11) + ',' + Math.round(230 - deep * 10) + ',' + Math.min(.94, .68 + deep * .06) + ')';      // the hills behind fade out as it deepens
           const wv = top ? Math.sin(t * 2.5 + tx * 0.9) * 2 + 2 : 0;
           ctx.fillRect(x, y + wv, T, T - wv);
           if (top) {
@@ -519,7 +520,7 @@ function drawHUD() {
     if (boss.umbra) drawUmbraBar(boss);
     else drawBossBar(boss);
     if (boss.umbra && boss.state !== 'dazed' && G.banner <= 0) {
-      if (firstSight('umbra-hint' + boss.phase, boss)) text(UMBRA_PHASES[boss.phase].hint, W / 2, by + 30, 7, '#fff59a', 'center');
+      if (firstSight('umbra-hint' + boss.phase, boss)) textBox(UMBRA_PHASES[boss.phase].hint, W / 2, by + 27, 330, 7, '#fff59a', 'rgba(20,16,40,.82)', '#d884ff');
     }
   }
 

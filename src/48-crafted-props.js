@@ -213,4 +213,4 @@ function earthBacks() {
   const c0 = Math.floor(G.cam.x / T) - 1, c1 = c0 + Math.ceil(W / T) + 3;
   for (let x = c0; x <= c1; x++) for (let y = 0; y < ROWS; y++) { const k = L.backs.get(x + ',' + y); if (!k) continue; const c = groundLook(x), r = hash2(x, y + 9); inkBox(x * T, y * T, T, T, shadeHex(c.ground, -46)); inkBox(x * T + r * 10, y * T + 3 + r * 8, 4, 3, shadeHex(c.ground, r > .5 ? -58 : -36)); inkBox(x * T + (1 - r) * 11, y * T + 11 - r * 6, 3, 2, shadeHex(c.ground, -36)); if (!L.backs.get(x + ',' + (y - 1))) { inkBox(x * T, y * T, T, 5, 'rgba(10,4,14,.28)'); } if (!L.backs.get((x - 1) + ',' + y) && isSolidTile(tileAt(x - 1, y))) inkBox(x * T, y * T, 4, T, 'rgba(10,4,14,.22)'); }
 }
-function drawTiles__props(previous, t) { earthBacks(); drawKingHall(t); drawSupports(t); previous(t); drawSpentCrystals(t); }
+function drawTiles__props(previous, t) { earthBacks(); drawKingHall(t); drawSupports(t); drawUpdrafts(t); drawUndersides(); previous(t); drawSpentCrystals(t); }
