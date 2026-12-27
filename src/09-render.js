@@ -370,10 +370,10 @@ function inRect(pt, r) {
 const Z_EFFECT = {
   stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab foes, spin, throw them',
   rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'bounces off walls and floors',
-  lynx: 'hide first for triple damage', cheetah: 'dash to top speed, even mid-air', lion: 'dazes everything nearby',
+  lynx: 'hide first for triple damage', cheetah: 'dash to top speed, even mid-air', lion: 'dazes foes; again: they charge the next',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'hit one foe, the pack takes two more',
-  owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'comes back, catch it to throw again',
-  gorilla: 'smashes stone; in the air, ground pound', hawk: 'bursts forward, claws out', penguin: 'slides under low gaps',
+  owl: 'dazes foes, wakes moon bridges', bear: 'third swipe in a row shakes the ground', monkey: 'comes back, catch it to throw again',
+  gorilla: 'punches foes into each other', hawk: 'bursts forward, claws out', penguin: 'bowl foes over to keep sliding',
   seal: 'floats foes up, bounce on them', polarbear: 'grows as it rolls, scoops up foes', albatross: 'hurls foes away, lifts you in the air', armadillo: 'press again to uncurl', camel: 'three shots at once',
   scorpion: 'goes through a whole line of foes', snake: 'strikes through a row of foes', fox: 'leaps, and leaves a decoy',
   hedgehog: 'rolls, then flings quills', bat: 'dazes foes ahead, rings switches', hyena: 'spreads from foe to foe'
@@ -383,7 +383,7 @@ const Z_EFFECT = {
 const TRAITS = {
   stag: ['Jump onto the herd to ride it over gaps'], rhino: ['Tramples thorns   Every landing is a ground pound'], panther: ['A hit lets it step again, even in the air', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Very high jump', 'Immune to cold, never slips'], crocodile: ['In water the roll is a torpedo', 'Swims, walks on quicksand'],
   rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump', 'Stand still to hide'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['At top speed: runs on water and quicksand'],
-  elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
+  elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: ['[Z] in air: ground pound'], bear: ['Breaks stone, bats shots back'], penguin: ['Slides under low gaps'], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps', 'Foes go for the decoy'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
   hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
   bat: ['[SPACE] in air: 4 flaps, hold to glide', '[Z] in air: sonic beam straight down', 'Fits narrow gaps'],

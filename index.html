@@ -2105,16 +2105,16 @@ const ANIMALS = {
   squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Its acorns bounce off walls and floors. Hold jump to float on its tail', z: 'Bouncing acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
   lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump. Stand still to vanish from sight, then ambush', z: 'Claw swipe, or ambush', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
   cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Its dash hits top speed: keep running to bowl foes over and cross water and quicksand', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
-  lion:      { name: 'Lion',       biome: 1, ai: 'walker',  speed: 140, jump: 370, attack: 'roar',  ability: 'Roar dazes everything nearby', z: 'Roar', lore: 'Brave, proud, and extremely particular about his mane.' },
+  lion:      { name: 'Lion',       biome: 1, ai: 'walker',  speed: 140, jump: 370, attack: 'roar',  ability: 'Roar dazes everything nearby. Roar again and they charge the next foe for you', z: 'Roar', lore: 'Brave, proud, and extremely particular about his mane.' },
   elephant:  { name: 'Elephant',   biome: 1, ai: 'walker',  speed: 100, jump: 330, attack: 'melee', breaker: true, ability: 'Every landing is a ground pound: opens crates, cracks stone, flattens a tired boss', z: 'Trunk smash', lore: 'Keeper of the savanna\u2019s history. Forgets nothing, forgives most.' },
   giraffe:   { name: 'Giraffe',    biome: 1, ai: 'walker',  speed: 122, jump: 340, attack: 'melee', reach: 34, ability: 'Stretches its neck up to climb ledges', z: 'Tap swing, hold reach', lore: 'Sees storms a full day before they arrive.' },
   wolf:      { name: 'Wolf',       biome: 2, ai: 'charger', speed: 165, jump: 365, attack: 'lunge', ability: 'Hunts with a pack: land a pounce and two more wolves leap at the next foes', z: 'Pack pounce', lore: 'Never travels alone for long. The pack is always listening.' },
   owl:       { name: 'Owl',        biome: 2, night: true, ai: 'flyer',   speed: 115, jump: 300, attack: 'moonbeam', ability: 'Hold jump in air: wingbeat flight. Z in air: talon drop', z: 'Moonbeam (dazes; wakes moon bridges)', lore: 'Librarian of the deep forest. Asks \u201cwho\u201d but already knows.' },
-  bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
+  bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back. Every third swipe shakes the ground', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
   monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Its banana comes back: catch it and throw again at once. Climbs walls', z: 'Banana boomerang', lore: 'Considers gravity to be more of a suggestion.' },
-  gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Punch in the air for a ground pound', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
+  gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Its punch sends a foe flying into the others. Punch in the air for a ground pound', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
   hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide. Z in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
-  penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
+  penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps. Every foe it bowls over keeps it sliding', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
   seal:      { name: 'Seal',       biome: 3, ai: 'hopper',  speed: 108, jump: 340, attack: 'shot',  shot: 'bubble', swim: true, ability: 'Its bubbles lift foes into the air, and you can bounce on them. Swims freely', z: 'Bubble trap', lore: 'Sings to the aurora, and on good nights it answers.' },
   polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Rolls a snowball that grows, scoops up foes and smashes stone. Never slips or freezes', z: 'Snowball', lore: 'Patient as a glacier, and about as easy to move.' },
   albatross: { name: 'Albatross',  biome: 3, ai: 'flyer',   speed: 140, jump: 335, attack: 'dive',  flaps: 3, glide: true, warm: true, ability: 'Soars farther than any other bird. Its gust hurls foes away, and lifts it higher in the air. Slow on land', z: 'Wing gust', lore: 'Flew round the world once to avoid an awkward goodbye.' },
@@ -5672,10 +5672,10 @@ function inRect(pt, r) {
 const Z_EFFECT = {
   stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab foes, spin, throw them',
   rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'bounces off walls and floors',
-  lynx: 'hide first for triple damage', cheetah: 'dash to top speed, even mid-air', lion: 'dazes everything nearby',
+  lynx: 'hide first for triple damage', cheetah: 'dash to top speed, even mid-air', lion: 'dazes foes; again: they charge the next',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'hit one foe, the pack takes two more',
-  owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'comes back, catch it to throw again',
-  gorilla: 'smashes stone; in the air, ground pound', hawk: 'bursts forward, claws out', penguin: 'slides under low gaps',
+  owl: 'dazes foes, wakes moon bridges', bear: 'third swipe in a row shakes the ground', monkey: 'comes back, catch it to throw again',
+  gorilla: 'punches foes into each other', hawk: 'bursts forward, claws out', penguin: 'bowl foes over to keep sliding',
   seal: 'floats foes up, bounce on them', polarbear: 'grows as it rolls, scoops up foes', albatross: 'hurls foes away, lifts you in the air', armadillo: 'press again to uncurl', camel: 'three shots at once',
   scorpion: 'goes through a whole line of foes', snake: 'strikes through a row of foes', fox: 'leaps, and leaves a decoy',
   hedgehog: 'rolls, then flings quills', bat: 'dazes foes ahead, rings switches', hyena: 'spreads from foe to foe'
@@ -5685,7 +5685,7 @@ const Z_EFFECT = {
 const TRAITS = {
   stag: ['Jump onto the herd to ride it over gaps'], rhino: ['Tramples thorns   Every landing is a ground pound'], panther: ['A hit lets it step again, even in the air', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Very high jump', 'Immune to cold, never slips'], crocodile: ['In water the roll is a torpedo', 'Swims, walks on quicksand'],
   rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump', 'Stand still to hide'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['At top speed: runs on water and quicksand'],
-  elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
+  elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: ['[Z] in air: ground pound'], bear: ['Breaks stone, bats shots back'], penguin: ['Slides under low gaps'], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps', 'Foes go for the decoy'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
   hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
   bat: ['[SPACE] in air: 4 flaps, hold to glide', '[Z] in air: sonic beam straight down', 'Fits narrow gaps'],
@@ -7065,7 +7065,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.1';
+const GAME_VERSION = '4.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -18954,7 +18954,7 @@ function updatePlay__rarePowers(previous, dt) {
   for (const e of G.enemies) {
     if (e.frozen && e.state !== 'dazed') { e.frozen = false; burst(e.x + e.w / 2, e.y + 4, '#dff4ff', 12, 90); }
     const f = e.flung; if (!f) continue; f.t += dt;
-    if (e.state !== 'dazed' || e.dead || f.t > 1.2 || f.t > .1 && (e.onGround || e.hitWall)) { e.flung = null; if (!e.dead && e.state === 'dazed') { shake(3); Sound.play('thump'); burst(e.x + e.w / 2, e.y + e.h, '#f0dcb0', 10, 90); } continue; }
+    if (e.state !== 'dazed' || e.dead || f.t > 1.2 || f.t > .1 && (e.onGround || e.hitWall)) { e.flung = null; e.vx *= .35; if (!e.dead && e.state === 'dazed') { shake(3); Sound.play('thump'); burst(e.x + e.w / 2, e.y + e.h, '#f0dcb0', 10, 90); } continue; }
     e.vx = f.d * (f.v || 330); const box = { x: e.x - 5, y: e.y - 5, w: e.w + 10, h: e.h + 10 };
     for (const o of G.enemies) if (o !== e && o.hittable() && overlap(box, o)) strike1(o, f.d);
     if (!f.boss && (f.soft ? tapBoss(G.player, box) : strikeBoss(G.player, box))) f.boss = true; if (!f.soft) breakBlocks(box);
@@ -19188,7 +19188,7 @@ function tapBoss(p, box, how = 'melee') {
   const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
-const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike };
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike, lion: rally, bear: thirdSwipe };
 function Player_attack__own(previous) {
   if (this.ball) { uncurl(this); return; }
   const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
@@ -19393,6 +19393,20 @@ function fangTick(p, dt) {
   for (let tx = Math.floor(box.x / T); tx <= Math.floor((box.x + box.w) / T); tx++) for (let ty = Math.floor(box.y / T); ty <= Math.floor((box.y + box.h) / T); ty++) if (tileAt(tx, ty) === 'S') hitSwitch(tx, ty);
 }
 
+/* ---------- lion: the first roar stuns them, the second one calls them to his side ---------- */
+function toss(e, d, v, up, soft) { e.flung = { d, t: 0, v, soft }; e.vx = d * v; e.vy = -up; e.onGround = false; }
+function rally(p, roar) {
+  const cx = p.x + p.w / 2, pride = G.enemies.filter(e => e.state === 'dazed' && !e.dead && !e.flung && e !== G.friend && Math.abs(e.x + 7 - cx) < 130 && Math.abs(e.y - p.y) < 70); roar(); let sent = 0;
+  for (const e of pride) { const foe = G.enemies.filter(o => o.hittable() && Math.abs(o.y - e.y) < 90 && Math.abs(o.x - e.x) < 280).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!foe) continue; const far = Math.abs(foe.x - e.x); toss(e, Math.sign(foe.x - e.x) || p.dir, 330, clamp(110 + far * .75, 150, 330)); e.pride = 1.2; e.daze = Math.max(e.daze, 4); burst(e.x + 7, e.y + 6, '#ffcf4d', 12, 110); sent++; }
+  if (sent) { Sound.play('whoosh'); floatText(cx, p.y - 44, 'To me!', '#ffcf4d'); }
+}
+/* ---------- bear: two swipes, and then the ground hears about it ---------- */
+function thirdSwipe(p, swipe) {
+  p.swipes = G.time - (p.swipedAt || -9) < .9 ? (p.swipes || 0) + 1 : 1; p.swipedAt = G.time; swipe(); if (p.swipes < 3 || !p.onGround) return; p.swipes = 0; p.attackCool = .55; const cx = p.x + p.w / 2, feet = p.y + p.h;
+  Sound.play('slam'); shake(9); rumble(.5, 160); for (const d of [-1, 1]) for (let i = 1; i < 6; i++) burst(cx + d * i * 17, feet - 2, i % 2 ? '#e8d2a8' : '#c99a5c', 5, 90); abilityFX('ring', cx, feet - 2, 1, '#ffcf8a');
+  breakBlocks({ x: cx - 44, y: p.y, w: 88, h: p.h - 2 }); const box = { x: cx - 92, y: feet - 26, w: 184, h: 34 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) { e.takeHit('attack', Math.sign(e.x - p.x) || 1); if (e.state === 'dazed') toss(e, Math.sign(e.x - p.x) || 1, 70, 190, true); } tapBoss(p, box);
+}
+
 /* ---------- hyena: catching ---------- */
 function laughOut(p, roar) { roar(); p.laughing = true; }
 function laughTick(e, dt) {
@@ -19409,12 +19423,17 @@ function Player_update__own(previous, dt) {
   const p = this; if (p !== G.player) return previous.call(p, dt);
   if (p.ball && (p.form !== 'armadillo' || p.oops)) p.ball = null; if (p.ball && p.stun > 0 && !p.ball.stuck) uncurl(p);
   const spun = p.form === 'hedgehog' && p.dashTime > 0, listen = p.form === 'hyena' && p.attackTime > 0 ? G.enemies.filter(e => e.hittable()) : null;
+  const struck = p.form === 'gorilla' && p.attackTime > 0 && p.onGround || p.form === 'penguin' && p.sliding ? G.enemies.filter(e => e.hittable()) : null;
   const active = p.form === 'wolf' && p.packReady ? G.enemies.filter(e => e.hittable()) : null, hp = G.boss ? G.boss.hp : 0, fell = p.vy;
   const row = skimming(p), wasAir = !p.onGround; if (row && p.y + p.h <= row + 4) { p.y = Math.min(p.y, row - p.h - .02); p.onGround = true; p.vy = 0; }
   if (p.ball) ballMeetsBoss(p);
   previous.call(p, dt);
   const row2 = skimming(p); if (row2 && p.vy >= 0 && p.y + p.h > row2 - 2 && p.y + p.h < row2 + 11) { p.y = row2 - p.h - .02; p.vy = 0; p.onGround = true; p.sink = 0; p.sandHeld = 0; p.quicksandSinking = false; p.flaps = 0; p.dashReady = p.dashTime <= 0 || p.dashReady; if (Math.random() < dt * 40) burst(p.x + p.w / 2 - p.dir * 6, row2, tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor(row2 / T)) === 'q' ? '#f0d490' : '#eafcff', 2, 90); }
   if (spun && p.dashTime <= 0 && p.form === 'hedgehog') looseQuills(p); if (listen) for (const e of listen) if (e.state === 'dazed') e.laugh = { t: 0, n: 0 };
+  if (struck) for (const e of struck) if (e.state === 'dazed' && !e.flung) {
+    if (p.form === 'gorilla') { toss(e, p.dir, 300, 150); Sound.play('slam'); shake(6); burst(e.x + 7, e.y + 7, '#fff0c0', 14, 160); }      // a punched foe is a thing to throw at the next one
+    else if (p.sliding) { p.attackTime = Math.max(p.attackTime, .9); p.vx = p.dir * Math.max(Math.abs(p.vx), 235); toss(e, p.dir, 120, 210, true); Sound.play('stomp'); burst(e.x + 7, e.y + 10, '#e8fbff', 12, 120); }      // every pin keeps the penguin rolling
+  }
   if (p.onGround || p.inWater) p.lifts = 0;
   if (p.form === 'albatross') {                            // the wings open as it leaves the ground and fold as it lands; each flap is one full beat
     p.wings = approach(p.wings || 0, !p.onGround && !p.inWater ? 1 : 0, dt * 6); const work = p.vy < -20 ? 9.5 : G.time - (p.gustAt || -9) < .4 ? 15 : 1.2; p.beat = (p.beat || 0) + dt * work;
@@ -19426,7 +19445,7 @@ function Player_update__own(previous, dt) {
 function updatePlay__own(previous, dt) {
   previous(dt); if (G.screen !== 'play' || G.paused || G.cine) return;
   if (gusts.level !== G.level) { gusts = []; packs = []; snowballs = []; decoy = null; gusts.level = G.level; }
-  for (const e of G.enemies) { if (e.bubble > 0) bubbleTick(e, dt); if (e.laugh) laughTick(e, dt); }
+  for (const e of G.enemies) { if (e.bubble > 0) bubbleTick(e, dt); if (e.laugh) laughTick(e, dt); if (e.pride > 0) e.pride -= dt; }
   for (const g of gusts) gustTick(g, dt); for (const w of packs) packTick(w, dt); for (const b of snowballs) snowTick(b, dt);
   const keep = gusts.level; gusts = gusts.filter(g => g.t < .5); gusts.level = keep; packs = packs.filter(w => w.t < .57); snowballs = snowballs.filter(b => !b.done);
   if (decoy) { const q = decoy; q.t += dt; for (const s of G.shots) if (!s.friendly && !s.dead && overlap(s, q)) { s.dead = true; q.hit = true; } if (!boxHitsSolid(q.x, q.y + 1, q.w, q.h)) { q.vy = Math.min(q.vy + GRAV * dt, 400); moveBody(q, dt, false); } if (q.hit || q.t > 3.4 || q.y > (SURFACE + 4) * T) popDecoy(!!q.hit); }
@@ -19435,6 +19454,7 @@ function drawEffects__own(previous) {
   if (decoy) { const q = decoy, late = q.t > 2.8 && Math.floor(q.t * 14) % 2; ctx.save(); ctx.globalAlpha *= late ? .4 : .88; drawAnimal('fox', q.x + q.w / 2, q.y + q.h + 1, 1.25, q.d < 0, q.t, 'orion', false); ctx.restore(); }
   previous(); for (const e of G.enemies) if (e.bubble > 0 && !e.dead) { const r = 16 + Math.sin(e.t * 5), x = e.x + e.w / 2, y = e.y + e.h / 2; disc(ctx, x, y, r, r, 'rgba(160,220,255,.26)'); ctx.strokeStyle = e.bubble < .8 && Math.floor(e.t * 12) % 2 ? '#ffffff' : '#cdefff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); disc(ctx, x - 6, y - 7, 3, 2, 'rgba(255,255,255,.85)'); }
   for (const e of G.enemies) if (e.sleepy && e.state === 'dazed' && !e.dead) { const k = G.time * .7 % 1; ctx.save(); ctx.globalAlpha *= 1 - k; text('z', e.x + e.w / 2 + 6 + k * 6, e.y - 14 - k * 12, 7 + k * 3, '#d9b8ff', 'center'); ctx.restore(); } else if (e.state !== 'dazed') e.sleepy = false;
+  for (const e of G.enemies) if (e.pride > 0 && !e.dead) { softGlow(e.x + e.w / 2, e.y + e.h / 2, 24, '#ffcf4d', Math.min(.8, e.pride)); }
   for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
 }
 function Player_draw__own(previous) {

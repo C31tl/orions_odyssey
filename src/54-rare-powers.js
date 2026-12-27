@@ -235,7 +235,7 @@ function updatePlay__rarePowers(previous, dt) {
   for (const e of G.enemies) {
     if (e.frozen && e.state !== 'dazed') { e.frozen = false; burst(e.x + e.w / 2, e.y + 4, '#dff4ff', 12, 90); }
     const f = e.flung; if (!f) continue; f.t += dt;
-    if (e.state !== 'dazed' || e.dead || f.t > 1.2 || f.t > .1 && (e.onGround || e.hitWall)) { e.flung = null; if (!e.dead && e.state === 'dazed') { shake(3); Sound.play('thump'); burst(e.x + e.w / 2, e.y + e.h, '#f0dcb0', 10, 90); } continue; }
+    if (e.state !== 'dazed' || e.dead || f.t > 1.2 || f.t > .1 && (e.onGround || e.hitWall)) { e.flung = null; e.vx *= .35; if (!e.dead && e.state === 'dazed') { shake(3); Sound.play('thump'); burst(e.x + e.w / 2, e.y + e.h, '#f0dcb0', 10, 90); } continue; }
     e.vx = f.d * (f.v || 330); const box = { x: e.x - 5, y: e.y - 5, w: e.w + 10, h: e.h + 10 };
     for (const o of G.enemies) if (o !== e && o.hittable() && overlap(box, o)) strike1(o, f.d);
     if (!f.boss && (f.soft ? tapBoss(G.player, box) : strikeBoss(G.player, box))) f.boss = true; if (!f.soft) breakBlocks(box);

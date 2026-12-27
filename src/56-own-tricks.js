@@ -9,7 +9,7 @@ function tapBoss(p, box, how = 'melee') {
   const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
-const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike };
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike, lion: rally, bear: thirdSwipe };
 function Player_attack__own(previous) {
   if (this.ball) { uncurl(this); return; }
   const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
@@ -214,6 +214,20 @@ function fangTick(p, dt) {
   for (let tx = Math.floor(box.x / T); tx <= Math.floor((box.x + box.w) / T); tx++) for (let ty = Math.floor(box.y / T); ty <= Math.floor((box.y + box.h) / T); ty++) if (tileAt(tx, ty) === 'S') hitSwitch(tx, ty);
 }
 
+/* ---------- lion: the first roar stuns them, the second one calls them to his side ---------- */
+function toss(e, d, v, up, soft) { e.flung = { d, t: 0, v, soft }; e.vx = d * v; e.vy = -up; e.onGround = false; }
+function rally(p, roar) {
+  const cx = p.x + p.w / 2, pride = G.enemies.filter(e => e.state === 'dazed' && !e.dead && !e.flung && e !== G.friend && Math.abs(e.x + 7 - cx) < 130 && Math.abs(e.y - p.y) < 70); roar(); let sent = 0;
+  for (const e of pride) { const foe = G.enemies.filter(o => o.hittable() && Math.abs(o.y - e.y) < 90 && Math.abs(o.x - e.x) < 280).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!foe) continue; const far = Math.abs(foe.x - e.x); toss(e, Math.sign(foe.x - e.x) || p.dir, 330, clamp(110 + far * .75, 150, 330)); e.pride = 1.2; e.daze = Math.max(e.daze, 4); burst(e.x + 7, e.y + 6, '#ffcf4d', 12, 110); sent++; }
+  if (sent) { Sound.play('whoosh'); floatText(cx, p.y - 44, 'To me!', '#ffcf4d'); }
+}
+/* ---------- bear: two swipes, and then the ground hears about it ---------- */
+function thirdSwipe(p, swipe) {
+  p.swipes = G.time - (p.swipedAt || -9) < .9 ? (p.swipes || 0) + 1 : 1; p.swipedAt = G.time; swipe(); if (p.swipes < 3 || !p.onGround) return; p.swipes = 0; p.attackCool = .55; const cx = p.x + p.w / 2, feet = p.y + p.h;
+  Sound.play('slam'); shake(9); rumble(.5, 160); for (const d of [-1, 1]) for (let i = 1; i < 6; i++) burst(cx + d * i * 17, feet - 2, i % 2 ? '#e8d2a8' : '#c99a5c', 5, 90); abilityFX('ring', cx, feet - 2, 1, '#ffcf8a');
+  breakBlocks({ x: cx - 44, y: p.y, w: 88, h: p.h - 2 }); const box = { x: cx - 92, y: feet - 26, w: 184, h: 34 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) { e.takeHit('attack', Math.sign(e.x - p.x) || 1); if (e.state === 'dazed') toss(e, Math.sign(e.x - p.x) || 1, 70, 190, true); } tapBoss(p, box);
+}
+
 /* ---------- hyena: catching ---------- */
 function laughOut(p, roar) { roar(); p.laughing = true; }
 function laughTick(e, dt) {
@@ -230,12 +244,17 @@ function Player_update__own(previous, dt) {
   const p = this; if (p !== G.player) return previous.call(p, dt);
   if (p.ball && (p.form !== 'armadillo' || p.oops)) p.ball = null; if (p.ball && p.stun > 0 && !p.ball.stuck) uncurl(p);
   const spun = p.form === 'hedgehog' && p.dashTime > 0, listen = p.form === 'hyena' && p.attackTime > 0 ? G.enemies.filter(e => e.hittable()) : null;
+  const struck = p.form === 'gorilla' && p.attackTime > 0 && p.onGround || p.form === 'penguin' && p.sliding ? G.enemies.filter(e => e.hittable()) : null;
   const active = p.form === 'wolf' && p.packReady ? G.enemies.filter(e => e.hittable()) : null, hp = G.boss ? G.boss.hp : 0, fell = p.vy;
   const row = skimming(p), wasAir = !p.onGround; if (row && p.y + p.h <= row + 4) { p.y = Math.min(p.y, row - p.h - .02); p.onGround = true; p.vy = 0; }
   if (p.ball) ballMeetsBoss(p);
   previous.call(p, dt);
   const row2 = skimming(p); if (row2 && p.vy >= 0 && p.y + p.h > row2 - 2 && p.y + p.h < row2 + 11) { p.y = row2 - p.h - .02; p.vy = 0; p.onGround = true; p.sink = 0; p.sandHeld = 0; p.quicksandSinking = false; p.flaps = 0; p.dashReady = p.dashTime <= 0 || p.dashReady; if (Math.random() < dt * 40) burst(p.x + p.w / 2 - p.dir * 6, row2, tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor(row2 / T)) === 'q' ? '#f0d490' : '#eafcff', 2, 90); }
   if (spun && p.dashTime <= 0 && p.form === 'hedgehog') looseQuills(p); if (listen) for (const e of listen) if (e.state === 'dazed') e.laugh = { t: 0, n: 0 };
+  if (struck) for (const e of struck) if (e.state === 'dazed' && !e.flung) {
+    if (p.form === 'gorilla') { toss(e, p.dir, 300, 150); Sound.play('slam'); shake(6); burst(e.x + 7, e.y + 7, '#fff0c0', 14, 160); }      // a punched foe is a thing to throw at the next one
+    else if (p.sliding) { p.attackTime = Math.max(p.attackTime, .9); p.vx = p.dir * Math.max(Math.abs(p.vx), 235); toss(e, p.dir, 120, 210, true); Sound.play('stomp'); burst(e.x + 7, e.y + 10, '#e8fbff', 12, 120); }      // every pin keeps the penguin rolling
+  }
   if (p.onGround || p.inWater) p.lifts = 0;
   if (p.form === 'albatross') {                            // the wings open as it leaves the ground and fold as it lands; each flap is one full beat
     p.wings = approach(p.wings || 0, !p.onGround && !p.inWater ? 1 : 0, dt * 6); const work = p.vy < -20 ? 9.5 : G.time - (p.gustAt || -9) < .4 ? 15 : 1.2; p.beat = (p.beat || 0) + dt * work;
@@ -247,7 +266,7 @@ function Player_update__own(previous, dt) {
 function updatePlay__own(previous, dt) {
   previous(dt); if (G.screen !== 'play' || G.paused || G.cine) return;
   if (gusts.level !== G.level) { gusts = []; packs = []; snowballs = []; decoy = null; gusts.level = G.level; }
-  for (const e of G.enemies) { if (e.bubble > 0) bubbleTick(e, dt); if (e.laugh) laughTick(e, dt); }
+  for (const e of G.enemies) { if (e.bubble > 0) bubbleTick(e, dt); if (e.laugh) laughTick(e, dt); if (e.pride > 0) e.pride -= dt; }
   for (const g of gusts) gustTick(g, dt); for (const w of packs) packTick(w, dt); for (const b of snowballs) snowTick(b, dt);
   const keep = gusts.level; gusts = gusts.filter(g => g.t < .5); gusts.level = keep; packs = packs.filter(w => w.t < .57); snowballs = snowballs.filter(b => !b.done);
   if (decoy) { const q = decoy; q.t += dt; for (const s of G.shots) if (!s.friendly && !s.dead && overlap(s, q)) { s.dead = true; q.hit = true; } if (!boxHitsSolid(q.x, q.y + 1, q.w, q.h)) { q.vy = Math.min(q.vy + GRAV * dt, 400); moveBody(q, dt, false); } if (q.hit || q.t > 3.4 || q.y > (SURFACE + 4) * T) popDecoy(!!q.hit); }
@@ -256,6 +275,7 @@ function drawEffects__own(previous) {
   if (decoy) { const q = decoy, late = q.t > 2.8 && Math.floor(q.t * 14) % 2; ctx.save(); ctx.globalAlpha *= late ? .4 : .88; drawAnimal('fox', q.x + q.w / 2, q.y + q.h + 1, 1.25, q.d < 0, q.t, 'orion', false); ctx.restore(); }
   previous(); for (const e of G.enemies) if (e.bubble > 0 && !e.dead) { const r = 16 + Math.sin(e.t * 5), x = e.x + e.w / 2, y = e.y + e.h / 2; disc(ctx, x, y, r, r, 'rgba(160,220,255,.26)'); ctx.strokeStyle = e.bubble < .8 && Math.floor(e.t * 12) % 2 ? '#ffffff' : '#cdefff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); disc(ctx, x - 6, y - 7, 3, 2, 'rgba(255,255,255,.85)'); }
   for (const e of G.enemies) if (e.sleepy && e.state === 'dazed' && !e.dead) { const k = G.time * .7 % 1; ctx.save(); ctx.globalAlpha *= 1 - k; text('z', e.x + e.w / 2 + 6 + k * 6, e.y - 14 - k * 12, 7 + k * 3, '#d9b8ff', 'center'); ctx.restore(); } else if (e.state !== 'dazed') e.sleepy = false;
+  for (const e of G.enemies) if (e.pride > 0 && !e.dead) { softGlow(e.x + e.w / 2, e.y + e.h / 2, 24, '#ffcf4d', Math.min(.8, e.pride)); }
   for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
 }
 function Player_draw__own(previous) {
