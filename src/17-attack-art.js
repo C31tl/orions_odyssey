@@ -3,7 +3,7 @@
    ===================================================================== */
 function fxLife(who, move) {
   if (move === 'dash') return who === 'penguin' ? .9 : who === 'cheetah' || who === 'hedgehog' ? .45 : .5;
-  return { lion: .7, hyena: .75, elephant: .6, gorilla: .55, guard: .35 }[move === 'guard' ? 'guard' : who] || .42;
+  return { lion: .66, hyena: .75, elephant: .6, gorilla: .55, guard: .35 }[move === 'guard' ? 'guard' : who] || .42;
 }
 
 let fxOwner = null;
@@ -126,12 +126,20 @@ const STRIKE_ART = {
   camel(f, q) { scatter(f, 10, (i, a, b) => disc(ctx, q * 30 * a, (b - .5) * 20 * q + q * q * 18, 2.4 * (1 - q) + .5, 2 * (1 - q) + .5, i % 3 ? '#9fe870' : '#e6ffc8')); },
   scorpion(f, q) { softGlow(4, 0, 18, '#ff3d7f', .8 * (1 - q)); crescentAt(-6, -6, 14, -1.9, .5, 3.5 * (1 - q) + .5, '#ff5d73'); for (let i = 0; i < 5; i++) blade(4, 0, 4 + Math.cos(i * .5 - 1) * 9, Math.sin(i * .5 - 1) * 9, 4 + Math.cos(i * .5 - 1) * (12 + q * 14), Math.sin(i * .5 - 1) * (12 + q * 14), 1.6, '#ffc2d1'); },
   /* cries */
-  lion(f, q) {                                    // a sunburst mane and rolling shock rings
-    const k = easeOut(q), R = 16 + k * 84;
-    softGlow(0, 0, R, '#ffb02e', .55 * (1 - q));
-    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + f.seed, r0 = 14 + k * 30, len = (i % 2 ? 18 : 30) * (1 - q * .5); blade(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a + .14) * (r0 + len * .6), Math.sin(a + .14) * (r0 + len * .6), Math.cos(a) * (r0 + len), Math.sin(a) * (r0 + len), 4.5, i % 2 ? '#ff8a1f' : '#ffd23f'); }
-    for (let n = 0; n < 3; n++) { const r = R - n * 17; if (r <= 0) continue; ctx.strokeStyle = ['#fff2b0', '#ffc34d', '#ff8a3d'][n]; ctx.lineWidth = 3.2 - n * .7; ctx.beginPath(); ctx.ellipse(0, 0, r, r * .66, 0, 0, TAU); ctx.stroke(); }
-    if (q < .55) text('ROAR!', 0, -38 - q * 26, 12, '#ffe28a', 'center');
+  lion(f, q) {                                    // the breath itself: walls of air leaving the jaws, and the dust they push along the ground
+    const d = f.facing || f.dir, o = f.with ? f.with.o : null, floor = o ? o.y + o.h - f.y : 7, mx = d * 2, my = -5, look = G.biome || BIOMES[1], sand = mixHex(look.top, '#fff0cc', .55), t = f.age;
+    const lift = -.1; softGlow(mx + d * (14 + easeOut(q) * 34), my - 3, 24 + easeOut(q) * 22, '#fff0cc', .5 * (1 - q)); ctx.save(); ctx.translate(mx, my); ctx.scale(d, 1); ctx.translate(-mx, -my);
+    ctx.translate(mx, my); ctx.lineCap = 'round';
+    for (let n = 0; n < 5; n++) {                                          // one pressure front after another, each a little ragged, thinning as it spreads
+      const u = clamp((q - n * .1) / .62, 0, 1); if (u <= 0 || u >= 1) continue; const r = 9 + easeOut(u) * 82, w = .52 - u * .08, shake = Math.sin(t * 70 + n * 2) * .03, fade = Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u);
+      ctx.save(); ctx.globalAlpha *= Math.min(1, fade * 1.15); crescent(r, lift - w + shake, lift + w + shake, 2.8 + (1 - u) * 3.6, n % 2 ? '#ffe7b4' : '#fffaf0'); ctx.globalAlpha *= .5; crescent(r - 5, lift - w * .7 - shake, lift + w * .7 - shake, 1.6, '#c98a4a'); ctx.restore();
+    }
+    for (let i = 0; i < 11; i++) { const s = hash2(i, f.seed | 0), u = (q * 1.7 + s * .5) % 1, ang = lift + (hash2(f.seed | 0, i) - .5) * 1.05, r = 12 + u * 78, l = 5 + s * 9; ctx.strokeStyle = 'rgba(255,248,225,' + (1 - u) * (1 - q) * .75 + ')'; ctx.lineWidth = .8 + s * .7; ctx.beginPath(); ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r); ctx.lineTo(Math.cos(ang) * (r + l), Math.sin(ang) * (r + l)); ctx.stroke(); }
+    ctx.restore();
+    for (const side of [-1, 1]) {                                          // it is felt on every side: a low roll of dust, and whatever was lying about
+      const reach = easeOut(q) * (side === d ? 92 : 74); for (let i = 0; i < 6; i++) { const u = 1 - i * .13, x = side * (8 + reach * u), r = (2.4 + q * 4.6) * (1 - i * .11), y = floor - r * .55 - Math.abs(Math.sin(i * 1.9 + t * 14)) * 2.6 * (1 - q); ctx.save(); ctx.globalAlpha *= (1 - q) * (.8 - i * .1); disc(ctx, x, y, r * 1.35, r, '#a07a4e'); disc(ctx, x - side * .6, y - .9, r * 1.1, r * .76, sand); ctx.restore(); }
+      for (let i = 0; i < 4; i++) { const s = hash2(i + 5, f.seed | 0), x = side * (14 + easeOut(q) * (50 + s * 48)), y = floor - 3 - Math.sin(clamp(q * 1.25, 0, 1) * Math.PI) * (9 + s * 17); leaf(x, y, 1.6 + s, q * 9 + i * 2, i % 2 ? look.top : '#c98f3e'); }
+    }
   },
   hyena(f, q) {                                   // jagged laughter rippling outward
     for (let n = 0; n < 3; n++) {

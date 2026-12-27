@@ -6480,7 +6480,7 @@ function drawTitle() {
   UI.button(gx + 258, 146, 82, 23, 'Settings', () => go('settings'), { size: 8 });
   UI.button(gx, 174, 82, 23, 'Story', () => startStory(), { size: 8 });
   UI.button(gx + 86, 174, 82, 23, 'Credits', () => go('credits'), { size: 8 });
-  if (dailyReady() && !daily().done) { UI.button(W / 2 - 56, 202, 112, 20, 'Daily Path', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 40, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
+  if (dailyReady() && !daily().done) { UI.button(W / 2 - 62, 202, 124, 20, 'Daily Challenge', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 47, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
   if (Keys.pressed('back')) go('title');
 }
 
@@ -6620,7 +6620,7 @@ function drawMap() {
   for (let i = 0; i < 5; i++) disc(ctx, ux - 16 + i * 8, uy + 23, 2.6, 2.6, i < kings ? '#ffd23f' : '#3b3f63');
   if (ready) UI.button(ux - 40, uy + 29, 80, 18, Save.finalDone ? 'Rematch' : 'Face Umbra', () => startUmbra(), { size: 9, color: '#7a1fa2' });
   if (allKingsFreed()) UI.button(W - 124, H - 23, 118, 18, 'Trial of Kings', () => { go('trial'); Trial.show = null; }, { color: '#a0721e' });
-  if (dailyReady()) UI.button(8, 6, 96, 18, 'Daily Path', () => go('daily'), { color: Save.daily && Save.daily.day === dayKey() && Save.daily.done ? '#3a2766' : '#2f6b4f' });
+  if (dailyReady()) UI.button(8, 6, 96, 18, 'Daily Challenge', () => go('daily'), { color: Save.daily && Save.daily.day === dayKey() && Save.daily.done ? '#3a2766' : '#2f6b4f' });
   if (!ready) text('Umbra: free 5 Kings', ux, uy + 29, 6, '#d9c4ff', 'center');
   backButton();
 }
@@ -7065,7 +7065,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.2.1';
+const GAME_VERSION = '4.2.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -9348,7 +9348,7 @@ function drawHUD__parleyReplies(previous) {
    ===================================================================== */
 function fxLife(who, move) {
   if (move === 'dash') return who === 'penguin' ? .9 : who === 'cheetah' || who === 'hedgehog' ? .45 : .5;
-  return { lion: .7, hyena: .75, elephant: .6, gorilla: .55, guard: .35 }[move === 'guard' ? 'guard' : who] || .42;
+  return { lion: .66, hyena: .75, elephant: .6, gorilla: .55, guard: .35 }[move === 'guard' ? 'guard' : who] || .42;
 }
 
 let fxOwner = null;
@@ -9471,12 +9471,20 @@ const STRIKE_ART = {
   camel(f, q) { scatter(f, 10, (i, a, b) => disc(ctx, q * 30 * a, (b - .5) * 20 * q + q * q * 18, 2.4 * (1 - q) + .5, 2 * (1 - q) + .5, i % 3 ? '#9fe870' : '#e6ffc8')); },
   scorpion(f, q) { softGlow(4, 0, 18, '#ff3d7f', .8 * (1 - q)); crescentAt(-6, -6, 14, -1.9, .5, 3.5 * (1 - q) + .5, '#ff5d73'); for (let i = 0; i < 5; i++) blade(4, 0, 4 + Math.cos(i * .5 - 1) * 9, Math.sin(i * .5 - 1) * 9, 4 + Math.cos(i * .5 - 1) * (12 + q * 14), Math.sin(i * .5 - 1) * (12 + q * 14), 1.6, '#ffc2d1'); },
   /* cries */
-  lion(f, q) {                                    // a sunburst mane and rolling shock rings
-    const k = easeOut(q), R = 16 + k * 84;
-    softGlow(0, 0, R, '#ffb02e', .55 * (1 - q));
-    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + f.seed, r0 = 14 + k * 30, len = (i % 2 ? 18 : 30) * (1 - q * .5); blade(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a + .14) * (r0 + len * .6), Math.sin(a + .14) * (r0 + len * .6), Math.cos(a) * (r0 + len), Math.sin(a) * (r0 + len), 4.5, i % 2 ? '#ff8a1f' : '#ffd23f'); }
-    for (let n = 0; n < 3; n++) { const r = R - n * 17; if (r <= 0) continue; ctx.strokeStyle = ['#fff2b0', '#ffc34d', '#ff8a3d'][n]; ctx.lineWidth = 3.2 - n * .7; ctx.beginPath(); ctx.ellipse(0, 0, r, r * .66, 0, 0, TAU); ctx.stroke(); }
-    if (q < .55) text('ROAR!', 0, -38 - q * 26, 12, '#ffe28a', 'center');
+  lion(f, q) {                                    // the breath itself: walls of air leaving the jaws, and the dust they push along the ground
+    const d = f.facing || f.dir, o = f.with ? f.with.o : null, floor = o ? o.y + o.h - f.y : 7, mx = d * 2, my = -5, look = G.biome || BIOMES[1], sand = mixHex(look.top, '#fff0cc', .55), t = f.age;
+    const lift = -.1; softGlow(mx + d * (14 + easeOut(q) * 34), my - 3, 24 + easeOut(q) * 22, '#fff0cc', .5 * (1 - q)); ctx.save(); ctx.translate(mx, my); ctx.scale(d, 1); ctx.translate(-mx, -my);
+    ctx.translate(mx, my); ctx.lineCap = 'round';
+    for (let n = 0; n < 5; n++) {                                          // one pressure front after another, each a little ragged, thinning as it spreads
+      const u = clamp((q - n * .1) / .62, 0, 1); if (u <= 0 || u >= 1) continue; const r = 9 + easeOut(u) * 82, w = .52 - u * .08, shake = Math.sin(t * 70 + n * 2) * .03, fade = Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u);
+      ctx.save(); ctx.globalAlpha *= Math.min(1, fade * 1.15); crescent(r, lift - w + shake, lift + w + shake, 2.8 + (1 - u) * 3.6, n % 2 ? '#ffe7b4' : '#fffaf0'); ctx.globalAlpha *= .5; crescent(r - 5, lift - w * .7 - shake, lift + w * .7 - shake, 1.6, '#c98a4a'); ctx.restore();
+    }
+    for (let i = 0; i < 11; i++) { const s = hash2(i, f.seed | 0), u = (q * 1.7 + s * .5) % 1, ang = lift + (hash2(f.seed | 0, i) - .5) * 1.05, r = 12 + u * 78, l = 5 + s * 9; ctx.strokeStyle = 'rgba(255,248,225,' + (1 - u) * (1 - q) * .75 + ')'; ctx.lineWidth = .8 + s * .7; ctx.beginPath(); ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r); ctx.lineTo(Math.cos(ang) * (r + l), Math.sin(ang) * (r + l)); ctx.stroke(); }
+    ctx.restore();
+    for (const side of [-1, 1]) {                                          // it is felt on every side: a low roll of dust, and whatever was lying about
+      const reach = easeOut(q) * (side === d ? 92 : 74); for (let i = 0; i < 6; i++) { const u = 1 - i * .13, x = side * (8 + reach * u), r = (2.4 + q * 4.6) * (1 - i * .11), y = floor - r * .55 - Math.abs(Math.sin(i * 1.9 + t * 14)) * 2.6 * (1 - q); ctx.save(); ctx.globalAlpha *= (1 - q) * (.8 - i * .1); disc(ctx, x, y, r * 1.35, r, '#a07a4e'); disc(ctx, x - side * .6, y - .9, r * 1.1, r * .76, sand); ctx.restore(); }
+      for (let i = 0; i < 4; i++) { const s = hash2(i + 5, f.seed | 0), x = side * (14 + easeOut(q) * (50 + s * 48)), y = floor - 3 - Math.sin(clamp(q * 1.25, 0, 1) * Math.PI) * (9 + s * 17); leaf(x, y, 1.6 + s, q * 9 + i * 2, i % 2 ? look.top : '#c98f3e'); }
+    }
   },
   hyena(f, q) {                                   // jagged laughter rippling outward
     for (let n = 0; n < 3; n++) {
@@ -12667,7 +12675,7 @@ function drawTelegraphs(boss) {
     const lx = clamp(boss.aimX + 5, boss.w / 2, G.level.w * T - boss.w / 2), k = clamp(boss.wind / .46, 0, 1), r = boss.w * (.55 + k * .5);
     disc(ctx, lx, floor - 1, boss.w * .5, 4, 'rgba(20,4,16,.4)'); ctx.strokeStyle = blink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(lx, floor - 1, r, 6, 0, 0, TAU); ctx.stroke(); bang();
   }
-  if (boss.state === 'roar' && boss.wind > 0 && boss.roars > 0) { for (let i = 0; i < 3; i++) { const k = 1 - ((t * 1.8 + i / 3) % 1); ctx.strokeStyle = 'rgba(255,200,120,' + (1 - k) * .8 + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + boss.dir * boss.w * .3, mouth + 6, 6 + k * 34, 0, TAU); ctx.stroke(); } bang(); }
+  if (boss.state === 'roar' && boss.wind > 0 && boss.roars > 0) { for (let i = 0; i < 3; i++) { const k = 1 - ((t * 1.8 + i / 3) % 1); ctx.save(); ctx.globalAlpha *= (1 - k) * .75; ctx.translate(cx + boss.dir * boss.w * .3, mouth + 6); ctx.scale(boss.dir, 1); crescent(8 + k * 38, -.75, .55, 3.4 - k * 1.6, i % 2 ? '#ffe0a4' : '#fff6e2'); ctx.restore(); } bang(); }
   for (const s of G.shots) if (!s.friendly && s.vy > 0 && (s.kind === 'rock' || s.kind === 'icicle') && boss.state === 'rain') { const k = clamp(1 - (floor - s.y) / 200, .25, 1); ctx.strokeStyle = 'rgba(255,92,116,' + k + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(s.x + s.w / 2, floor - 1, 13 - k * 5, 3, 0, 0, TAU); ctx.stroke(); }      // where each one will land
   if (boss.dizzy > 0) for (let i = 0; i < 5; i++) { const a = t * 4.4 + i * TAU / 5; drawStar(cx + Math.cos(a) * boss.w * .5, boss.y - 7 + Math.sin(a) * 5, Math.sin(a) > 0 ? 4 : 3, a); }
   for (const w of boss.waves || []) drawRoarWave(w, floor, t);
@@ -14961,6 +14969,10 @@ function Player_draw__feel(previous) {
     const k = clamp(1 - this.attackTime / len, 0, 1), way = a === 'kick' ? -this.dir : this.dir;
     const push = k < .18 ? -2.5 * k / .18 : k < .45 ? -2.5 + 8 * (k - .18) / .27 : 5.5 * (1 - (k - .45) / .55);
     ox = push * way; sx = 1 + push * .025; sy = 1 - push * .02;
+    if (this.form === 'lion') {
+      const [lean, tall, jaws, shiver] = roarPose(k), foot = cx - this.dir * 7; ctx.save(); ctx.translate(foot + shiver, by); ctx.rotate(lean * this.dir); ctx.scale(1, tall); ctx.translate(-foot, -by); previous.call(this); drawJaws(cx, by, this.dir, 1.25, jaws); ctx.restore();
+      drawBeamOf(this); drawMeters(this); drawPowerBars(this); drawSkyRing(this); return;
+    }
   }
   if (this.leapt && !this.form && Math.abs(this.vy) < 60) { sx *= 1.03; sy *= .98; }
   if (this.inWater && !G.warp) drawSwimmer(this, () => previous.call(this));
@@ -18403,6 +18415,17 @@ function Enemy_update__strikes(previous, dt) {
 /* ---------- what you see of it ---------- */
 function exclaim(cx, y, col = '#ffe45c') { poly(ctx, [[cx - 3, y - 9], [cx + 3, y - 9], [cx + 1.6, y], [cx - 1.6, y]], '#2b1b4a'); poly(ctx, [[cx - 2, y - 8], [cx + 2, y - 8], [cx + .8, y - 1], [cx - .8, y - 1]], col); inkBox(cx - 2, y + 1, 4, 4, '#2b1b4a'); inkBox(cx - 1, y + 2, 2, 2, col); }
 
+/* a lion's jaws, wide open: drawn over the closed mouth of its picture. k: how far open */
+function drawJaws(cx, by, d, s, k, evil) {
+  if (k <= .05) return; const x = cx + d * 4.2 * s, y = by - 9.6 * s, w = 4.6 * s, h = (1.1 + k * 3) * s, X = x - w / 2, fur = evil ? '#c98f38' : '#ffe2a0';
+  ctx.fillStyle = '#b35412'; ctx.fillRect(X - .7 * s, y + h, w + 1.4 * s, 1.5 * s); ctx.fillStyle = fur; ctx.fillRect(X, y + h - .4 * s, w, 1.4 * s); ctx.fillStyle = '#3a0f12'; ctx.fillRect(X, y, w, h); ctx.fillStyle = '#d2574f'; ctx.fillRect(X + 1.1 * s, y + h - 1.5 * s, w - 2.2 * s, 1.3 * s);
+  ctx.fillStyle = '#fffaf0'; for (const q of [0, 1]) { ctx.fillRect(X + .5 * s + q * (w - 2 * s), y, s, 1.5 * s * Math.min(1, k * 1.4)); ctx.fillRect(X + .7 * s + q * (w - 2.2 * s), y + h - s, .8 * s, s * k); }
+}
+/* the whole body goes into it: gather, rear up, hold it shaking, settle. Answers [lean, stretch, jaws] */
+function roarPose(k) {
+  const up = k < .16 ? easeOut(k / .16) : k < .72 ? 1 : 1 - easeOut((k - .72) / .28), shiver = k > .12 && k < .75 ? Math.sin(G.time * 75) * .5 : 0; return [-.17 * up, 1 + up * .05, up, shiver];
+}
+
 function Enemy_draw__strikes(previous) {
   const s = this.strike; if (!s || this.state !== 'active') return previous.call(this);
   const cx = this.x + this.w / 2, by = this.y + this.h, fly = this.a.ai === 'flyer', k = s.at === 'warn' ? 1 - Math.max(0, s.t) / s.warn : 0; let sx = 1, sy = 1, ang = 0, ox = 0;
@@ -18413,7 +18436,8 @@ function Enemy_draw__strikes(previous) {
     ctx.strokeStyle = 'rgba(255,96,96,' + (.45 + k * .5) + ')'; ctx.lineWidth = 1.6; for (const r of [15 - k * 6, 7]) { ctx.beginPath(); ctx.ellipse(tx, foot, r, r * .28, 0, 0, TAU); ctx.stroke(); }
   }
   if (s.move === 'beam' && s.at !== 'rest') drawSonicBeam(s.x, by - 2, s.y1, s.at === 'warn' ? k : 1, s.at === 'warn');
-  ctx.save(); ctx.translate(cx + ox, by); if (ang) { ctx.translate(0, -this.h / 2); ctx.rotate(ang * this.dir); ctx.translate(0, this.h / 2); } ctx.scale(sx, sy); ctx.translate(-cx, -by); previous.call(this); ctx.restore();
+  const lion = this.kind === 'lion' && s.move === 'roar' && s.at === 'hit' ? roarPose(clamp(1 - s.t / .4, 0, 1) * .8) : null; if (lion) { ang = lion[0]; ox = lion[3]; sx = 1; sy = lion[1]; }
+  ctx.save(); ctx.translate(cx + ox, by); if (ang) { ctx.translate(0, -this.h / 2); ctx.rotate(ang * this.dir); ctx.translate(0, this.h / 2); } ctx.scale(sx, sy); ctx.translate(-cx, -by); previous.call(this); if (lion) drawJaws(cx, by, this.dir, 1.25, lion[2], true); ctx.restore();
   if (s.at === 'warn') exclaim(cx, this.y - 15 - Math.abs(Math.sin(k * Math.PI * 2)) * 3, k > .6 ? '#ff6a5c' : '#ffe45c');
   if (s.at === 'rest' && !fly) for (let i = 0; i < 2; i++) { const u = (G.time * 1.6 + i / 2) % 1; disc(ctx, cx + this.dir * (9 + u * 8), this.y + 3 - u * 4, 2 - u, 1.6 - u, 'rgba(255,255,255,' + (.6 - u * .6) + ')'); }      // out of breath: now is your chance
 }
@@ -19404,7 +19428,7 @@ function toss(e, d, v, up, soft) { e.flung = { d, t: 0, v, soft }; e.vx = d * v;
 function rally(p, roar) {
   const cx = p.x + p.w / 2, pride = G.enemies.filter(e => e.state === 'dazed' && !e.dead && !e.flung && e !== G.friend && Math.abs(e.x + 7 - cx) < 130 && Math.abs(e.y - p.y) < 70); roar(); let sent = 0;
   for (const e of pride) { const foe = G.enemies.filter(o => o.hittable() && Math.abs(o.y - e.y) < 90 && Math.abs(o.x - e.x) < 280).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!foe) continue; const far = Math.abs(foe.x - e.x); toss(e, Math.sign(foe.x - e.x) || p.dir, 330, clamp(110 + far * .75, 150, 330)); e.pride = 1.2; e.daze = Math.max(e.daze, 4); burst(e.x + 7, e.y + 6, '#ffcf4d', 12, 110); sent++; }
-  if (sent) { Sound.play('whoosh'); floatText(cx, p.y - 44, 'To me!', '#ffcf4d'); }
+  if (sent) Sound.play('whoosh');
 }
 /* ---------- bear: two swipes, and then the ground hears about it ---------- */
 function thirdSwipe(p, swipe) {
@@ -19854,7 +19878,7 @@ function drawHowTo() {
 
 /* ################ src/61-daily.js ################ */
 /* =====================================================================
-   THE DAILY PATH  -  a level you know, with something different about it
+   THE DAILY CHALLENGE  -  a level you know, with something different about it
    ===================================================================== */
 const TWISTS = [
   { id: 'rare', name: 'Rare Company', say: 'A rare animal waits in every stage.', icon: b => RARE_OF[b] },
@@ -19881,26 +19905,26 @@ const dailyPay = () => 80 + Math.min(6, dailyStreak()) * 20;
 function startDaily() { const d = daily(); dailyArmed = true; startLevel(d.b, d.l); dailyArmed = false; }
 function startLevel__daily(previous, b, l) {
   const g = G.daily, d = Save.daily; if (dailyArmed) G.daily = { b, l, twist: TWISTS[d.twist].id }; else if (!g || g.b !== b || g.l !== l) G.daily = null; previous(b, l);
-  if (G.daily) G.bannerSub = TWISTS.find(q => q.id === G.daily.twist).say;
+  if (G.daily) G.bannerSub = 'Daily Challenge: ' + TWISTS.find(q => q.id === G.daily.twist).say;
 }
 function jumpTo__daily(previous, screen, history) { if (G.daily && ['map', 'gallery', 'title', 'daily'].includes(screen)) G.daily = null; previous(screen, history); }
 function loadStage__daily(previous, s, ...args) { previous(s, ...args); if (G.umbraFight || G.tutorial || G.tester) G.daily = null; }
 function maxHealth__daily(previous) { return twistNow('heart') ? 1 : previous(); }
 function dayPhase__daily(previous) { return twistNow('night') ? .9 : previous(); }
 function completeLevel__daily(previous) {
-  const d = Save.daily; if (G.daily && !(G.finishTimer > 0) && d && !d.done && d.day === dayKey()) { const pay = dailyPay(); d.done = true; d.walked = [...d.walked.filter(k => k !== d.day), d.day].slice(-14); Save.coins += pay; writeSave(); deedNews.push({ d: { name: 'Daily Path walked', coins: pay, icon: guardKind(d.b, d.l) }, t: 0 }); }
+  const d = Save.daily; if (G.daily && !(G.finishTimer > 0) && d && !d.done && d.day === dayKey()) { const pay = dailyPay(); d.done = true; d.walked = [...d.walked.filter(k => k !== d.day), d.day].slice(-14); Save.coins += pay; writeSave(); deedNews.push({ d: { name: 'Daily Challenge done!', coins: pay, icon: guardKind(d.b, d.l) }, t: 0 }); }
   previous();
 }
 
 function drawDaily() {
   const d = daily(), B = BIOMES[d.b], tw = TWISTS[d.twist], t = G.time, kind = guardKind(d.b, d.l), who = tw.icon(d.b); pageBackdrop(d.b, .16); panel(60, 10, 360, 224);
-  text('Daily Path', W / 2, 21, 18, '#ffcf4d', 'center'); text('A new one every day, from the levels you have finished.', W / 2, 44, 7.5, '#cfc4ea', 'center');
+  text('Daily Challenge', W / 2, 20, 18, '#ffcf4d', 'center'); text('Replay one of your levels with a twist, and win coins. New every day.', W / 2, 43, 8, '#fff', 'center');
   view(76, 60, 160, 88, d.b, (x, g) => { if (tw.id === 'night') { ctx.fillStyle = 'rgba(12,10,50,.6)'; ctx.fillRect(x, g - 90, 160, 120); disc(ctx, x + 132, g - 58, 8, 8, '#fdf6d8'); } if (tw.id === 'golden' || tw.id === 'rare') softGlow(x + 112, g - 14, 44, '#ffd23f', .55); orion(x + 34, g, 1.6); drawAnimal(who === 'owl' ? 'owl' : who, x + 112, g - (tw.id === 'fast' ? Math.abs(Math.sin(t * 9)) * 5 : 0), who === 'owl' ? 1.6 : 2.4, true, t, 'free', tw.id === 'fast'); if (tw.id === 'coins') for (let i = 0; i < 7; i++) drawCoin(x + 60 + i * 13, g - 44 - Math.sin(i * .5) * 14, t + i * .3); if (tw.id === 'heart') drawHeart(x + 30, g - 56 + Math.sin(t * 4) * 2, true); });
-  text(B.name + ' ' + (d.l + 1), 248, 60, 8, '#bfe9ff'); text(B.levels[d.l], 248, 71, 12, '#fff'); text(tw.name, 248, 94, 10, '#ffcf4d'); wrapText(tw.say, 248, 108, 158, 8, '#fff', 11);
-  drawCoin(254, 140, t); text(d.done ? 'Done for today!' : '+' + dailyPay(), 263, 135, 9, d.done ? '#9dff8a' : '#ffe9a8');
-  const w = d.walked, n = dailyStreak(); text(n > 1 ? n + ' days in a row' : 'The last seven days', W / 2, 160, 8, '#fff', 'center');
+  const tag = (s, y) => text(s, 248, y, 7, '#8fd6f5'); tag('TODAY\u2019S LEVEL', 60); text(B.name + ' ' + (d.l + 1) + ': ' + B.levels[d.l], 248, 70, 9, '#fff'); tag('TODAY\u2019S TWIST', 88); text(tw.name, 248, 98, 10, '#ffcf4d'); wrapText(tw.say, 248, 112, 162, 7.5, '#fff', 10);
+  if (d.done) text('Done! Come back tomorrow.', 248, 139, 8.5, '#9dff8a'); else { text('Prize:', 248, 139, 8.5, '#8fd6f5'); drawCoin(283, 144, t); text(dailyPay() + ' coins', 292, 139, 8.5, '#ffe9a8'); }
+  const w = d.walked, n = dailyStreak(); text(n > 1 ? n + ' days in a row! ' + (n < 6 ? 'The prize grows each day you keep it up.' : 'That is the biggest prize.') : 'Play on days in a row and the prize grows.', W / 2, 160, 8, '#fff', 'center');
   for (let i = 6; i >= 0; i--) { const x = W / 2 + (3 - i) * 30, got = w.includes(dayKey(i)); disc(ctx, x, 184, 11, 11, i ? '#1c1236' : '#ffcf4d'); disc(ctx, x, 184, 9.6, 9.6, got ? '#3f9a4c' : '#2b2150'); if (got) drawPawprint(x, 184); }
-  UI.button(W / 2 - 60, 202, 120, 24, d.done ? 'Walk Again' : 'Start', startDaily, { size: 12, color: '#e0364f' }); backButton();
+  UI.button(W / 2 - 60, 202, 120, 24, d.done ? 'Play Again' : 'Play', startDaily, { size: 12, color: '#e0364f' }); backButton();
 }
 function drawPawprint(x, y) { disc(ctx, x, y + 2.4, 3.8, 3, '#eaffdf'); for (const [a, b] of [[-4, -1.5], [-1.5, -4], [1.8, -4], [4.2, -1.5]]) disc(ctx, x + a, y + b, 1.5, 1.7, '#eaffdf'); }
 function frameDraw__daily(previous, dt) {

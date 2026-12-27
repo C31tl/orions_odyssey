@@ -219,7 +219,7 @@ function toss(e, d, v, up, soft) { e.flung = { d, t: 0, v, soft }; e.vx = d * v;
 function rally(p, roar) {
   const cx = p.x + p.w / 2, pride = G.enemies.filter(e => e.state === 'dazed' && !e.dead && !e.flung && e !== G.friend && Math.abs(e.x + 7 - cx) < 130 && Math.abs(e.y - p.y) < 70); roar(); let sent = 0;
   for (const e of pride) { const foe = G.enemies.filter(o => o.hittable() && Math.abs(o.y - e.y) < 90 && Math.abs(o.x - e.x) < 280).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (!foe) continue; const far = Math.abs(foe.x - e.x); toss(e, Math.sign(foe.x - e.x) || p.dir, 330, clamp(110 + far * .75, 150, 330)); e.pride = 1.2; e.daze = Math.max(e.daze, 4); burst(e.x + 7, e.y + 6, '#ffcf4d', 12, 110); sent++; }
-  if (sent) { Sound.play('whoosh'); floatText(cx, p.y - 44, 'To me!', '#ffcf4d'); }
+  if (sent) Sound.play('whoosh');
 }
 /* ---------- bear: two swipes, and then the ground hears about it ---------- */
 function thirdSwipe(p, swipe) {

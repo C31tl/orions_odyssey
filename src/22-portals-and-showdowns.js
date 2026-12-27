@@ -290,7 +290,7 @@ function drawTelegraphs(boss) {
     const lx = clamp(boss.aimX + 5, boss.w / 2, G.level.w * T - boss.w / 2), k = clamp(boss.wind / .46, 0, 1), r = boss.w * (.55 + k * .5);
     disc(ctx, lx, floor - 1, boss.w * .5, 4, 'rgba(20,4,16,.4)'); ctx.strokeStyle = blink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(lx, floor - 1, r, 6, 0, 0, TAU); ctx.stroke(); bang();
   }
-  if (boss.state === 'roar' && boss.wind > 0 && boss.roars > 0) { for (let i = 0; i < 3; i++) { const k = 1 - ((t * 1.8 + i / 3) % 1); ctx.strokeStyle = 'rgba(255,200,120,' + (1 - k) * .8 + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + boss.dir * boss.w * .3, mouth + 6, 6 + k * 34, 0, TAU); ctx.stroke(); } bang(); }
+  if (boss.state === 'roar' && boss.wind > 0 && boss.roars > 0) { for (let i = 0; i < 3; i++) { const k = 1 - ((t * 1.8 + i / 3) % 1); ctx.save(); ctx.globalAlpha *= (1 - k) * .75; ctx.translate(cx + boss.dir * boss.w * .3, mouth + 6); ctx.scale(boss.dir, 1); crescent(8 + k * 38, -.75, .55, 3.4 - k * 1.6, i % 2 ? '#ffe0a4' : '#fff6e2'); ctx.restore(); } bang(); }
   for (const s of G.shots) if (!s.friendly && s.vy > 0 && (s.kind === 'rock' || s.kind === 'icicle') && boss.state === 'rain') { const k = clamp(1 - (floor - s.y) / 200, .25, 1); ctx.strokeStyle = 'rgba(255,92,116,' + k + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(s.x + s.w / 2, floor - 1, 13 - k * 5, 3, 0, 0, TAU); ctx.stroke(); }      // where each one will land
   if (boss.dizzy > 0) for (let i = 0; i < 5; i++) { const a = t * 4.4 + i * TAU / 5; drawStar(cx + Math.cos(a) * boss.w * .5, boss.y - 7 + Math.sin(a) * 5, Math.sin(a) > 0 ? 4 : 3, a); }
   for (const w of boss.waves || []) drawRoarWave(w, floor, t);

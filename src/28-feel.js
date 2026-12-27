@@ -294,6 +294,10 @@ function Player_draw__feel(previous) {
     const k = clamp(1 - this.attackTime / len, 0, 1), way = a === 'kick' ? -this.dir : this.dir;
     const push = k < .18 ? -2.5 * k / .18 : k < .45 ? -2.5 + 8 * (k - .18) / .27 : 5.5 * (1 - (k - .45) / .55);
     ox = push * way; sx = 1 + push * .025; sy = 1 - push * .02;
+    if (this.form === 'lion') {
+      const [lean, tall, jaws, shiver] = roarPose(k), foot = cx - this.dir * 7; ctx.save(); ctx.translate(foot + shiver, by); ctx.rotate(lean * this.dir); ctx.scale(1, tall); ctx.translate(-foot, -by); previous.call(this); drawJaws(cx, by, this.dir, 1.25, jaws); ctx.restore();
+      drawBeamOf(this); drawMeters(this); drawPowerBars(this); drawSkyRing(this); return;
+    }
   }
   if (this.leapt && !this.form && Math.abs(this.vy) < 60) { sx *= 1.03; sy *= .98; }
   if (this.inWater && !G.warp) drawSwimmer(this, () => previous.call(this));

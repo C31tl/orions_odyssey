@@ -53,7 +53,7 @@ function drawTitle() {
   UI.button(gx + 258, 146, 82, 23, 'Settings', () => go('settings'), { size: 8 });
   UI.button(gx, 174, 82, 23, 'Story', () => startStory(), { size: 8 });
   UI.button(gx + 86, 174, 82, 23, 'Credits', () => go('credits'), { size: 8 });
-  if (dailyReady() && !daily().done) { UI.button(W / 2 - 56, 202, 112, 20, 'Daily Path', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 40, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
+  if (dailyReady() && !daily().done) { UI.button(W / 2 - 62, 202, 124, 20, 'Daily Challenge', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 47, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
   if (Keys.pressed('back')) go('title');
 }
 
@@ -193,7 +193,7 @@ function drawMap() {
   for (let i = 0; i < 5; i++) disc(ctx, ux - 16 + i * 8, uy + 23, 2.6, 2.6, i < kings ? '#ffd23f' : '#3b3f63');
   if (ready) UI.button(ux - 40, uy + 29, 80, 18, Save.finalDone ? 'Rematch' : 'Face Umbra', () => startUmbra(), { size: 9, color: '#7a1fa2' });
   if (allKingsFreed()) UI.button(W - 124, H - 23, 118, 18, 'Trial of Kings', () => { go('trial'); Trial.show = null; }, { color: '#a0721e' });
-  if (dailyReady()) UI.button(8, 6, 96, 18, 'Daily Path', () => go('daily'), { color: Save.daily && Save.daily.day === dayKey() && Save.daily.done ? '#3a2766' : '#2f6b4f' });
+  if (dailyReady()) UI.button(8, 6, 96, 18, 'Daily Challenge', () => go('daily'), { color: Save.daily && Save.daily.day === dayKey() && Save.daily.done ? '#3a2766' : '#2f6b4f' });
   if (!ready) text('Umbra: free 5 Kings', ux, uy + 29, 6, '#d9c4ff', 'center');
   backButton();
 }
@@ -638,7 +638,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.2.1';
+const GAME_VERSION = '4.2.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

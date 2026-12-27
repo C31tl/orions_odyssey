@@ -96,6 +96,17 @@ function Enemy_update__strikes(previous, dt) {
 /* ---------- what you see of it ---------- */
 function exclaim(cx, y, col = '#ffe45c') { poly(ctx, [[cx - 3, y - 9], [cx + 3, y - 9], [cx + 1.6, y], [cx - 1.6, y]], '#2b1b4a'); poly(ctx, [[cx - 2, y - 8], [cx + 2, y - 8], [cx + .8, y - 1], [cx - .8, y - 1]], col); inkBox(cx - 2, y + 1, 4, 4, '#2b1b4a'); inkBox(cx - 1, y + 2, 2, 2, col); }
 
+/* a lion's jaws, wide open: drawn over the closed mouth of its picture. k: how far open */
+function drawJaws(cx, by, d, s, k, evil) {
+  if (k <= .05) return; const x = cx + d * 4.2 * s, y = by - 9.6 * s, w = 4.6 * s, h = (1.1 + k * 3) * s, X = x - w / 2, fur = evil ? '#c98f38' : '#ffe2a0';
+  ctx.fillStyle = '#b35412'; ctx.fillRect(X - .7 * s, y + h, w + 1.4 * s, 1.5 * s); ctx.fillStyle = fur; ctx.fillRect(X, y + h - .4 * s, w, 1.4 * s); ctx.fillStyle = '#3a0f12'; ctx.fillRect(X, y, w, h); ctx.fillStyle = '#d2574f'; ctx.fillRect(X + 1.1 * s, y + h - 1.5 * s, w - 2.2 * s, 1.3 * s);
+  ctx.fillStyle = '#fffaf0'; for (const q of [0, 1]) { ctx.fillRect(X + .5 * s + q * (w - 2 * s), y, s, 1.5 * s * Math.min(1, k * 1.4)); ctx.fillRect(X + .7 * s + q * (w - 2.2 * s), y + h - s, .8 * s, s * k); }
+}
+/* the whole body goes into it: gather, rear up, hold it shaking, settle. Answers [lean, stretch, jaws] */
+function roarPose(k) {
+  const up = k < .16 ? easeOut(k / .16) : k < .72 ? 1 : 1 - easeOut((k - .72) / .28), shiver = k > .12 && k < .75 ? Math.sin(G.time * 75) * .5 : 0; return [-.17 * up, 1 + up * .05, up, shiver];
+}
+
 function Enemy_draw__strikes(previous) {
   const s = this.strike; if (!s || this.state !== 'active') return previous.call(this);
   const cx = this.x + this.w / 2, by = this.y + this.h, fly = this.a.ai === 'flyer', k = s.at === 'warn' ? 1 - Math.max(0, s.t) / s.warn : 0; let sx = 1, sy = 1, ang = 0, ox = 0;
@@ -106,7 +117,8 @@ function Enemy_draw__strikes(previous) {
     ctx.strokeStyle = 'rgba(255,96,96,' + (.45 + k * .5) + ')'; ctx.lineWidth = 1.6; for (const r of [15 - k * 6, 7]) { ctx.beginPath(); ctx.ellipse(tx, foot, r, r * .28, 0, 0, TAU); ctx.stroke(); }
   }
   if (s.move === 'beam' && s.at !== 'rest') drawSonicBeam(s.x, by - 2, s.y1, s.at === 'warn' ? k : 1, s.at === 'warn');
-  ctx.save(); ctx.translate(cx + ox, by); if (ang) { ctx.translate(0, -this.h / 2); ctx.rotate(ang * this.dir); ctx.translate(0, this.h / 2); } ctx.scale(sx, sy); ctx.translate(-cx, -by); previous.call(this); ctx.restore();
+  const lion = this.kind === 'lion' && s.move === 'roar' && s.at === 'hit' ? roarPose(clamp(1 - s.t / .4, 0, 1) * .8) : null; if (lion) { ang = lion[0]; ox = lion[3]; sx = 1; sy = lion[1]; }
+  ctx.save(); ctx.translate(cx + ox, by); if (ang) { ctx.translate(0, -this.h / 2); ctx.rotate(ang * this.dir); ctx.translate(0, this.h / 2); } ctx.scale(sx, sy); ctx.translate(-cx, -by); previous.call(this); if (lion) drawJaws(cx, by, this.dir, 1.25, lion[2], true); ctx.restore();
   if (s.at === 'warn') exclaim(cx, this.y - 15 - Math.abs(Math.sin(k * Math.PI * 2)) * 3, k > .6 ? '#ff6a5c' : '#ffe45c');
   if (s.at === 'rest' && !fly) for (let i = 0; i < 2; i++) { const u = (G.time * 1.6 + i / 2) % 1; disc(ctx, cx + this.dir * (9 + u * 8), this.y + 3 - u * 4, 2 - u, 1.6 - u, 'rgba(255,255,255,' + (.6 - u * .6) + ')'); }      // out of breath: now is your chance
 }
