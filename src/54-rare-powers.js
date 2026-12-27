@@ -15,7 +15,7 @@ function Player_attack__rare(previous) {
   if (!isRare(this.form)) return previous.call(this);
   if (this.stun > 0 || this.oops || this.under) return;
   if (this.form === 'rhino' && this.rush) { stopRush(this, false); return; }
-  if (this.attackCool > 0 || this.dashTime > 0) return;
+  if (this.attackCool > 0 || this.dashTime > 0) { if (this.form === 'panther') Sound.play('deny'); return; }
   ({ stag: callHerd, rhino: startRush, panther: shadowStep, snowleopard: frostBreath, crocodile: deathRoll })[this.form](this);
 }
 
@@ -97,13 +97,13 @@ function shadowStep(p) {
     const ex = best.x + best.w / 2, side = Math.sign(ex - cx) || p.dir, foot = best.y + best.h;
     const spots = [side, -side].map(d => [ex + d * (best.w / 2 + p.w / 2 + 2) - p.w / 2, foot - p.h - .5, -d]), firm = ([x, y]) => { const c = tileAt(Math.floor((x + p.w / 2) / T), Math.floor((y + p.h + 4) / T)); return isSolidTile(c) || ONEWAY[c]; };
     const free = spots.filter(([x, y]) => !boxHitsSolid(x, y, p.w, p.h)), to = free.find(firm) || free[0] || [ex - p.w / 2, best.y - p.h - 2, p.dir];
-    p.x = to[0]; p.y = to[1]; p.dir = to[2]; p.vx = p.dir * 40; p.vy = -230; p.springing = true; p.riding = null; p.onGround = false; p.dashReady = true; p.attackCool = best === b ? .7 : .14;
+    p.x = to[0]; p.y = to[1]; p.dir = to[2]; p.vx = p.dir * 40; p.vy = -265; p.springing = true; p.riding = null; p.onGround = false; p.dashReady = true; p.attackCool = best === b ? 1.5 : .55;
     if (best === b) { if (!(b.umbra && b.phase === 2 && !stompOpen(b))) b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); p.inv = Math.max(p.inv, .3); } else strike1(best, p.dir);
     crossCut(ex, best.y + best.h / 2); Sound.play('slash');
   } else {                                                 // nobody near: a long step forward, once until you land
     if (!p.dashReady) { Sound.play('deny'); return; }
     let d = 0; while (d < 104 && !boxHitsSolid(p.x + p.dir * (d + 4), p.y - 1, p.w, p.h)) d += 4;
-    p.x += p.dir * d; p.dashReady = false; p.vy = Math.min(p.vy, -70); p.vx = p.dir * 170; p.attackCool = .28;
+    p.x += p.dir * d; p.dashReady = false; p.vy = Math.min(p.vy, -70); p.vx = p.dir * 170; p.attackCool = 1.1;
   }
   leaveShades('panther', from[0], from[1], p.x + p.w / 2, p.y + p.h, p.dir); Sound.play('whoosh'); burst(from[0], from[1] - 10, '#6a4fc0', 14, 90); burst(p.x + p.w / 2, p.y + 8, '#a88bff', 10, 90);
 }

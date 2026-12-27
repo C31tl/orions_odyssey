@@ -11,7 +11,7 @@ const WILD = {                                             // how it strikes, ho
   leap:  { near: 92, warn: .45, hit: .7,  rest: .7, wait: [1.8, 3] },
   rush:  { near: 110, warn: .45, hit: .42, rest: .8, wait: [2, 3.2] },
   dive:  { near: 74, warn: .7,  hit: .9,  rest: .7, wait: [2.4, 3.6] },
-  blink: { near: 130, warn: .55, hit: .55, rest: .9, wait: [2.4, 3.6] },
+  blink: { near: 130, warn: .55, hit: .55, rest: .9, wait: [4, 5.6] },
   frost: { near: 72, warn: .55, hit: .55, rest: .8, wait: [2.2, 3.2] },
   beam:  { near: 60, warn: .75, hit: .5,  rest: .6, wait: [3.4, 4.6] }
 };
