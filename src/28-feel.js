@@ -85,7 +85,7 @@ function clingWall(p, dir) {
 }
 
 /* ---------- burrowing: tap Z to kick, keep holding to dig ---------- */
-const DIG = { hold: .3, speed: 170, air: 1, rest: 4 };         // one short breath: about ten tiles, then a rest
+const DIG = { hold: .3, speed: 170, air: 1, rest: 1.5 };       // one short breath: about ten tiles, then a rest
 
 function earthBurst(x, y, n, power) { const c = groundLook(Math.floor(x / T)); burst(x, y, c.ground, Math.ceil(n * .55), power); burst(x, y, c.groundDark, Math.ceil(n * .3), power * .8); burst(x, y, c.top, Math.ceil(n * .15), power * .7); }
 
@@ -133,7 +133,7 @@ function digTick(p, dt) {
 
 function Player_attack__tricks(previous) {
   if (this.stun > 0 || this.under || this.oops) return;
-  if (this.form === 'rabbit' && this.onGround) this.dig = 0;       // the kick lands at once; holding on turns into a dig
+  if (this.form === 'rabbit' && !this.inWater && !this.climbing) this.dig = 0;       // the kick lands at once; holding on turns into a dig
   if (isBird(this.form) && !this.onGround && skyTrick(this)) return;         // a dive never waits for the song to finish
   if (this.attackCool > 0) return previous.call(this);
   if (skyTrick(this)) return;
@@ -155,9 +155,11 @@ function Player_update__tricks(previous, dt) {
     this.dig += dt;
     if (!Keys.is('attack')) this.dig = null;
     else if (this.dig >= DIG.hold) {
-      this.dig = null;
-      if (this.digRest > 0) { Sound.play('deny'); earthBurst(this.x + this.w / 2, this.y + this.h, 5, 40); if (!told('dig-rest')) floatText(this.x, this.y - 14, 'Needs a rest before digging again', '#ffd29a'); }
-      else if (digStart(this)) return;
+      const say = str => { if (G.time - (this.digSaid || -9) < 1.6) return; this.digSaid = G.time; Sound.play('deny'); earthBurst(this.x + this.w / 2, this.y + this.h, 5, 40); floatText(this.x + this.w / 2, this.y - 14, str, '#ffd29a'); };
+      if (this.digRest > 0) say('Catching breath...');      // keep holding, and he goes as soon as he can
+      else if (!this.onGround) { /* the moment he lands */ }
+      else if (digStart(this)) { this.dig = null; return; }
+      else { this.dig = null; if (!bossFight()) say('Too hard to dig here!'); }
     }
   }
   if (!this.diving) this.pound = false;
