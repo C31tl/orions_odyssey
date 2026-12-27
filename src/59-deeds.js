@@ -75,7 +75,7 @@ function frameDraw__deeds(previous, dt) {
   if (Keys.pressed('back')) back(); else UI.update(); Keys.clear(); Mouse.click = false; return true;
 }
 function drawDeeds() {
-  drawBackground(BIOMES[2], G.time * 5, 0, G.time); ctx.fillStyle = 'rgba(10,6,24,.6)'; fillScreen(); deedCatchUp();
+  pageBackdrop(0, .5); deedCatchUp();
   const n = DEEDS.filter(d => deedDone(d.id)).length; text('Deeds', 12, 7, 17, '#ffcf4d'); text(n + ' / ' + DEEDS.length + ' done', W - 12, 13, 8, '#fff', 'right');
   DEEDS.forEach((d, i) => {
     const x = 12 + (i % 7) * 41, y = 34 + Math.floor(i / 7) * 50, done = deedDone(d.id); UI.button(x, y, 39, 47, '', () => { deedSel = i; }, { color: deedSel === i ? '#7a4fd0' : done ? '#3b3266' : '#211a38' });

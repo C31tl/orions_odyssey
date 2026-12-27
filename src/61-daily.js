@@ -38,7 +38,7 @@ function completeLevel__daily(previous) {
 }
 
 function drawDaily() {
-  const d = daily(), B = BIOMES[d.b], tw = TWISTS[d.twist], t = G.time, kind = guardKind(d.b, d.l), who = tw.icon(d.b); drawBackground(B, t * 5, 0, t); ctx.fillStyle = 'rgba(16,8,34,.55)'; fillScreen(); panel(60, 10, 360, 224);
+  const d = daily(), B = BIOMES[d.b], tw = TWISTS[d.twist], t = G.time, kind = guardKind(d.b, d.l), who = tw.icon(d.b); pageBackdrop(d.b, .16); panel(60, 10, 360, 224);
   text('Daily Path', W / 2, 21, 18, '#ffcf4d', 'center'); text('A new one every day, from the levels you have finished.', W / 2, 44, 7.5, '#cfc4ea', 'center');
   view(76, 60, 160, 88, d.b, (x, g) => { if (tw.id === 'night') { ctx.fillStyle = 'rgba(12,10,50,.6)'; ctx.fillRect(x, g - 90, 160, 120); disc(ctx, x + 132, g - 58, 8, 8, '#fdf6d8'); } if (tw.id === 'golden' || tw.id === 'rare') softGlow(x + 112, g - 14, 44, '#ffd23f', .55); orion(x + 34, g, 1.6); drawAnimal(who === 'owl' ? 'owl' : who, x + 112, g - (tw.id === 'fast' ? Math.abs(Math.sin(t * 9)) * 5 : 0), who === 'owl' ? 1.6 : 2.4, true, t, 'free', tw.id === 'fast'); if (tw.id === 'coins') for (let i = 0; i < 7; i++) drawCoin(x + 60 + i * 13, g - 44 - Math.sin(i * .5) * 14, t + i * .3); if (tw.id === 'heart') drawHeart(x + 30, g - 56 + Math.sin(t * 4) * 2, true); });
   text(B.name + ' ' + (d.l + 1), 248, 60, 8, '#bfe9ff'); text(B.levels[d.l], 248, 71, 12, '#fff'); text(tw.name, 248, 94, 10, '#ffcf4d'); wrapText(tw.say, 248, 108, 158, 8, '#fff', 11);

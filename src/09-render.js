@@ -609,6 +609,7 @@ function drawConfirmLeave() {
    Each biome is a sky plus three parallax layers, painted once into
    seamless strips, with a few living details drawn on top every frame.
    ===================================================================== */
+const sceneryKept = new Map();                             // the last few skies, so going back to a page or a level is instant
 const Scenery = { key: null, art: null, base: null, layers: [], clouds: null };
 
 const BG_P = 960, BG_TOP = 130, BG_H = BG_TOP + 290, BG_R = 2;
@@ -921,6 +922,8 @@ const DEPTH = [.05, .12, .25];
 function prepareScenery(key, light, id) {
   const want = key + (light ? id : '');
   if (Scenery.key === want) return;
+  if (Scenery.key && Scenery.layers.length) sceneryKept.set(Scenery.key, Object.assign({}, Scenery)); const kept = sceneryKept.get(want); if (kept) { sceneryKept.delete(want); Object.assign(Scenery, kept); return; }
+  while (sceneryKept.size > (DeviceInfo.mobile ? 1 : 3)) sceneryKept.delete(sceneryKept.keys().next().value);
   const art = PAINTERS[key] || PAINTERS.grass;
   if (Scenery.art !== key) { Scenery.art = key; Scenery.base = art.layers.map(([, paint]) => bgLayer(paint)); }
   Scenery.key = want;
@@ -937,7 +940,8 @@ function prepareScenery(key, light, id) {
   const day = light && light.day, tone = light ? light.sky : null;
   const lit = day ? '#ffffff' : key === 'grass' ? '#ffffff' : key === 'savanna' ? '#ffc890' : '#ffc4a8';
   const shade = tone ? mixHex(tone[1], tone[0], .45) : key === 'grass' ? '#a9c0ee' : key === 'savanna' ? '#a8506e' : '#9a5890';
-  Scenery.clouds = art.cloud || day ? [0, 1, 2].map(i => paintCloud(i * 7 + 3, art.flatCloud && !day, light && !day ? mixHex(tone[2], '#ffffff', .35) : lit, shade)) : null;
+  Scenery.clouds = art.cloud || day ? [0, 1, 2, 3, 4].map(i => paintCloud(i * 7 + 3, art.flatCloud && !day, light && !day ? mixHex(tone[2], '#ffffff', .35) : lit, shade)) : null;
+  dressScenery(key, light);
 }
 
 function mixHex(a, b, k) { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round(lerp(p >> s & 255, q >> s & 255, k)); return '#' + ((1 << 24) + (f(16) << 16) + (f(8) << 8) + f(0)).toString(16).slice(1); }
@@ -982,13 +986,16 @@ function paintBackground(b, camX, camY, t, pad) {
   glow.addColorStop(0, 'rgba(' + o.glow + ',.6)'); glow.addColorStop(.3, 'rgba(' + o.glow + ',.18)'); glow.addColorStop(1, 'rgba(' + o.glow + ',0)');
   ctx.fillStyle = glow; ctx.fillRect(0, -pad, W, H + pad);
   if (o.rays) {
-    ctx.fillStyle = 'rgba(255,245,200,.07)';
+    const beam = ctx.createRadialGradient(ox, oy, o.r, ox, oy, 270); beam.addColorStop(0, 'rgba(255,246,206,.15)'); beam.addColorStop(1, 'rgba(255,246,206,0)'); ctx.fillStyle = beam;
     for (let i = 0; i < 9; i++) {
       const a = t * .035 + i * TAU / 9;
-      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 260, a, a + .17); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 270, a, a + .1 + (i % 3) * .07); ctx.closePath(); ctx.fill();
     }
   }
-  if (!veiled) { disc(ctx, ox, oy, o.r * 1.35, o.r * 1.35, 'rgba(' + o.glow + ',.28)'); disc(ctx, ox, oy, o.r, o.r, o.color); }
+  if (!veiled) {
+    const halo = ctx.createRadialGradient(ox, oy, o.r * .8, ox, oy, o.r * 2.6); halo.addColorStop(0, 'rgba(' + o.glow + ',.75)'); halo.addColorStop(.35, 'rgba(' + o.glow + ',.24)'); halo.addColorStop(1, 'rgba(' + o.glow + ',0)'); ctx.fillStyle = halo; ctx.fillRect(ox - o.r * 3, oy - o.r * 3, o.r * 6, o.r * 6);
+    if (o.eye) disc(ctx, ox, oy, o.r, o.r, o.color); else { const face = ctx.createRadialGradient(ox - o.r * .25, oy - o.r * .3, 0, ox, oy, o.r); face.addColorStop(0, '#ffffff'); face.addColorStop(.55, o.color); face.addColorStop(1, mixHex(o.color, day || sunny ? '#ffd98a' : '#b8d0ee', .55)); disc(ctx, ox, oy, o.r, o.r, face); }
+  }
   if (o.bands) {
     ctx.fillStyle = 'rgba(242,120,75,.55)';
     for (let i = 0; i < 6; i++) { const y = oy + 4 + i * 7; ctx.fillRect(ox - o.r, y, o.r * 2, 1 + i * .6); }
@@ -1026,6 +1033,8 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  const lite = Pace.cap <= 2;                              // a slow machine does without the last few veils of air
+  if (Scenery.cirrus && !lite) { ctx.globalAlpha = .9 * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14); ctx.globalAlpha = 1; }
   if (Scenery.clouds) {
     const thick = veiled ? 11 : 7;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
@@ -1033,7 +1042,7 @@ function paintBackground(b, camX, camY, t, pad) {
       const x = ((i * 211 + slide + t * (2 + near * 7) - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
       ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .62);
-      ctx.drawImage(Scenery.clouds[i % 3], x, y, 300 * sc, 140 * sc);
+      ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
     }
     ctx.globalAlpha = 1;
   }
@@ -1044,6 +1053,7 @@ function paintBackground(b, camX, camY, t, pad) {
     for (; off < W; off += BG_P) ctx.drawImage(layer.img, off, -BG_TOP + sceneLift(camY) * layer.speed, BG_P + .5, BG_H);
   };
   const air = light ? mixHex(light.sky[3], light.sky[2], .3) : key === 'void' ? null : art.sky[art.sky.length - 1][1];
+  if (Scenery.far) { ctx.globalAlpha = 1 - dk * .25; drawLayer({ speed: .025, img: Scenery.far }); ctx.globalAlpha = 1; }
   drawLayer(Scenery.layers[0]);
   if (air) hazeBand(air, 128, 205, .42 * (1 - dk * .8));
   drawBirds(key, camX, t);
@@ -1059,8 +1069,13 @@ function paintBackground(b, camX, camY, t, pad) {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
+  if (Scenery.mist && air && !lite) { ctx.globalAlpha = 1 - dk * .7; const off = -(((camX * .19 - t * 3 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.mist, x, 128 + sceneLift(camY) * .19); ctx.globalAlpha = 1; }
   drawLayer(Scenery.layers[2]);
+  if (!veiled && !lite && dk < 1 && key !== 'void') { const spill = ctx.createRadialGradient(ox, oy, 0, ox, oy, 330); spill.addColorStop(0, 'rgba(' + o.glow + ',' + .26 * (1 - dk) + ')'); spill.addColorStop(1, 'rgba(' + o.glow + ',0)'); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = spill; ctx.fillRect(0, -pad, W, H + pad); ctx.globalCompositeOperation = 'source-over'; }
 
+  if (sunny && dk > 0) {                                  // by night the land takes the colour of the sky; the moon and the stars keep their own
+    const n = ctx.createLinearGradient(0, 62, 0, 150); n.addColorStop(0, '#ffffff'); n.addColorStop(1, '#5f72bd'); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = dk; ctx.fillStyle = n; ctx.fillRect(0, 62, W, H - 62); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
   const v = ctx.createLinearGradient(0, -pad, 0, H);
   v.addColorStop(0, 'rgba(10,6,30,.16)'); v.addColorStop(.3, 'rgba(10,6,30,0)');
   v.addColorStop(.75, 'rgba(10,6,30,0)'); v.addColorStop(1, 'rgba(10,6,30,.24)');

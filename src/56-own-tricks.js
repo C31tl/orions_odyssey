@@ -39,10 +39,10 @@ function drawGust(g) {
 }
 /* in flight it is a different shape altogether: level body, legs tucked away, and the two long wings doing the work */
 function drawSoaring(cx, by, s, d, mode, beat, open = 1, armour) {
-  const evil = mode === 'evil' || mode === 'shadow', C = evil ? { line: '#221833', dark: '#3a2f56', mid: '#5b4f7d', body: '#cfd3e2', under: '#9a94b8', bill: '#c98a5c', eye: '#ff2bd6' } : { line: '#232a38', dark: '#333c4f', mid: '#56617a', body: '#f6f8fc', under: '#c3cfde', bill: '#f0a45c', eye: mode === 'orion' ? '#3df5ff' : '#1a1020' };
+  const evil = mode === 'evil' || mode === 'shadow', C = evil ? { line: '#221833', dark: '#3a2f56', mid: '#5b4f7d', body: '#cfd3e2', under: '#9a94b8', bill: '#c98a5c', eye: '#ff2bd6' } : { line: '#4a546a', dark: '#4d586f', mid: '#76829a', body: '#f6f8fc', under: '#c3cfde', bill: '#f0a45c', eye: mode === 'orion' ? '#3df5ff' : '#1a1020' };
   const up = Math.sin(beat), bob = -up * 1.6; ctx.save(); ctx.translate(cx, by - 10 * s + bob * s); ctx.scale(d * s, s);
   const wing = (root, lean, near) => {                       // shoulder, wrist, tip: the wrist leads and the tip follows a little behind
-    const L1 = 11 * open, L2 = 15 * open, a1 = -.4 - up * .6, a2 = a1 + .4 - Math.sin(beat - .7) * .45, dir = a => [lean * Math.cos(a), Math.sin(a)], u = dir(a1), v = dir(a2), w = [root[0] + u[0] * L1, root[1] + u[1] * L1], e = [w[0] + v[0] * L2, w[1] + v[1] * L2];
+    const L1 = 11 * open, L2 = 15 * open, a1 = -.3 - up * .4, a2 = a1 + .34 - Math.sin(beat - .8) * .3, dir = a => [lean * Math.cos(a), Math.sin(a)], u = dir(a1), v = dir(a2), w = [root[0] + u[0] * L1, root[1] + u[1] * L1], e = [w[0] + v[0] * L2, w[1] + v[1] * L2];
     const off = (q, along, k, across) => [q[0] + along[0] * k - along[1] * lean * across, q[1] + along[1] * k + along[0] * lean * across];      // so many steps out along the wing, so many back across it
     const shape = k => [off(root, u, -2, -1.4 - k), off(w, u, 0, -1.8 - k), off(e, v, .6 * k, -.3 - k * .3), off(e, v, -4, 2.2 + k), off(w, v, 0, 4.2 + k), off(root, u, 3, 5 + k), off(root, u, -3, 4 + k)];
     poly(ctx, shape(1), C.line); poly(ctx, shape(0), near ? C.mid : C.dark);
@@ -51,7 +51,7 @@ function drawSoaring(cx, by, s, d, mode, beat, open = 1, armour) {
   wing([3, -2.5], 1, false);
   poly(ctx, [[-9, -2], [-17, -2.6], [-18.4, .4], [-9, 2.4]], C.dark);                                                   // tail
   disc(ctx, -1, 0, 11.5, 4.9, C.body); poly(ctx, [[-11, 1], [9, 1], [6, 4.2], [-5, 4.6]], C.under); poly(ctx, [[6, -4], [12, -6], [13, .5], [6, 3]], C.body);
-  disc(ctx, 12.4, -3.4, 4.3, 3.8, C.body); poly(ctx, [[15.4, -4.8], [22, -3.6], [23, -.6], [21.4, -1.2], [15.6, -1.4]], C.bill); ctx.fillStyle = C.eye; ctx.fillRect(13, -4.7, 1.5, 1.5); ctx.fillStyle = C.line; ctx.fillRect(11.4, -5.9, 3.6, .9);
+  disc(ctx, 12.4, -3.4, 4.3, 3.8, C.body); poly(ctx, [[15.4, -4.8], [22, -3.6], [23, -.6], [21.4, -1.2], [15.6, -1.4]], C.bill); ctx.fillStyle = C.eye; ctx.fillRect(12.6, -4.7, 1.9, 1.9); if (evil) { ctx.fillStyle = C.line; ctx.fillRect(11.4, -5.9, 3.6, .9); }
   if (armour) { poly(ctx, [[-8, -5.6], [-3, -9], [-1, -5.4], [2, -9.6], [4, -5.2], [6, -3.4], [-9, -2.6]], '#6fb4e0'); poly(ctx, [[-8, -5.6], [-3, -9], [-1, -5.4], [2, -9.6], [4, -5.2]], '#d6f3ff'); }
   wing([-1, -2.8], -1, true); ctx.restore();
 }
@@ -238,8 +238,8 @@ function Player_update__own(previous, dt) {
   if (spun && p.dashTime <= 0 && p.form === 'hedgehog') looseQuills(p); if (listen) for (const e of listen) if (e.state === 'dazed') e.laugh = { t: 0, n: 0 };
   if (p.onGround || p.inWater) p.lifts = 0;
   if (p.form === 'albatross') {                            // the wings open as it leaves the ground and fold as it lands; each flap is one full beat
-    p.wings = approach(p.wings || 0, !p.onGround && !p.inWater ? 1 : 0, dt * 6); const work = p.vy < -20 ? 15 : G.time - (p.gustAt || -9) < .4 ? 20 : 1.7; p.beat = (p.beat || 0) + dt * work;
-    if (work < 2) { const rest = Math.round((p.beat - .35) / TAU) * TAU + .35 + Math.sin(p.t * 1.8) * .22; p.beat = approach(p.beat, rest, dt * 7); }
+    p.wings = approach(p.wings || 0, !p.onGround && !p.inWater ? 1 : 0, dt * 6); const work = p.vy < -20 ? 9.5 : G.time - (p.gustAt || -9) < .4 ? 15 : 1.2; p.beat = (p.beat || 0) + dt * work;
+    if (work < 2) { const rest = Math.round((p.beat - .35) / TAU) * TAU + .35 + Math.sin(p.t * 1.4) * .14; p.beat = approach(p.beat, rest, dt * 7); }
   } else p.wings = 0;
   if (p.fang) fangTick(p, dt); if (p.ball) ballTick(p, dt, fell); if (p.blaze > 0) blazeTick(p, dt); hideTick(p, dt);
   if (active) { const got = active.find(e => e.state === 'dazed'); if (got) callPack(p, got); else if (G.boss && G.boss.hp < hp && !G.boss.gone && G.boss.state !== 'dazed') callPack(p, G.boss); else if (!(p.attackTime > 0)) p.packReady = false; }
@@ -263,7 +263,7 @@ function Player_draw__own(previous) {
   const cx = this.x + this.w / 2, by = this.y + this.h, blink = this.inv > 0 && !(this.starTime > 0) && Math.floor(this.t * 16) % 2;
   if (this.ball) { if (!blink) { if (!this.ball.stuck) { ctx.fillStyle = 'rgba(255,236,196,.45)'; for (let i = 0; i < 3; i++) ctx.fillRect(cx - this.dir * (14 + i * 9) - 5, by - 4 - i * 5, 10 - i * 2, 1.6); } drawArmaBall(cx, by + 1, 9, this.ball.spin); drawStar(cx, this.y - 13, 3.5, this.t, '#ffcf4d'); } drawPowerBars(this); return; }
   if (this.form === 'albatross' && this.wings > .12 && !this.inWater) {
-    if (!blink) { drawBehindPowers(this); const q = turnPose(this); inTurn(q, () => { ctx.save(); ctx.translate(cx, by); ctx.scale(q.w, q.h); drawSoaring(0, 1, 1.15, q.flip ? -1 : 1, 'orion', this.beat || 0, easeOut(this.wings)); ctx.restore(); }); drawBeforePowers(this); drawStar(cx, this.y - 12, 3.5, this.t, '#ffcf4d'); }
+    if (!blink) { drawBehindPowers(this); const q = turnPose(this); inTurn(q, () => { ctx.save(); ctx.translate(cx, by); ctx.scale(q.w, q.h); drawSoaring(0, 0, .74, q.flip ? -1 : 1, 'orion', this.beat || 0, easeOut(this.wings)); ctx.restore(); }); drawBeforePowers(this); drawStar(cx, this.y - 12, 3.5, this.t, '#ffcf4d'); }
     drawMeters(this); drawPowerBars(this); return;
   }
   if (this.blaze > 0) { for (let i = 0; i < 6; i++) { const u = (G.time * 4 + i / 6) % 1; ctx.globalAlpha = .7 * (1 - u); ctx.fillStyle = i % 2 ? '#ffb02e' : '#fff0b0'; ctx.fillRect(Math.round(cx - this.dir * (12 + u * 40)) - 8, Math.round(by - 3 - i * 2.4), 16 * (1 - u * .5), 1.6); } ctx.globalAlpha = 1; softGlow(cx + this.dir * 8, by - 9, 20, '#ff9a2e', .45); }
@@ -277,11 +277,11 @@ function Player_draw__own(previous) {
 function Enemy_draw__own(previous) {
   const s = this.strike, cx = this.x + this.w / 2, by = this.y + this.h;
   if (this.kind === 'armadillo' && (s && s.move === 'rush' && s.at === 'hit' || this.flung)) { drawArmaBall(cx, by + 1, 9, this.x / 7, 'evil'); return; }
-  if (this.kind === 'albatross' && this.state === 'active') { drawSoaring(cx, by + 1, 1.15, this.dir, 'evil', s && s.at === 'warn' ? 1.4 : s && s.at === 'hit' ? 2.6 : this.t * 5, 1); if (s && s.at === 'warn') { ctx.fillStyle = '#ffe45c'; ctx.fillRect(cx - 1.5, this.y - 27, 3, 7); ctx.fillRect(cx - 1.5, this.y - 18, 3, 3); } return; }
+  if (this.kind === 'albatross' && this.state === 'active') { drawSoaring(cx, by, .74, this.dir, 'evil', s && s.at === 'warn' ? 1.4 : s && s.at === 'hit' ? 2.6 : this.t * 3.4, 1); if (s && s.at === 'warn') { ctx.fillStyle = '#ffe45c'; ctx.fillRect(cx - 1.5, this.y - 27, 3, 7); ctx.fillRect(cx - 1.5, this.y - 18, 3, 3); } return; }
   previous.call(this);
 }
 function Boss_draw__own(previous) {
-  if (this.kind === 'albatross' && !this.gone && this.state !== 'dazed' && !(this.wind > 0) && (this.state === 'slide' || !this.onGround)) { softGlow(this.x + this.w / 2, this.y + this.h / 2, this.w, '#a24bff', .35); drawSoaring(this.x + this.w / 2, this.y + this.h, this.h / 15, this.dir, 'evil', this.t * 9, 1, true); return; }
+  if (this.kind === 'albatross' && !this.gone && this.state !== 'dazed' && !(this.wind > 0) && (this.state === 'slide' || !this.onGround)) { softGlow(this.x + this.w / 2, this.y + this.h / 2, this.w, '#a24bff', .35); drawSoaring(this.x + this.w / 2, this.y + this.h, this.h / 22, this.dir, 'evil', this.t * 5, 1, true); return; }
   if (this.kind === 'armadillo' && this.state === 'slide' && !(this.wind > 0) && !this.gone) { softGlow(this.x + this.w / 2, this.y + this.h / 2, this.w, '#a24bff', .35); drawArmaBall(this.x + this.w / 2, this.y + this.h + 1, this.h * .5, this.x / (this.h * .5), 'evil'); return; }
   previous.call(this);
 }

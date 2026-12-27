@@ -649,9 +649,7 @@ function pickSkin(slot, item) {
 }
 
 function drawWardrobe() {
-  drawBackground(BIOMES[2], G.time * 5, 0, G.time);
-  ctx.fillStyle = 'rgba(10,6,24,.62)';
-  fillScreen();
+  pageBackdrop(4, .5);
   text('Wardrobe', 12, 7, 18, '#ffcf4d');
   drawCoin(W - 70, 16, G.time);
   text(String(Save.coins), W - 60, 10, 11, '#ffd23f');

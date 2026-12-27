@@ -106,31 +106,6 @@ function acacia(g, x, y, s, color) {
   }
 }
 
-/* ---------- clouds with a lit side, a belly and a flat foot ---------- */
-function paintCloud(seed, flat, lit, shade) {
-  const c = document.createElement('canvas'), w = 300, h = 140, R = 3; c.width = w * R; c.height = h * R;
-  const g = c.getContext('2d'); g.scale(R, R);
-  const puffs = [], n = flat ? 11 : 15;
-  for (let i = 0; i < n; i++) {
-    const k = i / (n - 1), up = Math.sin(k * Math.PI), a = hash2(seed, i), b = hash2(i, seed + 9);
-    puffs.push(flat ? [34 + k * 232, 78 + (a - .5) * 20, 26 + b * 26, 5 + up * 8] : [44 + k * 212, 104 - up * (22 + a * 50), 15 + up * (13 + b * 13), 13 + up * (12 + b * 12)]);
-  }
-  for (const [x, y, rx, ry] of puffs) disc(g, x, y, rx, ry, '#fff');
-  if (!flat) { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(34, 88, 232, 28, 14); g.fill(); }
-  g.globalCompositeOperation = 'source-atop';
-  const v = g.createLinearGradient(0, flat ? 60 : 24, 0, flat ? 96 : 118); v.addColorStop(0, lit); v.addColorStop(.5, lit); v.addColorStop(1, shade);
-  g.fillStyle = v; g.fillRect(0, 0, w, h);
-  if (!flat) for (const [x, y, rx, ry] of puffs.slice().sort((p, q) => p[1] - q[1])) {      // every puff rounds off on its own
-    const r = g.createRadialGradient(x - rx * .35, y - ry * .45, rx * .1, x, y, rx * 1.05);
-    r.addColorStop(0, hexA(lit, .9)); r.addColorStop(.55, hexA(lit, .35)); r.addColorStop(1, hexA(lit, 0));
-    g.fillStyle = r; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
-  }
-  g.globalCompositeOperation = 'destination-out';
-  const f = g.createLinearGradient(0, flat ? 78 : 88, 0, flat ? 100 : 115); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');      // the foot melts into the sky instead of ending in a line
-  g.fillStyle = f; g.fillRect(0, 0, w, h);
-  return c;
-}
-
 /* ---------- landmarks, painted once each and lit from the upper left ---------- */
 const BARK = ['#4a3020', '#7a5236'];
 const NEW_MARKS = {
@@ -223,7 +198,7 @@ const NEW_MARKS = {
     disc(g, 0, 2, 26, 6, '#f6fcff');
   },
   glaciers: (g, i) => {
-    const top = [[-130, 0], [-118, -80], [-96, -92], [-66, -86], [-52, -64], [-30, -78], [-6, -116], [14, -96], [34, -76], [60, -84], [80, -100], [104, -72], [124, -54], [132, 0]]; poly(g, top, '#8fbfe2');
+    const top = [[-130, 0], [-118, -80], [-96, -92], [-66, -86], [-52, -64], [-30, -78], [-6, -116], [14, -96], [34, -76], [60, -84], [80, -100], [104, -72], [124, -54], [132, 0]].map(([x, y], k) => [x + (k && k < 13 ? (hash2(i, k + 3) - .5) * 9 : 0), y * (.72 + hash2(i * 5 + 1, k) * .62)]); poly(g, top, '#8fbfe2');
     for (let k = 0; k < top.length - 2; k++) { const [x, y] = top[k + 1], [x2, y2] = top[k + 2] || top[k + 1]; poly(g, [[x, y], [x2, y2], [x2 - 4, y2 * .2], [x + 4, y * .14]], ['#b8dcf2', '#7fb0d8', '#d4ecfa', '#6a9ecb'][(k + i) % 4]); }
     g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); top.slice(1, -1).forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); for (let k = 0; k < 9; k++) { g.strokeStyle = 'rgba(40,100,160,.4)'; g.lineWidth = 1.6; g.beginPath(); const x = -104 + k * 25; g.moveTo(x, -60); g.lineTo(x + 5, -34); g.lineTo(x - 2, -6); g.stroke(); }
   },
@@ -272,6 +247,7 @@ function markSprite(name, gap, i, light) {
   const s = g.createLinearGradient(-w * .3, -h * .8, w * .3, 0); s.addColorStop(0, 'rgba(255,250,225,.20)'); s.addColorStop(.5, 'rgba(255,250,225,0)'); s.addColorStop(1, 'rgba(24,14,50,.20)');
   g.fillStyle = s; g.fillRect(-w / 2, -h, w, h + 14);
   g.fillStyle = hexA(light, .13); g.fillRect(-w / 2, -h, w, h + 14);          // a little air in front of it
+  finishCoat(c, .4, .8);
   return (markCache.set(key, c), c);
 }
 

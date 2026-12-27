@@ -31,7 +31,7 @@ function drawHUD__trial(previous, ...args) {
 
 /* ---------- the arena page ---------- */
 function drawTrial() {
-  const t = G.time, S = Trial.show, best = Save.trialBest; drawBackground(BIOMES[1], t * 4, 0, t); ctx.fillStyle = 'rgba(22,8,34,.6)'; fillScreen();
+  const t = G.time, S = Trial.show, best = Save.trialBest; pageBackdrop(1, .42, 4);
   text(S ? S.won ? 'All Five Kings!' : BIOMES[S.i].kingName + ' wins this time' : 'Trial of Kings', W / 2, 16, 21, '#ffcf4d', 'center');
   text(S ? S.won ? S.record ? 'A new best time!' : 'Best time: ' + clockOf(best) : 'You made it to round ' + (S.i + 1) + ' of 5.' : 'Five Kings in a row. One life. Beating one gives you a heart back.', W / 2, 46, 9, '#fff', 'center');
   softGlow(W / 2, 138, 130, '#ffb84a', .3); disc(ctx, W / 2, 158, 196, 15, '#2a1236'); disc(ctx, W / 2, 154, 192, 13, '#7a4a2a'); disc(ctx, W / 2, 152, 188, 11, '#c98b4e');

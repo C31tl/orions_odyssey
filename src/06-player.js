@@ -128,7 +128,7 @@ class Player {
     const was = this.form;
     if (!this.setForm(best.kind)) return;
     best.dead = true; if (best === G.friend) G.friend = null;
-    if (was && was !== best.kind) stayClose(this, was);
+    if (was) stayClose(this, was);               // whoever you were stays beside you, even if you change into another of the same kind
     this.inv = Math.max(this.inv, 1);
     recordRescue(best.kind, ANIMALS[best.kind].biome, 1);
     writeSave();

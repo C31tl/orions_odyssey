@@ -57,7 +57,7 @@ function drawTitle() {
 }
 
 function drawTutorialAsk() {
-  drawBackground(BIOMES[0], G.time * 10, 0, G.time);
+  pageBackdrop(0, .12);
   panel(90, 50, 300, 172);
   text('A new Spiritwalker?', W / 2, 68, 18, '#ffcf4d', 'center');
   wrapText('The tutorial takes about a minute and teaches movement, dazing, possessing, attacking, coins for skins, and star relics for the shop.', W / 2, 100, 260, 9, '#fff', 13, 'center');
@@ -316,9 +316,7 @@ function drawShop() {
   if (G.time - bramble.seen > .5 || G.time < bramble.seen) brambleSay(SHOP_TALK.hello[shopBiome]);   // you just walked in
   bramble.seen = G.time;
   const bi = BIOMES[shopBiome];
-  drawBackground(bi, G.time * 6, 0, G.time);
-  ctx.fillStyle = 'rgba(10,6,24,.55)';
-  fillScreen();
+  pageBackdrop(shopBiome, .42);
   text(bi.name + ' Trading Post', W / 2, 7, 17, '#ffcf4d', 'center');
   drawStar(W - 76, 16, 7, G.time);
   text(relicsLeft() + ' relics', W - 65, 10, 11, '#ffe45c');
@@ -362,9 +360,7 @@ function nightHomes(kind) {
 }
 
 function drawChecklist() {
-  drawBackground(BIOMES[2], G.time * 5, 0, G.time);
-  ctx.fillStyle = 'rgba(10,6,24,.6)';
-  fillScreen();
+  pageBackdrop(2, .46);
   const seenN = ANIMAL_ORDER.filter(k => Save.seen[k]).length;
   const gotN = ANIMAL_ORDER.filter(k => Save.possessed[k]).length;
   text('Animal Checklist', 12, 7, 17, '#ffcf4d');
@@ -412,9 +408,7 @@ function drawChecklist() {
 
 /* ---------- settings ---------- */
 function drawSettings() {
-  drawBackground(BIOMES[3], G.time * 5, 0, G.time);
-  ctx.fillStyle = 'rgba(10,6,24,.6)';
-  fillScreen();
+  pageBackdrop(3, .16);
   panel(100, 8, 280, 254);
   text('Settings', W / 2, 19, 18, '#ffcf4d', 'center');
   const s = Save.settings;
@@ -603,7 +597,7 @@ function drawGameOver() {                              // night falls, the shado
 }
 
 function drawExit() {
-  drawBackground(BIOMES[4], G.time * 5, 0, G.time);
+  pageBackdrop(4, .14);
   panel(90, 66, 300, 138);
   text('Leave Orion\u2019s Odyssey?', W / 2, 86, 16, '#ffcf4d', 'center');
   text(G.exitMsg || 'Your progress is saved automatically.', W / 2, 115, 9, '#fff', 'center');
@@ -674,8 +668,7 @@ function drawTitle__download(previous) {
 }
 
 function drawDownload() {
-  drawBackground(BIOMES[0], G.time * 8, 0, G.time);
-  ctx.fillStyle = 'rgba(16,8,34,.55)'; fillScreen();
+  pageBackdrop(0, .4);
   text('Get the desktop app', W / 2, 18, 18, '#ffcf4d', 'center');
   text('Version ' + GAME_VERSION + '  \u2022  updates itself, plays offline too', W / 2, 42, 8, '#e8dcff', 'center');
   BUILDS.forEach((b, i) => {

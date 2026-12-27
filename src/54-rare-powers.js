@@ -45,9 +45,9 @@ class SpiritDeer {
     if (!blocked(0)) { this.x = nx; this.go += step; }
     else if ([8, 16, 24, 32, 40].some(up => !blocked(up))) this.y -= 300 * dt;      // a step: it hops up
     else { this.go = 999; Sound.play('thump'); burst(this.x + 15, this.y + 8, '#ffe07a', 18, 130); if (G.player.riding === this) G.player.riding = null; return; }      // a wall is a wall, even for a spirit
-    const tx = Math.floor((this.x + 15) / T), feet = this.y + this.h, r0 = Math.floor((feet - 44) / T); let floor = null;
-    for (let ty = Math.max(1, r0); ty <= r0 + 5 && ty < ROWS; ty++) { const c = tileAt(tx, ty); if ((isSolidTile(c) || ONEWAY[c]) && !isSolidTile(tileAt(tx, ty - 1))) { floor = ty * T; break; } }
-    if (floor !== null && !blocked(0)) this.y = approach(this.y, floor - this.h, 200 * dt);      // over the hills, and straight on across the gaps
+    const feet = this.y + this.h, r0 = Math.floor((feet - 44) / T); let floor = null;      // the highest ground under any of its feet, or just ahead of them: a step is climbed once, not argued with
+    for (const o of [2, 15, 28, 15 + this.d * 24]) { const tx = Math.floor((this.x + o) / T); for (let ty = Math.max(1, r0); ty <= r0 + 5 && ty < ROWS; ty++) { const c = tileAt(tx, ty); if ((isSolidTile(c) || ONEWAY[c] && ty * T >= feet - 6) && !isSolidTile(tileAt(tx, ty - 1))) { if (floor === null || ty * T < floor) floor = ty * T; break; } } }
+    if (floor !== null && !blocked(0)) { const to = floor - this.h; this.y = approach(this.y, to, Math.max(90, Math.abs(to - this.y) * 13) * dt); }      // over the hills, and straight on across the gaps
     this.dx = this.x - px; this.dy = this.y - py;
     const p = G.player, box = { x: this.x, y: this.y - 8, w: 30, h: 28 };
     if (p.riding === this) { if (!this.on) p.riding = null; else { if (!boxHitsSolid(p.x + this.dx, p.y, p.w, p.h)) p.x += this.dx; p.y = this.y - p.h - .01; } }

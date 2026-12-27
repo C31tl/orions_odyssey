@@ -64,7 +64,7 @@ function helpHazards() {
 }
 
 function drawHowTo() {
-  drawBackground(BIOMES[1], G.time * 5, 0, G.time); ctx.fillStyle = 'rgba(10,6,24,.6)'; fillScreen(); panel(30, 8, 420, 232); howPage = clamp(howPage, 0, HELP_PAGES.length - 1);
+  pageBackdrop(0, .16); panel(30, 8, 420, 232); howPage = clamp(howPage, 0, HELP_PAGES.length - 1);
   const [title, paint] = HELP_PAGES[howPage]; text(title, W / 2, 19, 18, '#ffcf4d', 'center'); paint();
   HELP_PAGES.forEach((q, i) => disc(ctx, W / 2 - 20 + i * 10, 254, i === howPage ? 3.4 : 2.2, i === howPage ? 3.4 : 2.2, i === howPage ? '#ffcf4d' : '#8d83ae'));
   const turn = d => { howPage = (howPage + HELP_PAGES.length + d) % HELP_PAGES.length; };

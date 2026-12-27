@@ -116,7 +116,7 @@ function importSaveFile(file) {
 let deleteArmed = -1;
 
 function drawSaveSlots() {
-  drawBackground(BIOMES[0], G.time * 7, 0, G.time);
+  pageBackdrop(1, .14);
   panel(36, 22, 408, 226, 'rgba(12,8,30,.94)');
   text('ADVENTURE FILES', W / 2, 34, 19, '#ffcf4d', 'center');
   text('Choose a journey to continue, or start a fresh one.', W / 2, 58, 8, '#d9d1ee', 'center');
