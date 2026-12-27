@@ -560,28 +560,29 @@ function drawPause() {
   const dx = (W - BASE_W) / 2, dy = (H - BASE_H) / 2;
   panel(140 + dx, 22 + dy, 200, 226);
   text('PAUSED', W / 2, 36 + dy, 20, '#ffcf4d', 'center');
-  const bx = 160 + dx, bw = 160;
-  UI.button(bx, 70 + dy, bw, 26, 'Resume', () => {
+  const bx = 160 + dx, bw = 160, dev = SecretAccess.unlocked && !G.tester, bh = dev ? 25 : 26, by = i => (dev ? 60 + i * 30 : 70 + i * 32) + dy;
+  UI.button(bx, by(0), bw, bh, 'Resume', () => {
     G.paused = false;
     UI.reset();
   });
-  UI.button(bx, 102 + dy, bw, 26, G.tutorial ? 'Restart Tutorial' : G.umbraFight ? 'Restart Battle' : G.tester ? 'Restart Tester' : 'Restart Level', () => {
+  UI.button(bx, by(1), bw, bh, G.tutorial ? 'Restart Tutorial' : G.umbraFight ? 'Restart Battle' : G.tester ? 'Restart Tester' : 'Restart Level', () => {
     if (G.tester) startTester();
     else if (G.tutorial) startTutorial();
     else if (G.umbraFight) startUmbra();
     else startLevel(G.biomeIndex, G.levelIndex);
   });
-  UI.button(bx, 134 + dy, bw, 26, 'Settings', () => go('settings'));
-  UI.button(bx, 166 + dy, bw, 26, 'Biome Map', () => {
+  UI.button(bx, by(2), bw, bh, 'Settings', () => go('settings'));
+  UI.button(bx, by(3), bw, bh, 'Biome Map', () => {
     writeSave();
     G.paused = false;
     jumpTo('map', ['title']);
   });
-  UI.button(bx, 198 + dy, bw, 26, 'Main Menu', () => {
+  UI.button(bx, by(4), bw, bh, 'Main Menu', () => {
     writeSave();
     G.paused = false;
     jumpTo('title');
   });
+  if (dev) UI.button(bx, by(5), bw, bh, 'Dev Menu', () => { Dev.from = 'pause'; G.screen = 'secretMenu'; UI.reset(); }, { color: '#3d3660' });
 }
 
 function drawConfirmLeave() {

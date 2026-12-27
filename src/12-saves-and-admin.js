@@ -618,7 +618,7 @@ function eraseSecret() {
 }
 
 function submitSecret() {
-  if (SecretAccess.code.toLowerCase() === 'orionadmin') { G.screen = 'secretMenu'; SecretAccess.unlocked = true; try { localStorage.setItem('orion-dev-2', '1'); } catch (_) {} }
+  if (SecretAccess.code.toLowerCase() === 'orionadmin') { G.screen = 'secretMenu'; Dev.from = null; SecretAccess.unlocked = true; try { localStorage.setItem('orion-dev-2', '1'); } catch (_) {} }
   else Sound.play('deny');
   SecretAccess.code = '';
   UI.reset();
@@ -645,10 +645,10 @@ function drawSecretCode() {
   const boxY = pad ? 44 : 128;
   if (pad) {
     panel(16, 6, 448, 258);
-    text('SECRET ACCESS', W / 2, 18, 15, '#ffcf4d', 'center');
+    text('DEV MENU', W / 2, 18, 15, '#ffcf4d', 'center');
   } else {
     panel(75, 55, 330, 160);
-    text('SECRET ACCESS', W / 2, 82, 17, '#ffcf4d', 'center');
+    text('DEV MENU', W / 2, 82, 17, '#ffcf4d', 'center');
     text('Enter your access code', W / 2, 112, 9, '#fff', 'center');
   }
   ctx.fillStyle = '#17112d'; ctx.fillRect(135, boxY, 210, 27);
@@ -670,49 +670,16 @@ function drawSecretCode() {
   UI.button(260, 226, 120, 30, 'Enter', submitSecret, { size: 11, color: '#397e55' });
 }
 
-function drawSecretMenu() {
-  ctx.fillStyle = '#08051a'; fillScreen(); sceneStars(G.time);
-  panel(62, 4, 356, 262);
-  text('SECRET DEVELOPER MENU', W/2, 16, 15, '#ffcf4d', 'center');
-  // one extra entry after the five biomes: the final battle
-  const lyra = SecretAccess.biome === BIOMES.length;
-  const b = lyra ? { name: 'Umbra\u2019s Void', levels: ['Lyra fight'] } : BIOMES[SecretAccess.biome];
-  text('BIOME', 105, 44, 8, '#bdb3d6', 'center');
-  text(b.name, 240, 44, 11, '#fff', 'center');
-  UI.button(78, 54, 48, 20, '\u2190', () => { SecretAccess.biome = (SecretAccess.biome + BIOMES.length) % (BIOMES.length + 1); SecretAccess.level = 0; });
-  UI.button(354, 54, 48, 20, '\u2192', () => { SecretAccess.biome = (SecretAccess.biome + 1) % (BIOMES.length + 1); SecretAccess.level = 0; });
-  text('LEVEL', 105, 86, 8, '#bdb3d6', 'center');
-  text((SecretAccess.level + 1) + '. ' + b.levels[SecretAccess.level], 240, 86, 10, '#fff', 'center');
-  UI.button(78, 96, 48, 20, '\u2190', () => { SecretAccess.level = (SecretAccess.level + b.levels.length - 1) % b.levels.length; });
-  UI.button(354, 96, 48, 20, '\u2192', () => { SecretAccess.level = (SecretAccess.level + 1) % b.levels.length; });
-  const stage = SecretAccess.stage || 0;
-  if (!lyra) { text('STAGE', 105, 124, 8, '#bdb3d6', 'center'); for (let i = 0; i < 3; i++) UI.button(140 + i * 70, 119, 60, 18, i === 2 ? '3 (boss)' : String(i + 1), () => { SecretAccess.stage = i; }, { size: 8, color: stage === i ? '#397e55' : '#514078' }); }
-  UI.button(100, 140, 280, 18, 'START THIS STAGE', () => { if (lyra) { startUmbra(); return; } startLevel(SecretAccess.biome, SecretAccess.level); if (stage) loadStage(stage, null, maxHealth()); }, { color: '#397e55', size: 9 });
-  UI.button(100, 162, 135, 22, SecretAccess.infinite ? 'Infinite Coins: ON' : 'Infinite Coins: OFF', () => {
-    if (!SecretAccess.infinite) { SecretAccess.savedCoins = Save.coins; Save.coinsBeforeCheat = Save.coins; SecretAccess.infinite = true; Save.coins = 999999999; }
-    else { SecretAccess.infinite = false; Save.coins = SecretAccess.savedCoins; delete Save.coinsBeforeCheat; }
-    writeSave();
-  }, { size: 8, color: SecretAccess.infinite ? '#397e55' : '#514078' });
-  UI.button(245, 162, 135, 22, SecretAccess.infiniteRelics ? 'Infinite Relics: ON' : 'Infinite Relics: OFF', () => {
-    SecretAccess.infiniteRelics = !SecretAccess.infiniteRelics;
-  }, { size: 8, color: SecretAccess.infiniteRelics ? '#397e55' : '#514078' });
-  UI.button(100, 188, 135, 22, 'Animal Tester', () => startTester(), { size: 8, color: '#2f6f86' });
-  UI.button(245, 188, 135, 22, 'Preview Stats Page', showStats, { size: 8, color: '#2f6f86' });
-  text('MINIGAMES  (test runs, nothing is saved)', W / 2, 214, 7, '#bdb3d6', 'center');
-  GAMES.forEach((g, i) => UI.button(69 + i * 69, 223, 66, 18, g.name, () => startMini(i, true), { size: 7, color: '#5b2fb0' }));
-  UI.button(100, 244, 135, 18, 'Return to Title', () => { SecretAccess.sure = 0; G.screen = 'title'; }, { size: 8 });
-  const sure = SecretAccess.sure > performance.now();
-  UI.button(245, 244, 135, 18, sure ? 'Sure? Press again' : 'Remove Admin Access', () => { if (sure) removeAdmin(); else SecretAccess.sure = performance.now() + 4000; }, { size: 8, color: '#a02c45' });
-}
-
 const _secretWriteSave = writeSave;
 
 writeSave = function() { if (SecretAccess.infinite) Save.coins = 999999999; _secretWriteSave(); };
 
 function frameDraw__adminPanel(previous, dt) {
-  if (G.screen === 'secretCode' || G.screen === 'secretMenu') {
+  if (G.screen === 'secretMenu') return devFrame(drawDevMenu);
+  if (G.screen === 'devPick') return devFrame(drawDevPick);
+  if (G.screen === 'secretCode') {
     beginFrame(); UI.begin();
-    if (G.screen === 'secretCode') drawSecretCode(); else drawSecretMenu();
+    drawSecretCode();
     UI.update(); Keys.clear(); Mouse.click = false; return true;
   }
   return previous(dt);

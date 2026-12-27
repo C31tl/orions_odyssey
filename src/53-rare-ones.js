@@ -8,7 +8,7 @@ const isRare = kind => RARE_OF.includes(kind);
 
 function loadStage__rare(previous, s, form, hp) {
   previous(s, form, hp);
-  if (G.tutorial || G.umbraFight || G.biomeIndex === 0 && G.levelIndex === 0 || Math.random() >= RARE_CHANCE) return;
+  if (G.tutorial || G.umbraFight || !Dev.rare && (G.biomeIndex === 0 && G.levelIndex === 0 || Math.random() >= RARE_CHANCE)) return;
   spawnRare();
 }
 function spawnRare() {

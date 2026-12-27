@@ -767,7 +767,7 @@ const SHEEP_CHANCE = .012;                          // about one stage in eighty
 
 function loadStage__goldenSheep(previous, s, form, hp) {
   previous(s, form, hp);
-  if (G.tutorial || G.umbraFight || Math.random() >= SHEEP_CHANCE) return;
+  if (G.tutorial || G.umbraFight || Math.random() >= (Dev.sheep ? 1 : SHEEP_CHANCE)) return;
   spawnSheep();
 }
 

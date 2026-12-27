@@ -217,3 +217,18 @@ updatePlay = layered(updatePlay,
   updatePlay__hollows);
 drawEffects = layered(drawEffects,
   drawEffects__blueStar);
+
+Player.prototype.hurt = layered(Player.prototype.hurt,
+  Player_hurt__dev);
+loseLife = layered(loseLife,
+  loseLife__dev);
+Boss.prototype.takeHit = layered(Boss.prototype.takeHit,
+  Boss_takeHit__dev);
+dayPhase = layered(dayPhase,
+  dayPhase__dev);
+updatePlay = layered(updatePlay,
+  updatePlay__dev);
+frameUpdate = layered(frameUpdate,
+  frameUpdate__dev);
+drawEffects = layered(drawEffects,
+  drawEffects__dev);

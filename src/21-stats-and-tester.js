@@ -160,11 +160,18 @@ function leaveTester() {
   writeSave();
 }
 
+function testerFoe() {                                     // a wild one of whatever you are, ready to fight
+  const p = G.player, kind = ANIMAL_ORDER[Tester.index]; let d = 96; while (d > 24 && boxHitsSolid(p.x + p.dir * d, p.y - 6, 16, 16)) d -= 8;
+  G.enemies.push(new Enemy(kind, p.x + p.dir * d, p.y + p.h)); Sound.play('magic'); burst(p.x + p.dir * d + 7, p.y + p.h - 8, '#a24bff', 12, 80);
+}
+
 const TESTER_BUTTONS = [
-  { x: 150, y: 30, w: 24, h: 20, label: '<', act: () => testerForm(-1) },
-  { x: 268, y: 30, w: 24, h: 20, label: '>', act: () => testerForm(1) },
-  { x: 295, y: 30, w: 40, h: 20, label: 'Reset', act: () => startTester() },
-  { x: 338, y: 30, w: 34, h: 20, label: 'Exit', act: () => { leaveTester(); G.screen = 'secretMenu'; UI.reset(); } }
+  { x: 92, y: 30, w: 22, h: 20, label: '<', act: () => testerForm(-1) },
+  { x: 117, y: 30, w: 106, h: 20, label: '', act: () => openPick('Choose an Animal', ANIMAL_ORDER[Tester.index], false, k => { G.screen = 'play'; testerForm(ANIMAL_ORDER.indexOf(k) - Tester.index); }) },
+  { x: 226, y: 30, w: 22, h: 20, label: '>', act: () => testerForm(1) },
+  { x: 254, y: 30, w: 50, h: 20, label: 'Add Foe', act: testerFoe },
+  { x: 307, y: 30, w: 40, h: 20, label: 'Reset', act: () => startTester() },
+  { x: 350, y: 30, w: 38, h: 20, label: 'Exit', act: () => { leaveTester(); Dev.from = null; Dev.tab = 1; G.screen = 'secretMenu'; UI.reset(); } }
 ];
 
 function updatePlay__tester(previous, dt) {
@@ -188,12 +195,11 @@ function drawHUD__tester(previous, ...args) {
     panel(b.x, b.y, b.w, b.h, 'rgba(20,16,40,.85)', '#7fffe0');
     text(b.label, b.x + b.w / 2, b.y + 6, 8, '#fff', 'center');
   }
-  panel(176, 30, 90, 20, 'rgba(5,13,25,.9)', '#7fffe0');
-  text(ANIMALS[kind].name, 221, 33, 7, '#9fffe9', 'center');
-  text((Tester.index + 1) + ' / ' + ANIMAL_ORDER.length + '   [ ]', 221, 42, 6, '#bdb3d6', 'center');
+  const nw = wide(ANIMALS[kind].name, 8), nx = 170 - (nw + 10) / 2;
+  text(ANIMALS[kind].name, nx, 36, 8, '#9fffe9'); poly(ctx, [[nx + nw + 4, 38], [nx + nw + 10, 38], [nx + nw + 7, 42]], '#9fffe9');
 }
 
 function frameDraw__tester(previous, dt) {
-  if (G.tester && G.screen !== 'play' && G.screen !== 'settings' && G.screen !== 'howto') leaveTester();
+  if (G.tester && G.screen !== 'play' && G.screen !== 'settings' && G.screen !== 'howto' && G.screen !== 'devPick') leaveTester();
   return previous(dt);
 }

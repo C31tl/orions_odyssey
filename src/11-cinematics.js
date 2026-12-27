@@ -229,7 +229,7 @@ function playScene(type, onDone, extra) {
   // each cutscene plays once per save file (each king gets his own entrance)
   const id = extra && extra.kind ? type + '-' + extra.kind : type;
   if (!Save.scenes) Save.scenes = {};
-  if (Save.scenes[id] || DevTools.invincible) return false;
+  if (Save.scenes[id] || DevTools.invincible || Dev.skip) return false;
   Save.scenes[id] = true;
   writeSave();
   G.cine = Object.assign({ type, t: 0, onDone }, SCENES[type], extra || {});

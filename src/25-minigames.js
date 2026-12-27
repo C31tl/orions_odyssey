@@ -183,7 +183,7 @@ function drawMini() {
 }
 
 function leaveMini() {
-  G.screen = MINI.dev ? 'secretMenu' : 'gallery'; G.screenTime = 0; G.fade = .6; UI.reset();
+  if (MINI.dev) Dev.from = null; G.screen = MINI.dev ? 'secretMenu' : 'gallery'; G.screenTime = 0; G.fade = .6; UI.reset();
   G.history = G.history.filter(s => s !== 'mini');
   if (G.history[G.history.length - 1] === G.screen) G.history.pop();
 }
