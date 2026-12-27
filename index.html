@@ -2122,7 +2122,7 @@ const ANIMALS = {
   albatross: { name: 'Albatross',  biome: 3, ai: 'flyer',   speed: 140, jump: 335, attack: 'dive',  flaps: 3, glide: true, warm: true, ability: 'Soars farther than any other bird. Its gust hurls foes away, and lifts it higher in the air. Slow on land', z: 'Wing gust', lore: 'Flew round the world once to avoid an awkward goodbye.' },
   camel:     { name: 'Camel',      biome: 4, ai: 'shooter', speed: 125, jump: 370, attack: 'shot',  shot: 'spit', sand: true, ability: 'Spits three ways at once. Walks on quicksand', z: 'Triple spit', lore: 'Knows which oases are real. Charges a modest fee for the information.' },
   scorpion:  { name: 'Scorpion',   biome: 4, ai: 'shooter', speed: 132, jump: 360, attack: 'shot',  shot: 'sting', ability: 'Its stinger goes straight through a whole line of foes', z: 'Piercing sting', lore: 'Terribly misunderstood. Writes poetry.' },
-  snake:     { name: 'Snake',      biome: 4, ai: 'walker',  speed: 130, jump: 335, attack: 'melee', small: true, ability: 'Slithers through narrow tunnels', z: 'Fang strike', lore: 'Keeper of the passages beneath the dunes.' },
+  snake:     { name: 'Snake',      biome: 4, ai: 'walker',  speed: 130, jump: 335, attack: 'melee', small: true, ability: 'Strikes straight through a row of foes; its bite puts them to sleep for longer. Slithers through narrow tunnels', z: 'Fang strike', lore: 'Keeper of the passages beneath the dunes.' },
   armadillo: { name: 'Armadillo',  biome: 4, ai: 'charger', speed: 122, jump: 350, attack: 'dash',  ability: 'Curls up and rolls: rebounds off walls, slips through low gaps, sends shots back', z: 'Cannonball', lore: 'Has solved every problem so far by becoming round.' },
   fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 350, attack: 'lunge', ability: 'Leaves a decoy behind: foes attack it, and it bursts in their faces', z: 'Trick pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
   hedgehog:  { name: 'Hedgehog',   biome: 0, night: true, ai: 'walker',  speed: 120, jump: 345, attack: 'dash',  small: true, ability: 'Rolls, then throws off a ring of quills. Fits narrow gaps', z: 'Quill roll', lore: 'Five thousand spines and not one of them sorry.' },
@@ -3226,7 +3226,7 @@ const SHEEP_CHANCE = .012;                          // about one stage in eighty
 
 function loadStage__goldenSheep(previous, s, form, hp) {
   previous(s, form, hp);
-  if (G.tutorial || G.umbraFight || Math.random() >= (Dev.sheep ? 1 : SHEEP_CHANCE)) return;
+  if (G.tutorial || G.umbraFight || Math.random() >= (Dev.sheep ? 1 : twistNow('golden') ? .5 : SHEEP_CHANCE)) return;
   spawnSheep();
 }
 
@@ -5232,8 +5232,9 @@ function updatePlay(dt) {
     }
     if (Math.abs(dx) < p.w / 2 + 8 && Math.abs(dy) < p.h / 2 + 8) {
       if (it.kind === 'coin') {
-        Save.coins++;
-        G.coinsEarned++;
+        const worth = twistNow('coins') ? 3 : 1;
+        Save.coins += worth;
+        G.coinsEarned += worth;
         Sound.play('coin');
       } else if (it.kind === 'mask') {
         Save.skins.owl = true;
@@ -5678,7 +5679,7 @@ const Z_EFFECT = {
   owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'comes back, catch it to throw again',
   gorilla: 'smashes stone; in the air, ground pound', hawk: 'bursts forward, claws out', penguin: 'slides under low gaps',
   seal: 'floats foes up, bounce on them', polarbear: 'grows as it rolls, scoops up foes', albatross: 'hurls foes away, lifts you in the air', armadillo: 'press again to uncurl', camel: 'three shots at once',
-  scorpion: 'goes through a whole line of foes', snake: 'bites in front of you', fox: 'leaps, and leaves a decoy',
+  scorpion: 'goes through a whole line of foes', snake: 'strikes through a row of foes', fox: 'leaps, and leaves a decoy',
   hedgehog: 'rolls, then flings quills', bat: 'dazes foes ahead, rings switches', hyena: 'spreads from foe to foe'
 };
 
@@ -6605,6 +6606,7 @@ function drawMap() {
   for (let i = 0; i < 5; i++) disc(ctx, ux - 16 + i * 8, uy + 23, 2.6, 2.6, i < kings ? '#ffd23f' : '#3b3f63');
   if (ready) UI.button(ux - 40, uy + 29, 80, 18, Save.finalDone ? 'Rematch' : 'Face Umbra', () => startUmbra(), { size: 9, color: '#7a1fa2' });
   if (allKingsFreed()) UI.button(W - 124, H - 23, 118, 18, 'Trial of Kings', () => { go('trial'); Trial.show = null; }, { color: '#a0721e' });
+  if (dailyReady()) UI.button(8, 6, 96, 18, 'Daily Path', () => go('daily'), { color: Save.daily && Save.daily.day === dayKey() && Save.daily.done ? '#3a2766' : '#2f6b4f' });
   if (!ready) text('Umbra: free 5 Kings', ux, uy + 29, 6, '#d9c4ff', 'center');
   backButton();
 }
@@ -10114,7 +10116,8 @@ function drawDarkness__caveDark(previous, alpha) {
   for (const q of suns) {                              // daylight is daylight, even seen from inside
     const a = q.a * T - G.cam.x + OX, z = q.b * T - G.cam.x + OX, g = d.createLinearGradient(a - 26, 0, z + 26, 0), e = 40 / (z - a + 52); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(e, '#000'); g.addColorStop(1 - e, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(a - 26, 0, z - a + 52, h);
   }
-  ctx.globalAlpha = 1 - open; ctx.drawImage(darkCanvas, -OX, -OY); ctx.globalAlpha = 1;
+  if (boss) { const gap = clamp(G.time - (boss.litAt || G.time), 0, .1); boss.litAt = G.time; boss.lit = approach(boss.lit || 0, boss.gone || p.x < arenaStart() - 30 ? 0 : 1, gap * 1.3); }      // a fight in a cave is fought in the light: the room brightens as you step in
+  ctx.globalAlpha = (1 - open) * (1 - (boss ? boss.lit : 0) * .74); ctx.drawImage(darkCanvas, -OX, -OY); ctx.globalAlpha = 1;
 }
 
 /* ---------- say it once ---------- */
@@ -18671,7 +18674,7 @@ const isRare = kind => RARE_OF.includes(kind);
 
 function loadStage__rare(previous, s, form, hp) {
   previous(s, form, hp);
-  if (G.tutorial || G.umbraFight || !Dev.rare && (G.biomeIndex === 0 && G.levelIndex === 0 || Math.random() >= RARE_CHANCE)) return;
+  if (G.tutorial || G.umbraFight || !Dev.rare && !twistNow('rare') && (G.biomeIndex === 0 && G.levelIndex === 0 || Math.random() >= RARE_CHANCE)) return;
   spawnRare();
 }
 function spawnRare() {
@@ -19173,8 +19176,8 @@ function updatePlay__dev(previous, dt) {
   previous(dt);
 }
 function frameUpdate__dev(previous, dt) {
-  if (Dev.speed === 1 || G.screen !== 'play' || G.paused || G.confirmLeave) return previous(dt);
-  Object.assign(Dev.held, Keys.hit); Dev.acc += Dev.speed;
+  const speed = Dev.speed * (twistNow('fast') ? 1.25 : 1); if (speed === 1 || G.screen !== 'play' || G.paused || G.confirmLeave) return previous(dt);
+  Object.assign(Dev.held, Keys.hit); Dev.acc += speed;
   for (; Dev.acc >= 1; Dev.acc--) { Object.assign(Keys.hit, Dev.held); Dev.held = {}; previous(dt); if (Dev.acc >= 2) Keys.clear(); }      // a press in slow motion waits for the next step
 }
 function drawEffects__dev(previous) {
@@ -19197,7 +19200,7 @@ function tapBoss(p, box, how = 'melee') {
   const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
-const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut };
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike };
 function Player_attack__own(previous) {
   if (this.ball) { uncurl(this); return; }
   const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
@@ -19390,6 +19393,18 @@ function bubbleTick(e, dt) {
   const p = G.player; if (p.vy > 60 && !p.oops && Math.abs(p.x + p.w / 2 - e.x - e.w / 2) < 17 && p.y + p.h > e.y - 7 && p.y + p.h < e.y + 8) { p.vy = -455; p.springing = true; p.flaps = 0; p.riding = null; e.bubble = 0; deed('bubble'); Sound.play('spring'); burst(e.x + e.w / 2, e.y, '#dff6ff', 14, 100); }      // it makes a good trampoline
 }
 
+/* ---------- snake: a strike the length of the room, straight through whoever is there ---------- */
+function fangStrike(p) {
+  if (p.climbing) return; p.fang = { t: 0, d: p.dir, bit: [], hit: false }; p.vx = p.dir * 340; p.leapLock = .24; p.attackCool = .75; p.inv = Math.max(p.inv, .3); Sound.play('whoosh'); Sound.cry('snake', .7, 1.1); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .55, p.dir, '#9fe870');
+}
+function fangTick(p, dt) {
+  const f = p.fang; f.t += dt; if (f.t > .26 || p.form !== 'snake' || p.oops || p.hitWall) { p.fang = null; p.leapLock = 0; p.vx *= .4; return; }
+  p.vx = f.d * 340; const box = { x: p.x - 7, y: p.y - 6, w: p.w + 14, h: p.h + 10 }; burst(p.x + p.w / 2 - f.d * 8, p.y + p.h - 4, '#9fe870', 1, 24);
+  for (const e of G.enemies) if (!f.bit.includes(e) && e.hittable() && overlap(box, e)) { f.bit.push(e); e.takeHit('attack', f.d); if (e.state === 'dazed') { e.daze += 4; e.sleepy = true; } burst(e.x + e.w / 2, e.y + 5, '#c77dff', 9, 80); }
+  if (!f.hit && tapBoss(p, box)) f.hit = true;
+  for (let tx = Math.floor(box.x / T); tx <= Math.floor((box.x + box.w) / T); tx++) for (let ty = Math.floor(box.y / T); ty <= Math.floor((box.y + box.h) / T); ty++) if (tileAt(tx, ty) === 'S') hitSwitch(tx, ty);
+}
+
 /* ---------- hyena: catching ---------- */
 function laughOut(p, roar) { roar(); p.laughing = true; }
 function laughTick(e, dt) {
@@ -19417,7 +19432,7 @@ function Player_update__own(previous, dt) {
     p.wings = approach(p.wings || 0, !p.onGround && !p.inWater ? 1 : 0, dt * 6); const work = p.vy < -20 ? 15 : G.time - (p.gustAt || -9) < .4 ? 20 : 1.7; p.beat = (p.beat || 0) + dt * work;
     if (work < 2) { const rest = Math.round((p.beat - .35) / TAU) * TAU + .35 + Math.sin(p.t * 1.8) * .22; p.beat = approach(p.beat, rest, dt * 7); }
   } else p.wings = 0;
-  if (p.ball) ballTick(p, dt, fell); if (p.blaze > 0) blazeTick(p, dt); hideTick(p, dt);
+  if (p.fang) fangTick(p, dt); if (p.ball) ballTick(p, dt, fell); if (p.blaze > 0) blazeTick(p, dt); hideTick(p, dt);
   if (active) { const got = active.find(e => e.state === 'dazed'); if (got) callPack(p, got); else if (G.boss && G.boss.hp < hp && !G.boss.gone && G.boss.state !== 'dazed') callPack(p, G.boss); else if (!(p.attackTime > 0)) p.packReady = false; }
 }
 function updatePlay__own(previous, dt) {
@@ -19431,6 +19446,7 @@ function updatePlay__own(previous, dt) {
 function drawEffects__own(previous) {
   if (decoy) { const q = decoy, late = q.t > 2.8 && Math.floor(q.t * 14) % 2; ctx.save(); ctx.globalAlpha *= late ? .4 : .88; drawAnimal('fox', q.x + q.w / 2, q.y + q.h + 1, 1.25, q.d < 0, q.t, 'orion', false); ctx.restore(); }
   previous(); for (const e of G.enemies) if (e.bubble > 0 && !e.dead) { const r = 16 + Math.sin(e.t * 5), x = e.x + e.w / 2, y = e.y + e.h / 2; disc(ctx, x, y, r, r, 'rgba(160,220,255,.26)'); ctx.strokeStyle = e.bubble < .8 && Math.floor(e.t * 12) % 2 ? '#ffffff' : '#cdefff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); disc(ctx, x - 6, y - 7, 3, 2, 'rgba(255,255,255,.85)'); }
+  for (const e of G.enemies) if (e.sleepy && e.state === 'dazed' && !e.dead) { const k = G.time * .7 % 1; ctx.save(); ctx.globalAlpha *= 1 - k; text('z', e.x + e.w / 2 + 6 + k * 6, e.y - 14 - k * 12, 7 + k * 3, '#d9b8ff', 'center'); ctx.restore(); } else if (e.state !== 'dazed') e.sleepy = false;
   for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
 }
 function Player_draw__own(previous) {
@@ -19478,7 +19494,7 @@ const clockOf = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padSt
 function startTrial() { G.trial = { i: 0, t: 0 }; trialRound(maxHealth()); }
 function trialRound(hp) {
   const q = G.trial; Trial.moving = true; startLevel(q.i, 6); G.trial = q; G.lives = 1; loadStage(2, null, hp); Trial.moving = false;
-  const p = G.player; p.x = p.safeX = (G.level.w - 30) * T; p.y = p.safeY = GY - p.h - .01; G.banner = 0; G.cam.x = clamp(p.x - VW / ZOOM / 3, 0, Math.max(0, G.level.w * T - VW / ZOOM));
+  const p = G.player; p.x = p.safeX = (G.level.w - 34) * T; p.y = p.safeY = GY - p.h - .01; G.banner = 0; G.cam.x = clamp(p.x - VW / ZOOM / 3, 0, Math.max(0, G.level.w * T - VW / ZOOM));
 }
 function startLevel__trial(previous, ...args) { if (!Trial.moving) G.trial = null; previous(...args); }
 function completeLevel__trial(previous) { if (!G.trial) return previous(); if (G.finishTimer > 0) return; G.trial.won = true; G.finishTimer = 1.4; G.shots = []; Sound.play('win'); }
@@ -19717,7 +19733,7 @@ function deedTick(dt) {
   if (p.blaze > 0 && skimming(p)) { K.skim = (K.skim || 0) + Math.abs(p.vx) * dt; if (K.skim >= 8 * T) deed('skim'); } else if (!(p.blaze > 0)) K.skim = 0;
 }
 function frameUpdate__deeds(previous, dt) { previous(dt); deedTick(dt); }
-function loadStage__deeds(previous, ...args) { deedTrack = {}; previous(...args); }
+function loadStage__deeds(previous, ...args) { deedTrack = {}; combo.n = 0; previous(...args); }
 function Player_hurt__deeds(previous, ...args) { const hp = this.hp; previous.apply(this, args); if (this.hp < hp && G.boss && !G.boss.gone && bossFight()) deedTrack.bled = true; }
 function Boss_possess__deeds(previous) { if (!deedTrack.bled && !DevTools.invincible && !Dev.weak && !Dev.safe) deed('clean'); previous.call(this); }
 
@@ -19820,6 +19836,63 @@ function drawHowTo() {
   HELP_PAGES.forEach((q, i) => disc(ctx, W / 2 - 20 + i * 10, 254, i === howPage ? 3.4 : 2.2, i === howPage ? 3.4 : 2.2, i === howPage ? '#ffcf4d' : '#8d83ae'));
   const turn = d => { howPage = (howPage + HELP_PAGES.length + d) % HELP_PAGES.length; };
   UI.button(W / 2 - 112, H - 27, 80, 21, '\u2190 Prev', () => turn(-1), { size: 9 }); UI.button(W / 2 + 32, H - 27, 80, 21, 'Next \u2192', () => turn(1), { size: 9 }); backButton();
+}
+
+/* ################ src/61-daily.js ################ */
+/* =====================================================================
+   THE DAILY PATH  -  a level you know, with something different about it
+   ===================================================================== */
+const TWISTS = [
+  { id: 'rare', name: 'Rare Company', say: 'A rare animal waits in every stage.', icon: b => RARE_OF[b] },
+  { id: 'night', name: 'Night Walk', say: 'The sun never rises, and the night animals are out.', icon: () => 'owl' },
+  { id: 'coins', name: 'Gold Rush', say: 'Every coin counts three times.', icon: () => 'squirrel' },
+  { id: 'heart', name: 'One Heart', say: 'One heart is all you get. Tread carefully.', icon: () => 'lynx' },
+  { id: 'fast', name: 'Quick March', say: 'Everything runs a quarter faster, and so do you.', icon: () => 'cheetah' },
+  { id: 'golden', name: 'Golden Day', say: 'The Golden Sheep has been seen around here.', icon: () => 'goldsheep' }
+];
+const dayKey = (off = 0) => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+let dailyArmed = false;
+const dailyReady = () => levelDone(0, 0);
+function daily() {                                          // today's level is chosen once and stays put until tomorrow
+  const key = dayKey(), was = Save.daily; if (was && was.day === key) return was;
+  const list = []; for (let b = 0; b < 5; b++) for (let l = 0; l < 7; l++) if (levelDone(b, l)) list.push([b, l]);
+  let h = 7; for (const c of key) h = (h * 31 + c.charCodeAt(0)) % 99991; const [b, l] = list[h % list.length] || [0, 0];
+  let tw = Math.floor(h / 7) % TWISTS.length; if (was && was.twist === tw) tw = (tw + 1) % TWISTS.length;
+  Save.daily = { day: key, b, l, twist: tw, done: false, walked: (was && was.walked) || [] }; writeSave(); return Save.daily;
+}
+const twistNow = id => !!(G.daily && G.daily.twist === id);
+function dailyStreak() { const w = (Save.daily && Save.daily.walked) || []; let n = 0; for (let i = w.includes(dayKey()) ? 0 : 1; w.includes(dayKey(i)); i++) n++; return n; }
+const dailyPay = () => 80 + Math.min(6, dailyStreak()) * 20;
+
+function startDaily() { const d = daily(); dailyArmed = true; startLevel(d.b, d.l); dailyArmed = false; }
+function startLevel__daily(previous, b, l) {
+  const g = G.daily, d = Save.daily; if (dailyArmed) G.daily = { b, l, twist: TWISTS[d.twist].id }; else if (!g || g.b !== b || g.l !== l) G.daily = null; previous(b, l);
+  if (G.daily) G.bannerSub = TWISTS.find(q => q.id === G.daily.twist).say;
+}
+function jumpTo__daily(previous, screen, history) { if (G.daily && ['map', 'gallery', 'title', 'daily'].includes(screen)) G.daily = null; previous(screen, history); }
+function loadStage__daily(previous, s, ...args) { previous(s, ...args); if (G.umbraFight || G.tutorial || G.tester) G.daily = null; }
+function maxHealth__daily(previous) { return twistNow('heart') ? 1 : previous(); }
+function dayPhase__daily(previous) { return twistNow('night') ? .9 : previous(); }
+function completeLevel__daily(previous) {
+  const d = Save.daily; if (G.daily && !(G.finishTimer > 0) && d && !d.done && d.day === dayKey()) { const pay = dailyPay(); d.done = true; d.walked = [...d.walked.filter(k => k !== d.day), d.day].slice(-14); Save.coins += pay; writeSave(); deedNews.push({ d: { name: 'Daily Path walked', coins: pay, icon: guardKind(d.b, d.l) }, t: 0 }); }
+  previous();
+}
+
+function drawDaily() {
+  const d = daily(), B = BIOMES[d.b], tw = TWISTS[d.twist], t = G.time, kind = guardKind(d.b, d.l), who = tw.icon(d.b); drawBackground(B, t * 5, 0, t); ctx.fillStyle = 'rgba(16,8,34,.55)'; fillScreen(); panel(60, 10, 360, 224);
+  text('Daily Path', W / 2, 21, 18, '#ffcf4d', 'center'); text('A new one every day, from the levels you have finished.', W / 2, 44, 7.5, '#cfc4ea', 'center');
+  view(76, 60, 160, 88, d.b, (x, g) => { if (tw.id === 'night') { ctx.fillStyle = 'rgba(12,10,50,.6)'; ctx.fillRect(x, g - 90, 160, 120); disc(ctx, x + 132, g - 58, 8, 8, '#fdf6d8'); } if (tw.id === 'golden' || tw.id === 'rare') softGlow(x + 112, g - 14, 44, '#ffd23f', .55); orion(x + 34, g, 1.6); drawAnimal(who === 'owl' ? 'owl' : who, x + 112, g - (tw.id === 'fast' ? Math.abs(Math.sin(t * 9)) * 5 : 0), who === 'owl' ? 1.6 : 2.4, true, t, 'free', tw.id === 'fast'); if (tw.id === 'coins') for (let i = 0; i < 7; i++) drawCoin(x + 60 + i * 13, g - 44 - Math.sin(i * .5) * 14, t + i * .3); if (tw.id === 'heart') drawHeart(x + 30, g - 56 + Math.sin(t * 4) * 2, true); });
+  text(B.name + ' ' + (d.l + 1), 248, 60, 8, '#bfe9ff'); text(B.levels[d.l], 248, 71, 12, '#fff'); text(tw.name, 248, 94, 10, '#ffcf4d'); wrapText(tw.say, 248, 108, 158, 8, '#fff', 11);
+  drawCoin(254, 140, t); text(d.done ? 'Done for today!' : '+' + dailyPay(), 263, 135, 9, d.done ? '#9dff8a' : '#ffe9a8');
+  const w = d.walked, n = dailyStreak(); text(n > 1 ? n + ' days in a row' : 'The last seven days', W / 2, 160, 8, '#fff', 'center');
+  for (let i = 6; i >= 0; i--) { const x = W / 2 + (3 - i) * 30, got = w.includes(dayKey(i)); disc(ctx, x, 184, 11, 11, i ? '#1c1236' : '#ffcf4d'); disc(ctx, x, 184, 9.6, 9.6, got ? '#3f9a4c' : '#2b2150'); if (got) drawPawprint(x, 184); }
+  UI.button(W / 2 - 60, 202, 120, 24, d.done ? 'Walk Again' : 'Start', startDaily, { size: 12, color: '#e0364f' }); backButton();
+}
+function drawPawprint(x, y) { disc(ctx, x, y + 2.4, 3.8, 3, '#eaffdf'); for (const [a, b] of [[-4, -1.5], [-1.5, -4], [1.8, -4], [4.2, -1.5]]) disc(ctx, x + a, y + b, 1.5, 1.7, '#eaffdf'); }
+function frameDraw__daily(previous, dt) {
+  if (G.screen !== 'daily') return previous(dt);
+  beginFrame(); UI.begin(); drawDaily(); if (G.fade > 0) { G.fade = Math.max(0, G.fade - dt * 2); if (pixelText) pixelate(); ctx.fillStyle = 'rgba(0,0,0,' + G.fade + ')'; fillScreen(); }
+  if (Keys.pressed('back')) back(); else UI.update(); Keys.clear(); Mouse.click = false; return true;
 }
 
 /* ################ src/99-wiring.js ################ */
@@ -20112,6 +20185,20 @@ Boss.prototype.possess = layered(Boss.prototype.possess,
   Boss_possess__deeds);
 frameDraw = layered(frameDraw,
   frameDraw__deeds);
+startLevel = layered(startLevel,
+  startLevel__daily);
+loadStage = layered(loadStage,
+  loadStage__daily);
+jumpTo = layered(jumpTo,
+  jumpTo__daily);
+maxHealth = layered(maxHealth,
+  maxHealth__daily);
+dayPhase = layered(dayPhase,
+  dayPhase__daily);
+completeLevel = layered(completeLevel,
+  completeLevel__daily);
+frameDraw = layered(frameDraw,
+  frameDraw__daily);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);

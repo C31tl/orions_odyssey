@@ -287,3 +287,17 @@ Boss.prototype.possess = layered(Boss.prototype.possess,
   Boss_possess__deeds);
 frameDraw = layered(frameDraw,
   frameDraw__deeds);
+startLevel = layered(startLevel,
+  startLevel__daily);
+loadStage = layered(loadStage,
+  loadStage__daily);
+jumpTo = layered(jumpTo,
+  jumpTo__daily);
+maxHealth = layered(maxHealth,
+  maxHealth__daily);
+dayPhase = layered(dayPhase,
+  dayPhase__daily);
+completeLevel = layered(completeLevel,
+  completeLevel__daily);
+frameDraw = layered(frameDraw,
+  frameDraw__daily);

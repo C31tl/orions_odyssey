@@ -370,7 +370,8 @@ function drawDarkness__caveDark(previous, alpha) {
   for (const q of suns) {                              // daylight is daylight, even seen from inside
     const a = q.a * T - G.cam.x + OX, z = q.b * T - G.cam.x + OX, g = d.createLinearGradient(a - 26, 0, z + 26, 0), e = 40 / (z - a + 52); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(e, '#000'); g.addColorStop(1 - e, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(a - 26, 0, z - a + 52, h);
   }
-  ctx.globalAlpha = 1 - open; ctx.drawImage(darkCanvas, -OX, -OY); ctx.globalAlpha = 1;
+  if (boss) { const gap = clamp(G.time - (boss.litAt || G.time), 0, .1); boss.litAt = G.time; boss.lit = approach(boss.lit || 0, boss.gone || p.x < arenaStart() - 30 ? 0 : 1, gap * 1.3); }      // a fight in a cave is fought in the light: the room brightens as you step in
+  ctx.globalAlpha = (1 - open) * (1 - (boss ? boss.lit : 0) * .74); ctx.drawImage(darkCanvas, -OX, -OY); ctx.globalAlpha = 1;
 }
 
 /* ---------- say it once ---------- */

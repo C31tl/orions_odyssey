@@ -192,6 +192,7 @@ function drawMap() {
   for (let i = 0; i < 5; i++) disc(ctx, ux - 16 + i * 8, uy + 23, 2.6, 2.6, i < kings ? '#ffd23f' : '#3b3f63');
   if (ready) UI.button(ux - 40, uy + 29, 80, 18, Save.finalDone ? 'Rematch' : 'Face Umbra', () => startUmbra(), { size: 9, color: '#7a1fa2' });
   if (allKingsFreed()) UI.button(W - 124, H - 23, 118, 18, 'Trial of Kings', () => { go('trial'); Trial.show = null; }, { color: '#a0721e' });
+  if (dailyReady()) UI.button(8, 6, 96, 18, 'Daily Path', () => go('daily'), { color: Save.daily && Save.daily.day === dayKey() && Save.daily.done ? '#3a2766' : '#2f6b4f' });
   if (!ready) text('Umbra: free 5 Kings', ux, uy + 29, 6, '#d9c4ff', 'center');
   backButton();
 }

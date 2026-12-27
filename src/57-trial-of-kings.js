@@ -10,7 +10,7 @@ const clockOf = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padSt
 function startTrial() { G.trial = { i: 0, t: 0 }; trialRound(maxHealth()); }
 function trialRound(hp) {
   const q = G.trial; Trial.moving = true; startLevel(q.i, 6); G.trial = q; G.lives = 1; loadStage(2, null, hp); Trial.moving = false;
-  const p = G.player; p.x = p.safeX = (G.level.w - 30) * T; p.y = p.safeY = GY - p.h - .01; G.banner = 0; G.cam.x = clamp(p.x - VW / ZOOM / 3, 0, Math.max(0, G.level.w * T - VW / ZOOM));
+  const p = G.player; p.x = p.safeX = (G.level.w - 34) * T; p.y = p.safeY = GY - p.h - .01; G.banner = 0; G.cam.x = clamp(p.x - VW / ZOOM / 3, 0, Math.max(0, G.level.w * T - VW / ZOOM));
 }
 function startLevel__trial(previous, ...args) { if (!Trial.moving) G.trial = null; previous(...args); }
 function completeLevel__trial(previous) { if (!G.trial) return previous(); if (G.finishTimer > 0) return; G.trial.won = true; G.finishTimer = 1.4; G.shots = []; Sound.play('win'); }

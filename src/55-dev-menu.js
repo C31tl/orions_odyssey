@@ -200,8 +200,8 @@ function updatePlay__dev(previous, dt) {
   previous(dt);
 }
 function frameUpdate__dev(previous, dt) {
-  if (Dev.speed === 1 || G.screen !== 'play' || G.paused || G.confirmLeave) return previous(dt);
-  Object.assign(Dev.held, Keys.hit); Dev.acc += Dev.speed;
+  const speed = Dev.speed * (twistNow('fast') ? 1.25 : 1); if (speed === 1 || G.screen !== 'play' || G.paused || G.confirmLeave) return previous(dt);
+  Object.assign(Dev.held, Keys.hit); Dev.acc += speed;
   for (; Dev.acc >= 1; Dev.acc--) { Object.assign(Keys.hit, Dev.held); Dev.held = {}; previous(dt); if (Dev.acc >= 2) Keys.clear(); }      // a press in slow motion waits for the next step
 }
 function drawEffects__dev(previous) {

@@ -526,8 +526,9 @@ function updatePlay(dt) {
     }
     if (Math.abs(dx) < p.w / 2 + 8 && Math.abs(dy) < p.h / 2 + 8) {
       if (it.kind === 'coin') {
-        Save.coins++;
-        G.coinsEarned++;
+        const worth = twistNow('coins') ? 3 : 1;
+        Save.coins += worth;
+        G.coinsEarned += worth;
         Sound.play('coin');
       } else if (it.kind === 'mask') {
         Save.skins.owl = true;

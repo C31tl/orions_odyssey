@@ -9,7 +9,7 @@ function tapBoss(p, box, how = 'melee') {
   const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
-const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut };
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike };
 function Player_attack__own(previous) {
   if (this.ball) { uncurl(this); return; }
   const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
@@ -202,6 +202,18 @@ function bubbleTick(e, dt) {
   const p = G.player; if (p.vy > 60 && !p.oops && Math.abs(p.x + p.w / 2 - e.x - e.w / 2) < 17 && p.y + p.h > e.y - 7 && p.y + p.h < e.y + 8) { p.vy = -455; p.springing = true; p.flaps = 0; p.riding = null; e.bubble = 0; deed('bubble'); Sound.play('spring'); burst(e.x + e.w / 2, e.y, '#dff6ff', 14, 100); }      // it makes a good trampoline
 }
 
+/* ---------- snake: a strike the length of the room, straight through whoever is there ---------- */
+function fangStrike(p) {
+  if (p.climbing) return; p.fang = { t: 0, d: p.dir, bit: [], hit: false }; p.vx = p.dir * 340; p.leapLock = .24; p.attackCool = .75; p.inv = Math.max(p.inv, .3); Sound.play('whoosh'); Sound.cry('snake', .7, 1.1); abilityFX('dash', p.x + p.w / 2, p.y + p.h * .55, p.dir, '#9fe870');
+}
+function fangTick(p, dt) {
+  const f = p.fang; f.t += dt; if (f.t > .26 || p.form !== 'snake' || p.oops || p.hitWall) { p.fang = null; p.leapLock = 0; p.vx *= .4; return; }
+  p.vx = f.d * 340; const box = { x: p.x - 7, y: p.y - 6, w: p.w + 14, h: p.h + 10 }; burst(p.x + p.w / 2 - f.d * 8, p.y + p.h - 4, '#9fe870', 1, 24);
+  for (const e of G.enemies) if (!f.bit.includes(e) && e.hittable() && overlap(box, e)) { f.bit.push(e); e.takeHit('attack', f.d); if (e.state === 'dazed') { e.daze += 4; e.sleepy = true; } burst(e.x + e.w / 2, e.y + 5, '#c77dff', 9, 80); }
+  if (!f.hit && tapBoss(p, box)) f.hit = true;
+  for (let tx = Math.floor(box.x / T); tx <= Math.floor((box.x + box.w) / T); tx++) for (let ty = Math.floor(box.y / T); ty <= Math.floor((box.y + box.h) / T); ty++) if (tileAt(tx, ty) === 'S') hitSwitch(tx, ty);
+}
+
 /* ---------- hyena: catching ---------- */
 function laughOut(p, roar) { roar(); p.laughing = true; }
 function laughTick(e, dt) {
@@ -229,7 +241,7 @@ function Player_update__own(previous, dt) {
     p.wings = approach(p.wings || 0, !p.onGround && !p.inWater ? 1 : 0, dt * 6); const work = p.vy < -20 ? 15 : G.time - (p.gustAt || -9) < .4 ? 20 : 1.7; p.beat = (p.beat || 0) + dt * work;
     if (work < 2) { const rest = Math.round((p.beat - .35) / TAU) * TAU + .35 + Math.sin(p.t * 1.8) * .22; p.beat = approach(p.beat, rest, dt * 7); }
   } else p.wings = 0;
-  if (p.ball) ballTick(p, dt, fell); if (p.blaze > 0) blazeTick(p, dt); hideTick(p, dt);
+  if (p.fang) fangTick(p, dt); if (p.ball) ballTick(p, dt, fell); if (p.blaze > 0) blazeTick(p, dt); hideTick(p, dt);
   if (active) { const got = active.find(e => e.state === 'dazed'); if (got) callPack(p, got); else if (G.boss && G.boss.hp < hp && !G.boss.gone && G.boss.state !== 'dazed') callPack(p, G.boss); else if (!(p.attackTime > 0)) p.packReady = false; }
 }
 function updatePlay__own(previous, dt) {
@@ -243,6 +255,7 @@ function updatePlay__own(previous, dt) {
 function drawEffects__own(previous) {
   if (decoy) { const q = decoy, late = q.t > 2.8 && Math.floor(q.t * 14) % 2; ctx.save(); ctx.globalAlpha *= late ? .4 : .88; drawAnimal('fox', q.x + q.w / 2, q.y + q.h + 1, 1.25, q.d < 0, q.t, 'orion', false); ctx.restore(); }
   previous(); for (const e of G.enemies) if (e.bubble > 0 && !e.dead) { const r = 16 + Math.sin(e.t * 5), x = e.x + e.w / 2, y = e.y + e.h / 2; disc(ctx, x, y, r, r, 'rgba(160,220,255,.26)'); ctx.strokeStyle = e.bubble < .8 && Math.floor(e.t * 12) % 2 ? '#ffffff' : '#cdefff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); disc(ctx, x - 6, y - 7, 3, 2, 'rgba(255,255,255,.85)'); }
+  for (const e of G.enemies) if (e.sleepy && e.state === 'dazed' && !e.dead) { const k = G.time * .7 % 1; ctx.save(); ctx.globalAlpha *= 1 - k; text('z', e.x + e.w / 2 + 6 + k * 6, e.y - 14 - k * 12, 7 + k * 3, '#d9b8ff', 'center'); ctx.restore(); } else if (e.state !== 'dazed') e.sleepy = false;
   for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
 }
 function Player_draw__own(previous) {

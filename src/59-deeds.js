@@ -59,7 +59,7 @@ function deedTick(dt) {
   if (p.blaze > 0 && skimming(p)) { K.skim = (K.skim || 0) + Math.abs(p.vx) * dt; if (K.skim >= 8 * T) deed('skim'); } else if (!(p.blaze > 0)) K.skim = 0;
 }
 function frameUpdate__deeds(previous, dt) { previous(dt); deedTick(dt); }
-function loadStage__deeds(previous, ...args) { deedTrack = {}; previous(...args); }
+function loadStage__deeds(previous, ...args) { deedTrack = {}; combo.n = 0; previous(...args); }
 function Player_hurt__deeds(previous, ...args) { const hp = this.hp; previous.apply(this, args); if (this.hp < hp && G.boss && !G.boss.gone && bossFight()) deedTrack.bled = true; }
 function Boss_possess__deeds(previous) { if (!deedTrack.bled && !DevTools.invincible && !Dev.weak && !Dev.safe) deed('clean'); previous.call(this); }
 
