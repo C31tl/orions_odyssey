@@ -303,3 +303,7 @@ frameDraw = layered(frameDraw,
   frameDraw__daily);
 drawTitle = layered(drawTitle,
   drawTitle__fact);
+updatePlay = layered(updatePlay,
+  updatePlay__daily);
+drawHUD = layered(drawHUD,
+  drawHUD__daily);

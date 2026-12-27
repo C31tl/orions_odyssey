@@ -53,7 +53,7 @@ function drawTitle() {
   UI.button(gx + 258, 146, 82, 23, 'Settings', () => go('settings'), { size: 8 });
   UI.button(gx, 174, 82, 23, 'Story', () => startStory(), { size: 8 });
   UI.button(gx + 86, 174, 82, 23, 'Credits', () => go('credits'), { size: 8 });
-  if (dailyReady() && !daily().done) { UI.button(W / 2 - 62, 202, 124, 20, 'Daily Challenge', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 47, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
+  if (dailyReady() && !(daily().done && daily().beat)) { UI.button(W / 2 - 62, 202, 124, 20, 'Daily Challenge', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 47, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
   if (Keys.pressed('back')) go('title');
 }
 
@@ -638,7 +638,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.3';
+const GAME_VERSION = '3.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
