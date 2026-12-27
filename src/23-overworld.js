@@ -39,7 +39,7 @@ function roadPoint(s) {                                       // s = 0 at stop 0
   return [lerp(g.pts[k - 1][0], g.pts[k][0], f), lerp(g.pts[k - 1][1], g.pts[k][1], f)];
 }
 
-const levelKind = (bi, l) => l === 6 ? bi.king : bi.animals[l % bi.animals.length];
+const levelKind = (bi, l) => guardKind(BIOMES.indexOf(bi), l);
 const openCount = b => [0, 1, 2, 3, 4, 5, 6].filter(l => levelUnlocked(b, l)).length;
 
 /* scenery is scattered once per kingdom, keeping clear of the road and the stops */

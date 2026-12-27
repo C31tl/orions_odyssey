@@ -15,10 +15,11 @@ const GUARD_MOVES = {
   cheetah: ['charge', 'slide'], lion: ['roar', 'charge'], elephant: ['charge', 'roar'], giraffe: ['roar', 'leap'],
   wolf: ['charge', 'leap'], bear: ['rain', 'charge'], monkey: ['volley', 'leap'], gorilla: ['leap', 'roar'], hawk: ['slide', 'leap'],
   penguin: ['slide', 'volley'], seal: ['volley', 'slide'], polarbear: ['charge', 'roar'],
+  albatross: ['slide', 'leap'], armadillo: ['slide', 'burrow'],
   camel: ['volley', 'charge'], scorpion: ['volley', 'burrow'], snake: ['burrow', 'charge']
 };
 const GUARD_SHOT = { squirrel: 'acorn', bear: 'rock', monkey: 'banana', penguin: 'bubble', seal: 'bubble', camel: 'spit', scorpion: 'sting' };
-const THEIR_WORD = { elephant: { roar: 'STOMP' }, giraffe: { roar: 'STOMP' }, gorilla: { roar: 'GROUND POUND' }, bird: { slide: 'SWOOP' }, hawk: { slide: 'SWOOP' }, cheetah: { slide: 'SPRINT' }, lynx: { leap: 'POUNCE' }, wolf: { leap: 'POUNCE' }, camel: { volley: 'SPIT' }, scorpion: { volley: 'STING' } };
+const THEIR_WORD = { elephant: { roar: 'STOMP' }, giraffe: { roar: 'STOMP' }, gorilla: { roar: 'GROUND POUND' }, bird: { slide: 'SWOOP' }, hawk: { slide: 'SWOOP' }, albatross: { slide: 'SWOOP' }, armadillo: { slide: 'CANNONBALL' }, cheetah: { slide: 'SPRINT' }, lynx: { leap: 'POUNCE' }, wolf: { leap: 'POUNCE' }, camel: { volley: 'SPIT' }, scorpion: { volley: 'STING' } };
 
 class Boss {
   constructor(kind, x, groundY, king) {
@@ -502,7 +503,7 @@ function deflect(boss, p) {
 }
 
 /* every guardian and King arena keeps a fighter Orion can borrow */
-const FIGHTERS = [['squirrel', 'lynx', 'bird', 'rabbit'], ['elephant', 'giraffe', 'cheetah', 'lion'], ['gorilla', 'monkey', 'wolf', 'hawk', 'bear'], ['polarbear', 'seal', 'penguin'], ['snake', 'camel', 'scorpion']];
+const FIGHTERS = [['squirrel', 'lynx', 'bird', 'rabbit'], ['elephant', 'giraffe', 'cheetah', 'lion'], ['gorilla', 'monkey', 'wolf', 'hawk', 'bear'], ['polarbear', 'seal', 'albatross', 'penguin'], ['snake', 'camel', 'armadillo', 'scorpion']];
 
 function loadStage__fighterState(previous, s, form, hp) {
   previous(s, form, hp);

@@ -65,6 +65,8 @@ const CRIES = {
   monkey:    s => [[0, 480, 620], [.15, 500, 660], [.3, 700, 1250], [.45, 820, 1500]].forEach(([a, p, q]) => s.say([p, q, p * .9], .12, 'sawtooth', .12, a, { throat: [900, 2200, 900] })),
   penguin:   s => [0, .22].forEach(a => s.say([300, 380, 290], .19, 'sawtooth', .16, a, { shake: 44, depth: .16, throat: [900, 1700, 800] })),
   seal:      s => [0, .2, .38].forEach(a => s.say([360, 430, 250], .15, 'sawtooth', .15, a, { shake: 30, depth: .1, throat: [800, 1500, 600] })),
+  albatross: s => { s.say([620, 980, 760], .3, 'sawtooth', .1, 0, { shake: 26, depth: .1, throat: [1500, 2800, 1700] }); s.say([700, 1080, 640], .42, 'sawtooth', .1, .28, { shake: 24, depth: .12, throat: [1500, 3000, 1500] }); },
+  armadillo: s => { [0, .13, .22].forEach((a, i) => s.say([260 + i * 40, 190], .1, 'square', .09, a, { throat: [900, 700] })); s.air('bandpass', 1300, 700, .18, .18, .05, 2); },
   camel:     s => s.say([150, 210, 190, 120], .85, 'sawtooth', .16, 0, { shake: 17, depth: .22, throat: [500, 1000, 420] }),
   scorpion:  s => { for (let i = 0; i < 11; i++) s.air('bandpass', 3600 + (i % 3) * 700, 3000, .03, .3, i * .042 + (i > 5 ? .06 : 0), 4); s.air('highpass', 5200, 3600, .35, .1, .5); s.say([96, 72], .5, 'sawtooth', .12, 0, { shake: 30, depth: .3, throat: [260, 520, 220] }); },
   snake:     s => { s.air('highpass', 4200, 7200, .7, .22, 0); s.air('bandpass', 6200, 5200, .5, .10, .1, 2); },
@@ -87,7 +89,7 @@ function treadOn(p) {
   if (place && !PLACES[place.kind].sky) return ['barn', 'wreck'].includes(place.kind) ? 'wood' : ['burrow', 'hollow'].includes(place.kind) ? 'grass' : place.kind === 'icecave' ? 'ice' : 'stone';
   if (G.biome.cave === 'tomb') return 'stone'; return { grass: 'grass', savanna: 'sand', forest: 'grass', ice: 'snow', desert: 'sand' }[G.biome.key] || 'grass';
 }
-const HEFT = { rhino: 2.1, crocodile: 1.6, elephant: 2.2, gorilla: 1.7, bear: 1.7, polarbear: 1.8, lion: 1.3, giraffe: 1.4, camel: 1.4 };
+const HEFT = { armadillo: .9, rhino: 2.1, crocodile: 1.6, elephant: 2.2, gorilla: 1.7, bear: 1.7, polarbear: 1.8, lion: 1.3, giraffe: 1.4, camel: 1.4 };
 
 /* ---------- the air of a place: a bed of noise, and now and then something alive in it ---------- */
 const AIRS = {

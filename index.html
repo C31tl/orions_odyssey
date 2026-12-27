@@ -335,7 +335,7 @@ function attackIconKind(form) {
     case 'herd': return 'roar';
     case 'frost': return 'slash';
     case 'roll': return 'teeth';
-    case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', bat: 'echo' }[form] || 'dive';
+    case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', albatross: 'gust', bat: 'echo' }[form] || 'dive';
     case 'shot': return 'shot';
     case 'dash': return 'dash';
     case 'roar': return 'roar';
@@ -1306,6 +1306,34 @@ const LEGS_NONE = [
 ];
 
 const ART = {
+  albatross: { legs: LEGS_BIRD, pal: ['#f4f6fa', '#3a4152', '#c3cfde', '#f0a45c'], body: [
+    '................',
+    '................',
+    '.........aaaa...',
+    '........aaaaaa..',
+    '........aaakea..',
+    '........aaaaaddd',
+    '........aaaaaadd',
+    '.b.....aaaaa...d',
+    'bbbb..aaaaaa....',
+    'bbbbbbbbaaaa....',
+    '.bbbbbbbbaac....',
+    '..bbbbbbaacc....',
+    '....aaccccc.....'] },
+  armadillo: { legs: LEGS_QUAD, pal: ['#bd8c60', '#7d5438', '#ecbfa2', '#e2bb90'], body: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....aaaaa......',
+    '...aabdabdaa....',
+    '..abdabdabdab...',
+    '.aabdabdabdabcc.',
+    '.abdabdabdabacc.',
+    'aabdabdabdaccecc',
+    'babdabdabdbccccc',
+    'b.bdabdabdbbcc.c',
+    'b..bbbbbbbbcc...'] },
   stag: { legs: LEGS_QUAD, pal: ['#b06c38', '#74401f', '#f1dcb4', '#f6e7bd'], body: [
     '.....d..d...d..d',
     '.....dd.d...d.dd',
@@ -1731,10 +1759,11 @@ function animalSprite(kind, frame, mode) {
   const key = kind + frame + mode;
   if (spriteCache[key]) return spriteCache[key];
   const a = ART[kind];
-  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6', spirit: '#ffffff', shade: '#b79bff' }[mode];
+  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6', spirit: '#ffffff', moon: '#ffffff', shade: '#b79bff' }[mode];
   let pal = a.pal.slice();
   if (mode === 'evil') pal = pal.map(c => shadeHex(c, -28));
   if (mode === 'shadow') pal = ['#2a1440', '#160822', '#4b2a70', '#7d2ea8'];
+  if (mode === 'moon') pal = ['#9fc0ff', '#5a7fd0', '#e6f0ff', '#ffffff'];
   if (mode === 'spirit') pal = ['#ffc93a', '#a86410', '#fff3b8', '#fff8dc'];
   if (mode === 'shade') pal = ['#4b2f96', '#2c1a63', '#7657d0', '#b79bff'];
   const colors = { a: pal[0], b: pal[1], c: pal[2], d: pal[3], k: '#14101c', w: '#ffffff', e: eye };
@@ -2074,12 +2103,12 @@ const ANIMALS = {
   rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'High hops. Hold Z for a short burrow under thin walls', z: 'Tap: back kick. Hold: burrow', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
   bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps. Z in air: dive', z: 'Song (dazes foes)', lore: 'Their morning song is said to keep nightmares away.' },
   squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Hold jump to float down on its tail', z: 'Throw acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
-  lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump', z: 'Claw swipe', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
-  cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Gallops faster the longer it runs. Air dash over huge gaps', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
+  lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump. Stand still to vanish from sight, then ambush', z: 'Claw swipe, or ambush', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
+  cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Its dash hits top speed: keep running to bowl foes over and cross water and quicksand', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
   lion:      { name: 'Lion',       biome: 1, ai: 'walker',  speed: 140, jump: 370, attack: 'roar',  ability: 'Roar dazes everything nearby', z: 'Roar', lore: 'Brave, proud, and extremely particular about his mane.' },
   elephant:  { name: 'Elephant',   biome: 1, ai: 'walker',  speed: 100, jump: 330, attack: 'melee', breaker: true, ability: 'Every landing is a ground pound: opens crates, cracks stone, flattens a tired boss', z: 'Trunk smash', lore: 'Keeper of the savanna\u2019s history. Forgets nothing, forgives most.' },
   giraffe:   { name: 'Giraffe',    biome: 1, ai: 'walker',  speed: 122, jump: 340, attack: 'melee', reach: 34, ability: 'Stretches its neck up to climb ledges', z: 'Tap swing, hold reach', lore: 'Sees storms a full day before they arrive.' },
-  wolf:      { name: 'Wolf',       biome: 2, ai: 'charger', speed: 165, jump: 365, attack: 'lunge', ability: 'Builds up speed; each daze readies the next pounce', z: 'Pounce', lore: 'Never travels alone for long. The pack is always listening.' },
+  wolf:      { name: 'Wolf',       biome: 2, ai: 'charger', speed: 165, jump: 365, attack: 'lunge', ability: 'Hunts with a pack: land a pounce and two more wolves leap at the next foes', z: 'Pack pounce', lore: 'Never travels alone for long. The pack is always listening.' },
   owl:       { name: 'Owl',        biome: 2, night: true, ai: 'flyer',   speed: 115, jump: 300, attack: 'moonbeam', ability: 'Hold jump in air: wingbeat flight. Z in air: talon drop', z: 'Moonbeam (dazes; wakes moon bridges)', lore: 'Librarian of the deep forest. Asks \u201cwho\u201d but already knows.' },
   bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
   monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Clings to walls, climbs them and leaps off', z: 'Banana toss', lore: 'Considers gravity to be more of a suggestion.' },
@@ -2087,16 +2116,20 @@ const ANIMALS = {
   hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide. Z in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
   penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
   seal:      { name: 'Seal',       biome: 3, ai: 'hopper',  speed: 108, jump: 340, attack: 'shot',  shot: 'bubble', swim: true, ability: 'Swims freely; hold jump to leap out of the water', z: 'Bubble blast', lore: 'Sings to the aurora, and on good nights it answers.' },
-  polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Smashes ice, never slips, immune to cold', z: 'Frost swipe', lore: 'Patient as a glacier, and about as easy to move.' },
+  polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Rolls a snowball that grows, scoops up foes and smashes stone. Never slips or freezes', z: 'Snowball', lore: 'Patient as a glacier, and about as easy to move.' },
+  albatross: { name: 'Albatross',  biome: 3, ai: 'flyer',   speed: 140, jump: 335, attack: 'dive',  flaps: 3, glide: true, warm: true, ability: 'Soars farther than any other bird. Its gust hurls foes away, and lifts it higher in the air. Slow on land', z: 'Wing gust', lore: 'Flew round the world once to avoid an awkward goodbye.' },
   camel:     { name: 'Camel',      biome: 4, ai: 'shooter', speed: 125, jump: 370, attack: 'shot',  shot: 'spit', sand: true, ability: 'Walks on quicksand', z: 'Spit', lore: 'Knows which oases are real. Charges a modest fee for the information.' },
   scorpion:  { name: 'Scorpion',   biome: 4, ai: 'shooter', speed: 132, jump: 360, attack: 'shot',  shot: 'sting', ability: 'Stingers hit enemies and switches', z: 'Sting bolt', lore: 'Terribly misunderstood. Writes poetry.' },
   snake:     { name: 'Snake',      biome: 4, ai: 'walker',  speed: 130, jump: 335, attack: 'melee', small: true, ability: 'Slithers through narrow tunnels', z: 'Fang strike', lore: 'Keeper of the passages beneath the dunes.' },
-  fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 350, attack: 'lunge', ability: 'Low leaps that carry very far', z: 'Pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
+  armadillo: { name: 'Armadillo',  biome: 4, ai: 'charger', speed: 122, jump: 350, attack: 'dash',  ability: 'Curls up and rolls: rebounds off walls, slips through low gaps, sends shots back', z: 'Cannonball', lore: 'Has solved every problem so far by becoming round.' },
+  fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 350, attack: 'lunge', ability: 'Leaves a decoy behind: foes attack it, and it bursts in their faces', z: 'Trick pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
   hedgehog:  { name: 'Hedgehog',   biome: 0, night: true, ai: 'walker',  speed: 120, jump: 345, attack: 'dash',  small: true, ability: 'Tiny; fits narrow gaps', z: 'Spin roll', lore: 'Five thousand spines and not one of them sorry.' },
   bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide. Z in air: sonic beam straight down (slow to recharge)', z: 'Echo (dazes foes)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
   hyena:     { name: 'Hyena',      biome: 1, night: true, ai: 'walker',  speed: 150, jump: 380, attack: 'roar',  ability: 'Sturdy night runner', z: 'Laugh (stuns nearby foes)', lore: 'Nobody has ever heard the joke. It must be very good.' }
 };
 
+/* who guards a level: its story belongs to that animal, whoever else moves in */
+const guardKind = (b, l) => l === 6 ? BIOMES[b].king : BIOMES[b].guards ? BIOMES[b].guards[l] : BIOMES[b].animals[l % BIOMES[b].animals.length];
 const ANIMAL_ORDER = Object.keys(ANIMALS).sort((a, b) => !!ANIMALS[a].rare - !!ANIMALS[b].rare || !!ANIMALS[a].night - !!ANIMALS[b].night);   // the golden sheep comes last
 
 const BIOMES = [
@@ -2121,13 +2154,13 @@ const BIOMES = [
   { key: 'ice', name: 'Antarctica', music: 'ice', king: 'penguin', kingName: 'Emperor Waddleton',
     sky: ['#2b3a78', '#a8d8f0'], far: '#b9d9ee', mid: '#89b5d6', near: '#5d8ab3',
     ground: '#7fa8c9', groundDark: '#5a7fa3', top: '#f4fbff', topDark: '#c4e2f3',
-    animals: ['penguin', 'seal', 'polarbear'], particle: 'snow', map: [330, 92], color: '#8fd6f5',
+    animals: ['penguin', 'seal', 'polarbear', 'albatross'], guards: ['penguin', 'seal', 'polarbear', 'albatross', 'seal', 'polarbear'], particle: 'snow', map: [330, 92], color: '#8fd6f5',
     gates: [['tunnel', 'penguin'], ['swim', 'seal'], ['break', 'polarbear']],
     levels: ['First Frost', 'Slipstream Shelf', 'Under the Floe', 'Aurora Steps', 'Blizzard Pass', 'The Deep Blue', 'Palace of Ice'] },
   { key: 'desert', name: 'Desert', music: 'desert', king: 'scorpion', kingName: 'King Sandsting',
     sky: ['#f06c4f', '#ffd29a'], far: '#e9a35f', mid: '#d88445', near: '#a95c2a',
     ground: '#d9a35b', groundDark: '#b07c3a', top: '#f4d28c', topDark: '#d3a858',
-    animals: ['camel', 'scorpion', 'snake'], particle: 'sand', map: [408, 180], color: '#e76f51',
+    animals: ['camel', 'scorpion', 'snake', 'armadillo'], guards: ['camel', 'scorpion', 'snake', 'camel', 'scorpion', 'armadillo'], particle: 'sand', map: [408, 180], color: '#e76f51',
     gates: [['tunnel', 'snake'], ['switch', 'scorpion'], ['switch', 'camel']],
     levels: ['Shimmering Dunes', 'Mirage Road', 'Serpent Tunnels', 'Quicksand Basin', 'Stinger Ruins', 'The Long Thirst', 'Tomb of the Sting'] }
 ];
@@ -3498,6 +3531,7 @@ class Player {
     if (a.attack === 'roar' && this.attackTime > 0) {
       return { x: this.x - 84, y: this.y - 64, w: this.w + 168, h: this.h + 100 };
     }
+    if (this.ball) return { x: this.x - 4, y: this.y - 4, w: this.w + 8, h: this.h + 8 };
     if (this.rush) return { x: this.dir > 0 ? this.x : this.x - 12, y: this.y - 3, w: this.w + 12, h: this.h + 1 };
     if (this.dashTime > 0 || this.diving || this.sliding) {
       return { x: this.x - 4, y: this.y - 2, w: this.w + 8, h: this.h + 6 };
@@ -3560,6 +3594,9 @@ class Player {
     if (this.sliding && under === 'i' && Keys.is('attack')) this.attackTime = Math.max(this.attackTime, .1);   // ice never slows a belly slide
     if (this.sliding) maxSpeed = 215;
     if (this.tuck) maxSpeed *= .7;
+    if (this.form === 'albatross') maxSpeed *= this.onGround ? .72 : this.vy > 0 && Keys.is('jump') ? 1.2 : 1.05;
+    if (this.blaze > 0) maxSpeed = Math.max(maxSpeed, 290);
+    if (this.ball && !reeling) { if (this.ball.stuck) maxSpeed = 95; else { dir = this.ball.d; maxSpeed = 255; } }
     if (this.rush && !reeling) { dir = this.rush.d; maxSpeed = 200 + 130 * Math.min(1, this.rush.t); }
 
     /* quicksand */
@@ -3636,7 +3673,7 @@ class Player {
           burst(this.x + this.w / 2, this.y + this.h, '#f3e6cf', 4, 40);
         }
       } else if (jumpKey && this.vy > 0 && (canGlide || arc.tail)) {      // the air takes the weight little by little
-        const cap = canGlide ? 78 : arc.tail; this.vy -= g * dt * Math.min(1, this.vy / cap); if (this.vy > cap) this.vy = approach(this.vy, cap, 2200 * dt);
+        const cap = this.form === 'albatross' ? 58 : canGlide ? 78 : arc.tail; this.vy -= g * dt * Math.min(1, this.vy / cap); if (this.vy > cap) this.vy = approach(this.vy, cap, 2200 * dt);
       }
       this.cling = clingWall(this, dir);
       if (this.cling && this.vy > 24) { this.vy = 24; this.leapt = false; this.grip -= dt * .5; }
@@ -3768,7 +3805,7 @@ class Player {
         }
       }
       if (G.boss && G.boss.hittable() && overlap(hb, G.boss)) {
-        const how = this.diving ? 'dive' : (isRare(this.form) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
+        const how = this.diving ? 'dive' : ((isRare(this.form) || this.ambush) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
         if ((this.diving || G.boss.umbra && G.boss.phase === 2) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
         else { G.boss.takeHit(how, this.form); if (this.diving) G.boss.open = 0; }
         if (this.diving) {
@@ -4079,10 +4116,11 @@ const GUARD_MOVES = {
   cheetah: ['charge', 'slide'], lion: ['roar', 'charge'], elephant: ['charge', 'roar'], giraffe: ['roar', 'leap'],
   wolf: ['charge', 'leap'], bear: ['rain', 'charge'], monkey: ['volley', 'leap'], gorilla: ['leap', 'roar'], hawk: ['slide', 'leap'],
   penguin: ['slide', 'volley'], seal: ['volley', 'slide'], polarbear: ['charge', 'roar'],
+  albatross: ['slide', 'leap'], armadillo: ['slide', 'burrow'],
   camel: ['volley', 'charge'], scorpion: ['volley', 'burrow'], snake: ['burrow', 'charge']
 };
 const GUARD_SHOT = { squirrel: 'acorn', bear: 'rock', monkey: 'banana', penguin: 'bubble', seal: 'bubble', camel: 'spit', scorpion: 'sting' };
-const THEIR_WORD = { elephant: { roar: 'STOMP' }, giraffe: { roar: 'STOMP' }, gorilla: { roar: 'GROUND POUND' }, bird: { slide: 'SWOOP' }, hawk: { slide: 'SWOOP' }, cheetah: { slide: 'SPRINT' }, lynx: { leap: 'POUNCE' }, wolf: { leap: 'POUNCE' }, camel: { volley: 'SPIT' }, scorpion: { volley: 'STING' } };
+const THEIR_WORD = { elephant: { roar: 'STOMP' }, giraffe: { roar: 'STOMP' }, gorilla: { roar: 'GROUND POUND' }, bird: { slide: 'SWOOP' }, hawk: { slide: 'SWOOP' }, albatross: { slide: 'SWOOP' }, armadillo: { slide: 'CANNONBALL' }, cheetah: { slide: 'SPRINT' }, lynx: { leap: 'POUNCE' }, wolf: { leap: 'POUNCE' }, camel: { volley: 'SPIT' }, scorpion: { volley: 'STING' } };
 
 class Boss {
   constructor(kind, x, groundY, king) {
@@ -4566,7 +4604,7 @@ function deflect(boss, p) {
 }
 
 /* every guardian and King arena keeps a fighter Orion can borrow */
-const FIGHTERS = [['squirrel', 'lynx', 'bird', 'rabbit'], ['elephant', 'giraffe', 'cheetah', 'lion'], ['gorilla', 'monkey', 'wolf', 'hawk', 'bear'], ['polarbear', 'seal', 'penguin'], ['snake', 'camel', 'scorpion']];
+const FIGHTERS = [['squirrel', 'lynx', 'bird', 'rabbit'], ['elephant', 'giraffe', 'cheetah', 'lion'], ['gorilla', 'monkey', 'wolf', 'hawk', 'bear'], ['polarbear', 'seal', 'albatross', 'penguin'], ['snake', 'camel', 'armadillo', 'scorpion']];
 
 function loadStage__fighterState(previous, s, form, hp) {
   previous(s, form, hp);
@@ -4897,7 +4935,7 @@ function loadStage(s, form, hp) {
   }
   if (G.umbraFight) G.boss = new Umbra(bossX + T, bossY);
   else if (L.king) G.boss = new Boss(G.biome.king, bossX, bossY, true);
-  else if (L.guardian) G.boss = new Boss(G.biome.animals[G.levelIndex % G.biome.animals.length], bossX, bossY, false);
+  else if (L.guardian) G.boss = new Boss(guardKind(G.biomeIndex, G.levelIndex), bossX, bossY, false);
   G.items = G.items.filter(it => !G.taken.has(it.id));
   G.cam.x = clamp(px - VW / ZOOM / 3, 0, Math.max(0, L.w * T - VW / ZOOM));
   G.cam.y = clamp(py - VH / ZOOM * 0.65, 0, (SURFACE + 4) * T - VH / ZOOM);
@@ -5128,7 +5166,7 @@ function updatePlay(dt) {
     e.update(dt);
     if (e.dead) continue;
     if (Math.abs(e.x - p.x) < vw * 0.6) Save.seen[e.kind] = true;
-    if (e.state === 'active' && !p.under && !p.oops && overlap(p, e)) {
+    if (e.state === 'active' && !p.under && !p.oops && !(p.hide > .5) && overlap(p, e)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < e.y + e.h * 0.75) {
         e.takeHit('stomp', Math.sign(e.x - p.x) || 1);
         p.vy = Keys.is('jump') ? -330 : -250;
@@ -5627,23 +5665,24 @@ function inRect(pt, r) {
 const Z_EFFECT = {
   stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab foes, spin, throw them',
   rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
-  lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
-  elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
+  lynx: 'hide first for triple damage', cheetah: 'dash to top speed, even mid-air', lion: 'dazes everything nearby',
+  elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'hit one foe, the pack takes two more',
   owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'hits foes and switches',
   gorilla: 'smashes stone; in the air, ground pound', hawk: 'bursts forward, claws out', penguin: 'slides under low gaps',
-  seal: 'hits foes and switches', polarbear: 'smashes ice', camel: 'hits foes and switches',
-  scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps forward at a foe',
+  seal: 'hits foes and switches', polarbear: 'grows as it rolls, scoops up foes', albatross: 'hurls foes away, lifts you in the air', armadillo: 'press again to uncurl', camel: 'hits foes and switches',
+  scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps, and leaves a decoy',
   hedgehog: 'rolls forward fast', bat: 'dazes foes ahead, rings switches', hyena: 'stuns nearby foes'
 };
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
   stag: ['Jump onto the herd to ride it over gaps'], rhino: ['Tramples thorns   Every landing is a ground pound'], panther: ['A hit lets it step again, even in the air', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Very high jump', 'Immune to cold, never slips'], crocodile: ['In water the roll is a torpedo', 'Swims, walks on quicksand'],
-  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
+  rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump', 'Stand still to hide'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['At top speed: runs on water and quicksand'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
-  wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
+  wolf: ['Keep running to speed up'], fox: ['Low, long leaps', 'Foes go for the decoy'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
   hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
   bat: ['[SPACE] in air: 4 flaps, hold to glide', '[Z] in air: sonic beam straight down', 'Fits narrow gaps'],
+  albatross: ['[SPACE] in air: 3 flaps, hold to soar', 'Immune to cold, slow on land'], armadillo: ['Rebounds off walls, fits low gaps', 'Sends shots back'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
@@ -6733,20 +6772,20 @@ function drawChecklist() {
   const gotN = ANIMAL_ORDER.filter(k => Save.possessed[k]).length;
   text('Animal Checklist', 12, 7, 17, '#ffcf4d');
   text('Encountered ' + seenN + '/' + ANIMAL_ORDER.length + '    Possessed ' + gotN + '/' + ANIMAL_ORDER.length, W - 12, 13, 8, '#fff', 'right');
-  // everyday animals fill a 6 x 4 block; the rare ones have a row of their own underneath, edged in gold
+  // everyday animals and rare ones together make one 8 x 4 block; the rare ones come last, edged in gold
   ANIMAL_ORDER.forEach((k, i) => {
     const rare = ANIMALS[k].rare;
-    const x = 12 + (i % 6) * 48, y = 34 + Math.floor(i / 6) * 40;
-    const w = 45, seen = Save.seen[k], got = Save.possessed[k];
-    UI.button(x, y, w, 37, '', () => {
+    const x = 12 + (i % 8) * 36, y = 34 + Math.floor(i / 8) * 50;
+    const w = 34, seen = Save.seen[k], got = Save.possessed[k];
+    UI.button(x, y, w, 47, '', () => {
       checkSel = k;
     }, { color: checkSel === k ? '#7a4fd0' : '#2b2347' });
-    drawAnimal(k, x + 22, y + (k === 'owl' ? 32 : 30), k === 'owl' || k === 'bat' ? 1.25 : 1.5, false, G.time, seen ? 'free' : 'shadow', checkSel === k);   // owl and bat are big art
+    drawAnimal(k, x + 17, y + (k === 'owl' ? 36 : 34), k === 'owl' || k === 'bat' ? 1.1 : 1.4, false, G.time, seen ? 'free' : 'shadow', checkSel === k);   // owl and bat are big art
     if (rare) {
-      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, 34);
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, 44);
     }
-    if (got) { ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w - 15, y + 29); ctx.lineTo(x + w - 12, y + 32); ctx.lineTo(x + w - 6, y + 25); ctx.stroke(); }
-    if (!seen) text('?', x + 22, y + 8, 16, '#fff', 'center');
+    if (got) { ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w - 14, y + 39); ctx.lineTo(x + w - 11, y + 42); ctx.lineTo(x + w - 5, y + 35); ctx.stroke(); }
+    if (!seen) text('?', x + 17, y + 13, 16, '#fff', 'center');
   });
   UI.button(74, H - 26, 82, 20, 'View Stats', viewStats, { size: 9, color: '#397e55' });
   const a = ANIMALS[checkSel];
@@ -6903,7 +6942,7 @@ function drawComplete() {
   const king = l === 6;
   text(king ? bi.kingName + ' is free!' : 'Level Complete!', W / 2, 26, 22, '#ffcf4d', 'center');
   text(bi.levels[l], W / 2, 54, 10, '#fff', 'center');
-  const kind = king ? bi.king : bi.animals[l % bi.animals.length];
+  const kind = guardKind(BIOMES.indexOf(bi), l);
   drawAnimal(kind, W / 2, 140 - Math.abs(Math.sin(t * 3)) * (king ? 3 : 10), king ? 3.4 : 4, false, t, 'free', true);
   if (king) drawCrown(W / 2 + 12, 89 - Math.abs(Math.sin(t * 3)) * 3, 2, t);
   const m = Save.stars[b][l] || 0;
@@ -7049,7 +7088,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.10';
+const GAME_VERSION = '3.11';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -11926,7 +11965,7 @@ function endingFilm() {
   add('rb', 'rabbit', 40, { s: 2.6 }); add('bd', 'bird', 40, { s: 2 }); add('lx', 'lynx', 520, { s: 2.8, flip: true }); add('wf', 'wolf', 540, { s: 2.6, flip: true });
   add('net', 'net', 212, { y: -40, s: 8 }); add('cage', 'cage', 352, { y: -40, s: 3.4 });
   const folk = [0, 1, 2].map(i => add('v' + i, 'villager', -40 - i * 34));
-  const herds = [['rabbit', 'bird', 'squirrel', 'lynx'], ['cheetah', 'lion', 'elephant', 'giraffe'], ['wolf', 'owl', 'bear', 'monkey'], ['penguin', 'seal', 'polarbear'], ['camel', 'scorpion', 'snake']];
+  const herds = [['rabbit', 'bird', 'squirrel', 'lynx'], ['cheetah', 'lion', 'elephant', 'giraffe'], ['wolf', 'owl', 'bear', 'monkey'], ['penguin', 'seal', 'polarbear', 'albatross'], ['camel', 'scorpion', 'snake', 'armadillo']];
   herds.forEach((herd, i) => herd.forEach((kind, n) => add('h' + i + n, kind, 480 * (n + .75) / (herd.length + .5), { s: 2.6, mode: 'evil' })));
   const kings = ['rabbit', 'lion', 'bear', 'penguin', 'scorpion'];
   kings.forEach((kind, i) => add('k' + i, kind, -60 - i * 80, { s: 3, crown: true }));
@@ -12197,15 +12236,15 @@ function drawStats() {
 
   text('THE FRIENDS YOU MADE', W / 2, 96, 8, '#bdb3d6', 'center');
   ANIMAL_ORDER.forEach((k, i) => {
-    const top = i < 15, col = top ? i : i - 15;
-    const x = 8 + col * 31, y = top ? 107 : 150, got = Save.possessed[k], k2 = up(1 + i * .05, .35);
+    const top = i < 16, col = top ? i : i - 16;
+    const x = 9 + col * 29, y = top ? 107 : 150, got = Save.possessed[k], k2 = up(1 + i * .05, .35);
     if (!k2) return;
     ctx.save(); ctx.globalAlpha = k2;
-    panel(x, y, 29, 40, got ? 'rgba(58,44,104,.95)' : 'rgba(18,14,34,.8)', ANIMALS[k].rare ? '#ffd23f' : got ? '#7f6fc0' : '#3a3258');
-    drawAnimal(k, x + 14, y + 27, 1.15, false, t + i, got ? 'free' : 'shadow', got);
+    panel(x, y, 27, 40, got ? 'rgba(58,44,104,.95)' : 'rgba(18,14,34,.8)', ANIMALS[k].rare ? '#ffd23f' : got ? '#7f6fc0' : '#3a3258');
+    drawAnimal(k, x + 13.5, y + 27, 1.08, false, t + i, got ? 'free' : 'shadow', got);
     const n = (Save.tally || {})[k];
-    if (got) text(n ? '\u00d7' + n : 'OK', x + 14.5, y + 30, 7, '#fff59a', 'center');
-    else text('?', x + 14.5, y + 30, 7, '#8d86b0', 'center');
+    if (got) text(n ? '\u00d7' + n : 'OK', x + 13.5, y + 30, 7, '#fff59a', 'center');
+    else text('?', x + 13.5, y + 30, 7, '#8d86b0', 'center');
     ctx.restore();
   });
 
@@ -12834,7 +12873,7 @@ function roadPoint(s) {                                       // s = 0 at stop 0
   return [lerp(g.pts[k - 1][0], g.pts[k][0], f), lerp(g.pts[k - 1][1], g.pts[k][1], f)];
 }
 
-const levelKind = (bi, l) => l === 6 ? bi.king : bi.animals[l % bi.animals.length];
+const levelKind = (bi, l) => guardKind(BIOMES.indexOf(bi), l);
 const openCount = b => [0, 1, 2, 3, 4, 5, 6].filter(l => levelUnlocked(b, l)).length;
 
 /* scenery is scattered once per kingdom, keeping clear of the road and the stops */
@@ -14662,6 +14701,8 @@ const ARCS = {
   penguin:   { up: 1.2,  hang: .7,  apex: 50, down: 1.4 },
   seal:      { up: 1,    hang: .7,  apex: 50, down: 1.2 },
   polarbear: { up: 1.35, hang: .9,  apex: 40, down: 1.5 },
+  albatross: { up: 1,    hang: .7,  apex: 60, down: .7 },
+  armadillo: { up: 1.2,  hang: .7,  apex: 45, down: 1.35 },
   camel:     { up: .85,  hang: .5,  apex: 60, down: 1 },                // a long loping bound
   scorpion:  { up: 1.3,  hang: .8,  apex: 40, down: 1.4 },
   snake:     { up: 1.3,  hang: .8,  apex: 40, down: 1.3 },
@@ -14989,7 +15030,7 @@ const facers = {};
 function faceTurn(name, left, now = G.time, speed = 9) { const o = facers[name] || (facers[name] = {}); o.dir = left ? -1 : 1; return turnPose(o, speed, now); }
 
 /* the head of each animal, in the cells of its drawing: first column, last row (and first row, if something else is above it). Everything else is body. */
-const HEADS = { stag: [5, 8], rhino: [9, 10], panther: [9, 8], snowleopard: [9, 8], crocodile: [8, 11], goldsheep: [10, 6], rabbit: [8, 8], bird: [6, 6], squirrel: [7, 8], lynx: [8, 9], cheetah: [9, 8], lion: [7, 9], elephant: [8, 11, 0, 10], giraffe: [9, 8], wolf: [8, 8], bear: [7, 9], monkey: [5, 8], gorilla: [5, 5], hawk: [6, 6], penguin: [4, 5], seal: [7, 9], polarbear: [7, 9], camel: [10, 8], scorpion: [9, 11, 6], snake: [9, 10], fox: [8, 7], hedgehog: [10, 10], hyena: [7, 7] };
+const HEADS = { albatross: [7, 5], armadillo: [9, 10], stag: [5, 8], rhino: [9, 10], panther: [9, 8], snowleopard: [9, 8], crocodile: [8, 11], goldsheep: [10, 6], rabbit: [8, 8], bird: [6, 6], squirrel: [7, 8], lynx: [8, 9], cheetah: [9, 8], lion: [7, 9], elephant: [8, 11, 0, 10], giraffe: [9, 8], wolf: [8, 8], bear: [7, 9], monkey: [5, 8], gorilla: [5, 5], hawk: [6, 6], penguin: [4, 5], seal: [7, 9], polarbear: [7, 9], camel: [10, 8], scorpion: [9, 11, 6], snake: [9, 10], fox: [8, 7], hedgehog: [10, 10], hyena: [7, 7] };
 const turnedArt = new WeakMap(), SWING = { 1: [.95, .1, 0], 2: [.7, 1, 1], 3: [.87, .5, .5] };      // how foreshortened the body is, how far it has swung in, and how far the head has
 function turned(spr, kind, view, k = 1, pad = 0) {
   const head = HEADS[kind]; if (!view || kind !== 'orion' && !head) return spr;
@@ -16020,12 +16061,12 @@ const BONDS = {
   belts: [['polarbear'], 'you are too heavy for the shelf to move'],
   floes: [['penguin'], 'floes barely sink under you'],
   aurora: [['penguin', 'seal'], 'every aurora step stays solid'],
-  cold: [['polarbear'], 'the cold cannot touch you'],
+  cold: [['polarbear', 'albatross'], 'the cold cannot touch you'],
   bubble: [['seal'], 'you spring high off the bubbles'],
   icicles: [['polarbear'], 'icicles shatter on your fur'],
   surf: [['snake'], 'you surf the sand even faster'],
   mirage: [['camel'], 'you can tell the false road apart'],
-  darts: [['scorpion'], 'darts bounce off your shell'],
+  darts: [['scorpion', 'armadillo'], 'darts bounce off your shell'],
   sands: [['camel'], 'the sand holds your weight'],
   traps: [['snake'], 'you are too light to set the traps off'],
   thirst: [['camel'], 'your water lasts four times as long'],
@@ -17474,6 +17515,8 @@ const CRIES = {
   monkey:    s => [[0, 480, 620], [.15, 500, 660], [.3, 700, 1250], [.45, 820, 1500]].forEach(([a, p, q]) => s.say([p, q, p * .9], .12, 'sawtooth', .12, a, { throat: [900, 2200, 900] })),
   penguin:   s => [0, .22].forEach(a => s.say([300, 380, 290], .19, 'sawtooth', .16, a, { shake: 44, depth: .16, throat: [900, 1700, 800] })),
   seal:      s => [0, .2, .38].forEach(a => s.say([360, 430, 250], .15, 'sawtooth', .15, a, { shake: 30, depth: .1, throat: [800, 1500, 600] })),
+  albatross: s => { s.say([620, 980, 760], .3, 'sawtooth', .1, 0, { shake: 26, depth: .1, throat: [1500, 2800, 1700] }); s.say([700, 1080, 640], .42, 'sawtooth', .1, .28, { shake: 24, depth: .12, throat: [1500, 3000, 1500] }); },
+  armadillo: s => { [0, .13, .22].forEach((a, i) => s.say([260 + i * 40, 190], .1, 'square', .09, a, { throat: [900, 700] })); s.air('bandpass', 1300, 700, .18, .18, .05, 2); },
   camel:     s => s.say([150, 210, 190, 120], .85, 'sawtooth', .16, 0, { shake: 17, depth: .22, throat: [500, 1000, 420] }),
   scorpion:  s => { for (let i = 0; i < 11; i++) s.air('bandpass', 3600 + (i % 3) * 700, 3000, .03, .3, i * .042 + (i > 5 ? .06 : 0), 4); s.air('highpass', 5200, 3600, .35, .1, .5); s.say([96, 72], .5, 'sawtooth', .12, 0, { shake: 30, depth: .3, throat: [260, 520, 220] }); },
   snake:     s => { s.air('highpass', 4200, 7200, .7, .22, 0); s.air('bandpass', 6200, 5200, .5, .10, .1, 2); },
@@ -17496,7 +17539,7 @@ function treadOn(p) {
   if (place && !PLACES[place.kind].sky) return ['barn', 'wreck'].includes(place.kind) ? 'wood' : ['burrow', 'hollow'].includes(place.kind) ? 'grass' : place.kind === 'icecave' ? 'ice' : 'stone';
   if (G.biome.cave === 'tomb') return 'stone'; return { grass: 'grass', savanna: 'sand', forest: 'grass', ice: 'snow', desert: 'sand' }[G.biome.key] || 'grass';
 }
-const HEFT = { rhino: 2.1, crocodile: 1.6, elephant: 2.2, gorilla: 1.7, bear: 1.7, polarbear: 1.8, lion: 1.3, giraffe: 1.4, camel: 1.4 };
+const HEFT = { armadillo: .9, rhino: 2.1, crocodile: 1.6, elephant: 2.2, gorilla: 1.7, bear: 1.7, polarbear: 1.8, lion: 1.3, giraffe: 1.4, camel: 1.4 };
 
 /* ---------- the air of a place: a bed of noise, and now and then something alive in it ---------- */
 const AIRS = {
@@ -18152,7 +18195,7 @@ const WHO_GUARDS = [
   [ { name: 'Pemberton', past: 'crowd', hello: 'Pemberton. Formal at all times. Even now, apparently.', dark: 'One must stand guard. One must never sit.', vow: 'You\u2019re guarding an empty rookery. Your family is waiting. At ease.', why: 'They left me in charge. I was so afraid of a mistake that I let it make every choice.', bye: 'Forgive my appearance. And my falling over. And that, just now.' },
     { name: 'Lull', past: 'crowd', hello: 'No song tonight, Lull? The sky is waiting for you.', dark: 'I sang, and only the ice answered.', vow: 'Then I\u2019ll answer. Badly. Come on.', why: 'When the ships came, the others swam away. I sang so they\u2019d find me. Something else did.', bye: 'That was the worst harmony I\u2019ve ever heard. Please do it again some time.' },
     { name: 'Berg', past: 'alone', hello: 'Berg can sit out a whole winter. But he\u2019s shivering.', dark: 'The ice goes. Every year, more of it goes.', vow: 'Polar bears don\u2019t shiver. That cold is Umbra.', why: 'My floe was melting under me. It said it could give me somewhere to stand.', bye: 'Sit. Watch the ice with me for a day or two. ...No? Young people.' },
-    { name: 'Tuppence', past: 'crowd', hello: 'Tuppence dances with the lights. I\u2019ve never seen her so stiff.', dark: 'Left. Right. Left. Don\u2019t think. Don\u2019t stop.', vow: 'You watched Juniper go by, didn\u2019t you? Wake up and tell me.', why: 'I slipped, and everyone laughed. It showed me how never to slip again. It was awful.', bye: 'The lynx? She stopped to see me dance. The girl with her almost smiled.' },
+    { name: 'Tuppence', past: 'crowd', hello: 'Tuppence dances with the lights. But she hasn\u2019t come down in days.', dark: 'Round. And round. Don\u2019t think. Don\u2019t land.', vow: 'You watched Juniper go by, didn\u2019t you? Wake up and tell me.', why: 'I landed on my face, and everyone laughed. It said I would never have to land again. It was awful.', bye: 'The lynx? She stopped to see me dance. The girl with her almost smiled.' },
     { name: 'Brine', past: 'net', hello: 'Deep water, and Brine won\u2019t come up for air.', dark: 'It\u2019s quiet down here. Leave me.', vow: 'Quiet isn\u2019t the same as safe. Up you come.', why: 'There were nets right across the bay. I dived under them, and under, and forgot the way up.', bye: 'Breathe in. There. Best thing in the world, and nobody charges for it.' },
     { name: 'Hoarfrost', past: 'alone', hello: 'Hoarfrost, the Emperor\u2019s last guard. He\u2019d never leave his post.', dark: 'None pass. That is all I am.', vow: 'You\u2019re his friend, too. Let me through, please.', why: 'I saw the shadow take him, and I stayed at my post. Orders. What good are orders?', bye: 'Go in. If he asks, I was never asleep. ...I may have been asleep.' } ],
   [ { name: 'Bashir', past: 'crowd', hello: 'Bashir. Caravans used to cross the desert just to argue with him.', dark: 'Everything has a price. Everyone gets sold.', vow: 'Keep your water. I just want you back.', why: 'They sold my brothers at the market, one by one. It said no one would ever own me again.', bye: 'You saved my life. For that, a discount. A small one. Let\u2019s not get emotional.' },
@@ -18179,7 +18222,7 @@ const guardOf = (b, l) => l === 6 ? THE_KINGS[BIOMES[b].king] : WHO_GUARDS[b][l]
 
 /* ---------- before the fight ---------- */
 function guardianFilm(b, l) {
-  const kind = BIOMES[b].animals[l % BIOMES[b].animals.length], a = ANIMALS[kind], g = WHO_GUARDS[b][l], small = 4.2;
+  const kind = guardKind(b, l), a = ANIMALS[kind], g = WHO_GUARDS[b][l], small = 4.2;
   const enter = {
     flyer:   [{ at: [440, -30], to: [350, GROUND - 46], in: 1.1, pose: 'flap' }, { to: [350, GROUND], in: .5, hop: 0, slide: true }],
     hopper:  [{ at: [520, GROUND], to: [420, GROUND], in: .5, hop: 90 }, { to: [345, GROUND], in: .5, hop: 60 }],
@@ -18239,7 +18282,7 @@ const clearPast = { sm: { a: 0 }, q: { a: 0 }, q2: { a: 0 }, q3: { a: 0 }, v1: {
 const pastCast = () => [A('q', 'net', 0, { a: 0 }), A('q2', 'stump', 0, { a: 0 }), A('q3', 'stump', 0, { a: 0 }), A('v1', 'villager', 0, { a: 0 }), A('v2', 'villager', 0, { a: 0 }), A('v3', 'villager', 0, { a: 0 }), A('sm', 'smoke', 0, { a: 0, s: 2 })];
 
 function freedFilm(b, l) {
-  const king = l === 6, g = guardOf(b, l), kind = king ? BIOMES[b].king : BIOMES[b].animals[l % BIOMES[b].animals.length], size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
+  const king = l === 6, g = guardOf(b, l), kind = guardKind(b, l), size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
   const lifts = { do: { g: { mode: 'free', beast: false, to: [330, GROUND], in: .6, hop: king ? 14 : 26, face: false, tween: { sy: [1, .4] } }, sm: { tween: { a: [0, .9], s: [11, .9] } }, o: { emote: '!' } }, flash: true, sfx: 'heart', shake: 5, d: 1.5 };
   const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free' }, o: { a: 1, at: [205, GROUND], flip: false } }) });
   const beats = [
@@ -18305,7 +18348,7 @@ const WILD = {                                             // how it strikes, ho
   beam:  { near: 60, warn: .75, hit: .5,  rest: .6, wait: [3.4, 4.6] }
 };
 const STRIKES_WITH = { melee: 'melee', kick: 'kick', roar: 'roar', lunge: 'leap', dash: 'rush', slide: 'rush', dive: 'dive', moonbeam: 'dive', herd: 'rush', juggernaut: 'rush', roll: 'rush', blink: 'blink', frost: 'frost' };
-const strikeOf = e => e.kind === 'goldsheep' ? null : e.kind === 'bat' ? 'beam' : STRIKES_WITH[e.a.attack] || null;
+const strikeOf = e => e.kind === 'goldsheep' ? null : e.kind === 'bat' ? 'beam' : e.kind === 'lynx' ? 'leap' : STRIKES_WITH[e.a.attack] || null;
 
 const BEAM_W = 22, BEAM_COOL = 5;
 function beamFloor(cx, y) {                                // where a beam from here meets the ground
@@ -18351,7 +18394,7 @@ function strikeStep(e, p, dt) {                            // true while the str
     else if (s.move === 'blink') { e.vx = 0; settle(); if (s.t < .28 && !s.cut) { s.cut = true; enemyFX(e, 'slash', cx + e.dir * 6, e.y + e.h * .5, e.dir, '#171126', 26); Sound.play('slash'); } if (s.cut && s.t > .06 && touching(p, e.dir > 0 ? cx : cx - 30, e.y - 4, 30, e.h + 6)) p.hurt(cx); }
     else if (s.move === 'frost') { e.vx = 0; settle(); if (touching(p, e.dir > 0 ? cx : cx - 66, e.y - 10, 66, e.h + 12)) p.hurt(cx); }
     else if (s.move === 'leap') { e.vx = s.vx; settle(); if (e.onGround && s.t < W0.hit - .1) s.t = 0; }
-    else if (s.move === 'rush') { if (e.onGround && (e.edgeAhead(1) || e.hitWall)) { e.vx = 0; s.t = Math.min(s.t, .05); } else e.vx = e.dir * (e.a.attack === 'slide' ? 200 : 235); settle(); }
+    else if (s.move === 'rush') { if (e.onGround && (e.edgeAhead(1) || e.hitWall)) { e.vx = 0; s.t = Math.min(s.t, .05); } else e.vx = e.dir * (e.a.attack === 'slide' ? 200 : e.kind === 'cheetah' ? 290 : 235); settle(); }
     else if (s.move === 'dive') {
       const ox = e.x, oy = e.y; e.x += s.v[0] * dt; e.y += s.v[1] * dt; const land = e.y >= s.to[1], hit = boxHitsSolid(e.x, e.y, e.w, e.h);
       if (hit || land) { if (hit) { e.x = ox; e.y = oy; } enemyFX(e, 'impact', e.x + e.w / 2, e.y + e.h, e.dir, '#e7f6ff'); Sound.play('thump'); s.t = 0; }
@@ -18371,7 +18414,7 @@ function Enemy_update__strikes(previous, dt) {
   if (this.state !== 'active') { this.strike = null; return previous.call(this, dt); }
   if (this.strike) { this.t += dt; this.inv -= dt; this.alert = 0; strikeStep(this, p, dt); return; }
   previous.call(this, dt);
-  if (!move || this.calm || this.strikeCool > 0 || this.rest > 0 || this.inv > 0 || G.tutorial || p.under || p.oops || G.dying || G.finishTimer > 0 || this.state !== 'active') return;
+  if (!move || this.calm || p.under || this.strikeCool > 0 || this.rest > 0 || this.inv > 0 || G.tutorial || p.under || p.oops || G.dying || G.finishTimer > 0 || this.state !== 'active') return;
   const dx = Math.abs(p.x + p.w / 2 - this.x - this.w / 2), dy = p.y + p.h - this.y - this.h, W0 = WILD[move], fly = this.a.ai === 'flyer';
   if (dx > W0.near || (fly ? dy < 14 || dy > 150 : Math.abs(dy) > (move === 'roar' ? 44 : 26) || !this.onGround)) return;
   if (move === 'blink' && !behindYou(this, p)) return;
@@ -18945,7 +18988,7 @@ function updatePlay__rarePowers(previous, dt) {
     if (e.state !== 'dazed' || e.dead || f.t > 1.2 || f.t > .1 && (e.onGround || e.hitWall)) { e.flung = null; if (!e.dead && e.state === 'dazed') { shake(3); Sound.play('thump'); burst(e.x + e.w / 2, e.y + e.h, '#f0dcb0', 10, 90); } continue; }
     e.vx = f.d * (f.v || 330); const box = { x: e.x - 5, y: e.y - 5, w: e.w + 10, h: e.h + 10 };
     for (const o of G.enemies) if (o !== e && o.hittable() && overlap(box, o)) strike1(o, f.d);
-    if (!f.boss && strikeBoss(G.player, box)) f.boss = true; breakBlocks(box);
+    if (!f.boss && (f.soft ? tapBoss(G.player, box) : strikeBoss(G.player, box))) f.boss = true; if (!f.soft) breakBlocks(box);
   }
 }
 
@@ -19000,7 +19043,7 @@ function devSure(x, y, w, h, id, label, fn) {              // anything hard to u
   const ask = Dev.sure === id && Dev.sureT > G.time;
   UI.button(x, y, w, h, ask ? 'Sure? Press again' : label, () => { if (ask) { Dev.sure = null; fn(); } else { Dev.sure = id; Dev.sureT = G.time + 4; } }, { color: DEV_RED });
 }
-const devGuard = (b, l) => l === 6 ? BIOMES[b].king : BIOMES[b].animals[l % BIOMES[b].animals.length];
+const devGuard = (b, l) => guardKind(b, l);
 function devIcon(kind, cx, by, s, hot) { if (kind) drawAnimal(kind, cx, by, kind === 'owl' || kind === 'bat' ? s * .82 : s, false, G.time, 'free', hot); else drawSprite(orionSprites.idle, cx, by, s * .74, false); }
 
 /* ---------- every animal at once, by where it lives ---------- */
@@ -19162,6 +19205,221 @@ function drawEffects__dev(previous) {
   for (const e of G.enemies) if (!e.dead) box(e, e.state === 'dazed' ? '#9dff8a' : '#ff5c74');
   for (const s of G.shots) if (!s.dead) box(s, '#ffb347'); if (G.boss && !G.boss.gone) box(G.boss, '#ff5c74');
   box(G.player, '#5ac8ff'); box(G.player.hitbox && G.player.hitbox(), '#fff59a');
+}
+
+/* ################ src/56-own-tricks.js ################ */
+/* =====================================================================
+   A TRICK EACH  -  what sets the look-alikes apart.
+   Albatross: the gust.  Armadillo: the cannonball.  Cheetah: top speed.
+   Wolf: the pack.  Fox: the decoy.  Lynx: the ambush.  Polar bear: the snowball.
+   ===================================================================== */
+let gusts = [], packs = [], snowballs = [], decoy = null;
+
+function tapBoss(p, box, how = 'melee') {
+  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.umbra && b.phase === 2 && !stompOpen(b)) return false;
+  b.takeHit(how, p.form); return true;
+}
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball };
+function Player_attack__own(previous) {
+  if (this.ball) { uncurl(this); return; }
+  const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
+  if (this.attackCool > 0 || this.stun > 0 || this.oops) return;
+  trick(this, () => previous.call(this));
+}
+
+/* ---------- albatross: one great beat of the wings ---------- */
+function wingGust(p) {
+  const air = !p.onGround && !p.inWater; p.attackCool = .85; p.gustAt = G.time; Sound.play('whoosh'); Sound.play('flap'); Sound.cry('albatross', .5, 1.1);
+  gusts.push({ x: p.x + p.w / 2 + p.dir * 14, y: p.y + p.h / 2, d: p.dir, t: 0, seed: Math.random() * 9, hit: false });
+  if (air && (p.lifts || 0) < 2) { p.lifts = (p.lifts || 0) + 1; p.vy = -285; p.springing = true; p.leapt = false; burst(p.x + p.w / 2, p.y + p.h, '#eafcff', 12, 90); }
+}
+function gustTick(g, dt) {
+  g.t += dt; g.x += g.d * 310 * dt; const box = { x: g.x - 17, y: g.y - 24, w: 34, h: 48 };
+  if (isSolidTile(tileAt(Math.floor(g.x / T), Math.floor(g.y / T)))) { g.t = 9; burst(g.x, g.y, '#eafcff', 8, 70); }
+  for (const e of G.enemies) if (e.hittable() && overlap(box, e)) { e.takeHit('gust', g.d); if (e.state === 'dazed') { e.flung = { d: g.d, t: 0, v: 270, soft: true }; e.vx = g.d * 270; e.vy = -175; e.onGround = false; } }
+  if (!bossFight()) for (const s of G.shots) if (!s.friendly && overlap(box, s)) { s.friendly = true; s.vx = g.d * 300; s.vy = -40; }
+  if (!g.hit && tapBoss(G.player, box)) g.hit = true;
+  for (let tx = Math.floor(box.x / T); tx <= Math.floor((box.x + box.w) / T); tx++) for (let ty = Math.floor(box.y / T); ty <= Math.floor((box.y + box.h) / T); ty++) if (tileAt(tx, ty) === 'S') hitSwitch(tx, ty);
+}
+function drawGust(g) {
+  const a = 1 - g.t / .5; ctx.save(); ctx.globalAlpha *= clamp(a * 1.6, 0, 1); ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) { const y = g.y - 20 + i * 7, r = 5 + (i % 3) * 2.4, x = g.x + g.d * (Math.sin(i * 2 + g.seed) * 5 + 4); ctx.strokeStyle = i % 2 ? '#ffffff' : '#a9dcf5'; ctx.lineWidth = i % 2 ? 1.8 : 2.4; ctx.beginPath(); ctx.moveTo(x - g.d * (30 + i % 2 * 12), y); ctx.lineTo(x, y); ctx.arc(x, y - r, r, Math.PI / 2, g.d > 0 ? -Math.PI * .8 : Math.PI * 1.8, g.d > 0); ctx.stroke(); }
+  for (let i = 0; i < 4; i++) featherShape(g.x - g.d * (6 + i * 10), g.y + Math.sin(g.t * 16 + i * 2) * 17, 5, g.t * 9 + i * 2, i % 2 ? '#ffffff' : '#c3cfde');
+  ctx.restore();
+}
+/* in the air those wings open out, longer than the rest of it put together */
+function drawSoaring(cx, by, s, d, t, mode, beat, moving) {
+  const evil = mode === 'evil' || mode === 'shadow', c = evil ? ['#241a3a', '#4b3f6b', '#8f86ad'] : ['#2b3140', '#4a5368', '#eef2f8'], up = Math.sin(beat) * 10;
+  const wing = (k, len, near) => { const x0 = cx - d * 1.5 * s, y0 = by - 11 * s, x1 = x0 + k * len * .5, y1 = y0 - 6 - up * .7, x2 = x0 + k * len, y2 = y0 - 3 - up * 1.35; poly(ctx, [[x0 - k * 4, y0 + 2], [x0 + k * 4, y0 - 4], [x1, y1 - 3], [x2, y2 - 1], [x2 - k * 3, y2 + 2], [x1, y1 + 4], [x0 + k * 3, y0 + 5]], c[0]); poly(ctx, [[x0 - k * 2, y0 + 1], [x0 + k * 4, y0 - 2.6], [x1, y1 - 1.6], [x1, y1 + 2.4], [x0 + k * 3, y0 + 3.4]], near ? c[2] : c[1]); };
+  wing(d, 23 * s, false); drawAnimal('albatross', cx, by, s, d < 0, t, mode, moving); wing(-d, 29 * s, true);
+}
+
+/* ---------- armadillo: becomes round ---------- */
+function cannonball(p) {
+  if (p.inWater || p.climbing || !p.resize(14, 10)) return;
+  p.ball = { t: 0, d: p.dir, spin: 0, n: 0, wait: 0 }; p.attackCool = .22; p.vx = p.dir * 230; if (p.onGround) p.vy = -70; Sound.play('whoosh'); Sound.cry('armadillo', .7, 1); burst(p.x + 7, p.y + 10, '#e8d2a8', 8, 80);
+}
+function uncurl(p) {                                       // under a low roof it has to stay round until there is room to stand
+  const b = p.ball; if (p.resize(13, 17)) { p.ball = null; p.attackCool = .5; Sound.play('jump'); return true; }
+  b.stuck = true; return false;
+}
+function ballTick(p, dt, fell) {
+  const b = p.ball; b.t += dt; b.wait -= dt; b.spin += p.vx * dt / 7;
+  if (p.inWater || b.stuck || b.t > 1.9) { uncurl(p); if (p.inWater && p.ball) p.ball.stuck = true; if (!p.ball || p.ball.stuck) return; }
+  if (p.hitWall && b.wait <= 0) { b.d = -b.d; b.wait = .07; p.dir = b.d; p.vx = b.d * 255; if (p.onGround) p.vy = -120; Sound.play('thump'); shake(3); burst(p.x + (b.d > 0 ? 0 : p.w), p.y + 5, '#fff0c8', 9, 110); if (++b.n > 9) b.t = 9; }
+  else if (p.onGround && fell > 150) { p.vy = -Math.min(270, fell * .72); p.onGround = false; p.springing = true; Sound.play('thump'); burst(p.x + 7, p.y + 10, '#e8d2a8', 5, 70); }
+  const box = { x: p.x - 5, y: p.y - 5, w: p.w + 10, h: p.h + 10 };
+  for (const s of G.shots) if (!s.friendly && overlap(box, s)) { s.friendly = true; s.vx = -s.vx * 1.35 || b.d * 260; s.vy = -Math.abs(s.vy) * .6 - 20; Sound.play('break'); burst(s.x, s.y, '#fff59a', 7, 90); }
+  if (Math.random() < dt * 16 && p.onGround) burst(p.x + 7 - b.d * 6, p.y + 10, '#e8d2a8', 1, 50);
+}
+function ballMeetsBoss(p) {
+  const b = G.boss, box = { x: p.x - 4, y: p.y - 4, w: p.w + 8, h: p.h + 8 }; if (!b || b.gone || b.under || b.state === 'dazed' || !overlap(box, b)) return;
+  if (b.hittable()) tapBoss(p, box, 'heavy'); p.ball.d = Math.sign(p.x + 7 - b.x - b.w / 2) || -p.ball.d; p.ball.wait = .2; p.dir = p.ball.d; p.vx = p.ball.d * 255; p.vy = -190; p.inv = Math.max(p.inv, .3); Sound.play('thump'); shake(4);
+}
+function drawArmaBall(cx, by, r, spin, mode) {
+  const evil = mode === 'evil', c = evil ? ['#1c1230', '#4a3a68', '#7a68a0', '#ff2bd6'] : ['#4e3220', '#bd8c60', '#e2bb90', '#ecbfa2']; ctx.save(); ctx.translate(cx, by - r);
+  disc(ctx, 0, 0, r + 1, r + 1, c[0]); disc(ctx, 0, 0, r, r, c[1]); disc(ctx, -r * .25, -r * .3, r * .55, r * .5, c[2]); ctx.rotate(spin); ctx.strokeStyle = c[0]; ctx.lineWidth = Math.max(1, r * .15);
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, 0, r * .95, r * (.2 + i * .3), i * .2, 0, TAU); ctx.stroke(); } disc(ctx, r * .62, 0, r * .28, r * .22, c[3]); ctx.restore();
+}
+
+/* ---------- cheetah: top speed, for as long as it keeps running ---------- */
+function topSpeed(p, dash) { const was = p.dashTime; dash(); if (p.dashTime > 0 && was <= 0) { p.blaze = 3; p.attackCool = .8; } }
+function blazeTick(p, dt, prevBottom) {
+  if (p.form !== 'cheetah' || p.stun > 0 || p.oops || p.inWater || p.climbing) { p.blaze = 0; return; }
+  p.blaze -= dt; if (Math.abs(p.vx) > 210) p.blaze = Math.max(p.blaze, .35); else if (p.dashTime <= 0 && Math.abs(p.vx) < 90) { p.blaze = 0; return; }
+  const box = { x: p.dir > 0 ? p.x : p.x - 9, y: p.y, w: p.w + 9, h: p.h };
+  for (const e of G.enemies) if (e.hittable() && overlap(box, e)) { e.takeHit('attack', p.dir); burst(e.x + 7, e.y + 6, '#ffb02e', 10, 110); }
+  if (tapBoss(p, box)) { p.blaze = 0; p.vx = -p.dir * 170; p.vy = -150; p.leapLock = .2; p.inv = Math.max(p.inv, .35); }
+  if (Math.random() < dt * 34) burst(p.x + (p.dir > 0 ? 0 : p.w), p.y + p.h - rand(0, 8), choice(['#ffb02e', '#ff7a1f', '#fff0b0']), 1, 40);
+}
+function skimming(p) {                                     // too fast to sink: the row of water or sand it would step onto, or 0
+  if (!(p.blaze > 0) || p.vy < 0 || p.inWater || Keys.is('downk')) return 0;
+  const ty = Math.floor((p.y + p.h + 3) / T); for (const x of [p.x + p.w / 2, p.x + 1, p.x + p.w - 1]) { const c = tileAt(Math.floor(x / T), ty), up = tileAt(Math.floor(x / T), ty - 1); if ((c === '~' || c === 'q') && up !== '~' && up !== 'q' && !isSolidTile(up)) return ty * T; } return 0;
+}
+
+/* ---------- wolf: never hunts alone ---------- */
+function packPounce(p, pounce) { pounce(); p.packReady = true; }
+function callPack(p, first) {
+  p.packReady = false; const x = p.x + p.w / 2, y = p.y + p.h; let n = 0;
+  const near = G.enemies.filter(e => e !== first && e.hittable() && Math.hypot(e.x - p.x, e.y - p.y) < 210).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)).slice(0, 2);
+  for (const e of near) packs.push({ to: e, x, y, t: -n++ * .08, d: Math.sign(e.x - x) || 1 });
+  if (first === G.boss) for (let i = 0; i < 2; i++) packs.push({ to: first, x: x - p.dir * (26 + i * 22), y, t: -i * .22, d: p.dir });
+  if (packs.length) { Sound.cry('wolf', .7, 1.05); Sound.play('whoosh'); }
+}
+function packTick(w, dt) {
+  w.t += dt; if (w.t < .32 || w.done) return; w.done = true; const e = w.to; if (!e || e.dead || e.gone) return;
+  if (e === G.boss) { if (e.state !== 'dazed' && !e.under && !(e.umbra && e.phase === 2 && !stompOpen(e))) { e.inv = 0; e.takeHit('melee', 'wolf'); } } else if (e.hittable()) e.takeHit('attack', w.d);
+  burst(e.x + e.w / 2, e.y + e.h / 2, '#cfe0ff', 12, 110); Sound.play('slash');
+}
+function drawPackmate(w) {
+  if (w.t < 0) return; const e = w.to, k = clamp(w.t / .32, 0, 1), x = lerp(w.x, e.x + e.w / 2, easeOut(k)), y = lerp(w.y, e.y + e.h, k) - Math.sin(k * Math.PI) * 24, fade = w.t > .32 ? clamp(1 - (w.t - .32) / .25, 0, 1) : 1;
+  ctx.save(); ctx.globalAlpha *= .85 * fade; softGlow(x, y - 9, 20, '#8fb4ff', .5); drawAnimal('wolf', x, y, 1.3, w.d < 0, w.t * 3, 'moon', true); ctx.restore();
+}
+
+/* ---------- fox: that was not the fox ---------- */
+function trickPounce(p, pounce) {
+  if (decoy) popDecoy(false); decoy = { x: p.x, y: p.y, w: p.w, h: p.h, d: p.dir, t: 0, on: p.onGround, vy: 0, level: G.level }; pounce(); burst(p.x + 7, p.y + 8, '#ff9a3d', 9, 60);
+}
+function popDecoy(hit) {
+  const q = decoy; decoy = null; if (!q) return; const cx = q.x + q.w / 2, cy = q.y + q.h / 2; burst(cx, cy, '#ff9a3d', 18, 120); burst(cx, cy, '#fff0d0', 14, 80);
+  if (!hit) return; Sound.play('break'); abilityFX('ring', cx, q.y + q.h - 2, 1, '#ffb45c');
+  for (const e of G.enemies) if (e.hittable() && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < 52) e.takeHit('attack', Math.sign(e.x - q.x) || 1);
+}
+/* a foe that can see the decoy fights the decoy; one that cannot see a hiding lynx fights nobody */
+function Enemy_update__fooled(previous, dt) {
+  const p = G.player, q = decoy, hid = p && p.hide > .5 && !p.under;
+  if (!p || this.state !== 'active' || !hid && (!q || Math.abs(q.x - this.x) > 170 || Math.abs(q.y - this.y) > 80)) return previous.call(this, dt);
+  const keep = [p.x, p.y, p.vx, p.vy, p.stun, p.leapt, p.under];
+  if (hid) { p.under = p.under || {}; previous.call(this, dt); }
+  else { p.x = q.x; p.y = q.y; p.fooling = true; if (this.a.ai === 'walker' && this.onGround && !this.strike && Math.abs(q.x - this.x) > 12 && runway(this, Math.sign(q.x - this.x), 14)) this.dir = Math.sign(q.x - this.x); previous.call(this, dt); p.fooling = false; if (decoy && decoy.t > .25 && overlap(this, { x: q.x + 2, y: q.y, w: q.w - 4, h: q.h })) decoy.hit = true; }
+  [p.x, p.y, p.vx, p.vy, p.stun, p.leapt, p.under] = keep;
+}
+function Player_hurt__fooled(previous, ...args) { if (this.fooling) { if (decoy) decoy.hit = true; return; } previous.apply(this, args); }
+
+/* ---------- lynx: still, then gone, then there ---------- */
+function hideTick(p, dt) {
+  const calm = p.form === 'lynx' && p.onGround && !p.riding && !(p.stun > 0) && !p.oops && Math.abs(p.vx) < 9 && !(p.attackTime > 0) && !(p.attackCool > 0);
+  p.still = calm ? (p.still || 0) + dt : 0; const want = p.form === 'lynx' && p.still > .55 ? 1 : 0; const was = p.hide || 0;
+  p.hide = p.form === 'lynx' ? approach(was, want, dt * (want ? 4 : 2.6)) : 0; if (was <= .5 && p.hide > .5) { Sound.play('tick'); burst(p.x + p.w / 2, p.y + p.h, '#9fd08a', 6, 40); }
+  if (p.ambush && (p.form !== 'lynx' || p.attackTime <= 0)) p.ambush = false;
+}
+function ambush(p, swipe) {
+  if (!(p.hide > .25) || p.inWater || p.climbing) return swipe();
+  p.hide = p.still = 0; p.ambush = true; p.vx = p.dir * 390; p.vy = Math.min(p.vy, -165); p.leapLock = .34; p.leapt = false; p.attackTime = .5; p.attackCool = .75; Sound.play('whoosh'); Sound.cry('lynx', .7, 1); shake(3);
+  abilityFX('dash', p.x + p.w / 2, p.y + p.h * .55, p.dir, '#2fd6c3'); abilityFX('slash', p.x + p.w / 2, p.y + p.h * .5, p.dir, '#171126', 30);
+}
+
+/* ---------- polar bear: starts small ---------- */
+function throwSnowball(p, swipe) {
+  swipe(); if (snowballs.some(b => !b.done) || p.inWater) return;
+  p.attackCool = .5; const x = p.x + p.w / 2 + p.dir * 12 - 6; if (boxHitsSolid(x, p.y + p.h - 12.5, 12, 12)) return;
+  snowballs.push({ x, y: p.y + p.h - 12.5, w: 12, h: 12, vx: p.dir * 175, vy: 0, d: p.dir, t: 0, r: 7, spin: 0, held: [] }); Sound.play('thump');
+}
+function snowTick(b, dt) {
+  if (b.done) return; b.t += dt; b.r = Math.min(19, 7 + b.t * 9); b.vy = Math.min(b.vy + GRAV * dt, 480); b.vx = b.d * (175 + b.t * 40); const box = { x: b.x + 6 - b.r, y: b.y + 12 - b.r * 2, w: b.r * 2, h: b.r * 2 };
+  breakBlocks({ x: box.x - 3, y: box.y + 3, w: box.w + 6, h: box.h - 6 });
+  moveBody(b, dt, false); b.spin += b.vx * dt / b.r;
+  for (const e of G.enemies) if (!b.held.includes(e) && e !== G.friend && !e.dead && e.hittable() && overlap(box, e)) { e.takeHit('attack', b.d); if (e.state === 'dazed') { b.held.push(e); Sound.play('stomp'); } }
+  b.held = b.held.filter(e => !e.dead && e.state === 'dazed'); b.held.forEach((e, i) => { const a = b.spin + i * 2.1; e.x = b.x + 6 - e.w / 2 + Math.cos(a) * b.r * .5; e.y = b.y + 12 - b.r - e.h / 2 + Math.sin(a) * b.r * .4; if (boxHitsSolid(e.x, e.y, e.w, e.h)) { e.x = b.x + 6 - e.w / 2; e.y = b.y + 12 - e.h - .5; } e.vx = e.vy = 0; e.daze = Math.max(e.daze, 4.5); });
+  if (!bossFight()) for (const s of G.shots) if (!s.friendly && overlap(box, s)) { s.dead = true; burst(s.x, s.y, '#ffffff', 5, 60); }
+  if (b.onGround && Math.random() < dt * 18) burst(b.x + 6 - b.d * b.r, b.y + 11, '#ffffff', 1, 40);
+  const wet = tileAt(Math.floor((b.x + 6) / T), Math.floor((b.y + 9) / T)) === '~';
+  if (tapBoss(G.player, box, b.r > 13 ? 'heavy' : 'melee') || b.hitWall || b.t > 2.6 || wet || b.y > (SURFACE + 1.5) * T) {
+    b.done = true; const cx = b.x + 6, cy = b.y + 12 - b.r; shake(5); Sound.play('break'); burst(cx, cy, '#ffffff', 26, 170); burst(cx, cy, '#bfe6ff', 16, 120);
+    b.held.forEach((e, i) => { e.vy = -120 - i * 25; e.vx = -b.d * 40; if (b.y > (SURFACE + 1) * T) e.checkFall(); });
+  }
+}
+function drawSnowball(b) {
+  if (b.done) return; const cx = b.x + 6, r = b.r, cy = b.y + 13 - r; disc(ctx, cx, cy, r + 1, r + 1, '#7fb0d8'); disc(ctx, cx, cy, r, r, '#dcefff'); disc(ctx, cx - r * .22, cy - r * .26, r * .68, r * .64, '#ffffff');
+  for (let i = 0; i < 5; i++) { const a = b.spin + i * 1.3, q = r * (.35 + (i % 3) * .2); disc(ctx, cx + Math.cos(a) * q, cy + Math.sin(a) * q, r * .13, r * .1, '#a9cfee'); }
+}
+
+/* ---------- keeping time ---------- */
+function Player_update__own(previous, dt) {
+  const p = this; if (p !== G.player) return previous.call(p, dt);
+  if (p.ball && (p.form !== 'armadillo' || p.oops)) p.ball = null; if (p.ball && p.stun > 0 && !p.ball.stuck) uncurl(p);
+  const active = p.form === 'wolf' && p.packReady ? G.enemies.filter(e => e.hittable()) : null, hp = G.boss ? G.boss.hp : 0, fell = p.vy;
+  const row = skimming(p), wasAir = !p.onGround; if (row && p.y + p.h <= row + 4) { p.y = Math.min(p.y, row - p.h - .02); p.onGround = true; p.vy = 0; }
+  if (p.ball) ballMeetsBoss(p);
+  previous.call(p, dt);
+  const row2 = skimming(p); if (row2 && p.vy >= 0 && p.y + p.h > row2 - 2 && p.y + p.h < row2 + 11) { p.y = row2 - p.h - .02; p.vy = 0; p.onGround = true; p.sink = 0; p.sandHeld = 0; p.quicksandSinking = false; p.flaps = 0; p.dashReady = p.dashTime <= 0 || p.dashReady; if (Math.random() < dt * 40) burst(p.x + p.w / 2 - p.dir * 6, row2, tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor(row2 / T)) === 'q' ? '#f0d490' : '#eafcff', 2, 90); }
+  if (p.onGround || p.inWater) p.lifts = 0;
+  if (p.ball) ballTick(p, dt, fell); if (p.blaze > 0) blazeTick(p, dt); hideTick(p, dt);
+  if (active) { const got = active.find(e => e.state === 'dazed'); if (got) callPack(p, got); else if (G.boss && G.boss.hp < hp && !G.boss.gone && G.boss.state !== 'dazed') callPack(p, G.boss); else if (!(p.attackTime > 0)) p.packReady = false; }
+}
+function updatePlay__own(previous, dt) {
+  previous(dt); if (G.screen !== 'play' || G.paused || G.cine) return;
+  if (gusts.level !== G.level) { gusts = []; packs = []; snowballs = []; decoy = null; gusts.level = G.level; }
+  for (const g of gusts) gustTick(g, dt); for (const w of packs) packTick(w, dt); for (const b of snowballs) snowTick(b, dt);
+  const keep = gusts.level; gusts = gusts.filter(g => g.t < .5); gusts.level = keep; packs = packs.filter(w => w.t < .57); snowballs = snowballs.filter(b => !b.done);
+  if (decoy) { const q = decoy; q.t += dt; for (const s of G.shots) if (!s.friendly && !s.dead && overlap(s, q)) { s.dead = true; q.hit = true; } if (!boxHitsSolid(q.x, q.y + 1, q.w, q.h)) { q.vy = Math.min(q.vy + GRAV * dt, 400); moveBody(q, dt, false); } if (q.hit || q.t > 3.4 || q.y > (SURFACE + 4) * T) popDecoy(!!q.hit); }
+}
+function drawEffects__own(previous) {
+  if (decoy) { const q = decoy, late = q.t > 2.8 && Math.floor(q.t * 14) % 2; ctx.save(); ctx.globalAlpha *= late ? .4 : .88; drawAnimal('fox', q.x + q.w / 2, q.y + q.h + 1, 1.25, q.d < 0, q.t, 'orion', false); ctx.restore(); }
+  previous(); for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
+}
+function Player_draw__own(previous) {
+  if (this !== G.player || G.dying || this.oops) return previous.call(this);
+  const cx = this.x + this.w / 2, by = this.y + this.h, blink = this.inv > 0 && !(this.starTime > 0) && Math.floor(this.t * 16) % 2;
+  if (this.ball) { if (!blink) { if (!this.ball.stuck) { ctx.fillStyle = 'rgba(255,236,196,.45)'; for (let i = 0; i < 3; i++) ctx.fillRect(cx - this.dir * (14 + i * 9) - 5, by - 4 - i * 5, 10 - i * 2, 1.6); } drawArmaBall(cx, by + 1, 9, this.ball.spin); drawStar(cx, this.y - 13, 3.5, this.t, '#ffcf4d'); } return; }
+  if (this.form === 'albatross' && !this.onGround && !this.inWater && this.morph <= 0) { if (!blink) { const since = G.time - (this.gustAt || -9), beat = since < .3 ? since / .3 * TAU : this.vy < -30 ? this.t * 15 : .5 + Math.sin(this.t * 2) * .16; drawSoaring(cx, by + 1, 1.25, this.dir, this.t, 'orion', beat, false); drawStar(cx, this.y - 14, 3.5, this.t, '#ffcf4d'); } return; }
+  if (this.blaze > 0) { for (let i = 0; i < 6; i++) { const u = (G.time * 4 + i / 6) % 1; ctx.globalAlpha = .7 * (1 - u); ctx.fillStyle = i % 2 ? '#ffb02e' : '#fff0b0'; ctx.fillRect(Math.round(cx - this.dir * (12 + u * 40)) - 8, Math.round(by - 3 - i * 2.4), 16 * (1 - u * .5), 1.6); } ctx.globalAlpha = 1; softGlow(cx + this.dir * 8, by - 9, 20, '#ff9a2e', .45); }
+  if (this.hide > .02) {                                   // low in the grass: only the eyes give it away
+    const k = this.hide; ctx.save(); ctx.globalAlpha *= 1 - k * .62; ctx.translate(cx, by); ctx.scale(1 + k * .1, 1 - k * .24); ctx.translate(-cx, -by); previous.call(this); ctx.restore();
+    const g = groundLook(Math.floor(cx / T)); for (let i = 0; i < 9; i++) { const x = cx - 15 + i * 3.8, h = (5 + (i * 7 % 5)) * k, w = Math.sin(G.time * 2 + i) * 1.2; poly(ctx, [[x - 1.6, by + 1], [x + 1.6, by + 1], [x + w, by + 1 - h]], i % 2 ? g.top : g.ground); }
+    return;
+  }
+  previous.call(this);
+}
+function Enemy_draw__own(previous) {
+  const s = this.strike, cx = this.x + this.w / 2, by = this.y + this.h;
+  if (this.kind === 'armadillo' && (s && s.move === 'rush' && s.at === 'hit' || this.flung)) { drawArmaBall(cx, by + 1, 9, this.x / 7, 'evil'); return; }
+  if (this.kind === 'albatross' && this.state === 'active') { drawSoaring(cx, by + 1, 1.2, this.dir, this.t, 'evil', s && s.at === 'warn' ? 1.6 : .4 + Math.sin(this.t * 5) * .9, false); if (s && s.at === 'warn') { ctx.fillStyle = '#ffe45c'; ctx.fillRect(cx - 1.5, this.y - 27, 3, 7); ctx.fillRect(cx - 1.5, this.y - 18, 3, 3); } return; }
+  previous.call(this);
+}
+function Boss_draw__own(previous) {
+  if (this.kind === 'armadillo' && this.state === 'slide' && !(this.wind > 0) && !this.gone) { softGlow(this.x + this.w / 2, this.y + this.h / 2, this.w, '#a24bff', .35); drawArmaBall(this.x + this.w / 2, this.y + this.h + 1, this.h * .5, this.x / (this.h * .5), 'evil'); return; }
+  previous.call(this);
 }
 
 /* ################ src/99-wiring.js ################ */
@@ -19399,6 +19657,25 @@ frameUpdate = layered(frameUpdate,
   frameUpdate__dev);
 drawEffects = layered(drawEffects,
   drawEffects__dev);
+
+Player.prototype.attack = layered(Player.prototype.attack,
+  Player_attack__own);
+Player.prototype.update = layered(Player.prototype.update,
+  Player_update__own);
+Player.prototype.hurt = layered(Player.prototype.hurt,
+  Player_hurt__fooled);
+Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__own);
+Enemy.prototype.update = layered(Enemy.prototype.update,
+  Enemy_update__fooled);
+Enemy.prototype.draw = layered(Enemy.prototype.draw,
+  Enemy_draw__own);
+Boss.prototype.draw = layered(Boss.prototype.draw,
+  Boss_draw__own);
+updatePlay = layered(updatePlay,
+  updatePlay__own);
+drawEffects = layered(drawEffects,
+  drawEffects__own);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);

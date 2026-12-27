@@ -56,15 +56,15 @@ function drawStats() {
 
   text('THE FRIENDS YOU MADE', W / 2, 96, 8, '#bdb3d6', 'center');
   ANIMAL_ORDER.forEach((k, i) => {
-    const top = i < 15, col = top ? i : i - 15;
-    const x = 8 + col * 31, y = top ? 107 : 150, got = Save.possessed[k], k2 = up(1 + i * .05, .35);
+    const top = i < 16, col = top ? i : i - 16;
+    const x = 9 + col * 29, y = top ? 107 : 150, got = Save.possessed[k], k2 = up(1 + i * .05, .35);
     if (!k2) return;
     ctx.save(); ctx.globalAlpha = k2;
-    panel(x, y, 29, 40, got ? 'rgba(58,44,104,.95)' : 'rgba(18,14,34,.8)', ANIMALS[k].rare ? '#ffd23f' : got ? '#7f6fc0' : '#3a3258');
-    drawAnimal(k, x + 14, y + 27, 1.15, false, t + i, got ? 'free' : 'shadow', got);
+    panel(x, y, 27, 40, got ? 'rgba(58,44,104,.95)' : 'rgba(18,14,34,.8)', ANIMALS[k].rare ? '#ffd23f' : got ? '#7f6fc0' : '#3a3258');
+    drawAnimal(k, x + 13.5, y + 27, 1.08, false, t + i, got ? 'free' : 'shadow', got);
     const n = (Save.tally || {})[k];
-    if (got) text(n ? '\u00d7' + n : 'OK', x + 14.5, y + 30, 7, '#fff59a', 'center');
-    else text('?', x + 14.5, y + 30, 7, '#8d86b0', 'center');
+    if (got) text(n ? '\u00d7' + n : 'OK', x + 13.5, y + 30, 7, '#fff59a', 'center');
+    else text('?', x + 13.5, y + 30, 7, '#8d86b0', 'center');
     ctx.restore();
   });
 

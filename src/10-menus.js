@@ -367,20 +367,20 @@ function drawChecklist() {
   const gotN = ANIMAL_ORDER.filter(k => Save.possessed[k]).length;
   text('Animal Checklist', 12, 7, 17, '#ffcf4d');
   text('Encountered ' + seenN + '/' + ANIMAL_ORDER.length + '    Possessed ' + gotN + '/' + ANIMAL_ORDER.length, W - 12, 13, 8, '#fff', 'right');
-  // everyday animals fill a 6 x 4 block; the rare ones have a row of their own underneath, edged in gold
+  // everyday animals and rare ones together make one 8 x 4 block; the rare ones come last, edged in gold
   ANIMAL_ORDER.forEach((k, i) => {
     const rare = ANIMALS[k].rare;
-    const x = 12 + (i % 6) * 48, y = 34 + Math.floor(i / 6) * 40;
-    const w = 45, seen = Save.seen[k], got = Save.possessed[k];
-    UI.button(x, y, w, 37, '', () => {
+    const x = 12 + (i % 8) * 36, y = 34 + Math.floor(i / 8) * 50;
+    const w = 34, seen = Save.seen[k], got = Save.possessed[k];
+    UI.button(x, y, w, 47, '', () => {
       checkSel = k;
     }, { color: checkSel === k ? '#7a4fd0' : '#2b2347' });
-    drawAnimal(k, x + 22, y + (k === 'owl' ? 32 : 30), k === 'owl' || k === 'bat' ? 1.25 : 1.5, false, G.time, seen ? 'free' : 'shadow', checkSel === k);   // owl and bat are big art
+    drawAnimal(k, x + 17, y + (k === 'owl' ? 36 : 34), k === 'owl' || k === 'bat' ? 1.1 : 1.4, false, G.time, seen ? 'free' : 'shadow', checkSel === k);   // owl and bat are big art
     if (rare) {
-      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, 34);
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, 44);
     }
-    if (got) { ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w - 15, y + 29); ctx.lineTo(x + w - 12, y + 32); ctx.lineTo(x + w - 6, y + 25); ctx.stroke(); }
-    if (!seen) text('?', x + 22, y + 8, 16, '#fff', 'center');
+    if (got) { ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w - 14, y + 39); ctx.lineTo(x + w - 11, y + 42); ctx.lineTo(x + w - 5, y + 35); ctx.stroke(); }
+    if (!seen) text('?', x + 17, y + 13, 16, '#fff', 'center');
   });
   UI.button(74, H - 26, 82, 20, 'View Stats', viewStats, { size: 9, color: '#397e55' });
   const a = ANIMALS[checkSel];
@@ -537,7 +537,7 @@ function drawComplete() {
   const king = l === 6;
   text(king ? bi.kingName + ' is free!' : 'Level Complete!', W / 2, 26, 22, '#ffcf4d', 'center');
   text(bi.levels[l], W / 2, 54, 10, '#fff', 'center');
-  const kind = king ? bi.king : bi.animals[l % bi.animals.length];
+  const kind = guardKind(BIOMES.indexOf(bi), l);
   drawAnimal(kind, W / 2, 140 - Math.abs(Math.sin(t * 3)) * (king ? 3 : 10), king ? 3.4 : 4, false, t, 'free', true);
   if (king) drawCrown(W / 2 + 12, 89 - Math.abs(Math.sin(t * 3)) * 3, 2, t);
   const m = Save.stars[b][l] || 0;
@@ -683,7 +683,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.10';
+const GAME_VERSION = '3.11';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

@@ -16,7 +16,7 @@ const WILD = {                                             // how it strikes, ho
   beam:  { near: 60, warn: .75, hit: .5,  rest: .6, wait: [3.4, 4.6] }
 };
 const STRIKES_WITH = { melee: 'melee', kick: 'kick', roar: 'roar', lunge: 'leap', dash: 'rush', slide: 'rush', dive: 'dive', moonbeam: 'dive', herd: 'rush', juggernaut: 'rush', roll: 'rush', blink: 'blink', frost: 'frost' };
-const strikeOf = e => e.kind === 'goldsheep' ? null : e.kind === 'bat' ? 'beam' : STRIKES_WITH[e.a.attack] || null;
+const strikeOf = e => e.kind === 'goldsheep' ? null : e.kind === 'bat' ? 'beam' : e.kind === 'lynx' ? 'leap' : STRIKES_WITH[e.a.attack] || null;
 
 const BEAM_W = 22, BEAM_COOL = 5;
 function beamFloor(cx, y) {                                // where a beam from here meets the ground
@@ -62,7 +62,7 @@ function strikeStep(e, p, dt) {                            // true while the str
     else if (s.move === 'blink') { e.vx = 0; settle(); if (s.t < .28 && !s.cut) { s.cut = true; enemyFX(e, 'slash', cx + e.dir * 6, e.y + e.h * .5, e.dir, '#171126', 26); Sound.play('slash'); } if (s.cut && s.t > .06 && touching(p, e.dir > 0 ? cx : cx - 30, e.y - 4, 30, e.h + 6)) p.hurt(cx); }
     else if (s.move === 'frost') { e.vx = 0; settle(); if (touching(p, e.dir > 0 ? cx : cx - 66, e.y - 10, 66, e.h + 12)) p.hurt(cx); }
     else if (s.move === 'leap') { e.vx = s.vx; settle(); if (e.onGround && s.t < W0.hit - .1) s.t = 0; }
-    else if (s.move === 'rush') { if (e.onGround && (e.edgeAhead(1) || e.hitWall)) { e.vx = 0; s.t = Math.min(s.t, .05); } else e.vx = e.dir * (e.a.attack === 'slide' ? 200 : 235); settle(); }
+    else if (s.move === 'rush') { if (e.onGround && (e.edgeAhead(1) || e.hitWall)) { e.vx = 0; s.t = Math.min(s.t, .05); } else e.vx = e.dir * (e.a.attack === 'slide' ? 200 : e.kind === 'cheetah' ? 290 : 235); settle(); }
     else if (s.move === 'dive') {
       const ox = e.x, oy = e.y; e.x += s.v[0] * dt; e.y += s.v[1] * dt; const land = e.y >= s.to[1], hit = boxHitsSolid(e.x, e.y, e.w, e.h);
       if (hit || land) { if (hit) { e.x = ox; e.y = oy; } enemyFX(e, 'impact', e.x + e.w / 2, e.y + e.h, e.dir, '#e7f6ff'); Sound.play('thump'); s.t = 0; }
@@ -82,7 +82,7 @@ function Enemy_update__strikes(previous, dt) {
   if (this.state !== 'active') { this.strike = null; return previous.call(this, dt); }
   if (this.strike) { this.t += dt; this.inv -= dt; this.alert = 0; strikeStep(this, p, dt); return; }
   previous.call(this, dt);
-  if (!move || this.calm || this.strikeCool > 0 || this.rest > 0 || this.inv > 0 || G.tutorial || p.under || p.oops || G.dying || G.finishTimer > 0 || this.state !== 'active') return;
+  if (!move || this.calm || p.under || this.strikeCool > 0 || this.rest > 0 || this.inv > 0 || G.tutorial || p.under || p.oops || G.dying || G.finishTimer > 0 || this.state !== 'active') return;
   const dx = Math.abs(p.x + p.w / 2 - this.x - this.w / 2), dy = p.y + p.h - this.y - this.h, W0 = WILD[move], fly = this.a.ai === 'flyer';
   if (dx > W0.near || (fly ? dy < 14 || dy > 150 : Math.abs(dy) > (move === 'roar' ? 44 : 26) || !this.onGround)) return;
   if (move === 'blink' && !behindYou(this, p)) return;

@@ -219,7 +219,7 @@ function attackIconKind(form) {
     case 'herd': return 'roar';
     case 'frost': return 'slash';
     case 'roll': return 'teeth';
-    case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', bat: 'echo' }[form] || 'dive';
+    case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', albatross: 'gust', bat: 'echo' }[form] || 'dive';
     case 'shot': return 'shot';
     case 'dash': return 'dash';
     case 'roar': return 'roar';

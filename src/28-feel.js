@@ -24,6 +24,8 @@ const ARCS = {
   penguin:   { up: 1.2,  hang: .7,  apex: 50, down: 1.4 },
   seal:      { up: 1,    hang: .7,  apex: 50, down: 1.2 },
   polarbear: { up: 1.35, hang: .9,  apex: 40, down: 1.5 },
+  albatross: { up: 1,    hang: .7,  apex: 60, down: .7 },
+  armadillo: { up: 1.2,  hang: .7,  apex: 45, down: 1.35 },
   camel:     { up: .85,  hang: .5,  apex: 60, down: 1 },                // a long loping bound
   scorpion:  { up: 1.3,  hang: .8,  apex: 40, down: 1.4 },
   snake:     { up: 1.3,  hang: .8,  apex: 40, down: 1.3 },
@@ -351,7 +353,7 @@ const facers = {};
 function faceTurn(name, left, now = G.time, speed = 9) { const o = facers[name] || (facers[name] = {}); o.dir = left ? -1 : 1; return turnPose(o, speed, now); }
 
 /* the head of each animal, in the cells of its drawing: first column, last row (and first row, if something else is above it). Everything else is body. */
-const HEADS = { stag: [5, 8], rhino: [9, 10], panther: [9, 8], snowleopard: [9, 8], crocodile: [8, 11], goldsheep: [10, 6], rabbit: [8, 8], bird: [6, 6], squirrel: [7, 8], lynx: [8, 9], cheetah: [9, 8], lion: [7, 9], elephant: [8, 11, 0, 10], giraffe: [9, 8], wolf: [8, 8], bear: [7, 9], monkey: [5, 8], gorilla: [5, 5], hawk: [6, 6], penguin: [4, 5], seal: [7, 9], polarbear: [7, 9], camel: [10, 8], scorpion: [9, 11, 6], snake: [9, 10], fox: [8, 7], hedgehog: [10, 10], hyena: [7, 7] };
+const HEADS = { albatross: [7, 5], armadillo: [9, 10], stag: [5, 8], rhino: [9, 10], panther: [9, 8], snowleopard: [9, 8], crocodile: [8, 11], goldsheep: [10, 6], rabbit: [8, 8], bird: [6, 6], squirrel: [7, 8], lynx: [8, 9], cheetah: [9, 8], lion: [7, 9], elephant: [8, 11, 0, 10], giraffe: [9, 8], wolf: [8, 8], bear: [7, 9], monkey: [5, 8], gorilla: [5, 5], hawk: [6, 6], penguin: [4, 5], seal: [7, 9], polarbear: [7, 9], camel: [10, 8], scorpion: [9, 11, 6], snake: [9, 10], fox: [8, 7], hedgehog: [10, 10], hyena: [7, 7] };
 const turnedArt = new WeakMap(), SWING = { 1: [.95, .1, 0], 2: [.7, 1, 1], 3: [.87, .5, .5] };      // how foreshortened the body is, how far it has swung in, and how far the head has
 function turned(spr, kind, view, k = 1, pad = 0) {
   const head = HEADS[kind]; if (!view || kind !== 'orion' && !head) return spr;

@@ -232,3 +232,22 @@ frameUpdate = layered(frameUpdate,
   frameUpdate__dev);
 drawEffects = layered(drawEffects,
   drawEffects__dev);
+
+Player.prototype.attack = layered(Player.prototype.attack,
+  Player_attack__own);
+Player.prototype.update = layered(Player.prototype.update,
+  Player_update__own);
+Player.prototype.hurt = layered(Player.prototype.hurt,
+  Player_hurt__fooled);
+Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__own);
+Enemy.prototype.update = layered(Enemy.prototype.update,
+  Enemy_update__fooled);
+Enemy.prototype.draw = layered(Enemy.prototype.draw,
+  Enemy_draw__own);
+Boss.prototype.draw = layered(Boss.prototype.draw,
+  Boss_draw__own);
+updatePlay = layered(updatePlay,
+  updatePlay__own);
+drawEffects = layered(drawEffects,
+  drawEffects__own);

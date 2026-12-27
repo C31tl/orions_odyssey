@@ -28,7 +28,7 @@ const WHO_GUARDS = [
   [ { name: 'Pemberton', past: 'crowd', hello: 'Pemberton. Formal at all times. Even now, apparently.', dark: 'One must stand guard. One must never sit.', vow: 'You\u2019re guarding an empty rookery. Your family is waiting. At ease.', why: 'They left me in charge. I was so afraid of a mistake that I let it make every choice.', bye: 'Forgive my appearance. And my falling over. And that, just now.' },
     { name: 'Lull', past: 'crowd', hello: 'No song tonight, Lull? The sky is waiting for you.', dark: 'I sang, and only the ice answered.', vow: 'Then I\u2019ll answer. Badly. Come on.', why: 'When the ships came, the others swam away. I sang so they\u2019d find me. Something else did.', bye: 'That was the worst harmony I\u2019ve ever heard. Please do it again some time.' },
     { name: 'Berg', past: 'alone', hello: 'Berg can sit out a whole winter. But he\u2019s shivering.', dark: 'The ice goes. Every year, more of it goes.', vow: 'Polar bears don\u2019t shiver. That cold is Umbra.', why: 'My floe was melting under me. It said it could give me somewhere to stand.', bye: 'Sit. Watch the ice with me for a day or two. ...No? Young people.' },
-    { name: 'Tuppence', past: 'crowd', hello: 'Tuppence dances with the lights. I\u2019ve never seen her so stiff.', dark: 'Left. Right. Left. Don\u2019t think. Don\u2019t stop.', vow: 'You watched Juniper go by, didn\u2019t you? Wake up and tell me.', why: 'I slipped, and everyone laughed. It showed me how never to slip again. It was awful.', bye: 'The lynx? She stopped to see me dance. The girl with her almost smiled.' },
+    { name: 'Tuppence', past: 'crowd', hello: 'Tuppence dances with the lights. But she hasn\u2019t come down in days.', dark: 'Round. And round. Don\u2019t think. Don\u2019t land.', vow: 'You watched Juniper go by, didn\u2019t you? Wake up and tell me.', why: 'I landed on my face, and everyone laughed. It said I would never have to land again. It was awful.', bye: 'The lynx? She stopped to see me dance. The girl with her almost smiled.' },
     { name: 'Brine', past: 'net', hello: 'Deep water, and Brine won\u2019t come up for air.', dark: 'It\u2019s quiet down here. Leave me.', vow: 'Quiet isn\u2019t the same as safe. Up you come.', why: 'There were nets right across the bay. I dived under them, and under, and forgot the way up.', bye: 'Breathe in. There. Best thing in the world, and nobody charges for it.' },
     { name: 'Hoarfrost', past: 'alone', hello: 'Hoarfrost, the Emperor\u2019s last guard. He\u2019d never leave his post.', dark: 'None pass. That is all I am.', vow: 'You\u2019re his friend, too. Let me through, please.', why: 'I saw the shadow take him, and I stayed at my post. Orders. What good are orders?', bye: 'Go in. If he asks, I was never asleep. ...I may have been asleep.' } ],
   [ { name: 'Bashir', past: 'crowd', hello: 'Bashir. Caravans used to cross the desert just to argue with him.', dark: 'Everything has a price. Everyone gets sold.', vow: 'Keep your water. I just want you back.', why: 'They sold my brothers at the market, one by one. It said no one would ever own me again.', bye: 'You saved my life. For that, a discount. A small one. Let\u2019s not get emotional.' },
@@ -55,7 +55,7 @@ const guardOf = (b, l) => l === 6 ? THE_KINGS[BIOMES[b].king] : WHO_GUARDS[b][l]
 
 /* ---------- before the fight ---------- */
 function guardianFilm(b, l) {
-  const kind = BIOMES[b].animals[l % BIOMES[b].animals.length], a = ANIMALS[kind], g = WHO_GUARDS[b][l], small = 4.2;
+  const kind = guardKind(b, l), a = ANIMALS[kind], g = WHO_GUARDS[b][l], small = 4.2;
   const enter = {
     flyer:   [{ at: [440, -30], to: [350, GROUND - 46], in: 1.1, pose: 'flap' }, { to: [350, GROUND], in: .5, hop: 0, slide: true }],
     hopper:  [{ at: [520, GROUND], to: [420, GROUND], in: .5, hop: 90 }, { to: [345, GROUND], in: .5, hop: 60 }],
@@ -115,7 +115,7 @@ const clearPast = { sm: { a: 0 }, q: { a: 0 }, q2: { a: 0 }, q3: { a: 0 }, v1: {
 const pastCast = () => [A('q', 'net', 0, { a: 0 }), A('q2', 'stump', 0, { a: 0 }), A('q3', 'stump', 0, { a: 0 }), A('v1', 'villager', 0, { a: 0 }), A('v2', 'villager', 0, { a: 0 }), A('v3', 'villager', 0, { a: 0 }), A('sm', 'smoke', 0, { a: 0, s: 2 })];
 
 function freedFilm(b, l) {
-  const king = l === 6, g = guardOf(b, l), kind = king ? BIOMES[b].king : BIOMES[b].animals[l % BIOMES[b].animals.length], size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
+  const king = l === 6, g = guardOf(b, l), kind = guardKind(b, l), size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
   const lifts = { do: { g: { mode: 'free', beast: false, to: [330, GROUND], in: .6, hop: king ? 14 : 26, face: false, tween: { sy: [1, .4] } }, sm: { tween: { a: [0, .9], s: [11, .9] } }, o: { emote: '!' } }, flash: true, sfx: 'heart', shake: 5, d: 1.5 };
   const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free' }, o: { a: 1, at: [205, GROUND], flip: false } }) });
   const beats = [

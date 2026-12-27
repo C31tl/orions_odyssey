@@ -24,6 +24,34 @@ const LEGS_NONE = [
 ];
 
 const ART = {
+  albatross: { legs: LEGS_BIRD, pal: ['#f4f6fa', '#3a4152', '#c3cfde', '#f0a45c'], body: [
+    '................',
+    '................',
+    '.........aaaa...',
+    '........aaaaaa..',
+    '........aaakea..',
+    '........aaaaaddd',
+    '........aaaaaadd',
+    '.b.....aaaaa...d',
+    'bbbb..aaaaaa....',
+    'bbbbbbbbaaaa....',
+    '.bbbbbbbbaac....',
+    '..bbbbbbaacc....',
+    '....aaccccc.....'] },
+  armadillo: { legs: LEGS_QUAD, pal: ['#bd8c60', '#7d5438', '#ecbfa2', '#e2bb90'], body: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....aaaaa......',
+    '...aabdabdaa....',
+    '..abdabdabdab...',
+    '.aabdabdabdabcc.',
+    '.abdabdabdabacc.',
+    'aabdabdabdaccecc',
+    'babdabdabdbccccc',
+    'b.bdabdabdbbcc.c',
+    'b..bbbbbbbbcc...'] },
   stag: { legs: LEGS_QUAD, pal: ['#b06c38', '#74401f', '#f1dcb4', '#f6e7bd'], body: [
     '.....d..d...d..d',
     '.....dd.d...d.dd',
@@ -449,10 +477,11 @@ function animalSprite(kind, frame, mode) {
   const key = kind + frame + mode;
   if (spriteCache[key]) return spriteCache[key];
   const a = ART[kind];
-  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6', spirit: '#ffffff', shade: '#b79bff' }[mode];
+  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6', spirit: '#ffffff', moon: '#ffffff', shade: '#b79bff' }[mode];
   let pal = a.pal.slice();
   if (mode === 'evil') pal = pal.map(c => shadeHex(c, -28));
   if (mode === 'shadow') pal = ['#2a1440', '#160822', '#4b2a70', '#7d2ea8'];
+  if (mode === 'moon') pal = ['#9fc0ff', '#5a7fd0', '#e6f0ff', '#ffffff'];
   if (mode === 'spirit') pal = ['#ffc93a', '#a86410', '#fff3b8', '#fff8dc'];
   if (mode === 'shade') pal = ['#4b2f96', '#2c1a63', '#7657d0', '#b79bff'];
   const colors = { a: pal[0], b: pal[1], c: pal[2], d: pal[3], k: '#14101c', w: '#ffffff', e: eye };

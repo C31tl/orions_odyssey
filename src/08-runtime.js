@@ -237,7 +237,7 @@ function loadStage(s, form, hp) {
   }
   if (G.umbraFight) G.boss = new Umbra(bossX + T, bossY);
   else if (L.king) G.boss = new Boss(G.biome.king, bossX, bossY, true);
-  else if (L.guardian) G.boss = new Boss(G.biome.animals[G.levelIndex % G.biome.animals.length], bossX, bossY, false);
+  else if (L.guardian) G.boss = new Boss(guardKind(G.biomeIndex, G.levelIndex), bossX, bossY, false);
   G.items = G.items.filter(it => !G.taken.has(it.id));
   G.cam.x = clamp(px - VW / ZOOM / 3, 0, Math.max(0, L.w * T - VW / ZOOM));
   G.cam.y = clamp(py - VH / ZOOM * 0.65, 0, (SURFACE + 4) * T - VH / ZOOM);
@@ -468,7 +468,7 @@ function updatePlay(dt) {
     e.update(dt);
     if (e.dead) continue;
     if (Math.abs(e.x - p.x) < vw * 0.6) Save.seen[e.kind] = true;
-    if (e.state === 'active' && !p.under && !p.oops && overlap(p, e)) {
+    if (e.state === 'active' && !p.under && !p.oops && !(p.hide > .5) && overlap(p, e)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < e.y + e.h * 0.75) {
         e.takeHit('stomp', Math.sign(e.x - p.x) || 1);
         p.vy = Keys.is('jump') ? -330 : -250;

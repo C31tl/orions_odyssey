@@ -275,6 +275,7 @@ class Player {
     if (a.attack === 'roar' && this.attackTime > 0) {
       return { x: this.x - 84, y: this.y - 64, w: this.w + 168, h: this.h + 100 };
     }
+    if (this.ball) return { x: this.x - 4, y: this.y - 4, w: this.w + 8, h: this.h + 8 };
     if (this.rush) return { x: this.dir > 0 ? this.x : this.x - 12, y: this.y - 3, w: this.w + 12, h: this.h + 1 };
     if (this.dashTime > 0 || this.diving || this.sliding) {
       return { x: this.x - 4, y: this.y - 2, w: this.w + 8, h: this.h + 6 };
@@ -337,6 +338,9 @@ class Player {
     if (this.sliding && under === 'i' && Keys.is('attack')) this.attackTime = Math.max(this.attackTime, .1);   // ice never slows a belly slide
     if (this.sliding) maxSpeed = 215;
     if (this.tuck) maxSpeed *= .7;
+    if (this.form === 'albatross') maxSpeed *= this.onGround ? .72 : this.vy > 0 && Keys.is('jump') ? 1.2 : 1.05;
+    if (this.blaze > 0) maxSpeed = Math.max(maxSpeed, 290);
+    if (this.ball && !reeling) { if (this.ball.stuck) maxSpeed = 95; else { dir = this.ball.d; maxSpeed = 255; } }
     if (this.rush && !reeling) { dir = this.rush.d; maxSpeed = 200 + 130 * Math.min(1, this.rush.t); }
 
     /* quicksand */
@@ -413,7 +417,7 @@ class Player {
           burst(this.x + this.w / 2, this.y + this.h, '#f3e6cf', 4, 40);
         }
       } else if (jumpKey && this.vy > 0 && (canGlide || arc.tail)) {      // the air takes the weight little by little
-        const cap = canGlide ? 78 : arc.tail; this.vy -= g * dt * Math.min(1, this.vy / cap); if (this.vy > cap) this.vy = approach(this.vy, cap, 2200 * dt);
+        const cap = this.form === 'albatross' ? 58 : canGlide ? 78 : arc.tail; this.vy -= g * dt * Math.min(1, this.vy / cap); if (this.vy > cap) this.vy = approach(this.vy, cap, 2200 * dt);
       }
       this.cling = clingWall(this, dir);
       if (this.cling && this.vy > 24) { this.vy = 24; this.leapt = false; this.grip -= dt * .5; }
@@ -545,7 +549,7 @@ class Player {
         }
       }
       if (G.boss && G.boss.hittable() && overlap(hb, G.boss)) {
-        const how = this.diving ? 'dive' : (isRare(this.form) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
+        const how = this.diving ? 'dive' : ((isRare(this.form) || this.ambush) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
         if ((this.diving || G.boss.umbra && G.boss.phase === 2) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
         else { G.boss.takeHit(how, this.form); if (this.diving) G.boss.open = 0; }
         if (this.diving) {

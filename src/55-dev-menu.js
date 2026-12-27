@@ -48,7 +48,7 @@ function devSure(x, y, w, h, id, label, fn) {              // anything hard to u
   const ask = Dev.sure === id && Dev.sureT > G.time;
   UI.button(x, y, w, h, ask ? 'Sure? Press again' : label, () => { if (ask) { Dev.sure = null; fn(); } else { Dev.sure = id; Dev.sureT = G.time + 4; } }, { color: DEV_RED });
 }
-const devGuard = (b, l) => l === 6 ? BIOMES[b].king : BIOMES[b].animals[l % BIOMES[b].animals.length];
+const devGuard = (b, l) => guardKind(b, l);
 function devIcon(kind, cx, by, s, hot) { if (kind) drawAnimal(kind, cx, by, kind === 'owl' || kind === 'bat' ? s * .82 : s, false, G.time, 'free', hot); else drawSprite(orionSprites.idle, cx, by, s * .74, false); }
 
 /* ---------- every animal at once, by where it lives ---------- */

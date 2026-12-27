@@ -418,7 +418,7 @@ function endingFilm() {
   add('rb', 'rabbit', 40, { s: 2.6 }); add('bd', 'bird', 40, { s: 2 }); add('lx', 'lynx', 520, { s: 2.8, flip: true }); add('wf', 'wolf', 540, { s: 2.6, flip: true });
   add('net', 'net', 212, { y: -40, s: 8 }); add('cage', 'cage', 352, { y: -40, s: 3.4 });
   const folk = [0, 1, 2].map(i => add('v' + i, 'villager', -40 - i * 34));
-  const herds = [['rabbit', 'bird', 'squirrel', 'lynx'], ['cheetah', 'lion', 'elephant', 'giraffe'], ['wolf', 'owl', 'bear', 'monkey'], ['penguin', 'seal', 'polarbear'], ['camel', 'scorpion', 'snake']];
+  const herds = [['rabbit', 'bird', 'squirrel', 'lynx'], ['cheetah', 'lion', 'elephant', 'giraffe'], ['wolf', 'owl', 'bear', 'monkey'], ['penguin', 'seal', 'polarbear', 'albatross'], ['camel', 'scorpion', 'snake', 'armadillo']];
   herds.forEach((herd, i) => herd.forEach((kind, n) => add('h' + i + n, kind, 480 * (n + .75) / (herd.length + .5), { s: 2.6, mode: 'evil' })));
   const kings = ['rabbit', 'lion', 'bear', 'penguin', 'scorpion'];
   kings.forEach((kind, i) => add('k' + i, kind, -60 - i * 80, { s: 3, crown: true }));
