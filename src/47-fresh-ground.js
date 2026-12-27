@@ -219,11 +219,11 @@ function freshSwim(name) {                               // a flooded passage; t
   return rows.map(q => q.join(''));
 }
 
-function freshGate(type, n) {                            // n picks the obstacle; every other size comes from its own dice
-  const cores = GATE_CORES[type], r = dice(type + n), core = cores[n % cores.length], before = r.i(3, 6), after = r.i(3, 7);
+function freshGate(type, n, animal) {                            // n picks the obstacle; every other size comes from its own dice
+  const cores = coresFor(type, animal), r = dice(type + (animal || '') + n), core = cores[n % 101 % cores.length], before = r.i(3, 6), after = r.i(3, 7);
   let w = 0;
   const rows = piece(90, g => { const x = 6 + before + r.i(1, 2) + (type === 'dash' ? 3 : type === 'fly' ? 1 : 0), end = x + core(g, x, r); if (type !== 'dash') porch(g, 6, before, r, type === 'wall'); porch(g, end + 3, after, r); w = end + 3 + after + r.i(1, 3); g.put(4, 1, 'R'); });
-  return rows.map(q => q.slice(0, w));
+  const out = rows.map(q => q.slice(0, w)); out.tip = core.tip; out.lid = !!core.lid || /[SBD]/.test(out.join('')); return out;
 }
 
 /* ---------- the ends of stages ---------- */

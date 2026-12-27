@@ -362,7 +362,8 @@ function hitSwitch(tx, ty) {
   L.switchesOn.push([tx, ty]);
   crystalBreaks(L, tx, ty);
   let best = -1;
-  for (let x = tx; x < L.w; x++) {
+  for (let x = tx - 1; x >= tx - 3 && x > 0; x--) if (L.grid.some(r => r[x] === 'D')) best = x;       // a crystal tucked in right behind its own gate
+  if (best < 0) for (let x = tx; x < L.w; x++) {
     if (L.grid.some(r => r[x] === 'D')) {
       best = x;
       break;

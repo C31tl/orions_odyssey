@@ -170,7 +170,7 @@ function switchDoor(g, x, tall) { tallWall(g, x, 2, tall + 1); for (let h = 1; h
 
 function gateChunk(type, n, animal, hard) {             // the obstacles themselves are in 47-fresh-ground.js
   if (type === 'swim') return { rows: freshSwim('swim' + n), ceiling: true, depth: 10 };
-  return { rows: freshGate(type, n), ceiling: type === 'break' || type === 'switch' || type === 'tunnel' };
+  const rows = freshGate(type, n, animal); return { rows, tip: rows.tip, ceiling: rows.lid || type === 'break' || type === 'switch' || type === 'tunnel' };
 }
 
 function gateHint(type, animal) {
@@ -195,7 +195,7 @@ const SAVANNA_GATES = [                              // the giraffe is needed al
 const gatePlan = (b, l) => (b === 1 ? SAVANNA_GATES : GATE_PLAN)[l];
 
 function shapeNumber(b, l, s, k) {                   // count the earlier gates of this kind, so no two in a kingdom share a number
-  const kind = (L, S, K) => K ? gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, -1)[0] : gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, S)[0], type = kind(l, s, k);
+  const kind = (L, S, K) => (K ? gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, -1) : gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, S)).join(), type = kind(l, s, k);
   let n = b * 100 + b;
   for (let L = 0; L < 7; L++) for (let S = 0; S < 3; S++) for (let K = 0; K < gatePlan(b, L)[S].length; K++) {
     if (L === l && S === s && K === k) return n;

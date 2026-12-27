@@ -1144,7 +1144,7 @@ function buildStage(b, l, s) {
     const [type, animal] = i ? gateFor(biome, gates[i], l, -1) : gateFor(biome, gates[i], l, s);
     const c = gateChunk(type, shapeNumber(b, l, s, i), animal, hard);
     const from = st.w;
-    appendChunk(st, c.rows, gateHint(type, animal), c.ceiling, c.depth);
+    appendChunk(st, c.rows, c.tip || gateHint(type, animal), c.ceiling, c.depth);
     st.shrines.push(animal);
     st.spans.push([from, st.w]);
     if (type === 'switch') for (let y = 0; y < ROWS; y++) for (let x = from; x < st.w; x++) if (st.grid[y][x] === 'S') st.switchRequirements[x + ',' + y] = animal;
