@@ -227,7 +227,7 @@ function paintSet(c, dx, dy) {
     const g = ctx.createLinearGradient(0, -OY, 0, H); g.addColorStop(0, S.sky[0]); g.addColorStop(1, S.sky[1]);
     ctx.fillStyle = g; ctx.fillRect(-OX, -OY, VW, VH);
     if (S.stars) sceneStars(c.T, S.stars === true ? undefined : S.stars);
-  } else drawBackground(S.look, camX + 300, 0, c.T);
+  } else { if (!S.noGround) ctx.translate(0, -22); drawBackground(S.look, camX + 300, 0, c.T); if (!S.noGround) ctx.translate(0, 22); }
   if (S.tint) { ctx.fillStyle = S.tint; fillScreen(); }
   if (pixelText) sharpBackdrop();
   ctx.restore();
@@ -295,13 +295,18 @@ function drawFilm(c) {
 /* ---------- sets ---------- */
 function levelSet(b, l, tint) { const L = levelLook(b, l); return { look: L, ground: [L.top, L.ground], tint }; }
 
-const paintedSet = (a, b, g, d, extra) => Object.assign({ sky: [a, b], ground: [g, d] }, extra);
+/* a place of its own for a scene: the hills of one of the kingdoms under whatever sky the story asks for */
+function paintedSet(a, b, g, d, extra) {
+  const x = extra || {}, dark = parseInt(a.slice(1, 3), 16) + parseInt(a.slice(3, 5), 16) + parseInt(a.slice(5, 7), 16) < 300, land = x.land || 0; let id = 7; for (const c of a + b + land) id = (id * 31 + c.charCodeAt(0)) % 9973;
+  const light = { id: id + 200, sky: [a, mixHex(a, b, .36), mixHex(a, b, .74), b], day: dark ? 0 : 1, moon: dark && x.stars ? 1 : 0, stars: x.stars ? '#ffffff' : null, orb: x.orb || (dark ? [.78, 58, 15] : [.74, 62, 18]), wash: x.wash || (dark ? [mixHex(a, b, .3), .5] : [mixHex(a, b, .6), .2]) };
+  return Object.assign({ look: Object.assign({}, BIOMES[land], { light }), ground: [g, d] }, x);
+}
 
 const HOME = paintedSet('#ff9e7a', '#ffe3b0', '#58c04a', '#8a5a33');
 
 const NIGHT = paintedSet('#070b26', '#2b2a66', '#2f4a2b', '#1c2a1c', { stars: true });
 
-const VOID = paintedSet('#0b0214', '#3b0b52', '#5a2384', '#241234', { stars: '#c9a0ff' });
+const VOID = { look: Object.assign({}, BIOMES[2], { key: 'void', sky: ['#0b0214', '#3b0b52'], light: null, landmark: null }), ground: ['#5a2384', '#241234'] };
 
 /* guardians and kings have a file of their own: 49-guardians.js */
 /* ---------- Juniper's trail: one find in every level ---------- */
@@ -399,7 +404,7 @@ function endingFilm() {
   const forest = levelSet(2, 6, 'rgba(14,2,30,.62)');
   const dawn = Object.assign({ motes: '#fff3b0' }, levelSet(2, 6, 'rgba(255,230,150,.10)'));
   const dusk = paintedSet('#1b2150', '#8f7ad0', '#3f9448', '#2f4a2b', { stars: true });
-  const taken = paintedSet('#6a3a3a', '#d98a5a', '#7a6a3a', '#4a3424');
+  const taken = paintedSet('#6a3a3a', '#d98a5a', '#7a6a3a', '#4a3424', { wash: ['#8a4a34', .42] });
   const cold = paintedSet('#232a4a', '#6a4a6a', '#3a4a34', '#2a2a24', { stars: true });
   const village = paintedSet('#8fd6ff', '#fff0c2', '#58c04a', '#8a5a33');
   const evening = paintedSet('#10163c', '#ff9e8a', '#3f9448', '#2f4a2b', { stars: true, motes: '#ffe9a8' });
@@ -522,7 +527,7 @@ function openingFilm() {
     { say: ['Narrator', 'Five kingdoms of animals shared one world, and each had a King to keep the peace.'], cam: { x: 240, z: 1.15 }, do: all(i => ({ to: [80 + i * 80, GROUND], in: .5 + i * .12, hop: 22 })) },
     { set: VOID, say: ['Narrator', 'But beneath the oldest tree, something lay awake. All it remembered were axes, nets and cages.'], cam: { x: 240, y: 135, z: 1 },
       do: Object.assign(all(() => ({ a: 0 })), { u: { a: 1, at: [240, GROUND + 110], to: [240, GROUND], in: 2.2, slide: true }, st: { a: .7 }, st2: { a: .7 }, cg: { a: .7 }, n: { a: .7, at: [160, GROUND] } }), sfx: 'roar', shake: 3 },
-    { set: paintedSet('#2a0b3d', '#8a2f6b', '#25672f', '#3f2d1b'), say: ['Narrator', 'In a single night its shadow swept the world. Every eye turned violet. Even the Kings fell.'],
+    { set: paintedSet('#2a0b3d', '#8a2f6b', '#25672f', '#3f2d1b', { land: 2 }), say: ['Narrator', 'In a single night its shadow swept the world. Every eye turned violet. Even the Kings fell.'],
       do: Object.assign(all(i => ({ a: 1, mode: 'evil', to: [80 + i * 80, GROUND], in: .4 + i * .2, hop: 14 })), { u: { a: 0 }, st: { a: 0 }, st2: { a: 0 }, cg: { a: 0 }, n: { a: 0 } }), sfx: 'whoosh', shake: 5 },
     { set: paintedSet('#1b2150', '#8f6ab0', '#3f9a4c', '#5b432c', { stars: true }), say: ['Orion', 'Juniper? It\u2019s late. Where are you going?'], cam: { x: 215, z: 1.35 }, camIn: .01,
       do: Object.assign(all(() => ({ a: 0 })), { h: { a: 1 }, o: { a: 1, at: [172, GROUND] }, j: { a: 1, at: [262, GROUND], flip: true } }) },

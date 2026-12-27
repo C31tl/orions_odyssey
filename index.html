@@ -6262,7 +6262,7 @@ function paintBackground(b, camX, camY, t, pad) {
   ctx.fillRect(0, -pad, W, H + pad);
 
   const dk = G.screen === 'play' ? nightAmount() : 0;
-  const sunny = day || key === 'grass' || key === 'savanna' || key === 'desert', starry = light ? !day && key !== 'savanna' && key !== 'grass' && art.stars : art.stars;
+  const sunny = day || key === 'grass' || key === 'savanna' || key === 'desert', starry = light ? light.stars || !day && key !== 'savanna' && key !== 'grass' && art.stars : art.stars;
   if (dk > 0) {
     ctx.fillStyle = 'rgba(8,10,46,' + (sunny ? 0.72 : 0.2) * dk + ')';
     ctx.fillRect(0, -pad, W, H + pad);
@@ -6280,7 +6280,7 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.globalAlpha = 1;
   }
 
-  const lo = light && light.orb, o = !light ? art.orb : Object.assign({}, art.orb, lo ? { x: lo[0], y: lo[1], r: Math.max(1, lo[2]) } : {}, day ? { color: '#fffbe6', glow: '255,240,190', rays: !lo || lo[2] > 0 } : {});
+  const lo = light && light.orb, o = !light ? art.orb : Object.assign({}, art.orb, lo ? { x: lo[0], y: lo[1], r: Math.max(1, lo[2]) } : {}, day ? { color: '#fffbe6', glow: '255,240,190', rays: !lo || lo[2] > 0 } : light.moon ? { color: '#f4f7ff', glow: '190,210,255', rays: false, bands: false } : {});
   const ox = W * o.x, oy = o.y - pad * .25;
   if (sunny) ctx.globalAlpha = 1 - dk;     // the sun fades out as night arrives
   const veiled = !!(lo && !lo[2]), wide = veiled ? 150 : Math.max(120, o.r * 7);          // behind solid cloud there is only a bright patch
@@ -6296,13 +6296,13 @@ function paintBackground(b, camX, camY, t, pad) {
   }
   if (!veiled) {
     const halo = ctx.createRadialGradient(ox, oy, o.r * .8, ox, oy, o.r * 2.6); halo.addColorStop(0, 'rgba(' + o.glow + ',.75)'); halo.addColorStop(.35, 'rgba(' + o.glow + ',.24)'); halo.addColorStop(1, 'rgba(' + o.glow + ',0)'); ctx.fillStyle = halo; ctx.fillRect(ox - o.r * 3, oy - o.r * 3, o.r * 6, o.r * 6);
-    if (o.eye) disc(ctx, ox, oy, o.r, o.r, o.color); else { const face = ctx.createRadialGradient(ox - o.r * .25, oy - o.r * .3, 0, ox, oy, o.r); face.addColorStop(0, '#ffffff'); face.addColorStop(.55, o.color); face.addColorStop(1, mixHex(o.color, day || sunny ? '#ffd98a' : '#b8d0ee', .55)); disc(ctx, ox, oy, o.r, o.r, face); }
+    if (o.eye) disc(ctx, ox, oy, o.r, o.r, o.color); else { const face = ctx.createRadialGradient(ox - o.r * .25, oy - o.r * .3, 0, ox, oy, o.r); const low = sunny && !day && !(light && light.moon) && key !== 'grass'; face.addColorStop(0, low ? '#ffeaa0' : '#ffffff'); face.addColorStop(.55, o.color); face.addColorStop(1, mixHex(o.color, (day || sunny) && !(light && light.moon) ? (low ? '#ff9a3c' : '#ffd98a') : '#b8d0ee', low ? .7 : .55)); disc(ctx, ox, oy, o.r, o.r, face); }
   }
   if (o.bands) {
     ctx.fillStyle = 'rgba(242,120,75,.55)';
     for (let i = 0; i < 6; i++) { const y = oy + 4 + i * 7; ctx.fillRect(ox - o.r, y, o.r * 2, 1 + i * .6); }
   }
-  if ((key === 'forest' || key === 'ice') && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
+  if ((key === 'forest' || key === 'ice' || light && light.moon) && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
   if (o.eye) {
     const blink = Math.max(.08, Math.min(1, Math.abs(Math.sin(t * .35)) * 4));
     disc(ctx, ox, oy, 7, o.r * .8 * blink, '#2a0440');
@@ -6480,6 +6480,7 @@ function drawTitle() {
   UI.button(gx + 258, 146, 82, 23, 'Settings', () => go('settings'), { size: 8 });
   UI.button(gx, 174, 82, 23, 'Story', () => startStory(), { size: 8 });
   UI.button(gx + 86, 174, 82, 23, 'Credits', () => go('credits'), { size: 8 });
+  if (dailyReady() && !daily().done) { UI.button(W / 2 - 56, 202, 112, 20, 'Daily Path', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 40, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
   if (Keys.pressed('back')) go('title');
 }
 
@@ -7064,7 +7065,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.0';
+const GAME_VERSION = '4.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -11752,7 +11753,7 @@ function paintSet(c, dx, dy) {
     const g = ctx.createLinearGradient(0, -OY, 0, H); g.addColorStop(0, S.sky[0]); g.addColorStop(1, S.sky[1]);
     ctx.fillStyle = g; ctx.fillRect(-OX, -OY, VW, VH);
     if (S.stars) sceneStars(c.T, S.stars === true ? undefined : S.stars);
-  } else drawBackground(S.look, camX + 300, 0, c.T);
+  } else { if (!S.noGround) ctx.translate(0, -22); drawBackground(S.look, camX + 300, 0, c.T); if (!S.noGround) ctx.translate(0, 22); }
   if (S.tint) { ctx.fillStyle = S.tint; fillScreen(); }
   if (pixelText) sharpBackdrop();
   ctx.restore();
@@ -11820,13 +11821,18 @@ function drawFilm(c) {
 /* ---------- sets ---------- */
 function levelSet(b, l, tint) { const L = levelLook(b, l); return { look: L, ground: [L.top, L.ground], tint }; }
 
-const paintedSet = (a, b, g, d, extra) => Object.assign({ sky: [a, b], ground: [g, d] }, extra);
+/* a place of its own for a scene: the hills of one of the kingdoms under whatever sky the story asks for */
+function paintedSet(a, b, g, d, extra) {
+  const x = extra || {}, dark = parseInt(a.slice(1, 3), 16) + parseInt(a.slice(3, 5), 16) + parseInt(a.slice(5, 7), 16) < 300, land = x.land || 0; let id = 7; for (const c of a + b + land) id = (id * 31 + c.charCodeAt(0)) % 9973;
+  const light = { id: id + 200, sky: [a, mixHex(a, b, .36), mixHex(a, b, .74), b], day: dark ? 0 : 1, moon: dark && x.stars ? 1 : 0, stars: x.stars ? '#ffffff' : null, orb: x.orb || (dark ? [.78, 58, 15] : [.74, 62, 18]), wash: x.wash || (dark ? [mixHex(a, b, .3), .5] : [mixHex(a, b, .6), .2]) };
+  return Object.assign({ look: Object.assign({}, BIOMES[land], { light }), ground: [g, d] }, x);
+}
 
 const HOME = paintedSet('#ff9e7a', '#ffe3b0', '#58c04a', '#8a5a33');
 
 const NIGHT = paintedSet('#070b26', '#2b2a66', '#2f4a2b', '#1c2a1c', { stars: true });
 
-const VOID = paintedSet('#0b0214', '#3b0b52', '#5a2384', '#241234', { stars: '#c9a0ff' });
+const VOID = { look: Object.assign({}, BIOMES[2], { key: 'void', sky: ['#0b0214', '#3b0b52'], light: null, landmark: null }), ground: ['#5a2384', '#241234'] };
 
 /* guardians and kings have a file of their own: 49-guardians.js */
 /* ---------- Juniper's trail: one find in every level ---------- */
@@ -11924,7 +11930,7 @@ function endingFilm() {
   const forest = levelSet(2, 6, 'rgba(14,2,30,.62)');
   const dawn = Object.assign({ motes: '#fff3b0' }, levelSet(2, 6, 'rgba(255,230,150,.10)'));
   const dusk = paintedSet('#1b2150', '#8f7ad0', '#3f9448', '#2f4a2b', { stars: true });
-  const taken = paintedSet('#6a3a3a', '#d98a5a', '#7a6a3a', '#4a3424');
+  const taken = paintedSet('#6a3a3a', '#d98a5a', '#7a6a3a', '#4a3424', { wash: ['#8a4a34', .42] });
   const cold = paintedSet('#232a4a', '#6a4a6a', '#3a4a34', '#2a2a24', { stars: true });
   const village = paintedSet('#8fd6ff', '#fff0c2', '#58c04a', '#8a5a33');
   const evening = paintedSet('#10163c', '#ff9e8a', '#3f9448', '#2f4a2b', { stars: true, motes: '#ffe9a8' });
@@ -12047,7 +12053,7 @@ function openingFilm() {
     { say: ['Narrator', 'Five kingdoms of animals shared one world, and each had a King to keep the peace.'], cam: { x: 240, z: 1.15 }, do: all(i => ({ to: [80 + i * 80, GROUND], in: .5 + i * .12, hop: 22 })) },
     { set: VOID, say: ['Narrator', 'But beneath the oldest tree, something lay awake. All it remembered were axes, nets and cages.'], cam: { x: 240, y: 135, z: 1 },
       do: Object.assign(all(() => ({ a: 0 })), { u: { a: 1, at: [240, GROUND + 110], to: [240, GROUND], in: 2.2, slide: true }, st: { a: .7 }, st2: { a: .7 }, cg: { a: .7 }, n: { a: .7, at: [160, GROUND] } }), sfx: 'roar', shake: 3 },
-    { set: paintedSet('#2a0b3d', '#8a2f6b', '#25672f', '#3f2d1b'), say: ['Narrator', 'In a single night its shadow swept the world. Every eye turned violet. Even the Kings fell.'],
+    { set: paintedSet('#2a0b3d', '#8a2f6b', '#25672f', '#3f2d1b', { land: 2 }), say: ['Narrator', 'In a single night its shadow swept the world. Every eye turned violet. Even the Kings fell.'],
       do: Object.assign(all(i => ({ a: 1, mode: 'evil', to: [80 + i * 80, GROUND], in: .4 + i * .2, hop: 14 })), { u: { a: 0 }, st: { a: 0 }, st2: { a: 0 }, cg: { a: 0 }, n: { a: 0 } }), sfx: 'whoosh', shake: 5 },
     { set: paintedSet('#1b2150', '#8f6ab0', '#3f9a4c', '#5b432c', { stars: true }), say: ['Orion', 'Juniper? It\u2019s late. Where are you going?'], cam: { x: 215, z: 1.35 }, camIn: .01,
       do: Object.assign(all(() => ({ a: 0 })), { h: { a: 1 }, o: { a: 1, at: [172, GROUND] }, j: { a: 1, at: [262, GROUND], flip: true } }) },
@@ -18238,7 +18244,7 @@ function pastBeat(b, g, kind, size, king, extra) {             // the memory: wh
     crowd: { v1: folk(270, 356, 3.4), v2: folk(300, 392, 3.4), v3: folk(330, 428, 3.4) },
     alone: {}
   }[g.past];
-  return Object.assign({ set: paintedSet(...DUSKS[b], { stars: b === 3 || g.past === 'alone' }), memory: 2, flash: true, cam: { x: 240, y: 155, z: 1.12 }, camIn: .01,
+  return Object.assign({ set: paintedSet(...DUSKS[b], { land: b, stars: b === 3 || g.past === 'alone' }), memory: 2, flash: true, cam: { x: 240, y: 155, z: 1.12 }, camIn: .01,
     do: Object.assign({ o: { a: 0 }, g: { a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', emote: '...' }, sm: { a: .9, s: 2, at: [112, GROUND], tween: { s: [tall ? 9 : 7, 2.6, .8] } } }, what) }, extra);
 }
 const clearPast = { sm: { a: 0 }, q: { a: 0 }, q2: { a: 0 }, q3: { a: 0 }, v1: { a: 0 }, v2: { a: 0 }, v3: { a: 0 } };
@@ -19895,7 +19901,7 @@ const cloudForms = new Map();
 function cloudForm(seed, flat) {                            // the shape and its shading, worked out once; a sky only has to colour it in
   const id = seed + (flat ? 'f' : ''), had = cloudForms.get(id); if (had) return had;
   const R = 2, w = CLOUD_W * R, h = CLOUD_H * R, z = new Float32Array(w * h), puffs = [], big = flat ? 9 : 10;
-  for (let i = 0; i < big; i++) { const k = i / (big - 1), up = Math.sin(Math.PI * (.06 + k * .88)), a = hash2(seed, i), b = hash2(i, seed + 9); puffs.push(flat ? [32 + k * 236, 80 + (a - .5) * 16, 28 + b * 20, 6 + up * 9] : [48 + k * 204, 98 - up * (16 + a * 38), 17 + up * (15 + b * 12), 14 + up * (14 + b * 11)]); }
+  for (let i = 0; i < big; i++) { const k = i / (big - 1), up = Math.sin(Math.PI * (.06 + k * .88)), a = hash2(seed, i), b = hash2(i, seed + 9); puffs.push(flat ? [54 + k * 192, 80 + (a - .5) * 16, 26 + b * 20, 6 + up * 9] : [48 + k * 204, 98 - up * (16 + a * 38), 17 + up * (15 + b * 12), 14 + up * (14 + b * 11)]); }
   for (let i = 0, n = puffs.length; i < (flat ? 26 : 74); i++) {                                  // smaller heads crowd the tops of the larger ones
     const [x, y, rx, ry] = puffs[Math.floor(hash2(i, seed + 3) * n)], a = -Math.PI * (.02 + hash2(seed + 5, i) * .96), s = .2 + hash2(i, seed + 7) * .3; puffs.push([x + Math.cos(a) * rx * .84, y + Math.sin(a) * ry * .84, rx * s, Math.max(3, ry * s * 1.05)]);
   }
@@ -19956,7 +19962,7 @@ function finishCoat(c, edge, amount = 1, glow = '#fff6d8') {
 function dressScenery(key, light) {
   const far = light ? light.sky[2] : null, art = PAINTERS[key], hi = key === 'void' ? '#c98aff' : light ? mixHex(light.sky[3], '#ffffff', .35) : key === 'forest' || key === 'ice' ? '#c8f4ea' : '#ffe2b0';
   Scenery.layers.forEach((l, i) => { if (l.img === Scenery.base[i]) { const c = newCanvas(l.img.width, l.img.height); c.getContext('2d').drawImage(l.img, 0, 0); l.img = c; } finishCoat(l.img, [.42, .5, .4][i], [.7, .9, 1][i], hi); });
-  Scenery.far = null; if (FAR_RANGE[key]) { const c = bgLayer(FAR_RANGE[key]), g = c.getContext('2d'); finishCoat(c, .3, .6, hi); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const col = light ? mixHex(light.sky[1], light.sky[2], .42) : art.sky[art.sky.length - 2][1], low = far || col; g.fillStyle = hexA(col, .5); g.fillRect(0, 0, c.width, c.height); const s = g.createLinearGradient(0, BG_R * (BG_TOP + 60), 0, BG_R * (BG_TOP + 200)); s.addColorStop(0, hexA(low, 0)); s.addColorStop(1, hexA(low, .8)); g.fillStyle = s; g.fillRect(0, 0, c.width, c.height); Scenery.far = c; }
+  Scenery.far = null; if (FAR_RANGE[key]) { const c = bgLayer(FAR_RANGE[key]), g = c.getContext('2d'); finishCoat(c, .3, .6, hi); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const col = light ? mixHex(light.sky[1], light.sky[2], .42) : mixHex(art.sky[art.sky.length - 3][1], art.sky[art.sky.length - 2][1], .45), low = far || art.sky[art.sky.length - 2][1]; g.fillStyle = hexA(col, .5); g.fillRect(0, 0, c.width, c.height); const s = g.createLinearGradient(0, BG_R * (BG_TOP + 60), 0, BG_R * (BG_TOP + 200)); s.addColorStop(0, hexA(low, 0)); s.addColorStop(1, hexA(low, .8)); g.fillStyle = s; g.fillRect(0, 0, c.width, c.height); Scenery.far = c; }
   Scenery.cirrus = key === 'void' || key === 'forest' && !light ? null : paintCirrus(light ? mixHex(light.sky[2], '#ffffff', .6) : key === 'grass' ? '#ffffff' : '#ffd2c0');
   const mist = newCanvas(BG_P, 120), m = mist.getContext('2d'), mc = light ? mixHex(light.sky[3], light.sky[2], .3) : art.sky[art.sky.length - 1][1]; for (let i = 0; i < 22; i++) { const x = i / 22 * BG_P + hash2(i, 131) * 40, y = 46 + hash2(i, 132) * 40, r = 60 + hash2(i, 133) * 80; for (const o of [-BG_P, 0, BG_P]) { const q = m.createRadialGradient(x + o, 0, 0, x + o, 0, r); q.addColorStop(0, hexA(mc, .26)); q.addColorStop(1, hexA(mc, 0)); m.save(); m.translate(0, y); m.scale(1, .2); m.fillStyle = q; m.fillRect(x + o - r, -r, r * 2, r * 2); m.restore(); } } Scenery.mist = mist;
 }

@@ -108,7 +108,7 @@ function pastBeat(b, g, kind, size, king, extra) {             // the memory: wh
     crowd: { v1: folk(270, 356, 3.4), v2: folk(300, 392, 3.4), v3: folk(330, 428, 3.4) },
     alone: {}
   }[g.past];
-  return Object.assign({ set: paintedSet(...DUSKS[b], { stars: b === 3 || g.past === 'alone' }), memory: 2, flash: true, cam: { x: 240, y: 155, z: 1.12 }, camIn: .01,
+  return Object.assign({ set: paintedSet(...DUSKS[b], { land: b, stars: b === 3 || g.past === 'alone' }), memory: 2, flash: true, cam: { x: 240, y: 155, z: 1.12 }, camIn: .01,
     do: Object.assign({ o: { a: 0 }, g: { a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', emote: '...' }, sm: { a: .9, s: 2, at: [112, GROUND], tween: { s: [tall ? 9 : 7, 2.6, .8] } } }, what) }, extra);
 }
 const clearPast = { sm: { a: 0 }, q: { a: 0 }, q2: { a: 0 }, q3: { a: 0 }, v1: { a: 0 }, v2: { a: 0 }, v3: { a: 0 } };

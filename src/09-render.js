@@ -960,7 +960,7 @@ function paintBackground(b, camX, camY, t, pad) {
   ctx.fillRect(0, -pad, W, H + pad);
 
   const dk = G.screen === 'play' ? nightAmount() : 0;
-  const sunny = day || key === 'grass' || key === 'savanna' || key === 'desert', starry = light ? !day && key !== 'savanna' && key !== 'grass' && art.stars : art.stars;
+  const sunny = day || key === 'grass' || key === 'savanna' || key === 'desert', starry = light ? light.stars || !day && key !== 'savanna' && key !== 'grass' && art.stars : art.stars;
   if (dk > 0) {
     ctx.fillStyle = 'rgba(8,10,46,' + (sunny ? 0.72 : 0.2) * dk + ')';
     ctx.fillRect(0, -pad, W, H + pad);
@@ -978,7 +978,7 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.globalAlpha = 1;
   }
 
-  const lo = light && light.orb, o = !light ? art.orb : Object.assign({}, art.orb, lo ? { x: lo[0], y: lo[1], r: Math.max(1, lo[2]) } : {}, day ? { color: '#fffbe6', glow: '255,240,190', rays: !lo || lo[2] > 0 } : {});
+  const lo = light && light.orb, o = !light ? art.orb : Object.assign({}, art.orb, lo ? { x: lo[0], y: lo[1], r: Math.max(1, lo[2]) } : {}, day ? { color: '#fffbe6', glow: '255,240,190', rays: !lo || lo[2] > 0 } : light.moon ? { color: '#f4f7ff', glow: '190,210,255', rays: false, bands: false } : {});
   const ox = W * o.x, oy = o.y - pad * .25;
   if (sunny) ctx.globalAlpha = 1 - dk;     // the sun fades out as night arrives
   const veiled = !!(lo && !lo[2]), wide = veiled ? 150 : Math.max(120, o.r * 7);          // behind solid cloud there is only a bright patch
@@ -994,13 +994,13 @@ function paintBackground(b, camX, camY, t, pad) {
   }
   if (!veiled) {
     const halo = ctx.createRadialGradient(ox, oy, o.r * .8, ox, oy, o.r * 2.6); halo.addColorStop(0, 'rgba(' + o.glow + ',.75)'); halo.addColorStop(.35, 'rgba(' + o.glow + ',.24)'); halo.addColorStop(1, 'rgba(' + o.glow + ',0)'); ctx.fillStyle = halo; ctx.fillRect(ox - o.r * 3, oy - o.r * 3, o.r * 6, o.r * 6);
-    if (o.eye) disc(ctx, ox, oy, o.r, o.r, o.color); else { const face = ctx.createRadialGradient(ox - o.r * .25, oy - o.r * .3, 0, ox, oy, o.r); face.addColorStop(0, '#ffffff'); face.addColorStop(.55, o.color); face.addColorStop(1, mixHex(o.color, day || sunny ? '#ffd98a' : '#b8d0ee', .55)); disc(ctx, ox, oy, o.r, o.r, face); }
+    if (o.eye) disc(ctx, ox, oy, o.r, o.r, o.color); else { const face = ctx.createRadialGradient(ox - o.r * .25, oy - o.r * .3, 0, ox, oy, o.r); const low = sunny && !day && !(light && light.moon) && key !== 'grass'; face.addColorStop(0, low ? '#ffeaa0' : '#ffffff'); face.addColorStop(.55, o.color); face.addColorStop(1, mixHex(o.color, (day || sunny) && !(light && light.moon) ? (low ? '#ff9a3c' : '#ffd98a') : '#b8d0ee', low ? .7 : .55)); disc(ctx, ox, oy, o.r, o.r, face); }
   }
   if (o.bands) {
     ctx.fillStyle = 'rgba(242,120,75,.55)';
     for (let i = 0; i < 6; i++) { const y = oy + 4 + i * 7; ctx.fillRect(ox - o.r, y, o.r * 2, 1 + i * .6); }
   }
-  if ((key === 'forest' || key === 'ice') && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
+  if ((key === 'forest' || key === 'ice' || light && light.moon) && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
   if (o.eye) {
     const blink = Math.max(.08, Math.min(1, Math.abs(Math.sin(t * .35)) * 4));
     disc(ctx, ox, oy, 7, o.r * .8 * blink, '#2a0440');
