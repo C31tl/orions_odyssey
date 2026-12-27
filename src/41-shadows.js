@@ -78,7 +78,7 @@ function drawShadows() {
   groundMemo = {};
   const near = o => o.x > G.cam.x - 90 && o.x < G.cam.x + W + 90, at = o => o.x + o.w / 2, cast = (o, shape, scale, flip, a) => castShadow(shape, at(o), o.y + o.h, scale, flip, shadowFloor, lightHere(at(o)), a);
   for (const e of G.enemies) if (!e.dead && near(e)) cast(e, beastShape(e.kind, e.state !== 'dazed' && !(e.rest > 0), e.t), 1.25, facing(e));
-  const o = G.boss; if (o && !o.gone && near(o)) { if (o.umbra) cast(o, [ovalSprite(58, 40), 'umbra', 1], 1.35, false); else cast(o, beastShape(o.kind, Math.abs(o.vx) > 10, o.t), o.king ? 4 : 2.6, facing(o)); }
+  const o = G.boss; if (o && !o.gone && !o.under && near(o)) { if (o.umbra) cast(o, [ovalSprite(58, 40), 'umbra', 1], 1.35, false); else cast(o, beastShape(o.kind, Math.abs(o.vx) > 10, o.t), o.king ? 4 : 2.6, facing(o)); }
   for (const h of G.herd) if (near(h)) castShadow([ovalSprite(30, 12), 'buffalo', 1], h.x + 8, h.y + 16, 1, false, shadowFloor, lightHere(h.x));
   for (const s of G.shots) if (near(s)) castShadow([ovalSprite(7, 6), 'shot', 1], s.x + s.w / 2, s.y + s.h, 1, false, shadowFloor, lightHere(s.x), .8);
   const p = G.player; if (!p || p.hidden || p.inWater || p.under) return;

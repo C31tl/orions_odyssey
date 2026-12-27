@@ -293,16 +293,16 @@ function Boss_update__orion(previous, dt) {
   const maxX = G.level.w * T - this.w - 5 * T;
   const oldX = this.x;
   this.x = clamp(this.x, minX, maxX);
-  if (this.x !== oldX) {
+  if (this.x !== oldX && (this.state === 'slide' || this.state === 'charge')) this.atEdge = true;
+  else if (this.x !== oldX) {
     this.vx = 0;
-    if (this.state === 'charge' || this.state === 'leap') this.rest(0.55);
+      // a leap that reaches the edge still comes down as a leap
   }
   const floorY = SURFACE * T - this.h;
   if (this.y > floorY) {
     this.y = floorY;
     this.vy = 0;
     this.onGround = true;
-    if (this.state === 'leap') this.rest(0.55);
   }
 }
 

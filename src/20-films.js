@@ -105,7 +105,7 @@ function drawPaw(x, y, s, color) { disc(ctx, x, y, 2.6 * s, 2.1 * s, color); for
 function drawProp(a, T) {
   const x = a.x, y = a.y, s = a.s;
   switch (a.kind) {
-    case 'paws': for (let i = 0; i < 4; i++) drawPaw(x + 12 + i * 26, y - 1 - (i % 2) * 4, .8, 'rgba(60,38,20,.55)'); break;
+    case 'paws': for (let i = 0; i < 4; i++) drawPaw(x + 12 + i * 26, y + 2 + (i % 2) * 5, .8, 'rgba(60,38,20,.6)'); break;
     case 'collar': ctx.strokeStyle = '#e0364f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y - 6, 10, 5, -.15, 0, TAU); ctx.stroke(); disc(ctx, x + 8, y - 2, 3.4, 3.4, '#ffd84a'); disc(ctx, x + 8, y - 1, 1, 1, '#6b4a00'); break;
     case 'bell': disc(ctx, x, y - 4, 5, 5, '#ffd84a'); ctx.fillStyle = '#c99a20'; ctx.fillRect(x - 5, y - 4, 10, 2); disc(ctx, x, y - 1, 1.4, 1.4, '#5a3a00'); break;
     case 'tuft': for (let i = 0; i < 9; i++) { ctx.strokeStyle = i % 3 ? '#d9b27c' : '#f3e0bc'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.quadraticCurveTo(x - 10 + i * 2.5, y - 9, x - 12 + i * 3 + Math.sin(T * 2 + i), y - 12 - (i % 3) * 3); ctx.stroke(); } break;

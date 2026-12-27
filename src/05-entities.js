@@ -508,7 +508,7 @@ class Enemy {
     const ease = Save.settings.easy ? 0.75 : isHard() ? 1.22 : 1;
     const hard = (1 + G.levelIndex * 0.05) * ease;
     const dx = p.x - this.x;
-    const see = Math.abs(dx) < 140 && Math.abs(p.y - this.y) < 70 && !p.under;   // nobody sees a burrowed rabbit
+    const see = Math.abs(dx) < 140 && Math.abs(p.y - this.y) < 70 && !p.under && !this.calm;   // nobody sees a burrowed rabbit
     if (see && !this.saw && (this.a.ai === 'charger' || this.a.ai === 'slider') && this.onGround) { this.rest = Math.max(this.rest || 0, .38); this.alert = .45; }
     this.saw = see;
     this.alert = Math.max(0, (this.alert || 0) - dt);
@@ -533,12 +533,12 @@ class Enemy {
         }
         break;
       case 'charger':
-        if (see && this.onGround && Math.abs(dx) > 14) this.turn(Math.sign(dx));
-        this.vx = this.dir * (see ? 105 : 48) * hard;
+        if (this.keen(see, dx, dt) && this.onGround && Math.abs(dx) > 14) this.turn(Math.sign(dx));
+        this.vx = this.dir * (see && !(this.foiled > 0) ? 105 : 48) * hard;
         this.patrol();
         break;
       case 'slider':
-        this.vx = this.dir * (see ? 130 : 50) * hard;
+        this.keen(see, dx, dt); this.vx = this.dir * (see && !(this.foiled > 0) ? 130 : 50) * hard;
         this.patrol();
         break;
       case 'shooter':
@@ -561,7 +561,7 @@ class Enemy {
     }
 
     // a charging animal leaves the same rush trail Orion does in that form
-    if ((this.a.ai === 'charger' || this.a.ai === 'slider') && see && this.onGround && Math.abs(this.vx) > 60 && (this.rushFx = (this.rushFx || 0) - dt) <= 0) {
+    if ((this.a.ai === 'charger' || this.a.ai === 'slider') && see && !(this.foiled > 0) && runway(this, this.dir, 30) && this.onGround && Math.abs(this.vx) > 60 && (this.rushFx = (this.rushFx || 0) - dt) <= 0) {
       this.rushFx = .55;
       enemyFX(this, 'dash', this.x + this.w / 2, this.y + this.h * .55, this.dir, '#ffcf66');
     }
@@ -656,7 +656,7 @@ class Shrine {
     }
     if (this.enemy && this.enemy.dead) {
       this.enemy = null;
-      this.timer = 2.5;
+      this.timer = this.pool ? 5 : 2.5;
     }
     if (!this.enemy) {
       this.timer -= dt;
@@ -673,11 +673,23 @@ class Shrine {
 Enemy.prototype.turn = function (d) {
   if (!d || d === this.dir || this.rest > 0) return false;
   if (this.t - (this.turnedAt || -9) < .6) { this.rest = 1.2; this.vx = 0; return false; }   // turned a moment ago: boxed in, so wait
+  if (this.t - (this.turnedAt || -9) < 1.8 && this.onGround) this.rest = rand(.7, 1.3);      // little room here: it turns, then stands a while instead of pacing
   this.turnedAt = this.t;
   this.dir = d;
   return true;
 };
 
+/* is there room to run that way: no wall in front, and ground all along? */
+function runway(e, d, px) {
+  for (let k = 8; k <= px; k += 8) { const x = e.x + d * k; if (boxHitsSolid(x, e.y - .5, e.w, e.h)) return false; const tx = Math.floor((x + (d > 0 ? e.w : 0)) / T), ty = Math.floor((e.y + e.h + 4) / T), c = tileAt(tx, ty); if (!(isSolidTile(c) || ONEWAY[c]) || tileAt(tx, ty - 1) === '^') return false; }
+  return true;
+}
+/* it wants you, but a wall or a drop is in the way: it thinks better of it, walks off, and tries again later */
+Enemy.prototype.keen = function (see, dx, dt) {
+  this.foiled = Math.max(0, (this.foiled || 0) - dt); const d = Math.sign(dx);
+  if (see && this.onGround && !(this.foiled > 0) && Math.abs(dx) > 14 && !runway(this, d, 14)) { this.foiled = rand(1.8, 3); this.dir = -d; this.turnedAt = this.t; this.vx = 0; }
+  return see && !(this.foiled > 0);
+};
 Enemy.prototype.gather = function () { return clamp((this.t - (this.turnedAt === undefined ? -9 : this.turnedAt)) / .32, .08, 1); };
 
 /* a hopper looks at where it will come down, not just at the next step: every tile on the way must be good ground */

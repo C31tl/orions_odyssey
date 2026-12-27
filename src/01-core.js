@@ -210,8 +210,8 @@ function attackIconKind(form) {
   switch (a.attack) {
     case 'kick': return 'kick';
     case 'melee':
-      if (form === 'lynx' || form === 'polarbear') return 'slash';
-      if (form === 'snake') return 'teeth';
+      if (form === 'lynx' || form === 'polarbear' || form === 'snowleopard') return 'slash';
+      if (form === 'snake' || form === 'crocodile') return 'teeth';
       if (form === 'giraffe' || form === 'elephant') return 'swing';
       return 'fist';
     case 'lunge': return 'pounce';
@@ -292,7 +292,7 @@ function updateTouchControls() {
   const releaseNeeded = hasAnimalAbility;
   const show = { up: verticalNeeded, down: verticalNeeded || onLedge || !!TouchKeys.active.down, possess: possessNeeded, attack: attackNeeded, release: releaseNeeded };
   // Seals need Up and Down to swim.
-  if (form === 'seal') show.up = show.down = true;
+  if (form === 'seal' || form === 'crocodile') show.up = show.down = true;
   if (form === 'goldsheep') show.down = true;      // tuck
   for (const name in show) {
     const button = touchRoot.querySelector('[data-key="' + name + '"]');

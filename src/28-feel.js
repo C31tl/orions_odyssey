@@ -31,6 +31,11 @@ const ARCS = {
   hedgehog:  { up: 1.4,  hang: .8,  apex: 40, down: 1.5 },
   bat:       { up: 1,    hang: .7,  apex: 50, down: .85 },
   hyena:     { up: 1.15, hang: .6,  apex: 50, down: 1.35 },
+  stag:      { up: 1.1,  hang: .5,  apex: 60, down: 1.25, reach: 1.08 },
+  rhino:     { up: 1.45, hang: 1,   apex: 30, down: 1.75 },
+  panther:   { up: 1.15, hang: .5,  apex: 55, down: 1.3 },
+  snowleopard: { up: 1.1, hang: .5, apex: 60, down: 1.3 },
+  crocodile: { up: 1.3,  hang: .9,  apex: 40, down: 1.5 },
   goldsheep: { up: 1,    hang: .4,  apex: 70, down: 1 }
 };
 const arcOf = form => form ? ARCS[form] || ORION_ARC : ORION_ARC;
@@ -169,9 +174,9 @@ function Player_update__tricks(previous, dt) {
   if (this.oops) return;
   if (wasAir && this.onGround && !this.riding) {
     if (pound) { this.pound = false; poundLanding(this); }
-    else if (this.form === 'elephant' && falling > 170) slam(this);
+    else if ((this.form === 'elephant' || this.form === 'rhino') && falling > 170) slam(this);
   }
-  if (this.form === 'seal' && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
+  if ((this.form === 'seal' || this.form === 'crocodile') && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
     this.vy = -345; this.springing = true; Sound.play('splash');
   }
   if (this.form === 'bear' && this.attackTime > 0) {     // the bear swats shots back where they came from
@@ -346,7 +351,7 @@ const facers = {};
 function faceTurn(name, left, now = G.time, speed = 9) { const o = facers[name] || (facers[name] = {}); o.dir = left ? -1 : 1; return turnPose(o, speed, now); }
 
 /* the head of each animal, in the cells of its drawing: first column, last row (and first row, if something else is above it). Everything else is body. */
-const HEADS = { goldsheep: [10, 6], rabbit: [8, 8], bird: [6, 6], squirrel: [7, 8], lynx: [8, 9], cheetah: [9, 8], lion: [7, 9], elephant: [8, 11, 0, 10], giraffe: [9, 8], wolf: [8, 8], bear: [7, 9], monkey: [5, 8], gorilla: [5, 5], hawk: [6, 6], penguin: [4, 5], seal: [7, 9], polarbear: [7, 9], camel: [10, 8], scorpion: [9, 11, 6], snake: [9, 10], fox: [8, 7], hedgehog: [10, 10], hyena: [7, 7] };
+const HEADS = { stag: [5, 8], rhino: [9, 10], panther: [9, 8], snowleopard: [9, 8], crocodile: [8, 11], goldsheep: [10, 6], rabbit: [8, 8], bird: [6, 6], squirrel: [7, 8], lynx: [8, 9], cheetah: [9, 8], lion: [7, 9], elephant: [8, 11, 0, 10], giraffe: [9, 8], wolf: [8, 8], bear: [7, 9], monkey: [5, 8], gorilla: [5, 5], hawk: [6, 6], penguin: [4, 5], seal: [7, 9], polarbear: [7, 9], camel: [10, 8], scorpion: [9, 11, 6], snake: [9, 10], fox: [8, 7], hedgehog: [10, 10], hyena: [7, 7] };
 const turnedArt = new WeakMap(), SWING = { 1: [.95, .1, 0], 2: [.7, 1, 1], 3: [.87, .5, .5] };      // how foreshortened the body is, how far it has swung in, and how far the head has
 function turned(spr, kind, view, k = 1, pad = 0) {
   const head = HEADS[kind]; if (!view || kind !== 'orion' && !head) return spr;

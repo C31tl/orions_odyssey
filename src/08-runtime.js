@@ -492,7 +492,7 @@ function updatePlay(dt) {
     boss.update(dt);
     Save.seen[boss.kind || 'wolf'] = true;
     const core = { x: boss.x + 5, y: boss.y + 4, w: boss.w - 10, h: boss.h - 4 };
-    if (boss.state !== 'dazed' && !p.oops && overlap(p, core)) {
+    if (boss.state !== 'dazed' && !boss.under && !p.oops && overlap(p, core)) {
       if ((p.vy > 40 || p.diving) && p.y + p.h < boss.y + boss.h * 0.5) {
         const slams = p.form === 'elephant' && !p.diving;           // a tired boss cannot shrug off an elephant
         if (!(p.diving || slams) || !stompOpen(boss)) deflect(boss, p);

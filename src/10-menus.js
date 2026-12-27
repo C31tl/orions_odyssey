@@ -367,19 +367,17 @@ function drawChecklist() {
   const gotN = ANIMAL_ORDER.filter(k => Save.possessed[k]).length;
   text('Animal Checklist', 12, 7, 17, '#ffcf4d');
   text('Encountered ' + seenN + '/' + ANIMAL_ORDER.length + '    Possessed ' + gotN + '/' + ANIMAL_ORDER.length, W - 12, 13, 8, '#fff', 'right');
-  // everyday animals fill a 6 x 4 block; the rare one gets a long bar of its own underneath
+  // everyday animals fill a 6 x 4 block; the rare ones have a row of their own underneath, edged in gold
   ANIMAL_ORDER.forEach((k, i) => {
     const rare = ANIMALS[k].rare;
-    const x = rare ? 12 : 12 + (i % 6) * 48, y = rare ? 194 : 34 + Math.floor(i / 6) * 40;
-    const w = rare ? 285 : 45, seen = Save.seen[k], got = Save.possessed[k];
+    const x = 12 + (i % 6) * 48, y = 34 + Math.floor(i / 6) * 40;
+    const w = 45, seen = Save.seen[k], got = Save.possessed[k];
     UI.button(x, y, w, 37, '', () => {
       checkSel = k;
     }, { color: checkSel === k ? '#7a4fd0' : '#2b2347' });
     drawAnimal(k, x + 22, y + (k === 'owl' ? 32 : 30), k === 'owl' || k === 'bat' ? 1.25 : 1.5, false, G.time, seen ? 'free' : 'shadow', checkSel === k);   // owl and bat are big art
     if (rare) {
       ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, 34);
-      text('Golden Sheep', x + w / 2, y + 9, 10, '#ffd23f', 'center');
-      text(got ? 'Befriended' : seen ? 'Encountered' : 'Rare and coveted', x + w / 2, y + 23, 7, '#d8d0ee', 'center');
     }
     if (got) { ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w - 15, y + 29); ctx.lineTo(x + w - 12, y + 32); ctx.lineTo(x + w - 6, y + 25); ctx.stroke(); }
     if (!seen) text('?', x + 22, y + 8, 16, '#fff', 'center');
@@ -394,7 +392,7 @@ function drawChecklist() {
     text(a.name, x + w / 2, y + 90, 13, '#ffcf4d', 'center');
     const saved = (Save.tally || {})[checkSel];
     if (saved) text('Saved \u00d7' + saved, x + w - 7, y + 7, 7, '#fff59a', 'right');
-    text(a.rare ? 'Rare and coveted' : a.night ? 'Night animal' : BIOMES[a.biome].name, x + w / 2, y + 107, 8, '#bfe9ff', 'center');
+    text(a.rare ? checkSel === 'goldsheep' ? 'Rare and coveted' : 'Rare  \u2022  ' + BIOMES[a.biome].name : a.night ? 'Night animal' : BIOMES[a.biome].name, x + w / 2, y + 107, 8, '#bfe9ff', 'center');
     if (Save.possessed[checkSel]) {
       let yy = wrapText(a.ability, x + w / 2, y + 122, w - 16, 8, '#9dff8a', 10, 'center');
       yy = wrapText('Z: ' + a.z, x + w / 2, yy + 2, w - 16, 8, '#3df5ff', 10, 'center');
@@ -403,8 +401,8 @@ function drawChecklist() {
       wrapText('Encountered. Possess this animal to learn its abilities.', x + w / 2, y + 126, w - 20, 8, '#d8d0ee', 11, 'center');
     }
   } else {
-    text(a.rare ? 'Golden Sheep' : '???', x + w / 2, y + 94, a.rare ? 12 : 15, a.rare ? '#ffd23f' : '#8d899c', 'center');
-    wrapText(a.rare ? 'Rare and coveted. A traveler is lucky to come across one, in any land.' : a.night ? 'Not yet encountered. It only comes out at night. Look for it in the ' + nightHomes(checkSel) + '.' : 'Not yet encountered. Look for it in the ' + BIOMES[a.biome].name + '.', x + w / 2, y + 126, w - 20, 8, '#d8d0ee', 11, 'center');
+    text(checkSel === 'goldsheep' ? 'Golden Sheep' : '???', x + w / 2, y + 94, checkSel === 'goldsheep' ? 12 : 15, a.rare ? '#ffd23f' : '#8d899c', 'center');
+    wrapText(a.rare && checkSel !== 'goldsheep' ? 'Not yet encountered. A rare and powerful animal of the ' + BIOMES[a.biome].name + '. It takes two good hits to daze.' : a.rare ? 'Rare and coveted. A traveler is lucky to come across one, in any land.' : a.night ? 'Not yet encountered. It only comes out at night. Look for it in the ' + nightHomes(checkSel) + '.' : 'Not yet encountered. Look for it in the ' + BIOMES[a.biome].name + '.', x + w / 2, y + 126, w - 20, 8, '#d8d0ee', 11, 'center');
   }
   backButton();
 }
@@ -685,7 +683,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.7.1';
+const GAME_VERSION = '3.8';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

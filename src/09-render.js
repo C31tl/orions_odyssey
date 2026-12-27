@@ -335,7 +335,8 @@ function drawPlay() {
     ctx.fillStyle = 'rgba(190,230,255,' + (G.cold - 0.55) * 0.6 + ')';
     fillScreen();
   }
-  if (G.cine) { drawScene(); if (pixelText) pixelate(); }
+  if (G.cine) { if (pixelText) pixelText = []; drawScene();      // words belonging to the level stay in the level
+    if (pixelText) pixelate(); }
   else drawHUD();
   if (G.paused) drawPause();
   else if (G.confirmLeave) drawConfirmLeave();
@@ -367,6 +368,7 @@ function inRect(pt, r) {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
+  stag: 'charges, breaks cracked stone', rhino: 'charges, breaks cracked stone', panther: 'leaps far at a foe', snowleopard: 'slashes wide, smashes ice', crocodile: 'bites far, breaks stone',
   rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
@@ -379,6 +381,7 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
+  stag: ['Very high jump'], rhino: ['Every landing is a ground pound'], panther: ['Very high jump', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Highest jump of all', 'Immune to cold, never slips'], crocodile: ['Swims, walks on quicksand'],
   rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],

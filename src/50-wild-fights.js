@@ -68,7 +68,7 @@ function strikeStep(e, p, dt) {                            // true while the str
   if (fly) { const home = e.hy - 44 + Math.sin(e.t * 2.2) * 12, oy = e.y; if (s.t < W0.rest * .5) { e.y = approach(e.y, home, 95 * dt); if (boxHitsSolid(e.x, e.y, e.w, e.h)) e.y = oy; } if (s.t <= 0 && (Math.abs(e.y - home) < 4 || s.t < -2)) strikeEnd(e); return; }
   e.vx = approach(e.vx, 0, 700 * dt); settle(); if (s.t <= 0) strikeEnd(e);
 }
-function strikeEnd(e) { const [a, b] = WILD[e.strike.move].wait; e.strikeCool = rand(a, b) * e.strike.ease; e.strike = null; if (e.a.ai === 'flyer') { e.hx = clamp(e.x, e.hx - 60, e.hx + 60); } else if (e.a.ai === 'hopper') e.cool = .4; }
+function strikeEnd(e) { const [a, b] = WILD[e.strike.move].wait; e.strikeCool = rand(a, b) * e.strike.ease * (isRare(e.kind) ? .6 : 1); e.strike = null; if (e.a.ai === 'flyer') { e.hx = clamp(e.x, e.hx - 60, e.hx + 60); } else if (e.a.ai === 'hopper') e.cool = .4; }
 
 function Enemy_update__strikes(previous, dt) {
   const p = G.player, move = strikeOf(this);
@@ -76,11 +76,12 @@ function Enemy_update__strikes(previous, dt) {
   if (this.state !== 'active') { this.strike = null; return previous.call(this, dt); }
   if (this.strike) { this.t += dt; this.inv -= dt; this.alert = 0; strikeStep(this, p, dt); return; }
   previous.call(this, dt);
-  if (!move || this.strikeCool > 0 || this.rest > 0 || this.inv > 0 || G.tutorial || p.under || p.oops || G.dying || G.finishTimer > 0 || this.state !== 'active') return;
+  if (!move || this.calm || this.strikeCool > 0 || this.rest > 0 || this.inv > 0 || G.tutorial || p.under || p.oops || G.dying || G.finishTimer > 0 || this.state !== 'active') return;
   const dx = Math.abs(p.x + p.w / 2 - this.x - this.w / 2), dy = p.y + p.h - this.y - this.h, W0 = WILD[move], fly = this.a.ai === 'flyer';
   if (dx > W0.near || (fly ? dy < 14 || dy > 150 : Math.abs(dy) > (move === 'roar' ? 44 : 26) || !this.onGround)) return;
   if (move === 'beam' && dx > 16) { this.dir = Math.sign(p.x - this.x) || 1; return; }                   // the bat has to be right above you
   if (move === 'rush' && dx < 30 || move === 'leap' && dx < 26) return;
+  if (move === 'rush' && !runway(this, Math.sign(p.x + p.w / 2 - this.x - this.w / 2) || this.dir, 56)) return;      // no run-up, no rush
   if (G.enemies.filter(e => e.strike && e.strike.at !== 'rest').length >= 2) return;                      // never more than two at once
   strikeStart(this, p, move);
 }

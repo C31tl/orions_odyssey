@@ -146,6 +146,7 @@ loadStage = layered(loadStage,
   loadStage__mechanics,
   loadStage__fighterState,
   loadStage__lastBattle,
+  loadStage__rare,
   loadStage__goldenSheep,
   loadStage__showdown);
 Plat.prototype.update = layered(Plat.prototype.update,
@@ -172,10 +173,14 @@ Player.prototype.draw = layered(Player.prototype.draw,
   Player_draw__feel);
 Enemy.prototype.draw = layered(Enemy.prototype.draw,
   Enemy_draw__warning,
+  Enemy_draw__rare,
   Enemy_draw__strikes);
+Enemy.prototype.takeHit = layered(Enemy.prototype.takeHit,
+  Enemy_takeHit__rare);
 Enemy.prototype.update = layered(Enemy.prototype.update,
   Enemy_update__strikes);
 updatePlay = layered(updatePlay,
+  updatePlay__rare,
   updatePlay__fallen);
 drawHUD = layered(drawHUD,
   drawHUD__fallen);

@@ -126,7 +126,7 @@ function paintCloud(seed, flat, lit, shade) {
     g.fillStyle = r; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
   }
   g.globalCompositeOperation = 'destination-out';
-  const f = g.createLinearGradient(0, flat ? 84 : 100, 0, flat ? 104 : 124); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,.75)');
+  const f = g.createLinearGradient(0, flat ? 78 : 88, 0, flat ? 100 : 115); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');      // the foot melts into the sky instead of ending in a line
   g.fillStyle = f; g.fillRect(0, 0, w, h);
   return c;
 }

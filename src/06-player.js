@@ -325,7 +325,7 @@ class Player {
       burst(this.x + 6, this.y + this.h, '#bfe9ff', 12);
     }
     const under = tileAt(midX, Math.floor((this.y + this.h + 2) / T));
-    const onIce = this.onGround && under === 'i' && this.form !== 'polarbear';   // claws
+    const onIce = this.onGround && under === 'i' && this.form !== 'polarbear' && this.form !== 'snowleopard';   // claws
     const arc = arcOf(this.form);
     let maxSpeed = a.speed * 0.92 * (this.speedTime > 0 ? 1.45 : 1) * (Stick.tilt || 1);
     if (GALLOP[this.form]) {
@@ -551,7 +551,7 @@ class Player {
           this.vy = -300;
         }
       }
-      if (a.breaker && this.attackTime > 0) breakBlocks(hb);
+      if (a.breaker && (this.attackTime > 0 || this.dashTime > 0)) breakBlocks(hb);
     }
 
     /* world bounds and bottomless quicksand */

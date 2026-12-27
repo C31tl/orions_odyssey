@@ -2,12 +2,23 @@
    07  BOSSES  -  level guardians, the five Kings, and Umbra
    --------------------------------------------------------------------- */
 const KING_MOVES = {
-  rabbit:   { moves: ['leap', 'volley', 'leap', 'summon'], shot: 'carrot', title: 'He bounds, he stomps, he throws his vegetables.' },
-  lion:     { moves: ['charge', 'leap', 'charge', 'summon'], shot: 'rock', title: 'Jump his charge. Punish him while he catches his breath.' },
-  bear:     { moves: ['leap', 'rain', 'charge', 'volley'], shot: 'rock', title: 'When the ceiling shakes, keep moving.' },
-  penguin:  { moves: ['charge', 'rain', 'volley', 'summon'], shot: 'icicle', title: 'Icicles fall where you stand.' },
-  scorpion: { moves: ['volley', 'charge', 'leap', 'rain'], shot: 'sting', title: 'The sting comes in threes.' }
+  rabbit:   { moves: ['leap', 'volley', 'call', 'burrow'], shot: 'carrot', title: 'He bounds, he burrows, he throws his vegetables.' },
+  lion:     { moves: ['charge', 'roar', 'call', 'leap'], shot: 'rock', title: 'Jump his charge, jump his roar, then strike.' },
+  bear:     { moves: ['leap', 'rain', 'call', 'roar'], shot: 'rock', title: 'When the ceiling shakes, keep moving.' },
+  penguin:  { moves: ['slide', 'volley', 'call', 'leap'], shot: 'icicle', title: 'He slides from wall to wall. Jump him every time.' },
+  scorpion: { moves: ['volley', 'burrow', 'call', 'charge'], shot: 'sting', title: 'When he sinks into the sand, do not stand still.' }
 };
+
+/* a guardian fights like the animal it is: two tricks of its own, and the land's */
+const GUARD_MOVES = {
+  rabbit: ['leap', 'burrow'], bird: ['slide', 'leap'], squirrel: ['volley', 'leap'], lynx: ['leap', 'charge'],
+  cheetah: ['charge', 'slide'], lion: ['roar', 'charge'], elephant: ['charge', 'roar'], giraffe: ['roar', 'leap'],
+  wolf: ['charge', 'leap'], bear: ['rain', 'charge'], monkey: ['volley', 'leap'], gorilla: ['leap', 'roar'], hawk: ['slide', 'leap'],
+  penguin: ['slide', 'volley'], seal: ['volley', 'slide'], polarbear: ['charge', 'roar'],
+  camel: ['volley', 'charge'], scorpion: ['volley', 'burrow'], snake: ['burrow', 'charge']
+};
+const GUARD_SHOT = { squirrel: 'acorn', bear: 'rock', monkey: 'banana', penguin: 'bubble', seal: 'bubble', camel: 'spit', scorpion: 'sting' };
+const THEIR_WORD = { elephant: { roar: 'STOMP' }, giraffe: { roar: 'STOMP' }, gorilla: { roar: 'GROUND POUND' }, bird: { slide: 'SWOOP' }, hawk: { slide: 'SWOOP' }, cheetah: { slide: 'SPRINT' }, lynx: { leap: 'POUNCE' }, wolf: { leap: 'POUNCE' }, camel: { volley: 'SPIT' }, scorpion: { volley: 'STING' } };
 
 class Boss {
   constructor(kind, x, groundY, king) {
@@ -35,15 +46,15 @@ class Boss {
     this.lastSafeX = this.x;
     this.lastSafeY = this.y;
     this.shots = 0;
-    this.moves = king ? KING_MOVES[kind].moves : ['charge', 'leap'];
-    this.shot = king ? KING_MOVES[kind].shot : null;
+    this.moves = king ? KING_MOVES[kind].moves : G.biomeIndex + lv === 0 ? ['leap', 'charge', 'call'] : [...(GUARD_MOVES[kind] || ['charge', 'leap']), 'call'];
+    this.shot = king ? KING_MOVES[kind].shot : GUARD_SHOT[kind] || 'rock';
     this.name = king ? BIOMES[G.biomeIndex].kingName : guardOf(G.biomeIndex, G.levelIndex).name + ' the ' + ANIMALS[kind].name;
   }
   hittable() {
-    return this.state !== 'dazed' && this.inv <= 0;
+    return this.state !== 'dazed' && this.inv <= 0 && !this.under;
   }
   takeHit(how) {
-    this.hp -= how === 'slam' ? 3 : how === 'heavy' || how === 'dive' ? 2 : 1;      // nothing hits like an elephant from above
+    this.hp -= (this.dizzy > 0 ? 1 : 0) + (how === 'slam' ? 3 : how === 'heavy' || how === 'dive' ? 2 : 1);      // nothing hits like an elephant from above
     this.inv = 0.75;
     Sound.play('bosshit');
     shake(6);
@@ -67,23 +78,29 @@ class Boss {
     completeLevel();
   }
   nextMove() {
-    const m = this.moves[this.move++ % this.moves.length];
+    const m = this.angry ? (this.angry = false, this.king && this.kind === 'penguin' ? 'slide' : 'leap') : this.moves[this.move++ % this.moves.length];      // stung to fury, it comes straight for you
     const p = G.player;
     this.dir = p.x < this.x + this.w / 2 ? -1 : 1;
     this.state = m;
     const rage = this.hp < this.maxHp / 2;
     switch (m) {
       case 'charge':
-        this.timer = 1.9;
+        this.timer = 3.2;
         this.wind = 0.6;
         Sound.play('warn');
         break;
       case 'leap':
-        this.vy = -430;
-        this.vx = clamp((p.x - this.x) * 1.05, -210, 210);
-        this.timer = 3;
-        this.onGround = false;
-        Sound.play('jump');
+        this.wind = rage ? .34 : .46;                        // it crouches and marks the spot; nothing you do now calls it off
+        this.aimX = p.x; this.timer = 3; this.hops = 0;
+        break;
+      case 'burrow':
+        this.bur = { at: 'dig', t: 0 }; this.timer = 9; Sound.play('warn');
+        break;
+      case 'roar':
+        this.timer = rage ? 2.2 : 1.7; this.wind = .75; this.roars = rage ? 2 : 1; Sound.play('warn');
+        break;
+      case 'slide':
+        this.timer = 4; this.wind = .6; this.bounces = rage ? 3 : 2; Sound.play('warn');
         break;
       case 'volley':
         this.timer = 2.1;
@@ -97,16 +114,9 @@ class Boss {
         Sound.play('warn');
         shake(5);
         break;
-      case 'summon': {
-        this.timer = 1.4;
-        Sound.play('roar');
-        const alive = G.enemies.filter(e => !e.dead).length;
-        if (alive < 3) {
-          const kind = choice(G.biome.animals);
-          G.enemies.push(new Enemy(kind, this.x + this.w / 2, this.y + this.h));
-        }
+      case 'call':                                           // the kingdom itself fights for a moment, and the boss only watches
+        this.wind = .7; this.called = false; this.timer = 4; Sound.play('roar'); Sound.cry(this.kind, .8, .9);
         break;
-      }
     }
   }
   update(dt) {
@@ -127,21 +137,41 @@ class Boss {
         case 'charge':
           this.wind -= dt;
           this.vx = this.wind > 0 ? 0 : this.dir * (this.king ? 215 : 165) * rage;
-          if (this.timer <= 0 || (this.hitWall && this.wind <= 0)) {
-            if (this.hitWall) shake(7);
-            this.rest(1.5);
+          if (this.wind <= 0 && Math.random() < .5) burst(this.x + (this.dir > 0 ? 4 : this.w - 4), this.y + this.h - 3, '#e8d2a8', 1, 60);
+          if (this.timer <= 0 || (this.hitWall || this.atEdge) && this.wind <= 0) {
+            const spun = this.hitWall || this.atEdge; this.atEdge = false;
+            if (spun) { shake(8); Sound.play('slam'); burst(this.x + this.w / 2, this.y + this.h - 6, '#fff0c8', 18, 150); }
+            this.rest(spun ? 2.6 : 1.5); if (spun) this.dizzy = this.timer - .42;      // it ran itself dizzy: the best chance you get
           }
           break;
         case 'leap':
+          if (this.wind > 0) {
+            this.wind -= dt; this.vx = 0; if (this.wind > .14) this.aimX = p.x; this.dir = this.aimX < this.x + this.w / 2 ? -1 : 1;
+            if (this.wind > 0) break;
+            this.vy = this.hops ? -350 : -430; this.vx = clamp((this.aimX - this.x) * (this.hops ? 1.25 : 1.05), -210, 210); this.timer = 3; this.onGround = false; Sound.play('jump'); break;
+          }
           if (this.onGround && this.timer < 2.8) {
             Sound.play('slam');
             shake(10);
             if (this.king) {
               G.shots.push(new Shot('dark', this.x, this.y + this.h - 6, -140, 0, false));
               G.shots.push(new Shot('dark', this.x + this.w, this.y + this.h - 6, 140, 0, false));
+              if (this.kind === 'rabbit' && rage > 1 && ++this.hops < 3) { this.wind = .24; this.timer = 3; this.aimX = p.x; break; }      // three bounds in a row once he is angry
             }
             this.rest(1.4);
           }
+          break;
+        case 'burrow': this.tunnel(p, rage, dt); break;
+        case 'roar':
+          this.vx = 0; this.wind -= dt;
+          if (this.wind <= 0 && this.roars > 0) { this.roars--; this.wind = .6; (this.waves = this.waves || []).push({ x: this.x + this.w / 2, r: this.w * .4 }); Sound.play('roar'); Sound.cry(this.kind, .6, 1.2); shake(9); }
+          if (this.timer <= 0) this.rest(1.5);
+          break;
+        case 'slide':
+          this.wind -= dt; if (this.wind > 0) { this.vx = 0; break; }
+          this.vx = this.dir * 235 * rage;
+          if (this.hitWall || this.atEdge) { this.atEdge = false; shake(8); Sound.play('slam'); if (--this.bounces < 0) { this.rest(1.9); break; } this.dir = -this.dir; this.vx = this.dir * 235 * rage; burst(this.x + this.w / 2, this.y + this.h - 6, '#dff4ff', 16, 140); }
+          if (this.timer <= 0) this.rest(1.9);
           break;
         case 'volley':
           this.vx = 0;
@@ -164,17 +194,19 @@ class Boss {
             this.shots--;
             this.fire = 0.3;
             const kind = this.shot === 'icicle' ? 'icicle' : 'rock';
-            const x = this.shots % 2 ? p.x + 5 : rand(30, G.level.w * T - 30);
+            const x = this.shots % 2 ? p.x + 5 : clamp(p.x + rand(-170, 170), (G.level.w - 30) * T, (G.level.w - 3) * T);
             G.shots.push(new Shot(kind, x, G.cam.y + 2, 0, 30, false));
           }
           if (this.timer <= 0) this.rest(1.3);
           break;
-        case 'summon':
-          this.vx = 0;
-          if (this.timer <= 0) this.rest(1);
+        case 'call':
+          this.vx = 0; this.wind -= dt;
+          if (this.wind <= 0 && !this.called) { this.called = true; BH = { list: kingdomAttack(G.biomeIndex, this, p), wait: 0, boss: this }; }
+          if (this.called && !BH.list.length || this.timer <= 0) this.rest(1.7);
           break;
       }
     }
+    this.tickWaves(p, dt);
     this.vy = Math.min(this.vy + GRAV * dt, 600);
     const vx = this.vx;
     const wasGrounded = this.onGround;
@@ -213,7 +245,24 @@ class Boss {
       this.rest(0.8);
     }
   }
+  /* down into the ground, along under your feet, and up again: the soil shows where he is */
+  tunnel(p, rage, dt) {
+    const b = this.bur; b.t += dt; const cx = this.x + this.w / 2;
+    if (b.at === 'dig') { this.vx = 0; if (Math.random() < .6) earthBurst(cx + rand(-14, 14), this.y + this.h, 3, 90); if (b.t > .6) { b.at = 'run'; b.t = 0; this.under = true; Sound.play('thump'); shake(5); } return; }
+    if (b.at === 'run') { this.vx = clamp((p.x + p.w / 2 - cx) * 4, -165 * rage, 165 * rage); if (Math.random() < .4) earthBurst(cx, this.y + this.h, 2, 60); if (b.t > 1.5) { b.at = 'mark'; b.t = 0; this.vx = 0; Sound.play('warn'); } return; }
+    this.vx = 0; if (Math.random() < .7) earthBurst(cx + rand(-16, 16), this.y + this.h, 3, 110);
+    if (b.t < .55 / (rage > 1 ? 1.15 : 1)) return;
+    this.bur = null; this.under = false; this.state = 'leap'; this.wind = 0; this.hops = 3; this.timer = 3; this.vy = -400; this.onGround = false; Sound.play('slam'); shake(10); earthBurst(cx, this.y + this.h, 40, 200);
+    for (const d of [-1, 1]) G.shots.push(new Shot(this.shot === 'icicle' ? 'rock' : this.shot, cx + d * 14, this.y + 6, d * 95, -230, false));
+  }
+  /* a roar you can see run along the ground: jump it */
+  tickWaves(p, dt) {
+    if (!this.waves) return; const floor = SURFACE * T;
+    for (const w of this.waves) { w.r += 205 * dt; const d = Math.abs(p.x + p.w / 2 - w.x); if (Math.abs(d - w.r) < 9 && p.y + p.h > floor - 13 && p.y < floor && !p.oops) p.hurt(w.x); }
+    this.waves = this.state === 'dazed' ? [] : this.waves.filter(w => w.r < 330);
+  }
   rest(time) {
+    this.bur = null; this.under = false;
     this.state = 'idle';
     this.timer = time * (Save.settings.easy ? 1.4 : isHard() ? 0.8 : 1);
     this.vx = 0;
@@ -397,11 +446,12 @@ class Umbra {
 
 function Boss_rest__bossOpenings(previous, time) {
   previous.call(this, time);
-  this.open = Save.settings.easy ? 1.4 : isHard() ? .75 : 1;
+  if (time > 1) this.timer = Math.max(time, 1.7) + (Save.settings.easy ? .4 : isHard() ? -.4 : 0);      // a real pause after every attack: this is when you strike
+  this.open = Math.max(.75, this.timer - .42);
 }
 
 function Boss_update__bossOpenings(previous, dt) {
-  this.open = (this.open || 0) - dt;
+  this.open = (this.open || 0) - dt; this.dizzy = Math.max(0, (this.dizzy || 0) - dt);
   previous.call(this, dt);
 }
 
@@ -414,7 +464,6 @@ function Boss_draw__bossOpenings(previous) {
   if (this.gone || this.state === 'dazed' || !(this.open > 0) || !G.player.form || ANIMALS[G.player.form].attack !== 'dive' && !'owl elephant'.includes(G.player.form)) return;
   const cx = this.x + this.w / 2, y = this.y - 8;
   for (let i = 0; i < 4; i++) { const a = G.time * 5 + i * TAU / 4; fourPoint(cx + Math.cos(a) * this.w * .45, y + Math.sin(a) * 4, 3.5, '#ffe45c'); }
-  text('TIRED!', cx, y - 14, 8, '#ffe45c', 'center');
 }
 
 function Umbra_draw__bossOpenings(previous) {
@@ -453,18 +502,30 @@ function deflect(boss, p) {
 }
 
 /* every guardian and King arena keeps a fighter Orion can borrow */
-const FIGHTERS = [['squirrel', 'lynx', 'rabbit'], ['elephant', 'giraffe', 'lion'], ['gorilla', 'bear', 'monkey'], ['polarbear', 'seal', 'penguin'], ['snake', 'scorpion', 'camel']];
+const FIGHTERS = [['squirrel', 'lynx', 'bird', 'rabbit'], ['elephant', 'giraffe', 'cheetah', 'lion'], ['gorilla', 'monkey', 'wolf', 'hawk', 'bear'], ['polarbear', 'seal', 'penguin'], ['snake', 'camel', 'scorpion']];
 
 function loadStage__fighterState(previous, s, form, hp) {
   previous(s, form, hp);
   if (!G.boss || G.boss.umbra || G.tutorial) return;
   const list = FIGHTERS[G.biomeIndex].filter(k => k !== G.boss.kind);
-  const kind = list[G.levelIndex % list.length];
   const x = (G.level.w - 32 + 2) * T;
-  G.shrines.push(new Shrine(kind, x, SURFACE * T));
+  G.enemies = G.enemies.filter(e => e.x < (G.level.w - 40) * T);      // nobody else in the arena: the fight is between the two of you
+  const den = (k0, X) => { const d = new Shrine(list[k0 % list.length], X, SURFACE * T); d.pool = list; d.turn = k0 % list.length; d.king = G.boss.king; if (d.enemy) d.enemy.calm = true; G.shrines.push(d); };
+  den(G.boss.king ? 0 : G.levelIndex, x);                // one calm animal at a time, a different one each time
 }
 
 /* ---------- 6. every kingdom's guardian fights its own way ---------- */
+/* what it is doing right now, and what to do about it: shown under its health bar */
+const CALL_TIPS = ['Jump the rolling seeds', 'Jump the dust devil', 'Keep walking', 'Step out from under them', 'Keep moving, then stop'];
+const MOVE_TIPS = { charge: ['CHARGE', 'Jump over'], leap: ['LEAP', 'Get out of the ring'], volley: ['THROW', 'Dodge, one at a time'], rain: ['ROCKFALL', 'Stay out from under it'], burrow: ['BURROW', 'Get out of the ring'], roar: ['ROAR', 'Jump the wave'], slide: ['SLIDE', 'Jump over'] };
+function bossSays(b) {
+  if (b.umbra || b.gone || b.state === 'dazed') return null;
+  if (b.state === 'call') return [KINGDOM[G.biomeIndex].name, CALL_TIPS[G.biomeIndex], '#ff9a6a'];
+  if (MOVE_TIPS[b.state]) return [(THEIR_WORD[b.kind] || {})[b.state] || MOVE_TIPS[b.state][0], MOVE_TIPS[b.state][1], '#ff9a6a'];
+  if (b.dizzy > 0) return ['DIZZY', 'Extra damage now!', '#ffe45c'];
+  return b.open > 0 ? ['TIRED', 'Hit now!', '#9dff8a'] : null;
+}
+
 const KINGDOM = [
   { name: 'SEED STORM', col: '#c98f4a' }, { name: 'DUST DEVIL', col: '#e8c57a' }, { name: 'ROOT SNARE', col: '#7ac45a' },
   { name: 'ICEFALL', col: '#bfe9ff' }, { name: 'SAND SPOUTS', col: '#e8a84a' }
@@ -474,8 +535,8 @@ let BH = { list: [], wait: 3.5, boss: null };
 
 function kingdomAttack(b, boss, p) {
   const x0 = (G.level.w - 30) * T, x1 = (G.level.w - 2) * T, floor = SURFACE * T, L = [];
-  if (b === 0) { const d = boss.x > p.x ? -1 : 1; for (let i = 0; i < 3; i++) L.push({ t: 'seed', x: boss.x + boss.w / 2 - d * i * 56, y: floor - 7, vx: d * 92, wait: .6, life: 5 }); }
-  if (b === 1) { const d = p.x > (x0 + x1) / 2 ? 1 : -1; L.push({ t: 'devil', x: d > 0 ? x0 : x1, y: floor, vx: d * 85, wait: .9, life: (x1 - x0) / 85 }); }
+  if (b === 0) { const d = boss.x > p.x ? -1 : 1; for (let i = 0; i < 3; i++) L.push({ t: 'seed', x: boss.x + boss.w / 2 - d * i * 62, y: floor - 7, vx: d * 112, wait: .4, life: 3.6 }); }
+  if (b === 1) { const d = p.x > (x0 + x1) / 2 ? 1 : -1; L.push({ t: 'devil', x: d > 0 ? x0 : x1, y: floor, vx: d * 125, wait: .5, life: (x1 - x0) / 125 }); }
   if (b === 2) for (let i = 0; i < 3; i++) L.push({ t: 'root', x: null, y: floor, wait: .2 + i * .85, mark: .7, life: .55 });
   if (b === 3) for (let i = 0; i < 6; i++) L.push({ t: 'ice', x: clamp(p.x + (i - 2.5) * 46 + rand(-10, 10), x0, x1), y: floor - 170, vy: 0, wait: .7 + (i % 3) * .28, life: 3 });
   if (b === 4) { const d = boss.x > p.x ? -1 : 1, from = p.x + p.w / 2 - d * 4 * 52; for (let i = 0; i < 9; i++) L.push({ t: 'spout', x: clamp(from + d * i * 52, x0, x1), y: floor, wait: .7 + i * .22, life: .45 }); }
@@ -487,12 +548,6 @@ function updatePlay__kingdomGuardians(previous, dt) {
   const boss = G.boss, p = G.player;
   if (G.screen !== 'play' || G.cine || G.paused || G.tutorial || G.umbraFight || !boss || boss.gone || boss.state === 'dazed' || p.x < (G.level.w - 30) * T) { BH.list = []; BH.wait = 3; return; }
   if (BH.boss !== boss) BH = { list: [], wait: 3, boss };
-  const b = G.biomeIndex, slow = Save.settings.easy ? 1.4 : isHard() ? .8 : 1;
-  if (!BH.list.length && (BH.wait -= dt) <= 0) {
-    BH.list = kingdomAttack(b, boss, p);
-    BH.wait = (boss.king ? 3.4 : 5) * slow * (boss.hp < boss.maxHp / 2 ? .75 : 1);
-    floatText(boss.x + boss.w / 2, boss.y - 30, KINGDOM[b].name + '!', KINGDOM[b].col); Sound.play('warn');
-  }
   for (const h of BH.list) {
     if (h.wait > 0) { h.wait -= dt; if (h.t === 'root' && h.x === null && h.wait <= h.mark) h.x = p.x + p.w / 2; continue; }
     h.life -= dt;

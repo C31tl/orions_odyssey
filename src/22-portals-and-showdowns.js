@@ -196,7 +196,7 @@ function updatePlay__showdown(previous, dt) {
   if (!S.rage && S.seen && !S.card && boss.hp > 0 && boss.hp <= boss.maxHp / 2) {
     S.rage = true; S.ring = 0;
     boss.inv = Math.max(boss.inv, 1.2);
-    boss.rest(1.1);
+    if (boss.state === 'idle') { boss.rest(.7); boss.angry = boss.king; }      // whatever it had begun, it finishes
     G.shots = G.shots.filter(s => s.friendly);
     Sound.cry(boss.kind, .55, 1.3); Sound.play('slam'); shake(14);
     burst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ff5c74', 50, 210);
@@ -243,6 +243,7 @@ function Boss_possess__showdown(previous) {
 
 function Boss_draw__showdown(previous) {
   const S = SD && SD.boss === this ? SD : null;
+  if (this.under && !this.gone) { drawBossMound(this); return; }
   if (!S || this.gone) { previous.call(this); return; }
   const cx = this.x + this.w / 2, by = this.y + this.h + 2, mid = this.y + this.h / 2;
   if (S.rage && this.state !== 'dazed' && !S.free) {           // a burning aura once enraged
@@ -260,14 +261,16 @@ function Boss_draw__showdown(previous) {
     softGlow(cx, mid, this.w * (1 + k), '#fff59a', .8 * (1 - k * .4));
     for (let i = 0; i < 8; i++) { const a = S.free.t * 4 + i * TAU / 8; fourPoint(cx + Math.cos(a) * this.w * (1.1 - k * .5), mid + Math.sin(a) * this.h * (.9 - k * .4), 4, '#fff'); }
   }
-  const squash = S.flash > 0 ? S.flash / .22 : 0, jolt = S.quake > 0 ? Math.sin(S.quake * 90) * S.quake * 10 : 0;
+  const crouch = this.state === 'leap' && this.wind > 0 ? clamp(1 - this.wind / .46, .3, 1) : this.state === 'burrow' && this.bur ? clamp(this.bur.t / .6, 0, 1) * 3.4 : 0;
+  const squash = (S.flash > 0 ? S.flash / .22 : 0) + crouch, jolt = S.quake > 0 ? Math.sin(S.quake * 90) * S.quake * 10 : 0;
   ctx.save();
-  ctx.translate(cx + jolt, by); ctx.scale(1 + squash * .16, 1 - squash * .13); ctx.translate(-cx, -by);
+  if (this.state === 'burrow') { ctx.beginPath(); ctx.rect(cx - 90, by - 160, 180, 160); ctx.clip(); }
+  ctx.translate(cx + jolt, by + (this.state === 'burrow' && this.bur ? this.h * easeOut(clamp(this.bur.t / .6, 0, 1)) : 0)); ctx.scale(1 + Math.min(squash, 1.2) * .16, 1 - Math.min(squash, 1.4) * .13); ctx.translate(-cx, -by);
   previous.call(this);
   ctx.restore();
-  if (squash > 0) {
-    softGlow(cx, mid, this.w * .9, '#ffffff', squash * .9);
-    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4, r = this.w * (.45 + (1 - squash) * .5); fourPoint(cx + Math.cos(a) * r, mid + Math.sin(a) * r * .8, 2 + squash * 4, '#fff'); }
+  if (S.flash > 0) {
+    const lit = S.flash / .22; softGlow(cx, mid, this.w * .9, '#ffffff', lit * .9);
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .4, r = this.w * (.45 + (1 - lit) * .5); fourPoint(cx + Math.cos(a) * r, mid + Math.sin(a) * r * .8, 2 + lit * 4, '#fff'); }
   }
 }
 
@@ -276,13 +279,22 @@ function drawTelegraphs(boss) {
   const floor = SURFACE * T, t = G.time, cx = boss.x + boss.w / 2, mouth = boss.y + 10;
   const blink = Math.floor(t * 12) % 2 ? '#ff5c74' : '#fff59a';
   const bang = () => { disc(ctx, cx, boss.y - 26, 6, 7, '#2b0a18'); text('!', cx, boss.y - 31, 10, blink, 'center'); };
-  if (boss.state === 'charge' && boss.wind > 0) {
+  if ((boss.state === 'charge' || boss.state === 'slide') && boss.wind > 0) {
     for (let i = 0; i < 7; i++) {
       const x = cx + boss.dir * (boss.w * .6 + i * 22 + (t * 90) % 22);
       poly(ctx, [[x - boss.dir * 5, floor - 9], [x + boss.dir * 3, floor - 5], [x - boss.dir * 5, floor - 1], [x - boss.dir * 2, floor - 5]], 'rgba(255,92,116,' + (.9 - i * .1) + ')');
     }
     bang();
   }
+  if (boss.state === 'leap' && boss.wind > 0) {              // the crouch: a ring closes on where it will come down
+    const lx = clamp(boss.aimX + 5, boss.w / 2, G.level.w * T - boss.w / 2), k = clamp(boss.wind / .46, 0, 1), r = boss.w * (.55 + k * .5);
+    disc(ctx, lx, floor - 1, boss.w * .5, 4, 'rgba(20,4,16,.4)'); ctx.strokeStyle = blink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(lx, floor - 1, r, 6, 0, 0, TAU); ctx.stroke(); bang();
+  }
+  if (boss.state === 'roar' && boss.wind > 0 && boss.roars > 0) { for (let i = 0; i < 3; i++) { const k = 1 - ((t * 1.8 + i / 3) % 1); ctx.strokeStyle = 'rgba(255,200,120,' + (1 - k) * .8 + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + boss.dir * boss.w * .3, mouth + 6, 6 + k * 34, 0, TAU); ctx.stroke(); } bang(); }
+  for (const s of G.shots) if (!s.friendly && s.vy > 0 && (s.kind === 'rock' || s.kind === 'icicle') && boss.state === 'rain') { const k = clamp(1 - (floor - s.y) / 200, .25, 1); ctx.strokeStyle = 'rgba(255,92,116,' + k + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(s.x + s.w / 2, floor - 1, 13 - k * 5, 3, 0, 0, TAU); ctx.stroke(); }      // where each one will land
+  if (boss.dizzy > 0) for (let i = 0; i < 5; i++) { const a = t * 4.4 + i * TAU / 5; drawStar(cx + Math.cos(a) * boss.w * .5, boss.y - 7 + Math.sin(a) * 5, Math.sin(a) > 0 ? 4 : 3, a); }
+  for (const w of boss.waves || []) drawRoarWave(w, floor, t);
+  if (boss.under) return;
   if (boss.state === 'leap' && !boss.onGround) {
     const h = floor - (boss.y + boss.h), root = boss.vy * boss.vy + 2 * GRAV * Math.max(0, h);
     const air = (-boss.vy + Math.sqrt(root)) / GRAV;
@@ -295,8 +307,8 @@ function drawTelegraphs(boss) {
     softGlow(cx, mouth, 6 + k * 10, '#ff8a3b', .9);
     for (let i = 2; i < 9; i++) { ctx.fillStyle = 'rgba(255,230,140,' + (.8 - i * .08) + ')'; ctx.fillRect(cx + Math.cos(a) * i * 11, mouth + Math.sin(a) * i * 11, 2, 2); }
   }
-  if (boss.state === 'summon') {
-    ctx.strokeStyle = '#e58bff'; ctx.lineWidth = 1.5;
+  if (boss.state === 'call') {
+    ctx.strokeStyle = KINGDOM[G.biomeIndex].col; ctx.lineWidth = 1.5;
     for (let i = 0; i < 2; i++) { const k = (t * 1.6 + i / 2) % 1; ctx.beginPath(); ctx.ellipse(cx, floor - 2, 10 + k * 46, 3 + k * 9, 0, 0, TAU); ctx.stroke(); }
   }
   if (boss.state === 'idle' && boss.timer < .42 && !(SD && SD.card)) bang();
@@ -350,6 +362,10 @@ function drawBossBar(boss) {
   ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x, by + 13, w * fill, 2);
   ctx.fillStyle = 'rgba(14,6,28,.9)';
   for (let i = 1; i < boss.maxHp; i++) ctx.fillRect(x + w * i / boss.maxHp - .5, by + 13, 1, 8);
+  const say = !S.card && !G.cine && bossSays(boss); if (!say) return;
+  const a = wide(say[0], 9), c = wide(say[1], 8), tw = a + c + 22, tx = Math.round(W / 2 - tw / 2), hit = say[0] === 'TIRED' || say[0] === 'DIZZY';
+  ctx.fillStyle = hit ? 'rgba(20,70,34,.92)' : 'rgba(70,18,24,.92)'; ctx.fillRect(tx, by + 30, tw, 15); ctx.fillStyle = say[2]; ctx.fillRect(tx, by + 44, tw, 1.5);
+  text(say[0], tx + 7, by + 32, 9, say[2]); text(say[1], tx + 14 + a, by + 33, 8, '#fff');
 }
 
 function drawHUD__showdown(previous, ...args) {
@@ -357,7 +373,7 @@ function drawHUD__showdown(previous, ...args) {
   const S = SD, boss = G.boss;
   if (!S || S.boss !== boss || !boss || G.paused || G.cine) return;
   if (S.ring < .25) { ctx.fillStyle = 'rgba(255,60,90,' + (.35 * (1 - S.ring / .25)) + ')'; ctx.fillRect(-OX, -OY, VW, VH); }
-  if (S.ring < 1.4 && !boss.gone) text('ENRAGED!', W / 2, 68, 18, '#ff5c74', 'center');
+  if (S.ring < 1.4 && !boss.gone) text('ENRAGED!', W / 2, 84, 18, '#ff5c74', 'center');
   if (S.down !== null) {
     if (S.down < .2) { ctx.fillStyle = 'rgba(255,255,255,' + (.8 * (1 - S.down / .2)) + ')'; ctx.fillRect(-OX, -OY, VW, VH); }
     if (S.down < 1.6 && !boss.umbra) showBand(S.down, 1.6, boss.king ? 'KING SUBDUED' : 'GUARDIAN DOWN', 'Hurry, break the shadow\u2019s hold!', '#fff59a');

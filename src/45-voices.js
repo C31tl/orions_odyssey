@@ -48,6 +48,11 @@ const CRIES = {
   hyena:     s => [0, .12, .23, .33, .42, .5].forEach((a, i) => s.say([520 + i * 46, 860 + i * 40, 560], .1, 'sawtooth', .12, a, { throat: [1200, 2400, 1200] })),
   elephant:  s => { s.say([330, 620, 760, 700, 420], .85, 'sawtooth', .13, 0, { shake: 38, depth: .06, throat: [900, 3000, 1300] }); s.say([334, 628, 770, 706, 424], .85, 'square', .05, 0, { shake: 38, depth: .06 }); s.air('bandpass', 1300, 2600, .6, .09, .05); },
   giraffe:   s => { s.say([112, 128, 104], .7, 'triangle', .24, 0, { attack: .12 }); s.air('lowpass', 900, 400, .45, .12, .1); },
+  stag:      s => { s.say([230, 420, 460, 300], .9, 'sawtooth', .16, 0, { shake: 9, depth: .05, attack: .08, throat: [600, 1700, 800] }); s.air('bandpass', 900, 500, .5, .12, .1); },
+  rhino:     s => { s.air('lowpass', 700, 260, .35, .4, 0); s.say([92, 120, 80], .6, 'sawtooth', .24, .2, { shake: 20, depth: .2, throat: [260, 700, 300] }); },
+  panther:   s => { s.say([210, 330, 170, 96], .8, 'sawtooth', .18, 0, { shake: 30, depth: .2, throat: [420, 1500, 420] }); s.air('highpass', 2600, 4200, .35, .1, .3); },
+  snowleopard: s => { s.say([360, 560, 420, 230], .6, 'sawtooth', .13, 0, { shake: 15, throat: [800, 2100, 800] }); s.air('highpass', 3000, 5600, .4, .1, .2); },
+  crocodile: s => { s.say([70, 88, 60], .9, 'sawtooth', .25, 0, { shake: 32, depth: .3, throat: [220, 520, 240] }); s.air('lowpass', 500, 200, .8, .3, 0); },
   rabbit:    s => { [0, .11].forEach(a => s.say([1250, 1700, 1300], .08, 'triangle', .13, a)); s.say([150, 70], .1, 'sine', .3, .26); s.say([150, 70], .1, 'sine', .3, .38); },
   squirrel:  s => [0, .07, .14, .24, .31].forEach((a, i) => s.say([1500 - i * 60, 2300, 1400], .05, 'triangle', .13, a)),
   bird:      s => [[0, 2100, 2900], [.12, 2500, 3300], [.24, 2900, 2300], [.4, 2300, 3500]].forEach(([a, p, q]) => s.say([p, q, p], .1, 'sine', .15, a)),
@@ -82,7 +87,7 @@ function treadOn(p) {
   if (place && !PLACES[place.kind].sky) return ['barn', 'wreck'].includes(place.kind) ? 'wood' : ['burrow', 'hollow'].includes(place.kind) ? 'grass' : place.kind === 'icecave' ? 'ice' : 'stone';
   if (G.biome.cave === 'tomb') return 'stone'; return { grass: 'grass', savanna: 'sand', forest: 'grass', ice: 'snow', desert: 'sand' }[G.biome.key] || 'grass';
 }
-const HEFT = { elephant: 2.2, gorilla: 1.7, bear: 1.7, polarbear: 1.8, lion: 1.3, giraffe: 1.4, camel: 1.4 };
+const HEFT = { rhino: 2.1, crocodile: 1.6, elephant: 2.2, gorilla: 1.7, bear: 1.7, polarbear: 1.8, lion: 1.3, giraffe: 1.4, camel: 1.4 };
 
 /* ---------- the air of a place: a bed of noise, and now and then something alive in it ---------- */
 const AIRS = {
