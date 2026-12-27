@@ -1059,7 +1059,7 @@ function paintBackground(b, camX, camY, t, pad) {
   drawBirds(key, camX, t);
   drawLayer(Scenery.layers[1]);
   if (air) hazeBand(air, 160, 232, .30 * (1 - dk * .8));
-  if (key === 'grass') drawWindmill(((520 - slide - camX * DEPTH[1]) % 760 + 760) % 760 - 80, 178 + sceneLift(camY) * DEPTH[1], t);
+  if (key === 'grass' && !(FILMING && !FILMING.mill)) drawWindmill(((520 - slide - camX * DEPTH[1]) % 760 + 760) % 760 - 80, 178 + sceneLift(camY) * DEPTH[1], t);
   if (key === 'forest') {
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 5; i++) {
@@ -1095,12 +1095,12 @@ function farBird(x, y, s, t, seed, color, dir = 1) {
   }
   ctx.restore();
 }
-/* a loose skein: each keeps its own time and drifts about its place */
-const SKEIN = [[0, 0, 1], [-15, 7, .92], [-17, -8, .9], [-33, 13, .84], [-31, -17, .86], [-52, 21, .78], [-74, -9, .7]];
+/* a skein in a V: every bird sits just off the wingtip of the one ahead, and the beat runs back down each arm */
+const SKEIN = [[0, 0, 0], ...[1, 2, 3, 4].flatMap(k => [[-13 * k, -6.2 * k, k], [-13 * k, 6.2 * k, k]]).filter(q => q[2] < 4 || q[1] > 0)];
 function drawBirds(key, camX, t) {
-  if (key !== 'grass' && key !== 'savanna' && key !== 'desert') return;
-  const color = key === 'grass' ? 'rgba(52,66,104,.78)' : 'rgba(66,30,48,.74)', span = VW + 420, lead = ((t * 11 - camX * .05) % span + span) % span - 110 - OX, rise = Math.sin(lead * .009) * 12;
-  SKEIN.forEach(([dx, dy, s], i) => farBird(lead + dx + Math.sin(t * .37 + i * 2.1) * 3.4, 60 + rise + dy + Math.sin(t * .53 + i * 1.3) * 3, s * .92, t, i * 2.3 + 1, color));
+  if (key !== 'grass' && key !== 'savanna' && key !== 'desert' || FILMING && FILMING.empty) return;
+  const color = key === 'grass' ? 'rgba(52,66,104,.78)' : 'rgba(66,30,48,.74)', span = VW + 420, lead = ((t * 11 - camX * .05) % span + span) % span - 110 - OX, y0 = x => 60 + Math.sin(x * .009) * 12;
+  for (const [dx, dy, rank] of SKEIN) farBird(lead + dx + Math.sin(t * .31 - rank * .5) * .9, y0(lead + dx) + dy + Math.sin(t * .43 - rank * .6) * .9, .86, t - rank * .11, 1, color);
 }
 
 function drawWindmill(x, y, t) {

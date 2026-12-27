@@ -62,12 +62,16 @@ class Boss {
     burst(this.x + this.w / 2, this.y + 8, '#e58bff', 20, 140);
     if (this.hp <= 0) {
       this.hp = 0;
-      this.state = 'dazed';
+      this.state = 'dazed'; this.daze = 9 + (Save.upgrades.daze ? 4 : 0) + (Save.settings.easy ? 4 : 0);
       this.vx = 0;
       Sound.play('bossdown');
       floatText(this.x + this.w / 2, this.y - 20, DeviceInfo.mobile ? 'DAZED! Tap Possess' : 'DAZED! Press [E]', '#fff59a');
       G.shots = G.shots.filter(s => s.friendly);
     }
+  }
+  comeRound() {                                            // left too long, it gets up again, with a little of its strength back
+    this.hp = Math.min(this.maxHp, this.king ? 3 : 2); this.state = 'idle'; this.timer = 1.4; this.inv = .9; this.dizzy = 0; if (SD && SD.boss === this) SD.down = null;
+    Sound.play('roar'); Sound.cry(this.kind, .8, .9); shake(7); burst(this.x + this.w / 2, this.y + this.h / 2, '#a04be0', 26, 150); floatText(this.x + this.w / 2, this.y - 22, 'It got back up!', '#e58bff');
   }
   possess() {
     Sound.play('possess');
@@ -126,7 +130,8 @@ class Boss {
     const p = G.player;
     const rage = this.hp < this.maxHp / 2 ? 1.25 : 1;
     if (this.state === 'dazed') {
-      this.vx = 0;
+      this.vx = 0; if (!(SD && SD.free) && !G.dying && !p.oops) this.daze -= dt;
+      if (this.daze <= 0 && this.onGround) this.comeRound();
     } else {
       this.timer -= dt;
       switch (this.state) {
@@ -272,10 +277,11 @@ class Boss {
     if (this.gone) return;
     const cx = this.x + this.w / 2, by = this.y + this.h + 2;
     const dazed = this.state === 'dazed';
-    const wob = this.state === 'charge' && this.wind > 0 ? Math.sin(this.t * 50) * 2 : 0;
+    const stirs = dazed && this.daze < 2.6 && !(SD && SD.free);              // the shadow is taking hold again
+    const wob = this.state === 'charge' && this.wind > 0 ? Math.sin(this.t * 50) * 2 : stirs ? Math.sin(this.t * 44) * (2.6 - this.daze) : 0;
     if (this.inv > 0 && Math.floor(this.t * 18) % 2) ctx.globalAlpha = 0.5;
     const q = turnPose(this, 6);
-    leaning(cx, by, q.lean * .7, () => { inTurn(q, () => drawBeast(this.kind, cx + wob, by, q.flip, this.t, dazed ? 'free' : 'evil', Math.abs(this.vx) > 10, this.king, 1, (dazed ? .85 : 1) * q.h)); });
+    leaning(cx, by, q.lean * .7, () => { inTurn(q, () => drawBeast(this.kind, cx + wob, by, q.flip, this.t, dazed && !(stirs && Math.floor(this.t * 7) % 2) ? 'free' : 'evil', Math.abs(this.vx) > 10, this.king, 1, (dazed ? .85 : 1) * q.h)); });
     ctx.globalAlpha = 1;
     if (dazed) {
       for (let i = 0; i < 4; i++) {

@@ -1,16 +1,7 @@
 function isHard() { return difficulty() === 'hard'; }
 
 /* ---------- the truth about Umbra ---------- */
-const lyraSprite = rasterize(ORION_TOP.concat(ORION_POSES.idle),
-  Object.assign({}, ORION_COLORS, { y: '#d9ccff', r: '#5b2a86', t: '#7d6bb5', g: '#fff59a', p: '#4a3a6e', o: '#3b2a55', k: '#2b1b4a' }));
-
-function drawLyra(x, feet, scale, flip, view = 0) {
-  const d = view === 2 ? 0 : flip ? -1 : 1, u = scale;     // face on, her hair falls straight down behind her
-  ctx.fillStyle = '#bfaef0';                       // long hair falling behind
-  ctx.fillRect(x - d * 7 * u - 1.5 * u, feet - 21 * u, 3 * u, 13 * u);
-  ctx.fillRect(x - d * 5 * u - 1.5 * u, feet - 22 * u, 3 * u, 10 * u);
-  drawSprite(turned(lyraSprite, 'orion', view), x, feet, scale, flip);
-}
+function drawLyra(x, feet, scale, flip, view = 0, pose = 'idle') { drawSprite(lyraSprites[pose], x, feet, scale, flip); }      // drawn in 64-stagecraft.js
 
 /* ---------- what people did: clues in the levels, and the whole story ---------- */
 const CLUE_LINES = ['Tree stumps. Someone cut these down.', 'An old hunting net. Who set it?', 'A fence across the animals\u2019 paths...', 'An empty cage, its door bent open.', 'Harpoons, left in the ice. The ships were here.', 'Diggings. They were looking for gold.'];
@@ -55,12 +46,6 @@ function drawCheckpoints__clues(previous, t) {
   previous(t);
 }
 
-function villager(x, feet, color) {             // a plain silhouette
-  disc(ctx, x, feet - 36, 7, 7, color);
-  poly(ctx, [[x - 7, feet - 29], [x + 7, feet - 29], [x + 10, feet - 10], [x - 10, feet - 10]], color);
-  ctx.fillStyle = color; ctx.fillRect(x - 7, feet - 10, 5, 10); ctx.fillRect(x + 2, feet - 10, 5, 10);
-}
-
 /* =====================================================================
    THE STORY, TOLD FROM THE START  -  opening pages, the parley with Umbra
    and Orion's answers during the fight
@@ -74,7 +59,7 @@ STORY[6].text = 'Five kingdoms to cross. Five Kings to free. And at the end of t
 function STORY1_draw__memory(previous, t) {
   previous(t);
   ctx.save(); ctx.globalAlpha = .5 * clamp(t - 1.5, 0, 1);    // what it remembers
-  drawStump(60, 188); drawStump(96, 188); drawNet(128, 188, 54, 16); drawCage(404, 188); drawFence(428, 188, 5);
+  drawStump(60, 188); drawStump(96, 188); drawNetHeap(152, 188, 1.4); drawCage(404, 188); drawFence(428, 188, 5);
   ctx.restore();
 }
 

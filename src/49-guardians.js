@@ -98,35 +98,40 @@ function kingFilm(kind) {
 /* ---------- after it: the shadow lifts, and they tell him why ---------- */
 const DUSKS = [['#6a4a6a', '#f0a878', '#5a8a48', '#5b3c28'], ['#7a3f3a', '#f2b070', '#a88440', '#7a4a28'], ['#26384a', '#7a9a80', '#38684a', '#33261a'], ['#2f3f78', '#a8b8e0', '#dcecf8', '#5f84ac'], ['#8a4a48', '#f6c080', '#d8a860', '#94683a']];
 function pastBeat(b, g, kind, size, king, extra) {             // the memory: who they were, what was done, and what came to them afterwards
-  const small = size * .74, tall = kind === 'giraffe' || kind === 'elephant', px = 330, folk = (from, to, w) => ({ a: 1, at: [from, GROUND], to: [to, GROUND], in: w });
+  const small = size * .74, tall = kind === 'giraffe' || kind === 'elephant', px = 300, flies = ANIMALS[kind].ai === 'flyer', off = GROUND + 9;
+  const come = (from, to, sec, more) => Object.assign({ a: 1, bare: false, at: [from, GROUND], to: [to, GROUND], in: sec, flip: from > to, pose: 'idle' }, more), free = { rabbit: 'bird', bird: 'rabbit' }[kind] || 'rabbit';
+  const DUSK = DUSKS[b], pieces = { net: [['tent', 440, 0, .95]], cage: [['tent', 440, 0, .95]], fence: [[b === 0 ? 'cottage' : 'tent', 426, 0, .9]], stump: [['logs', 430, 0, 1.1], ['pine', 40, 0, .95]], fire: [['pine', 60, 2, .95], ['pine', 24, 4, .8]], crowd: b === 3 ? [['ship', 400, 4, 1.05]] : [['tent', 410, 0, .9]], alone: b === 0 ? [['oak', 420, 4, .95]] : [] }[g.past];
+  /* each of them is caught, shut in, fenced off, cut down, burnt out, passed by or left, and you see it happen */
   const what = {
-    net:   { q: { kind: 'net', a: 1, s: 7, at: [px, -50], to: [px, GROUND], in: .7, wait: .5, slide: true }, v1: folk(540, 400, 1.3), v2: folk(580, 432, 1.5) },
-    cage:  { q: { kind: 'cage', a: 1, s: 5, at: [px + 6, -50], to: [px + 6, GROUND], in: .7, wait: .6, slide: true }, v1: folk(540, 396, 1.4), v2: folk(580, 428, 1.6) },
-    fence: { q: { kind: 'fence', a: 1, s: 3, at: [292, GROUND + 40], to: [292, GROUND], in: .8, wait: .3, slide: true }, v1: folk(540, 392, 1.3), v2: folk(580, 424, 1.5) },
-    stump: { q: { kind: 'stump', a: 1, s: 5, at: [px - 30, GROUND] }, q2: { kind: 'stump', a: 1, s: 4, at: [px + 34, GROUND] }, q3: { kind: 'stump', a: 1, s: 4.4, at: [px + 92, GROUND] } },
-    fire:  { q: { kind: 'fire', a: 1, s: 3, at: [px - 12, GROUND] }, q2: { kind: 'fire', a: 1, s: 3, at: [px + 24, GROUND] }, q3: { kind: 'fire', a: 1, s: 3, at: [px + 66, GROUND] } },
-    crowd: { v1: folk(270, 356, 3.4), v2: folk(300, 392, 3.4), v3: folk(330, 428, 3.4) },
-    alone: {}
-  }[g.past];
-  return Object.assign({ set: paintedSet(...DUSKS[b], { land: b, stars: b === 3 || g.past === 'alone' }), memory: 2, flash: true, cam: { x: 240, y: 155, z: 1.12 }, camIn: .01,
-    do: Object.assign({ o: { a: 0 }, g: { a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', emote: '...' }, sm: { a: .9, s: 2, at: [112, GROUND], tween: { s: [tall ? 9 : 7, 2.6, .8] } } }, what) }, extra);
+    net:   { g: { at: [px, GROUND], cues: [[2.1, { fight: 1 }, 'hurt'], [4.2, { fight: .4, sy: .84 }]] }, v1: come(520, 420, 1.2, { cues: [[1.3, { pose: 'heave' }], [1.75, { pose: 'throw' }, 'whoosh']] }), v2: come(560, 462, 1.4, { at: [560, off], to: [462, off], cues: [[2, { pose: 'point' }]] }), nt: { a: 1, on: 'g', fly: 0, thrown: [392, 118], tween: { fly: [1, 1.35, 1.7], a: [1, .1, 1.6] } } },
+    cage:  { g: { at: [px, GROUND], cues: [[2.4, { fight: .8 }, 'hurt'], [4, { fight: 0, sy: .84 }]] }, cr: { a: 1, on: 'g', at: [px, GROUND], door: 0, tween: { door: [1, .6, 2] } }, v1: come(500, px + (tall ? 104 : 84), 1.7, { bare: true, cues: [[1.8, { pose: 'push' }], [2.6, { pose: 'idle' }, 'thump']] }), v2: come(560, px + (tall ? 152 : 138), 2, { at: [560, off], to: [px + (tall ? 152 : 138), off] }) },
+    fence: { g: { at: [214, GROUND], cues: [[2.6, { sy: .9 }]] }, q: { kind: 'fence', a: 1, s: 3, at: [px - 6, GROUND + 5] }, v1: come(500, px + 88, 1.5, { cues: [[1.6, { pose: 'work', flip: true }]] }), v2: come(560, px + 152, 1.8, { bare: true, cues: [[2.2, { pose: 'point' }]] }) },
+    stump: { g: { at: [190, GROUND], cues: [[2.4, { sy: .88 }]] }, q: { kind: 'stump', a: 1, s: 4.4, at: [px - 24, GROUND + 12] }, q2: { kind: 'stump', a: 1, s: 4, at: [px + 40, GROUND - 1] }, q3: { kind: 'stump', a: 1, s: 4.6, at: [px + 100, GROUND + 10] }, v1: { a: 1, bare: false, look: 'cutter', at: [px + 66, GROUND + 9], flip: false, pose: 'work' }, v2: come(540, px + 128, 2, {}) },
+    fire:  { g: { at: [250, GROUND], flip: true, cues: [[1.4, { flip: false }], [2.2, { flip: true, sy: .9 }]] }, q: { kind: 'fire', a: 1, s: 5, at: [px + 34, GROUND] }, q2: { kind: 'fire', a: 1, s: 6.4, at: [px + 84, GROUND + 6] }, q3: { kind: 'fire', a: 1, s: 5.4, at: [px + 140, GROUND - 1] }, x1: { kind: free, a: 1, s: 2.4, at: [px + 20, GROUND + 8], flip: true, to: [-60, GROUND + 8], in: 2.8, mode: 'free' } },
+    crowd: { g: { at: [206, GROUND] }, v1: come(b === 3 ? 470 : 60, b === 3 ? 290 : 330, 3.4, { bare: b !== 3 }), v2: come(b === 3 ? 520 : 10, b === 3 ? 346 : 276, 3.8, { bare: b !== 3, at: [b === 3 ? 520 : 10, off], to: [b === 3 ? 346 : 376, off] }), v3: come(b === 3 ? 560 : -40, b === 3 ? 396 : 424, 4, { bare: true }) },
+    alone: { g: { at: [214, GROUND], cues: [[2.6, { sy: .86 }]] }, x1: { kind, a: 1, s: small * .92, at: [282, GROUND], flip: false, to: [560, GROUND], in: 4.4, mode: 'free' }, x2: { kind, a: 1, s: small * .8, at: [330, GROUND + 7], flip: false, to: [600, GROUND + 7], in: 4.2, mode: 'free' } }
+  }[g.past], me = Object.assign({ a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', sy: 1, pose: 'idle', fight: 0 }, what.g); delete what.g; if (g.past === 'crowd' && b === 3) { me.at = [170, GROUND]; }
+  const look = paintedSet(DUSK[0], DUSK[1], DUSK[2], DUSK[3], { land: b, stars: b === 3 || g.past === 'alone', empty: true, grade: mixHex(DUSK[1], '#ffffff', .35), gradeCast: 'rgba(80,40,80,.16)', pieces });
+  return Object.assign({ set: look, memory: 2, flash: true, cam: { x: 270, y: 155, z: 1.14 }, camIn: .01,
+    do: Object.assign({ o: { a: 0 }, g: me, sm: { a: 0, eyes: true, s: 1.6, at: [me.at[0] - 78, GROUND], tween: { a: [1, 1, 2.6], s: [tall ? 5 : 3.8, 2.6, 2.6] } } }, what) }, extra);
 }
-const clearPast = { sm: { a: 0 }, q: { a: 0 }, q2: { a: 0 }, q3: { a: 0 }, v1: { a: 0 }, v2: { a: 0 }, v3: { a: 0 } };
-const pastCast = () => [A('q', 'net', 0, { a: 0 }), A('q2', 'stump', 0, { a: 0 }), A('q3', 'stump', 0, { a: 0 }), A('v1', 'villager', 0, { a: 0 }), A('v2', 'villager', 0, { a: 0 }), A('v3', 'villager', 0, { a: 0 }), A('sm', 'smoke', 0, { a: 0, s: 2 })];
+const PAST_CAST = ['q', 'q2', 'q3', 'v1', 'v2', 'v3', 'x1', 'x2', 'nt', 'cr'];
+const clearPast = Object.fromEntries(['sm', ...PAST_CAST].map(id => [id, { a: 0, tween: {} }]));
+const pastCast = () => [...['q', 'q2', 'q3'].map(id => A(id, 'stump', 0, { a: 0 })), ...['v1', 'v2', 'v3'].map(id => A(id, 'folk', 0, { a: 0, s: 2.6 })), A('x1', 'rabbit', 0, { a: 0 }), A('x2', 'rabbit', 0, { a: 0 }), A('nt', 'snare', 0, { a: 0, on: 'g', fly: 0 }), A('cr', 'crate', 0, { a: 0, on: 'g', door: 0 })];
 
 function freedFilm(b, l) {
   const king = l === 6, g = guardOf(b, l), kind = guardKind(b, l), size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
-  const lifts = { do: { g: { mode: 'free', beast: false, to: [330, GROUND], in: .6, hop: king ? 14 : 26, face: false, tween: { sy: [1, .4] } }, sm: { tween: { a: [0, .9], s: [11, .9] } }, o: { emote: '!' } }, flash: true, sfx: 'heart', shake: 5, d: 1.5 };
-  const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free' }, o: { a: 1, at: [205, GROUND], flip: false } }) });
+  const lifts = { do: { g: { mode: 'free', fight: 0, beast: false, to: [330, GROUND], in: .6, hop: king ? 14 : 26, face: false, tween: { sy: [1, .4] } }, sm: { tween: { a: [0, .9], s: [6, .9] } }, o: { emote: '!' } }, flash: true, sfx: 'heart', shake: 5, d: 1.5 };
+  const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free', sy: 1, fight: 0, pose: 'idle' }, o: { a: 1, at: [205, GROUND], flip: false, pose: 'idle' } }) });
   const beats = [
-    { cam: { x: 300, y: 158, z: 1.4 }, camIn: .01, do: { sm: { a: .9, at: [330, GROUND], s: 6 }, o: { to: [205, GROUND], in: .9 } }, sfx: 'possess', d: 1 }, lifts,
+    { cam: { x: 300, y: 158, z: 1.4 }, camIn: .01, do: { sm: { a: .9, at: [330, GROUND], s: 3.4 }, g: { fight: .5 }, o: { to: [205, GROUND], in: 1.1 } }, sfx: 'possess', d: 1.3 }, lifts,
     pastBeat(b, g, kind, size, king, { say: [g.name, king ? g.why[0] : g.why] })
   ];
-  if (king) beats.push({ say: [g.name, g.why[1]], memory: 2, cam: { x: 200, y: 160, z: 1.4 }, camIn: 2.2, do: { sm: { to: [176, GROUND], in: 1.6, slide: true, tween: { s: [10, 1.6] } }, g: { mode: 'evil' } }, sfx: 'whoosh' }, back(['Orion', g.ask]), { say: [g.name, g.bye], cam: { x: 290, y: 150, z: 1.3 }, do: { g: { emote: '\u2665' } }, sfx: 'cry:' + kind });
+  if (king) beats.push({ say: [g.name, g.why[1]], memory: 2, cam: { x: 230, y: 160, z: 1.45 }, camIn: 2.2, do: { sm: { a: 1, to: [{ net: 296, cage: 296, fence: 210, stump: 186, fire: 246, crowd: b === 3 ? 166 : 202, alone: 210 }[g.past], GROUND], in: 1.6, slide: true, tween: { s: [5, 1.6] } }, g: { fight: .5, cues: [[2, { mode: 'evil', fight: 0 }, 'possess']] } }, sfx: 'whoosh' }, back(['Orion', g.ask]), { say: [g.name, g.bye], cam: { x: 290, y: 150, z: 1.3 }, do: { g: { emote: '\u2665' } }, sfx: 'cry:' + kind });
   else { const last = back([g.name, g.bye]); last.sfx = 'cry:' + kind; beats.push(last); }
   beats.push({ d: 1.7, cam: { x: 250, y: 150, z: 1.05 }, sfx: king ? 'win' : 'jump', do: king ? { g: { sy: kind === 'bear' ? .74 : 1, emote: kind === 'bear' ? 'zzz' : '\u2665', to: [330, GROUND], in: .7, hop: kind === 'bear' ? 0 : 18, face: false }, o: { to: [205, GROUND], in: .5, wait: .3, hop: 24, emote: '!' } }
     : { g: ai === 'flyer' ? { to: [470, 20], in: 1.4, slide: true, flip: false } : ai === 'slider' ? { to: [560, GROUND], in: 1.1, slide: true, flip: false } : { to: [560, GROUND], in: 1.4, hop: ai === 'hopper' ? 46 : 0, flip: false }, o: { emote: '\u2665' } } });
-  return { set: now, voice: { name: g.name, kind, id: 'g' }, cast: [...pastCast(), A('g', kind, 330, { s: size, flip: true, mode: 'evil', sy: .86, crown: king, beast: !king }), A('o', 'orion', 120)], beats };
+  return { set: now, voice: { name: g.name, kind, id: 'g' }, cast: [...pastCast(), A('sm', 'smoke', 330, { a: 0, s: 3 }), A('g', kind, 330, { s: size, flip: true, mode: 'evil', sy: .86, crown: king, beast: !king }), A('o', 'orion', 120)], beats };
 }
 
 /* the level is won, but before the tally they get to say it */
