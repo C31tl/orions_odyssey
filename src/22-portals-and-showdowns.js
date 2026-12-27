@@ -353,9 +353,8 @@ function drawBossBar(boss) {
   drawAnimal(boss.kind, bx + 16, by + 23, boss.kind === 'giraffe' ? 1.1 : 1.5, false, G.time, boss.state === 'dazed' ? 'free' : 'evil', false, 1, 1);
   ctx.restore();
   if (boss.king) drawCrown(bx + 16, by + 4, .9, G.time);
-  text(boss.name, bx + 35, by + 1, 8, '#f3d5ff', 'left');
-  if (S.rage && boss.hp > 0) text('ENRAGED', bx + bw - 6, by + 1, 8, Math.floor(G.time * 5) % 2 ? '#ff5c74' : '#ffb3b3', 'right');
-  const x = bx + 35, w = bw - 41;
+  const x = bx + 35, w = bw - 41, mad = S.rage && boss.hp > 0;
+  text(boss.name + (mad ? '  \u2022  ENRAGED' : ''), x + w / 2, by + 1, 8, mad ? Math.floor(G.time * 5) % 2 ? '#ff5c74' : '#ffb3b3' : '#f3d5ff', 'center');
   ctx.fillStyle = '#2a0d38'; ctx.fillRect(x, by + 13, w, 8);
   if (!S.card) { ctx.fillStyle = '#ffe9a8'; ctx.fillRect(x, by + 13, w * S.chip, 8); }
   ctx.fillStyle = S.flash > 0 ? '#ffffff' : S.rage ? '#ff3b5c' : '#e0364f'; ctx.fillRect(x, by + 13, w * fill, 8);

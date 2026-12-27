@@ -535,7 +535,7 @@ class Player {
     /* attack hitbox against enemies, blocks and switches */
     const hb = this.hitbox();
     if (hb) {
-      for (const e of G.enemies) {
+      if (!this.roll) for (const e of G.enemies) {         // the crocodile picks them up instead
         if (e.hittable() && overlap(hb, e)) {
           e.takeHit('attack', Math.sign(e.x - this.x) || 1);
           if (this.diving) {

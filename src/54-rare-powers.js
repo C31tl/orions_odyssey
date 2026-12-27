@@ -23,6 +23,11 @@ function Player_update__rare(previous, dt) {
   const p = this;
   if (p.form !== 'rhino' || p.stun > 0 || p.oops || p.inWater || p.climbing) { if (p.rush) p.rush = null; }
   if (p.form !== 'crocodile' || p.stun > 0 || p.oops) p.roll = null;
+  if (p.form === 'rhino') {
+    if (p.wind === undefined) p.wind = RHINO_WIND;
+    if (p.rush) { p.wind -= dt; if (p.wind <= 0) { p.wind = 0; p.winded = true; stopRush(p, false); floatText(p.x + p.w / 2, p.y - 26, 'Out of breath!', '#ffd08a'); } }
+    else { p.wind = Math.min(RHINO_WIND, p.wind + dt * .9); if (p.winded && p.wind > RHINO_WIND * .4) p.winded = false; }
+  } else { p.wind = undefined; p.winded = false; }
   if (p.rush) rushAhead(p, dt);
   previous.call(p, dt);
   if (p.rush) rushAfter(p, dt);
@@ -31,13 +36,18 @@ function Player_update__rare(previous, dt) {
 
 /* ---------- stag: the herd comes when it is called ---------- */
 class SpiritDeer {
-  constructor(x, y, d, i) { Object.assign(this, { x, y, d, w: 30, h: 20, dx: 0, dy: 0, t: -i * .02, i, go: 0, seed: i * 1.7, spirit: true }); }
+  constructor(x, y, d, i, late = 0) { Object.assign(this, { x, y, d, w: 30, h: 20, dx: 0, dy: 0, t: -late, i, go: 0, seed: i * 1.7, spirit: true }); }
   get on() { return this.t > .1 && this.go < 470; }
   update(dt) {
-    this.t += dt; const px = this.x, py = this.y, step = 235 * dt; this.x += this.d * step; this.go += step;
+    this.t += dt; this.dx = this.dy = 0; if (this.t < 0) return;
+    const px = this.x, py = this.y, step = 235 * dt, nx = this.x + this.d * step, blocked = up => boxHitsSolid(nx + 3, this.y + 1 - up, this.w - 6, this.h - 3);
+    if (blocked(0)) breakBlocks({ x: nx, y: this.y, w: this.w, h: this.h - 2 });
+    if (!blocked(0)) { this.x = nx; this.go += step; }
+    else if ([8, 16, 24, 32, 40].some(up => !blocked(up))) this.y -= 300 * dt;      // a step: it hops up
+    else { this.go = 999; Sound.play('thump'); burst(this.x + 15, this.y + 8, '#ffe07a', 18, 130); if (G.player.riding === this) G.player.riding = null; return; }      // a wall is a wall, even for a spirit
     const tx = Math.floor((this.x + 15) / T), feet = this.y + this.h, r0 = Math.floor((feet - 44) / T); let floor = null;
     for (let ty = Math.max(1, r0); ty <= r0 + 5 && ty < ROWS; ty++) { const c = tileAt(tx, ty); if ((isSolidTile(c) || ONEWAY[c]) && !isSolidTile(tileAt(tx, ty - 1))) { floor = ty * T; break; } }
-    if (floor !== null) this.y = approach(this.y, floor - this.h, 200 * dt);      // over the hills, and straight on across the gaps
+    if (floor !== null && !blocked(0)) this.y = approach(this.y, floor - this.h, 200 * dt);      // over the hills, and straight on across the gaps
     this.dx = this.x - px; this.dy = this.y - py;
     const p = G.player, box = { x: this.x, y: this.y - 8, w: 30, h: 28 };
     if (p.riding === this) { if (!this.on) p.riding = null; else { if (!boxHitsSolid(p.x + this.dx, p.y, p.w, p.h)) p.x += this.dx; p.y = this.y - p.h - .01; } }
@@ -50,7 +60,7 @@ class SpiritDeer {
   }
   carry(p, prevBottom) { return this.on && Mover.prototype.carry.call(this, p, prevBottom); }
   draw() {
-    const a = clamp(Math.min((this.t + .02) * 6, (500 - this.go) / 60), 0, 1); if (a <= 0) return;
+    if (this.t < 0) return; const a = clamp(Math.min((this.t + .02) * 6, (500 - this.go) / 60), 0, 1); if (a <= 0) return;
     const cx = this.x + 15, hop = Math.abs(Math.sin(this.t * 9 + this.seed)) * 3;
     ctx.save(); ctx.globalAlpha *= a; softGlow(cx, this.y + 8, 24, '#ffe07a', .4);
     for (let k = 1; k < 4; k++) { ctx.fillStyle = 'rgba(255,236,150,' + (.3 - k * .07) + ')'; ctx.fillRect(Math.round(cx - this.d * (12 + k * 8)) - 4, Math.round(this.y + 5 + k * 3 % 7), 8, 1.6); }
@@ -59,13 +69,16 @@ class SpiritDeer {
 }
 function callHerd(p) {
   p.attackCool = 2.6; p.squash = .25; Sound.cry('stag', 1, 1); Sound.play('magic'); shake(5); rumble(.4, 260);
-  const herd = {}; for (let i = 0; i < 6; i++) { const m = new SpiritDeer(p.x + p.w / 2 - 13 - p.dir * (26 + i * 42), p.y + p.h - 20, p.dir, i); m.herd = herd; G.movers.push(m); }
+  const herd = {}, x0 = p.x + p.w / 2 - 15, y0 = p.y + p.h - 20; let room = 0; while (room < 240 && !boxHitsSolid(x0 + 3 - p.dir * (room + 6), y0 + 1, 24, 17)) room += 6;
+  for (let i = 0; i < 6; i++) { const want = 26 + i * 42, back = Math.min(want, room), m = new SpiritDeer(x0 - p.dir * back, y0, p.dir, i, (want - back) / 235); m.herd = herd; G.movers.push(m); }      // with a wall behind you they come one after another
   abilityFX('ring', p.x + p.w / 2, p.y + p.h - 2, 1, '#ffe07a');
 }
 
 /* ---------- rhino: the charge ends when you say so, or when a wall does ---------- */
+const RHINO_WIND = 2.2;                                    // seconds of charging in one breath
 function startRush(p) {
   if (p.inWater || p.climbing) return;
+  if (p.winded) { Sound.play('deny'); return; }
   p.rush = { t: 0, d: p.dir, fx: 0 }; p.attackCool = .18; Sound.cry('rhino', 1, 1); Sound.play('whoosh'); shake(3);
 }
 function stopRush(p, crashed) {
@@ -161,19 +174,30 @@ function drawFrozen(e) {
 }
 
 /* ---------- crocodile: seize, spin, throw ---------- */
+const biteable = e => !e.dead && !e.flung && e !== G.friend && (e.hittable() || e.state === 'dazed');
+function seize(p, e) {                                     // nothing it touches is left behind: every one ends up in its jaws
+  const r = p.roll; if (r.foes.includes(e)) return;
+  r.foes.push(e); if (e.hittable()) strike1(e, p.dir); e.toughness = 0; e.frozen = false; G.hitStop = Math.max(G.hitStop || 0, .05); Sound.play('stomp'); shake(3);
+}
 function deathRoll(p) {
-  const cx = p.x + p.w / 2, box = { x: p.dir > 0 ? cx : cx - 52, y: p.y - 10, w: 52, h: p.h + 16 };
-  const foe = G.enemies.filter(e => e.hittable() && overlap(box, e)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0] || null;
-  p.roll = { t: 0, foe, hits: 0, wet: p.inWater }; p.dashTime = p.inWater ? .7 : .52; p.attackCool = .95; Sound.cry('crocodile', .8, 1); Sound.play(foe ? 'stomp' : 'whoosh'); shake(4);
-  if (foe) { strike1(foe, p.dir); G.hitStop = .06; }
+  const cx = p.x + p.w / 2, box = { x: p.dir > 0 ? cx - 6 : cx - 54, y: p.y - 12, w: 60, h: p.h + 18 };
+  p.roll = { t: 0, foes: [] }; p.dashTime = p.inWater ? .7 : .52; p.attackCool = .95; Sound.cry('crocodile', .8, 1); Sound.play('whoosh'); shake(4);
+  for (const e of G.enemies) if (biteable(e) && overlap(box, e)) seize(p, e);
 }
 function rollTick(p, dt) {
-  const r = p.roll, f = r.foe, mouth = [p.x + p.w / 2 + p.dir * 17, p.y + p.h - 9], col = p.inWater ? '#d8f6ff' : groundLook(Math.floor((p.x + p.w / 2) / T)).top; r.t += dt;
+  const r = p.roll, mouth = [p.x + p.w / 2 + p.dir * 21, p.y + p.h - 10], col = p.inWater ? '#d8f6ff' : groundLook(Math.floor((p.x + p.w / 2) / T)).top; r.t += dt;
   if (Math.random() < dt * 40) burst(p.x + p.w / 2 - p.dir * 8, p.y + p.h - 3, col, 2, 90);
-  if (f && !f.dead) { const a = r.t * 26; f.x = mouth[0] - f.w / 2 + p.dir * 3; f.y = mouth[1] - f.h / 2 + Math.sin(a) * 8; f.vx = f.vy = 0; f.spin = a; f.daze = Math.max(f.daze, 5); if (boxHitsSolid(f.x, f.y, f.w, f.h)) { f.x = p.x; f.y = p.y + p.h - f.h - 1; } }
+  const grab = { x: p.dir > 0 ? p.x - 4 : p.x - 24, y: p.y - 12, w: p.w + 28, h: p.h + 18 };
+  if (p.dashTime > 0) for (const e of G.enemies) if (biteable(e) && overlap(grab, e)) seize(p, e);
+  r.foes = r.foes.filter(f => !f.dead);
+  r.foes.forEach((f, i) => {
+    const a = r.t * 26 + i * 1.9; f.x = mouth[0] - f.w / 2 + p.dir * (3 + i * 4); f.y = mouth[1] - f.h / 2 + Math.sin(a) * 8; f.vx = f.vy = 0; f.daze = Math.max(f.daze, 5);
+    if (boxHitsSolid(f.x, f.y, f.w, f.h)) { f.x = p.x; f.y = p.y + p.h - f.h - 1; }
+  });
   if (p.dashTime > 0) return;
-  p.roll = null;
-  if (f && !f.dead) { f.spin = 0; f.flung = { d: p.dir, t: 0 }; f.vx = p.dir * 330; f.vy = -190; f.onGround = false; Sound.play('whoosh'); burst(mouth[0], mouth[1], '#fff3b0', 10, 110); }
+  p.roll = null; if (!r.foes.length) return;
+  r.foes.forEach((f, i) => { f.flung = { d: p.dir, t: 0, v: 330 - i * 55 }; f.vx = p.dir * f.flung.v; f.vy = -190 - i * 26; f.onGround = false; });
+  Sound.play('whoosh'); burst(mouth[0], mouth[1], '#fff3b0', 10, 110);
 }
 /* the croc turns over along its own length: back, side, belly, side */
 function drawRolling(p) {
@@ -212,7 +236,7 @@ function updatePlay__rarePowers(previous, dt) {
     if (e.frozen && e.state !== 'dazed') { e.frozen = false; burst(e.x + e.w / 2, e.y + 4, '#dff4ff', 12, 90); }
     const f = e.flung; if (!f) continue; f.t += dt;
     if (e.state !== 'dazed' || e.dead || f.t > 1.2 || f.t > .1 && (e.onGround || e.hitWall)) { e.flung = null; if (!e.dead && e.state === 'dazed') { shake(3); Sound.play('thump'); burst(e.x + e.w / 2, e.y + e.h, '#f0dcb0', 10, 90); } continue; }
-    e.vx = f.d * 330; const box = { x: e.x - 5, y: e.y - 5, w: e.w + 10, h: e.h + 10 };
+    e.vx = f.d * (f.v || 330); const box = { x: e.x - 5, y: e.y - 5, w: e.w + 10, h: e.h + 10 };
     for (const o of G.enemies) if (o !== e && o.hittable() && overlap(box, o)) strike1(o, f.d);
     if (!f.boss && strikeBoss(G.player, box)) f.boss = true; breakBlocks(box);
   }

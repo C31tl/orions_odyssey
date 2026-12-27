@@ -527,8 +527,7 @@ function drawGallery() {
   if (b > 0) UI.button(124, 8, 22, 24, '<', () => switchKingdom(b - 1, -1), { color: '#3d3660' });
   if (b < 4 && biomeUnlocked(b + 1)) UI.button(334, 8, 22, 24, '>', () => switchKingdom(b + 1, 1), { color: '#3d3660' });
   panel(402, 7, 72, 22, 'rgba(20,14,38,.9)', '#f5d67b');
-  drawCoin(415, 18, t);
-  text(String(Save.coins), 466, 13, 10, '#ffe45c', 'right');
+  { const cw = wide(String(Save.coins), 10), c0 = 438 - (cw + 15) / 2; drawCoin(c0 + 5, 18, t); text(String(Save.coins), c0 + 15, 13, 10, '#ffe45c'); }
 
   if (Mouse.click && Math.abs(Mouse.x + map.cam - SPUR_END[0]) < 30 && Mouse.y > SPUR_END[1] - 40 && Mouse.y < SPUR_END[1] + 16) { Mouse.click = false; mapDetour(b); }
   if (Mouse.click) for (let l = 0; l < 7; l++) {               // tap a stop to walk there, again to go in

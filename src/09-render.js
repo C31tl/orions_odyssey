@@ -368,7 +368,7 @@ function inRect(pt, r) {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab a foe, spin, throw it',
+  stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab foes, spin, throw them',
   rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
@@ -454,9 +454,11 @@ function drawHUD() {
   panel(W / 2 - 66, 4, 132, 22, 'rgba(20,16,40,.72)');
   if (G.tutorial) text('TUTORIAL', W / 2, 10, 10, '#fff', 'center');
   else if (G.umbraFight) text('FINAL BATTLE', W / 2, 10, 10, '#e58bff', 'center');
-  else {
-    text(G.tester ? 'Practice room' : G.biome.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1), W / 2 - 58, 10, 9, '#fff');
-    if (!G.tester) relicRow(W / 2 + 21, 15, 4.6, 10, G.starMask | (Save.stars[G.biomeIndex][G.levelIndex] || 0), G.task && G.task.won || taskDone(G.biomeIndex, G.levelIndex), true);
+  else if (G.tester) text('Practice room', W / 2, 10, 10, '#fff', 'center');
+  else {                                                   // name and stars sit in the middle together
+    const name = G.biome.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1), nw = wide(name, 9), left = W / 2 - (nw + 8 + 43.7) / 2;
+    text(name, left, 10, 9, '#fff');
+    relicRow(left + nw + 8 + 4.6, 15, 4.6, 10, G.starMask | (Save.stars[G.biomeIndex][G.levelIndex] || 0), G.task && G.task.won || taskDone(G.biomeIndex, G.levelIndex), true);
   }
 
   /* pause button */

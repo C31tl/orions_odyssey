@@ -141,6 +141,7 @@ function drawMeters(p) {
   const cx = p.x + p.w / 2, a = p.form && ANIMALS[p.form], low = Math.floor(p.t * 10) % 2 ? '#ff7b7b' : '#ffd0d0';
   if (!a || p.neck) return;
   if (p.form === 'owl') { const k = p.owlLiftEnergy / OWL.energy; if (!p.onGround || k < 1) thinBar(cx, p.y - 20, 24, k, k > .3 ? '#bfe2ff' : low); }
+  else if (p.form === 'rhino' && p.wind !== undefined && p.wind < RHINO_WIND) { const k = p.wind / RHINO_WIND; thinBar(cx, p.y - 20, 24, k, p.winded ? low : k > .3 ? '#ffc861' : low); }
   else if (a.climb && p.grip < GRIP) { const k = p.grip / GRIP; thinBar(cx, p.y - 20, 20, k, k > .3 ? '#9dff8a' : low); }
   else if (a.flaps && !p.onGround && !p.inWater) for (let i = 0; i < wingBeats(p); i++) {      // one dot for each flap left
     ctx.fillStyle = i < wingBeats(p) - p.flaps ? '#fff' : 'rgba(255,255,255,.25)';

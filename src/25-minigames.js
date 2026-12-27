@@ -85,9 +85,9 @@ function prizeRow(b, y, have) {
 
 function miniHud(game, g) {
   panel(6, 6, 116, 34, 'rgba(20,14,38,.85)', '#f5d67b');
-  text(MINI.score + ' ' + game.unit, 14, 10, 12, '#ffcf4d');
+  text(MINI.score + ' ' + game.unit, 64, 10, 12, '#ffcf4d', 'center');
   const goal = game.goals.find(n => MINI.score < n);
-  text(goal ? 'Next prize at ' + goal : 'Every prize reached!', 14, 27, 7, '#fff');
+  text(goal ? 'Next prize at ' + goal : 'Every prize reached!', 64, 27, 7, '#fff', 'center');
   ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(6, 42, 116, 4);
   ctx.fillStyle = '#9dff8a'; ctx.fillRect(6, 42, 116 * clamp(MINI.score / game.goals[2], 0, 1), 4);
   ctx.fillStyle = '#fff'; for (const n of game.goals) ctx.fillRect(5 + 116 * n / game.goals[2], 41, 2, 6);
