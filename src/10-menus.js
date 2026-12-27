@@ -382,7 +382,7 @@ function drawChecklist() {
     if (!seen) text('?', x + 17, y + 13, 16, '#fff', 'center');
   });
   UI.button(74, H - 26, 82, 20, 'View Stats', viewStats, { size: 9, color: '#397e55' });
-  UI.button(162, H - 26, 82, 20, 'Deeds', () => go('deeds'), { size: 9, color: '#a0721e' });
+  UI.button(162, H - 26, 82, 20, 'Trophies', () => go('deeds'), { size: 9, color: '#a0721e' });
   const a = ANIMALS[checkSel];
   const x = 306, y = 34, w = 164;
   panel(x, y, w, 197);          // same top and bottom as the grid
@@ -638,7 +638,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.5.1';
+const GAME_VERSION = '3.6';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

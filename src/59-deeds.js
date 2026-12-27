@@ -64,28 +64,9 @@ function Player_hurt__deeds(previous, ...args) { const hp = this.hp; previous.ap
 function Boss_possess__deeds(previous) { if (!deedTrack.bled && !DevTools.invincible && !Dev.weak && !Dev.safe) deed('clean'); previous.call(this); }
 
 const deedShown = () => !arenaShot() && !G.cine && !G.phaseCard && !G.warp && !G.paused && (G.screen === 'play' || G.screen === 'complete');
-/* a small card slides in at the lower right, out of the way of everything */
-function drawDeedNews() {
-  const q = deedNews[0]; if (!q || !q.t || !deedShown()) return; const k = easeOut(clamp(Math.min(q.t * 3, (4 - q.t) * 3), 0, 1)), name = q.many ? q.many + ' deeds already done' : q.d.name, w = Math.max(wide(name, 9) + 52, 112), mid = DeviceInfo.mobile && G.screen === 'play', x = mid ? W / 2 - w / 2 : W + OX - k * (w + 6), y = mid ? H + 4 - k * 40 : G.screen === 'complete' ? 96 : H - 40;
-  panel(x, y, w, 32, 'rgba(24,18,46,.95)', '#ffd23f'); disc(ctx, x + 19, y + 26, 11, 2.4, 'rgba(0,0,0,.4)'); drawAnimal(q.d.icon, x + 19, y + 27, q.d.icon === 'owl' ? 1 : 1.3, false, G.time, 'free', true); text(name, x + 37, y + 5, 9, '#ffcf4d'); drawCoin(x + 42, y + 22, G.time); text('+' + (q.coins || q.d.coins), x + 50, y + 18, 8, '#fff');
-}
+/* the card that announces one, and the cabinet they stand in: 70-trophies.js */
 function frameDraw__deeds(previous, dt) {
   if (G.screen !== 'deeds') { const r = previous(dt); if (deedNews.length) { ctx.save(); drawDeedNews(); ctx.restore(); } return r; }
   beginFrame(); UI.begin(); drawDeeds(); if (G.fade > 0) { G.fade = Math.max(0, G.fade - dt * 2); if (pixelText) pixelate(); ctx.fillStyle = 'rgba(0,0,0,' + G.fade + ')'; fillScreen(); }
   if (Keys.pressed('back')) back(); else UI.update(); Keys.clear(); Mouse.click = false; return true;
-}
-function drawDeeds() {
-  pageBackdrop(0, .5); deedCatchUp();
-  const n = DEEDS.filter(d => deedDone(d.id)).length; text('Deeds', 12, 7, 17, '#ffcf4d'); text(n + ' / ' + DEEDS.length + ' done', W - 12, 13, 8, '#fff', 'right');
-  DEEDS.forEach((d, i) => {
-    const x = 12 + (i % 7) * 41, y = 34 + Math.floor(i / 7) * 50, done = deedDone(d.id); UI.button(x, y, 39, 47, '', () => { deedSel = i; }, { color: deedSel === i ? '#7a4fd0' : done ? '#3b3266' : '#211a38' });
-    drawAnimal(d.icon, x + 19.5, y + (d.icon === 'owl' ? 38 : 35), d.icon === 'owl' ? 1.1 : 1.4, false, G.time + i, done ? 'free' : 'shadow', deedSel === i);
-    if (done) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, 36, 44); ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 25, y + 39); ctx.lineTo(x + 28, y + 42); ctx.lineTo(x + 34, y + 35); ctx.stroke(); }
-    else if (d.count) { const [a, b] = d.count(), k = clamp(a / b, 0, 1); ctx.fillStyle = '#120c22'; ctx.fillRect(x + 6, y + 40, 27, 3); ctx.fillStyle = '#8fd6f5'; ctx.fillRect(x + 6, y + 40, 27 * k, 3); }
-  });
-  const d = DEEDS[deedSel], x = 306, w = 164, cx = x + w / 2, done = deedDone(d.id); panel(x, 34, w, 197); if (done) softGlow(cx, 92, 60, '#ffd98a', .4);
-  disc(ctx, cx, 118, 34, 5, '#1c0c38'); disc(ctx, cx, 116, 32, 4, '#4a3a78'); drawAnimal(d.icon, cx, 116, d.icon === 'owl' ? 3.2 : 4.2, false, G.time, done ? 'free' : 'shadow', done);
-  text(d.name, cx, 130, 13, '#ffcf4d', 'center'); let y = wrapText(d.how, cx, 150, w - 20, 8, '#fff', 11, 'center') + 5;
-  if (done) text('Done!', cx, y, 9, '#9dff8a', 'center'); else if (d.count) { const [a, b] = d.count(); text(a + ' / ' + b, cx, y, 9, '#8fd6f5', 'center'); }
-  drawCoin(cx - 14, 218, G.time); text((done ? '+' : '') + d.coins, cx - 4, 213, 9, done ? '#9dff8a' : '#ffe9a8'); backButton();
 }
