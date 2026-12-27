@@ -16,6 +16,11 @@ function swimPhysics(p, dt, dir, top, dives) {
   if (dives) {
     const up = Keys.is('up') || Keys.is('jump'), vd = (Keys.is('downk') ? 1 : 0) - (up ? 1 : 0), both = dir && vd ? .78 : 1;
     p.vx = approach(p.vx, dir * 145 * both, (dir ? 560 : 190) * dt);
+    const s = surfaceAt(p), rest = s === null ? -1e9 : s - p.h * .36 + Math.sin(p.t * 2.4) * 1.6;
+    if (p.y < rest + 7 && vd <= 0) {                       // at the top it floats with its back out, instead of falling in again and again
+      if (Keys.pressed('jump')) { p.vy = -345; p.springing = true; Sound.play('splash'); return; }
+      if (!(Keys.is('jump') && p.vy < -60)) { p.vy += ((rest - p.y) * 46 - p.vy * 6.5) * dt; return; }
+    }
     p.vy = approach(p.vy, vd * 140 * both + Math.sin(p.t * 2) * 7, (vd ? 560 : 210) * dt);
     return;
   }

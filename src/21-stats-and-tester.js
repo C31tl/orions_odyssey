@@ -124,6 +124,7 @@ function startTester(kind) {
   if (kind) Tester.index = Math.max(0, ANIMAL_ORDER.indexOf(kind));
   G.biomeIndex = 0; G.biome = BIOMES[0]; G.levelIndex = 0;
   G.tester = true; G.tutorial = false; G.umbraFight = false;
+  TW = { kind: null, sky: null, clock: 1e9, list: [] };      // its own daylight, whatever level you came from
   G.lives = 3; G.starMask = 0; G.coinsEarned = 0; G.hitStop = 0; G.heldHits = null; G.runTime = 0;
   G.paused = false; G.confirmLeave = false; G.taken = new Set(); G.respawnAt = null; G.respawn = false;
   loadStage(0, null, maxHealth());

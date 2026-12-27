@@ -330,7 +330,11 @@ function attackIconKind(form) {
       if (form === 'snake' || form === 'crocodile') return 'teeth';
       if (form === 'giraffe' || form === 'elephant') return 'swing';
       return 'fist';
-    case 'lunge': return 'pounce';
+    case 'lunge': case 'blink': return 'pounce';
+    case 'juggernaut': return 'dash';
+    case 'herd': return 'roar';
+    case 'frost': return 'slash';
+    case 'roll': return 'teeth';
     case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', bat: 'echo' }[form] || 'dive';
     case 'shot': return 'shot';
     case 'dash': return 'dash';
@@ -1727,10 +1731,12 @@ function animalSprite(kind, frame, mode) {
   const key = kind + frame + mode;
   if (spriteCache[key]) return spriteCache[key];
   const a = ART[kind];
-  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6' }[mode];
+  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6', spirit: '#ffffff', shade: '#b79bff' }[mode];
   let pal = a.pal.slice();
   if (mode === 'evil') pal = pal.map(c => shadeHex(c, -28));
   if (mode === 'shadow') pal = ['#2a1440', '#160822', '#4b2a70', '#7d2ea8'];
+  if (mode === 'spirit') pal = ['#ffc93a', '#a86410', '#fff3b8', '#fff8dc'];
+  if (mode === 'shade') pal = ['#4b2f96', '#2c1a63', '#7657d0', '#b79bff'];
   const colors = { a: pal[0], b: pal[1], c: pal[2], d: pal[3], k: '#14101c', w: '#ffffff', e: eye };
   const spr = rasterize(a.body.concat(a.legs[frame]), colors);
   spriteCache[key] = spr;
@@ -2060,11 +2066,11 @@ function drawLock(x, y) {
 /* Every possessable animal: stats used both as an enemy and as a form. */
 const ANIMALS = {
   goldsheep: { name: 'Golden Sheep', rare: true, biome: 0, ai: 'hopper', speed: 170, jump: 440, attack: 'melee', reach: 36, breaker: true, heavy: true, flaps: 3, glide: true, swim: true, climb: true, warm: true, ability: 'Everything: triple air jump, glide, swim, climb, smash, tuck under low gaps, golden fleece shield', z: 'Golden headbutt', lore: 'Coveted by every traveler. Most only ever hear the bell.' },
-  stag:      { name: 'Great Stag',  rare: true, biome: 0, ai: 'charger', speed: 165, jump: 480, attack: 'dash',  breaker: true, heavy: true, ability: 'Leaps like a lynx. Its antler charge breaks cracked stone', z: 'Antler charge', lore: 'The meadow goes quiet when it walks through. Even the squirrels stop counting.' },
-  rhino:     { name: 'Rhino',       rare: true, biome: 1, ai: 'charger', speed: 150, jump: 350, attack: 'dash',  breaker: true, heavy: true, ability: 'Its charge breaks cracked stone, and it lands like an elephant', z: 'Horn charge', lore: 'Has never once gone around anything.' },
-  panther:   { name: 'Black Panther', rare: true, biome: 2, ai: 'charger', speed: 172, jump: 470, attack: 'lunge', climb: true, heavy: true, ability: 'Climbs walls, leaps high and pounces hard', z: 'Shadow pounce', lore: 'If you have seen it, it decided that you could.' },
-  snowleopard: { name: 'Snow Leopard', rare: true, biome: 3, ai: 'walker', speed: 168, jump: 490, attack: 'melee', reach: 32, breaker: true, heavy: true, warm: true, ability: 'Highest leap of all. Never cold, never slips, claws break ice', z: 'Glacier claws', lore: 'Leaves one footprint, looks at you, and leaves no more.' },
-  crocodile: { name: 'Crocodile',   rare: true, biome: 4, ai: 'walker', speed: 138, jump: 355, attack: 'melee', reach: 36, breaker: true, heavy: true, sand: true, swim: true, ability: 'Swims, walks on quicksand, and its jaws break stone', z: 'Jaw snap', lore: 'Older than the pyramids and in no hurry about it.' },
+  stag:      { name: 'Great Stag',  rare: true, biome: 0, ai: 'charger', speed: 172, jump: 480, attack: 'herd', heavy: true, ability: 'Calls a herd of spirit deer that tramples foes, breaks cracked stone, and can be ridden across gaps', z: 'Call the herd', lore: 'The meadow goes quiet when it walks through. Even the squirrels stop counting.' },
+  rhino:     { name: 'Rhino',       rare: true, biome: 1, ai: 'charger', speed: 150, jump: 380, attack: 'juggernaut', breaker: true, heavy: true, ability: 'Charges and does not stop: foes, thorns, shots and cracked stone all give way', z: 'Unstoppable charge', lore: 'Has never once gone around anything.' },
+  panther:   { name: 'Black Panther', rare: true, biome: 2, ai: 'charger', speed: 178, jump: 470, attack: 'blink', climb: true, heavy: true, ability: 'Steps through shadow to the nearest foe. Every strike lets it step again, even in mid-air', z: 'Shadow step', lore: 'If you have seen it, it decided that you could.' },
+  snowleopard: { name: 'Snow Leopard', rare: true, biome: 3, ai: 'walker', speed: 172, jump: 490, attack: 'frost', breaker: true, heavy: true, warm: true, ability: 'Its breath freezes foes solid and grows a bridge of ice over gaps, water and thorns. Never cold, never slips', z: 'Frost breath', lore: 'Leaves one footprint, looks at you, and leaves no more.' },
+  crocodile: { name: 'Crocodile',   rare: true, biome: 4, ai: 'walker', speed: 145, jump: 375, attack: 'roll', breaker: true, heavy: true, sand: true, swim: true, ability: 'Grabs a foe, spins, and throws it at the others. A torpedo in water. Walks on quicksand', z: 'Death roll', lore: 'Older than the pyramids and in no hurry about it.' },
   rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'High hops. Hold Z for a short burrow under thin walls', z: 'Tap: back kick. Hold: burrow', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
   bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps. Z in air: dive', z: 'Song (dazes foes)', lore: 'Their morning song is said to keep nightmares away.' },
   squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Hold jump to float down on its tail', z: 'Throw acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
@@ -3492,6 +3498,7 @@ class Player {
     if (a.attack === 'roar' && this.attackTime > 0) {
       return { x: this.x - 84, y: this.y - 64, w: this.w + 168, h: this.h + 100 };
     }
+    if (this.rush) return { x: this.dir > 0 ? this.x : this.x - 12, y: this.y - 3, w: this.w + 12, h: this.h + 1 };
     if (this.dashTime > 0 || this.diving || this.sliding) {
       return { x: this.x - 4, y: this.y - 2, w: this.w + 8, h: this.h + 6 };
     }
@@ -3553,6 +3560,7 @@ class Player {
     if (this.sliding && under === 'i' && Keys.is('attack')) this.attackTime = Math.max(this.attackTime, .1);   // ice never slows a belly slide
     if (this.sliding) maxSpeed = 215;
     if (this.tuck) maxSpeed *= .7;
+    if (this.rush && !reeling) { dir = this.rush.d; maxSpeed = 200 + 130 * Math.min(1, this.rush.t); }
 
     /* quicksand */
     const feetTile = tileAt(midX, Math.floor((this.y + this.h - 2) / T));
@@ -3584,9 +3592,9 @@ class Player {
 
     if (this.dashTime > 0) {
       this.dashTime -= dt;
-      this.vx = this.dir * 400;
-      this.vy = 0;
-      if (Math.random() < 0.7) burst(this.x, this.y + this.h / 2, '#ffe45c', 1, 40);
+      this.vx = this.dir * (this.roll ? this.inWater ? 330 : 250 : 400);
+      this.vy = this.roll && this.inWater ? ((Keys.is('downk') ? 1 : 0) - (Keys.is('up') ? 1 : 0)) * 230 : 0;
+      if (!this.roll && Math.random() < 0.7) burst(this.x, this.y + this.h / 2, '#ffe45c', 1, 40);
     } else if (this.diving) {
       this.vx = this.dir * 110;
       this.vy = 470;
@@ -3760,7 +3768,7 @@ class Player {
         }
       }
       if (G.boss && G.boss.hittable() && overlap(hb, G.boss)) {
-        const how = this.diving ? 'dive' : (a.heavy ? 'heavy' : 'melee');
+        const how = this.diving ? 'dive' : (isRare(this.form) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
         if ((this.diving || G.boss.umbra && G.boss.phase === 2) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
         else { G.boss.takeHit(how, this.form); if (this.diving) G.boss.open = 0; }
         if (this.diving) {
@@ -3768,7 +3776,7 @@ class Player {
           this.vy = -300;
         }
       }
-      if (a.breaker && (this.attackTime > 0 || this.dashTime > 0)) breakBlocks(hb);
+      if (a.breaker && (this.attackTime > 0 || this.dashTime > 0 || this.rush)) breakBlocks(hb);
     }
 
     /* world bounds and bottomless quicksand */
@@ -5617,7 +5625,7 @@ function inRect(pt, r) {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  stag: 'charges, breaks cracked stone', rhino: 'charges, breaks cracked stone', panther: 'leaps far at a foe', snowleopard: 'slashes wide, smashes ice', crocodile: 'bites far, breaks stone',
+  stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab a foe, spin, throw it',
   rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
@@ -5630,7 +5638,7 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  stag: ['Very high jump'], rhino: ['Every landing is a ground pound'], panther: ['Very high jump', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Highest jump of all', 'Immune to cold, never slips'], crocodile: ['Swims, walks on quicksand'],
+  stag: ['Jump onto the herd to ride it over gaps'], rhino: ['Tramples thorns   Every landing is a ground pound'], panther: ['A hit lets it step again, even in the air', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Very high jump', 'Immune to cold, never slips'], crocodile: ['In water the roll is a torpedo', 'Swims, walks on quicksand'],
   rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
@@ -7038,7 +7046,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.8';
+const GAME_VERSION = '3.9';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -7915,13 +7923,13 @@ const DAY_CYCLE = 420;   // seconds for a full day and night
 function dayPhase() { return ((Save.dayClock || 0) / DAY_CYCLE + 0.1) % 1; }
 
 function isNight() {
-  if (G.tutorial || G.umbraFight) return false;
+  if (G.tutorial || G.umbraFight || G.tester) return false;
   const c = dayPhase();
   return c > 0.8 || c < 0.03;
 }
 
 function nightAmount() {
-  if (G.tutorial || G.umbraFight) return 0;
+  if (G.tutorial || G.umbraFight || G.tester) return 0;
   const c = dayPhase();
   return c > 0.72 && c <= 0.82 ? (c - 0.72) / 0.1          // mostly daylight; night is the short part
     : c > 0.82 || c <= 0.01 ? 1
@@ -8225,6 +8233,15 @@ function submitSecret() {
   UI.reset();
 }
 
+/* everything the panel switched on goes off, and the button leaves the title page until the code is typed again */
+function removeAdmin() {
+  if (SecretAccess.infinite) { SecretAccess.infinite = false; Save.coins = SecretAccess.savedCoins; delete Save.coinsBeforeCheat; }
+  Object.assign(SecretAccess, { infiniteRelics: false, unlocked: false, sure: 0, stage: 0, biome: 0, level: 0 });
+  if (typeof DevTools !== 'undefined') { DevTools.invincible = false; if ('enabled' in DevTools) DevTools.enabled = false; }
+  try { localStorage.removeItem('orion-dev-2'); } catch (_) {}
+  writeSave(); Sound.play('release'); G.screen = 'title'; UI.reset();
+}
+
 function leaveSecret() {
   SecretAccess.code = '';
   G.screen = 'title';
@@ -8292,7 +8309,9 @@ function drawSecretMenu() {
   UI.button(245, 188, 135, 22, 'Preview Stats Page', showStats, { size: 8, color: '#2f6f86' });
   text('MINIGAMES  (test runs, nothing is saved)', W / 2, 214, 7, '#bdb3d6', 'center');
   GAMES.forEach((g, i) => UI.button(69 + i * 69, 223, 66, 18, g.name, () => startMini(i, true), { size: 7, color: '#5b2fb0' }));
-  UI.button(172, 244, 136, 18, 'Return to Title', () => { G.screen = 'title'; }, { size: 8 });
+  UI.button(100, 244, 135, 18, 'Return to Title', () => { SecretAccess.sure = 0; G.screen = 'title'; }, { size: 8 });
+  const sure = SecretAccess.sure > performance.now();
+  UI.button(245, 244, 135, 18, sure ? 'Sure? Press again' : 'Remove Admin Access', () => { if (sure) removeAdmin(); else SecretAccess.sure = performance.now() + 4000; }, { size: 8, color: '#a02c45' });
 }
 
 const _secretWriteSave = writeSave;
@@ -9389,7 +9408,7 @@ function scatter(f, n, fn) {                      // deterministic debris so eac
   for (let i = 0; i < n; i++) fn(i, hash2(i, Math.floor(f.seed)), hash2(i + 31, Math.floor(f.seed * 3)));
 }
 
-const GOUGE = { snowleopard: ['#4f8fd8', '#ffffff', 4, 6], lynx: ['#2fd6c3', '#eafffb', 3, 4.5], bear: ['#b5561c', '#ffd08a', 4, 6.5], polarbear: ['#4fa8ff', '#f4fdff', 3, 6] };
+const GOUGE = { lynx: ['#2fd6c3', '#eafffb', 3, 4.5], bear: ['#b5561c', '#ffd08a', 4, 6.5], polarbear: ['#4fa8ff', '#f4fdff', 3, 6] };
 
 const STRIKE_ART = {
   /* claws */
@@ -9408,13 +9427,6 @@ const STRIKE_ART = {
   },
   lynx(f, q) { this.claws(f, q, 'lynx'); },
   bear(f, q) { this.claws(f, q, 'bear'); },
-  snowleopard(f, q) { this.claws(f, q, 'snowleopard'); scatter(f, 8, (i, a, b) => shard(12 + q * 34 * a, (b - .5) * 40 + q * q * 20, 2.4 + b * 2, a * 6 + q * 5, '#dff2ff')); },
-  crocodile(f, q) {                               // two rows of teeth come together
-    const r = Math.max(30, f.reach), gap = 17 * (1 - easeOut(clamp(q * 3, 0, 1))) + 1; softGlow(r * .6, 0, r, '#9fd05a', .35 * (1 - q));
-    for (const d of [-1, 1]) { ctx.fillStyle = '#4a7a34'; ctx.beginPath(); ctx.ellipse(r * .55, d * (gap + 5), r * .56, 5, 0, 0, TAU); ctx.fill(); for (let i = 0; i < 6; i++) { const x = 5 + i * r * .17; poly(ctx, [[x - 2.6, d * (gap + 3)], [x + 2.6, d * (gap + 3)], [x, d * (gap - 5)]], '#fffbe8'); } }
-    if (q > .3) scatter(f, 6, (i, a, b) => shard(r * (.5 + a * .6) + q * 16 * a, (b - .5) * 30 * q, 2.6, a * 6 + q * 6, i % 2 ? '#d8b070' : '#fff'));
-  },
-  polarbear(f, q) { this.claws(f, q, 'polarbear'); },
   rabbit(f, q) {                                  // thumping back-kick: dust ring, paw prints, clover
     const k = easeOut(q);
     ctx.save(); ctx.scale(.55, 1); crescent(10 + k * 24, -1.2, 1.2, 7 * (1 - q) + 1, '#fff6d8'); crescent(5 + k * 14, -1, 1, 4, '#ffd9ec'); ctx.restore();
@@ -12283,6 +12295,7 @@ function startTester(kind) {
   if (kind) Tester.index = Math.max(0, ANIMAL_ORDER.indexOf(kind));
   G.biomeIndex = 0; G.biome = BIOMES[0]; G.levelIndex = 0;
   G.tester = true; G.tutorial = false; G.umbraFight = false;
+  TW = { kind: null, sky: null, clock: 1e9, list: [] };      // its own daylight, whatever level you came from
   G.lives = 3; G.starMask = 0; G.coinsEarned = 0; G.hitStop = 0; G.heldHits = null; G.runTime = 0;
   G.paused = false; G.confirmLeave = false; G.taken = new Set(); G.respawnAt = null; G.respawn = false;
   loadStage(0, null, maxHealth());
@@ -14255,38 +14268,42 @@ function duneLedges(v) {
 }
 GAMES[4] = {
   name: 'Serpent Feast', animal: 'snake', skin: 'serpent', time: 75, goals: [40, 120, 220], unit: 'points', pad: ['left', 'right', 'down', 'jump', 'attack'],
-  how: 'Gobble beetles and grow. Eat again within four seconds to chain up to x5. Z strikes scorpions. A chili makes you fast and unstoppable. Watch for sandworms and tumbleweeds.',
-  tips: ["Eat beetles. Eat again fast to chain up to x5.", "Z strikes scorpions. Chili makes you unstoppable.", "Watch the ! for tumbleweeds and sandworms."],
+  how: 'Chase down beetles and grow. Eat again within three seconds to chain up to x5. Leave the purple ones: they are poison. Z strikes scorpions, but never while the stinger is up, and a miss breaks your chain. A chili makes you unstoppable.',
+  tips: ["Eat again fast to chain up to x5. Purple is poison.", "Z strikes scorpions when the stinger is down. A miss breaks your chain.", "Watch the ! for tumbleweeds and sandworms."],
   keys: 'Left and Right move, Space jumps, Down drops through ledges, Z strikes', touch: 'Arrows move, Jump, Down drops, Bite strikes',
-  start(v) { const p = miniBody(v.w / 2, v.gy); return { p, trail: [], len: 4, food: [], foes: [], worm: null, chain: 0, chainT: 0, hot: 0, strike: 0, cool: 0, next: 0, goldNext: 9, chiliNext: 16, weedNext: 6, wormNext: 12, scorpNext: 1.5, n: 0, stage: -1 }; },
-  meter: g => g.hot > 0 ? { label: 'CHILI! unstoppable', value: g.hot / 6, color: '#ff5a2a', full: true } : { label: g.chain > 1 ? 'Chain x' + Math.min(5, g.chain) : 'Eat to chain', value: g.chainT / 4, color: '#ffd23f' },
+  start(v) { const p = miniBody(v.w / 2, v.gy); return { p, trail: [], len: 4, food: [], foes: [], worm: null, chain: 0, chainT: 0, hot: 0, strike: 0, cool: 0, next: 0, goldNext: 9, badNext: 5, tired: 0, landed: true, chiliNext: 20, weedNext: 6, wormNext: 12, scorpNext: 1.5, n: 0, stage: -1 }; },
+  meter: g => g.hot > 0 ? { label: 'CHILI! unstoppable', value: g.hot / 6, color: '#ff5a2a', full: true } : { label: g.chain > 1 ? 'Chain x' + Math.min(5, g.chain) : 'Eat to chain', value: g.chainT / 3, color: '#ffd23f' },
   spot(g, v, i) {                                               // somewhere to put food: the sand or a ledge
     const l = duneLedges(v), at = Math.floor(hash2(i, 5) * 5);
     const on = at < 3 ? l[at] : { x: 20, y: v.gy, w: v.w - 40 };
     let x = on.x + 8 + hash2(i, 6) * (on.w - 16);
     if (Math.abs(x - g.p.x) < 50 && Math.abs(on.y - g.p.y) < 30) x = on.x + ((x - on.x + on.w / 2) % on.w);
-    return { x, y: on.y - 6 };
+    return { x, y: on.y - 6, lo: on.x + 7, hi: on.x + on.w - 7 };
   },
   update(g, dt, v) {
     const p = g.p, a = ANIMALS.snake, st = newStage(g, ['', 'SANDSTORM', 'WORM SEASON']), ledges = duneLedges(v);
-    g.hot = Math.max(0, g.hot - dt); g.strike = Math.max(0, g.strike - dt); g.cool = Math.max(0, g.cool - dt);
+    g.hot = Math.max(0, g.hot - dt); g.strike = Math.max(0, g.strike - dt); g.cool = Math.max(0, g.cool - dt); g.tired = Math.max(0, g.tired - dt);
     if ((g.chainT = Math.max(0, g.chainT - dt)) <= 0) g.chain = 0;
     if (Keys.pressed('downk') && p.onGround && p.y < v.gy - 2) { p.drop = .22; p.onGround = false; p.coyote = 0; }
-    stepBody(p, dt, a, { floor: () => v.gy, ledges, pace: g.hot > 0 ? 1.55 : 1.1 });
+    stepBody(p, dt, a, { floor: () => v.gy, ledges, pace: g.hot > 0 ? 1.55 : g.tired > 0 ? .45 : 1.1 });
     p.x = clamp(p.x, 12, v.w - 12);
-    if (padZ() && g.cool <= 0) { g.strike = .2; g.cool = .36; Sound.play('slash'); }
+    if (padZ()) { if (g.cool > 0 || g.tired > 0) { if (g.tired > 0) Sound.play('deny'); } else { g.strike = .18; g.cool = .6; g.landed = false; Sound.play('slash'); } }
+    if (!g.landed && g.strike <= 0) {                      // snapped at nothing: the chain goes, and so does your breath
+      g.landed = true; if (g.hot <= 0) { if (g.chain > 1) miniShout('MISSED! Chain lost', '#ff8a8a'); g.chain = 0; g.chainT = 0; g.tired = .8; }
+    }
     if (g.strike > 0) p.x = clamp(p.x + p.dir * 190 * dt, 12, v.w - 12);
     const last = g.trail[0];
     if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 1.5) g.trail.unshift({ x: p.x, y: p.y });
     g.trail.length = Math.min(g.trail.length, 220);
-    const put = kind => g.food.push(Object.assign({ kind, life: kind === 'bug' ? 99 : 7 }, this.spot(g, v, ++g.n)));
-    if (g.food.filter(f => f.kind === 'bug').length < 3 && (g.next -= dt) <= 0) { put('bug'); g.next = .25; }
+    const put = kind => g.food.push(Object.assign({ kind, life: kind === 'bug' ? 9 : kind === 'bad' ? 10 : 7 }, this.spot(g, v, ++g.n)));
+    if (g.food.filter(f => f.kind === 'bug').length < (st ? 3 : 2) && (g.next -= dt) <= 0) { put('bug'); g.next = .7; }
+    if ((g.badNext -= dt) <= 0) { put('bad'); g.badNext = 6.5 - st * 1.5; }
     if ((g.goldNext -= dt) <= 0) { put('gold'); g.goldNext = 13; }
-    if ((g.chiliNext -= dt) <= 0) { put('chili'); g.chiliNext = 19; }
+    if ((g.chiliNext -= dt) <= 0) { put('chili'); g.chiliNext = 26; }
     if (g.foes.filter(o => o.kind === 'scorp').length < 1 + st && (g.scorpNext -= dt) <= 0) {
       const i = ++g.n, on = hash2(i, 2) > .65 ? ledges[Math.floor(hash2(i, 3) * 3)] : { x: 0, y: v.gy, w: v.w };
       const left = p.x > on.x + on.w / 2;                                            // the far end from you
-      g.foes.push({ kind: 'scorp', x: left ? on.x + 6 : on.x + on.w - 6, y: on.y, lo: on.x + 6, hi: on.x + on.w - 6, v: (left ? 1 : -1) * (26 + st * 9), born: .8 }); g.scorpNext = 3.5;
+      g.foes.push({ kind: 'scorp', x: left ? on.x + 6 : on.x + on.w - 6, y: on.y, lo: on.x + 6, hi: on.x + on.w - 6, v: (left ? 1 : -1) * (30 + st * 11), born: .8, c: hash2(i, 8) * 2.6 }); g.scorpNext = 3.5;
     }
     if ((g.weedNext -= dt) <= 0) { const left = hash2(++g.n, 9) > .5; g.foes.push({ kind: 'weed', x: left ? -8 : v.w + 8, y: v.gy - 30, vy: 0, v: (left ? 1 : -1) * (50 + st * 16), born: 1 }); g.weedNext = st === 1 ? 3 : 6.5; }
     if (st > 0 && !g.worm && (g.wormNext -= dt) <= 0) { g.worm = { x: clamp(p.x + p.vx * .7, 24, v.w - 24), t: 0 }; g.wormNext = st === 2 ? 5 : 9; }
@@ -14294,10 +14311,16 @@ GAMES[4] = {
     const bite = g.strike > 0 ? box(p.dir > 0 ? p.x - 4 : p.x - 30, p.y - 20, 34, 20) : null;
     for (const f of g.food) {
       f.life -= dt;
+      if (f.kind === 'bug' || f.kind === 'gold') {          // it hears you coming and runs for it; at the end of its ledge it is cornered
+        const dx = f.x - p.x; f.run = Math.abs(dx) < 74 && Math.abs(f.y - p.y) < 26 && g.hot <= 0;
+        if (f.run) { f.d = Math.sign(dx) || 1; f.x = clamp(f.x + f.d * (f.kind === 'gold' ? 74 : 46 + st * 9) * dt, f.lo, f.hi); }
+      }
       if (f.eaten || !touches(box(me.x - 2, me.y - 2, me.w + 4, me.h + 4), [dot(f.x, f.y, 5)])) continue;
-      f.eaten = true; burst2(f.x, f.y, f.kind === 'chili' ? '#ff5a2a' : '#ffe45c', 8, 60);
+      if (f.kind === 'bad' && g.hot > 0) { f.eaten = true; burst2(f.x, f.y, '#b05cff', 8, 60); continue; }
+      f.eaten = true; g.landed = true; burst2(f.x, f.y, f.kind === 'chili' ? '#ff5a2a' : f.kind === 'bad' ? '#b05cff' : '#ffe45c', 8, 60);
+      if (f.kind === 'bad') { g.chain = 0; g.chainT = 0; g.tired = 1.4; miniShout('POISON! Chain lost', '#c98bff'); Sound.play('deny'); continue; }
       if (f.kind === 'chili') { g.hot = 6; miniShout('CHILI!', '#ff5a2a'); Sound.play('star'); continue; }
-      g.chain++; g.chainT = 4; g.len = Math.min(26, g.len + 1);
+      g.chain++; g.chainT = 3; g.len = Math.min(26, g.len + 1);
       miniScore((f.kind === 'gold' ? 5 : 1) * Math.min(5, g.chain), f.x * ZOOM, f.y * ZOOM - 16, f.kind === 'gold' ? '#ffd23f' : undefined);
     }
     const hurt = why => { if (g.hot > 0 || !miniHurt(why)) return; g.chain = 0; g.len = Math.max(4, g.len - 4); p.vy = -220; p.onGround = false; };
@@ -14305,8 +14328,10 @@ GAMES[4] = {
       if (o.born > 0) { o.born -= dt; continue; }
       if (o.kind === 'scorp') { o.x += o.v * dt; if (o.x < o.lo || o.x > o.hi) { o.v *= -1; o.x = clamp(o.x, o.lo, o.hi); } }
       else { o.x += o.v * dt; o.vy += 420 * dt; o.y += o.vy * dt; if (o.y > v.gy - 9) { o.y = v.gy - 9; o.vy = -130 - hash2(Math.floor(o.x), 3) * 55; } }
+      if (o.kind === 'scorp') { o.c += dt; o.up = o.c % 2.6 > 1.35; }      // stinger up, stinger down
       const shape = o.kind === 'scorp' ? [beastBox('scorpion', o.x, o.y, 1.15, o.v < 0, 2, 'evil')] : [dot(o.x, o.y, 8)];
-      if ((bite && touches(bite, shape)) || (g.hot > 0 && touches(me, shape))) { o.gone = true; burst2(o.x, o.y - 6, '#c86a3a', 14, 100); miniScore(o.kind === 'scorp' ? 3 : 1, o.x * ZOOM, o.y * ZOOM - 20, '#9dff8a'); Sound.play('break'); }
+      if (bite && o.up && g.hot <= 0 && touches(bite, shape)) { g.landed = true; g.strike = 0; hurt('Stinger'); continue; }
+      if ((bite && touches(bite, shape)) || (g.hot > 0 && touches(me, shape))) { o.gone = true; g.landed = true; burst2(o.x, o.y - 6, '#c86a3a', 14, 100); miniScore(o.kind === 'scorp' ? 3 : 1, o.x * ZOOM, o.y * ZOOM - 20, '#9dff8a'); Sound.play('break'); }
       else if (touches(me, shape)) { hurt(o.kind === 'scorp' ? 'Scorpion' : 'Tumbleweed'); if (o.kind === 'weed') o.gone = true; }
     }
     if (g.worm) {
@@ -14333,12 +14358,12 @@ GAMES[4] = {
       if (f.life < 2 && Math.floor(t * 9) % 2) continue;
       const x = f.x, y = f.y + Math.sin(t * 5 + f.x) * 1;
       if (f.kind === 'chili') { poly(ctx, [[x - 6, y - 1], [x + 2, y - 4], [x + 6, y], [x + 1, y + 4]], '#e0243a'); ctx.fillStyle = '#4a8a2a'; ctx.fillRect(x + 4, y - 4, 3, 3); }
-      else { const c = f.kind === 'gold' ? '#ffd23f' : '#3ab0a0'; ctx.fillStyle = '#20102a'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 3.5 - 1, y + 2, 1.5, 4); outlineCircle(x, y, 4, c); outlineCircle(x + 4.5, y, 2.2, '#20303a'); ctx.fillStyle = '#e8fff8'; ctx.fillRect(x - 2, y - 2.5, 2, 1.5); if (f.kind === 'gold') fourPoint(x - 6, y - 6 + Math.sin(t * 8) * 2, 3, '#fff6b0'); }
+      else { const c = f.kind === 'gold' ? '#ffd23f' : f.kind === 'bad' ? '#a24bff' : '#3ab0a0'; if (f.run && Math.floor(t * 14) % 2) { ctx.fillStyle = 'rgba(240,208,152,.9)'; ctx.fillRect(x - f.d * 9 - 1, y + 3, 3, 2); ctx.fillRect(x - f.d * 13 - 1, y + 1, 2, 2); } ctx.fillStyle = '#20102a'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 3.5 - 1, y + 2, 1.5, 4); outlineCircle(x, y, 4, c); outlineCircle(x + 4.5, y, 2.2, '#20303a'); ctx.fillStyle = '#e8fff8'; ctx.fillRect(x - 2, y - 2.5, 2, 1.5); if (f.kind === 'gold') fourPoint(x - 6, y - 6 + Math.sin(t * 8) * 2, 3, '#fff6b0'); if (f.kind === 'bad') for (let k = 0; k < 3; k++) { const q = (t * .9 + k / 3) % 1; disc(ctx, x - 4 + k * 4, y - 6 - q * 9, 1.8 * (1 - q) + .5, 1.8 * (1 - q) + .5, 'rgba(190,110,255,' + (1 - q) + ')'); } }
     }
     for (const o of g.foes) {
       if (o.born > 0 && o.kind === 'weed') { if (Math.floor(t * 8) % 2) text(o.x < 0 ? '! \u25b6' : '\u25c0 !', o.x < 0 ? 16 : v.w - 16, gy - 26, 11, '#ff5a2a', 'center'); continue; }
       if (o.born > 0) { if (Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) disc(ctx, o.x + k * 4, o.y - 2, 2, 2, '#f0d098'); continue; }
-      if (o.kind === 'scorp') castFlat('scorpion', o.x, o.y, 1.15, o.v < 0, t, true, gy), o.dir = o.v, inTurn(turnPose(o, 7, t), () => drawAnimal('scorpion', o.x, o.y, 1.15, turnPose(o, 7, t).flip, t, 'evil', true));
+      if (o.kind === 'scorp') castFlat('scorpion', o.x, o.y, 1.15, o.v < 0, t, true, gy), o.dir = o.v, inTurn(turnPose(o, 7, t), () => drawAnimal('scorpion', o.x, o.y, 1.15, turnPose(o, 7, t).flip, t, 'evil', true)), o.up && (softGlow(o.x - Math.sign(o.v) * 7, o.y - 19, 11, '#ff3b5c', .75 + Math.sin(t * 16) * .15), poly(ctx, [[o.x - 3, o.y - 34], [o.x + 3, o.y - 34], [o.x, o.y - 28]], '#ff5c74'));
       else { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.x / 9); ctx.strokeStyle = '#7a5428'; ctx.lineWidth = 1.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 0, 9, 4 + k, k * .8, 0, TAU); ctx.stroke(); } ctx.restore(); }
     }
     const blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;
@@ -14351,6 +14376,7 @@ GAMES[4] = {
       for (let i = seg.length - 1; i >= 0; i--) { const s = seg[i], r = 4.6 - 2.6 * i / Math.max(8, g.len); outlineCircle(s.x, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, r, g.hot > 0 ? (i % 2 ? '#ff7a2a' : '#ffd23f') : i % 2 ? '#5cb338' : '#3f8a22'); if (i % 2 === 0) { ctx.fillStyle = '#e9f5a1'; ctx.fillRect(s.x - 1, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, 2, 2); } }
     }
     p.shade = gy; drawHero('snake', p, 0, t, Math.abs(p.vx) > 8);
+    if (g.tired > 0) for (let i = 0; i < 3; i++) { const q = (t * 1.5 + i / 3) % 1; disc(ctx, p.x + p.dir * (8 + q * 10), p.y - 16 - q * 7, 1.7, 2.4, 'rgba(160,225,255,' + (1 - q) + ')'); }
     if (g.strike > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(p.x + p.dir * 10, p.y - 8 + k * 5); ctx.lineTo(p.x + p.dir * 22, p.y - 8 + k * 7); ctx.stroke(); } }
     drawBits(0);
     if (st === 1) { darken('rgba(196,144,96,.28)', v); ctx.fillStyle = 'rgba(255,225,170,.5)'; for (let i = 0; i < 44; i++) ctx.fillRect((hash2(i, 1) * v.w + t * (220 + i * 5)) % v.w, hash2(i, 3) * v.h, 4 + hash2(i, 4) * 12, 1); }
@@ -14814,7 +14840,7 @@ function Player_update__tricks(previous, dt) {
     if (pound) { this.pound = false; poundLanding(this); }
     else if ((this.form === 'elephant' || this.form === 'rhino') && falling > 170) slam(this);
   }
-  if ((this.form === 'seal' || this.form === 'crocodile') && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
+  if (this.form && ANIMALS[this.form].swim && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
     this.vy = -345; this.springing = true; Sound.play('splash');
   }
   if (this.form === 'bear' && this.attackTime > 0) {     // the bear swats shots back where they came from
@@ -15676,6 +15702,11 @@ function swimPhysics(p, dt, dir, top, dives) {
   if (dives) {
     const up = Keys.is('up') || Keys.is('jump'), vd = (Keys.is('downk') ? 1 : 0) - (up ? 1 : 0), both = dir && vd ? .78 : 1;
     p.vx = approach(p.vx, dir * 145 * both, (dir ? 560 : 190) * dt);
+    const s = surfaceAt(p), rest = s === null ? -1e9 : s - p.h * .36 + Math.sin(p.t * 2.4) * 1.6;
+    if (p.y < rest + 7 && vd <= 0) {                       // at the top it floats with its back out, instead of falling in again and again
+      if (Keys.pressed('jump')) { p.vy = -345; p.springing = true; Sound.play('splash'); return; }
+      if (!(Keys.is('jump') && p.vy < -60)) { p.vy += ((rest - p.y) * 46 - p.vy * 6.5) * dt; return; }
+    }
     p.vy = approach(p.vy, vd * 140 * both + Math.sin(p.t * 2) * 7, (vd ? 560 : 210) * dt);
     return;
   }
@@ -18294,9 +18325,11 @@ const WILD = {                                             // how it strikes, ho
   leap:  { near: 92, warn: .45, hit: .7,  rest: .7, wait: [1.8, 3] },
   rush:  { near: 110, warn: .45, hit: .42, rest: .8, wait: [2, 3.2] },
   dive:  { near: 74, warn: .7,  hit: .9,  rest: .7, wait: [2.4, 3.6] },
+  blink: { near: 130, warn: .55, hit: .55, rest: .9, wait: [2.4, 3.6] },
+  frost: { near: 72, warn: .55, hit: .55, rest: .8, wait: [2.2, 3.2] },
   beam:  { near: 60, warn: .75, hit: .5,  rest: .6, wait: [3.4, 4.6] }
 };
-const STRIKES_WITH = { melee: 'melee', kick: 'kick', roar: 'roar', lunge: 'leap', dash: 'rush', slide: 'rush', dive: 'dive', moonbeam: 'dive' };
+const STRIKES_WITH = { melee: 'melee', kick: 'kick', roar: 'roar', lunge: 'leap', dash: 'rush', slide: 'rush', dive: 'dive', moonbeam: 'dive', herd: 'rush', juggernaut: 'rush', roll: 'rush', blink: 'blink', frost: 'frost' };
 const strikeOf = e => e.kind === 'goldsheep' ? null : e.kind === 'bat' ? 'beam' : STRIKES_WITH[e.a.attack] || null;
 
 const BEAM_W = 22, BEAM_COOL = 5;
@@ -18319,7 +18352,9 @@ function strikeHit(e, p, s) {                              // the moment the war
   if (s.move === 'melee' || s.move === 'kick') { const d = s.move === 'kick' ? -e.dir : e.dir; s.dir = d; enemyFX(e, 'slash', cx + d * (e.w / 2 - 2), e.y + e.h * (s.move === 'kick' ? .68 : .5), d, '#171126', Math.min(30, e.a.reach || 24)); Sound.play('slash'); if (s.move === 'melee' && !e.edgeAhead(2)) e.vx = e.dir * 90; }
   else if (s.move === 'roar') { enemyFX(e, 'roar', cx + e.dir * 8, cy, e.dir); Sound.play('roar'); shake(4); }
   else if (s.move === 'leap') { const speed = [230, 170, 110].find(v => e.clearHop(e.dir, v * 2 * 165 / GRAV)); s.vx = speed ? speed * e.dir : 0; e.vy = -165; e.onGround = false; enemyFX(e, 'dash', cx, cy, e.dir, '#d4eaff'); Sound.play('whoosh'); }
-  else if (s.move === 'rush') { enemyFX(e, 'dash', cx, cy, e.dir, '#ffcf66'); Sound.play('whoosh'); }
+  else if (s.move === 'blink') wildBlink(e, p, s);
+  else if (s.move === 'frost') { breathe(e, 66); Sound.play('whoosh'); }
+  else if (s.move === 'rush') { if (e.kind === 'rhino') s.t = 1.1; enemyFX(e, 'dash', cx, cy, e.dir, '#ffcf66'); Sound.play('whoosh'); }
   else if (s.move === 'dive') { const dx = s.to[0] - cx, dy = Math.max(20, s.to[1] - e.y), n = Math.hypot(dx, dy); s.v = [dx / n * 290, dy / n * 290]; e.dir = dx < 0 ? -1 : 1; enemyFX(e, 'dash', cx, cy, e.dir, '#d7f4ff'); Sound.play('whoosh'); }
   else if (s.move === 'beam') { Sound.play('shoot'); Sound.cry('bat', .8, .8); }
 }
@@ -18338,6 +18373,8 @@ function strikeStep(e, p, dt) {                            // true while the str
     const cx = e.x + e.w / 2, reach = Math.min(30, e.a.reach || 24);
     if (s.move === 'melee' || s.move === 'kick') { e.vx = approach(e.vx, 0, 500 * dt); settle(); if (touching(p, s.dir > 0 ? cx : cx - reach - e.w / 2, e.y - 4, reach + e.w / 2, e.h + 6)) p.hurt(cx); }
     else if (s.move === 'roar') { e.vx = 0; settle(); if (!s.done && touching(p, cx - 66, e.y - 22, 132, e.h + 26) && !(p.inv > 0)) { s.done = true; p.vx = (p.x + p.w / 2 < cx ? -1 : 1) * 190; p.vy = Math.min(p.vy, -110); p.stun = Math.max(p.stun, .22); p.leapt = false; floatText(p.x + p.w / 2, p.y - 12, 'Blown back!', '#ffd98a'); } }      // it knocks you away, but it does not hurt
+    else if (s.move === 'blink') { e.vx = 0; settle(); if (s.t < .28 && !s.cut) { s.cut = true; enemyFX(e, 'slash', cx + e.dir * 6, e.y + e.h * .5, e.dir, '#171126', 26); Sound.play('slash'); } if (s.cut && s.t > .06 && touching(p, e.dir > 0 ? cx : cx - 30, e.y - 4, 30, e.h + 6)) p.hurt(cx); }
+    else if (s.move === 'frost') { e.vx = 0; settle(); if (touching(p, e.dir > 0 ? cx : cx - 66, e.y - 10, 66, e.h + 12)) p.hurt(cx); }
     else if (s.move === 'leap') { e.vx = s.vx; settle(); if (e.onGround && s.t < W0.hit - .1) s.t = 0; }
     else if (s.move === 'rush') { if (e.onGround && (e.edgeAhead(1) || e.hitWall)) { e.vx = 0; s.t = Math.min(s.t, .05); } else e.vx = e.dir * (e.a.attack === 'slide' ? 200 : 235); settle(); }
     else if (s.move === 'dive') {
@@ -18362,6 +18399,7 @@ function Enemy_update__strikes(previous, dt) {
   if (!move || this.calm || this.strikeCool > 0 || this.rest > 0 || this.inv > 0 || G.tutorial || p.under || p.oops || G.dying || G.finishTimer > 0 || this.state !== 'active') return;
   const dx = Math.abs(p.x + p.w / 2 - this.x - this.w / 2), dy = p.y + p.h - this.y - this.h, W0 = WILD[move], fly = this.a.ai === 'flyer';
   if (dx > W0.near || (fly ? dy < 14 || dy > 150 : Math.abs(dy) > (move === 'roar' ? 44 : 26) || !this.onGround)) return;
+  if (move === 'blink' && !behindYou(this, p)) return;
   if (move === 'beam' && dx > 16) { this.dir = Math.sign(p.x - this.x) || 1; return; }                   // the bat has to be right above you
   if (move === 'rush' && dx < 30 || move === 'leap' && dx < 26) return;
   if (move === 'rush' && !runway(this, Math.sign(p.x + p.w / 2 - this.x - this.w / 2) || this.dir, 56)) return;      // no run-up, no rush
@@ -18691,6 +18729,227 @@ function drawRoarWave(w, floor, t) {
   ctx.restore();
 }
 
+/* ################ src/54-rare-powers.js ################ */
+/* =====================================================================
+   RARE POWERS  -  each rare animal does something nobody else can.
+   Stag: a spirit herd.  Rhino: a charge that does not stop.  Panther: a step
+   through shadow.  Snow leopard: breath that builds.  Crocodile: the roll.
+   ===================================================================== */
+let shades = [], breaths = [];                             // panther after-images, clouds of frost
+const strike1 = (e, dir, how = 'attack') => { e.toughness = 0; e.takeHit(how, dir); };      // a rare animal needs only one good hit
+
+function strikeBoss(p, box) {
+  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.umbra && b.phase === 2 && !stompOpen(b)) return false;
+  b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); return true;
+}
+
+function Player_attack__rare(previous) {
+  if (!isRare(this.form)) return previous.call(this);
+  if (this.stun > 0 || this.oops || this.under) return;
+  if (this.form === 'rhino' && this.rush) { stopRush(this, false); return; }
+  if (this.attackCool > 0 || this.dashTime > 0) return;
+  ({ stag: callHerd, rhino: startRush, panther: shadowStep, snowleopard: frostBreath, crocodile: deathRoll })[this.form](this);
+}
+
+function Player_update__rare(previous, dt) {
+  const p = this;
+  if (p.form !== 'rhino' || p.stun > 0 || p.oops || p.inWater || p.climbing) { if (p.rush) p.rush = null; }
+  if (p.form !== 'crocodile' || p.stun > 0 || p.oops) p.roll = null;
+  if (p.rush) rushAhead(p, dt);
+  previous.call(p, dt);
+  if (p.rush) rushAfter(p, dt);
+  if (p.roll) rollTick(p, dt);
+}
+
+/* ---------- stag: the herd comes when it is called ---------- */
+class SpiritDeer {
+  constructor(x, y, d, i) { Object.assign(this, { x, y, d, w: 30, h: 20, dx: 0, dy: 0, t: -i * .02, i, go: 0, seed: i * 1.7, spirit: true }); }
+  get on() { return this.t > .1 && this.go < 470; }
+  update(dt) {
+    this.t += dt; const px = this.x, py = this.y, step = 235 * dt; this.x += this.d * step; this.go += step;
+    const tx = Math.floor((this.x + 15) / T), feet = this.y + this.h, r0 = Math.floor((feet - 44) / T); let floor = null;
+    for (let ty = Math.max(1, r0); ty <= r0 + 5 && ty < ROWS; ty++) { const c = tileAt(tx, ty); if ((isSolidTile(c) || ONEWAY[c]) && !isSolidTile(tileAt(tx, ty - 1))) { floor = ty * T; break; } }
+    if (floor !== null) this.y = approach(this.y, floor - this.h, 200 * dt);      // over the hills, and straight on across the gaps
+    this.dx = this.x - px; this.dy = this.y - py;
+    const p = G.player, box = { x: this.x, y: this.y - 8, w: 30, h: 28 };
+    if (p.riding === this) { if (!this.on) p.riding = null; else { if (!boxHitsSolid(p.x + this.dx, p.y, p.w, p.h)) p.x += this.dx; p.y = this.y - p.h - .01; } }
+    if (this.t < .05) return;
+    for (const e of G.enemies) if (e.hittable() && overlap(box, e)) strike1(e, this.d);
+    if (!this.herd.boss && strikeBoss(p, box)) this.herd.boss = true;
+    breakBlocks(box);
+    for (const s of G.shots) if (!s.friendly && !bossFight() && overlap(box, s)) { s.dead = true; burst(s.x, s.y, '#fff3b0', 6, 60); }
+    if (Math.random() < dt * 9) burst(this.x + 13, this.y + this.h, choice(['#ffe45c', '#ff9ec4', '#bff59a']), 1, 26);
+  }
+  carry(p, prevBottom) { return this.on && Mover.prototype.carry.call(this, p, prevBottom); }
+  draw() {
+    const a = clamp(Math.min((this.t + .02) * 6, (500 - this.go) / 60), 0, 1); if (a <= 0) return;
+    const cx = this.x + 15, hop = Math.abs(Math.sin(this.t * 9 + this.seed)) * 3;
+    ctx.save(); ctx.globalAlpha *= a; softGlow(cx, this.y + 8, 24, '#ffe07a', .4);
+    for (let k = 1; k < 4; k++) { ctx.fillStyle = 'rgba(255,236,150,' + (.3 - k * .07) + ')'; ctx.fillRect(Math.round(cx - this.d * (12 + k * 8)) - 4, Math.round(this.y + 5 + k * 3 % 7), 8, 1.6); }
+    ctx.globalAlpha *= .95; drawAnimal('stag', cx, this.y + this.h - hop + 1, 1.65, this.d < 0, this.t * 1.7 + this.seed, 'spirit', true); ctx.restore();
+  }
+}
+function callHerd(p) {
+  p.attackCool = 2.6; p.squash = .25; Sound.cry('stag', 1, 1); Sound.play('magic'); shake(5); rumble(.4, 260);
+  const herd = {}; for (let i = 0; i < 6; i++) { const m = new SpiritDeer(p.x + p.w / 2 - 13 - p.dir * (26 + i * 42), p.y + p.h - 20, p.dir, i); m.herd = herd; G.movers.push(m); }
+  abilityFX('ring', p.x + p.w / 2, p.y + p.h - 2, 1, '#ffe07a');
+}
+
+/* ---------- rhino: the charge ends when you say so, or when a wall does ---------- */
+function startRush(p) {
+  if (p.inWater || p.climbing) return;
+  p.rush = { t: 0, d: p.dir, fx: 0 }; p.attackCool = .18; Sound.cry('rhino', 1, 1); Sound.play('whoosh'); shake(3);
+}
+function stopRush(p, crashed) {
+  p.rush = null; p.attackCool = crashed ? .7 : .3;
+  if (!crashed) { burst(p.x + (p.dir > 0 ? p.w : 0), p.y + p.h, '#e8d2a8', 14, 90); return; }
+  p.vx = -p.dir * 130; p.vy = -150; p.leapLock = .22; p.squash = .35; shake(9); rumble(.8, 200); Sound.play('slam'); burst(p.x + (p.dir > 0 ? p.w : 0), p.y + p.h / 2, '#fff0c8', 16, 150);
+}
+function rushAhead(p, dt) {                                // whatever is in front gives way before he gets there
+  p.rush.t += dt; const box = { x: p.dir > 0 ? p.x : p.x - 14, y: p.y - 3, w: p.w + 14, h: p.h + 2 };
+  breakBlocks(box);
+  for (let tx = Math.floor(box.x / T); tx <= Math.floor((box.x + box.w) / T); tx++) for (let ty = Math.floor(box.y / T); ty <= Math.floor((p.y + p.h + 5) / T); ty++) if (tileAt(tx, ty) === '^') { setTile(tx, ty, ' '); burst(tx * T + 8, ty * T + 8, '#d8c59a', 7, 130); Sound.play('break'); }
+  if (!bossFight()) for (const s of G.shots) if (!s.friendly && overlap(box, s)) { s.friendly = true; s.vx = p.dir * 320; s.vy = -90; burst(s.x, s.y, '#fff59a', 6, 80); }
+  const b = G.boss; if (strikeBoss(p, box) || b && !b.gone && b.state !== 'dazed' && !b.under && overlap(box, b)) { p.inv = Math.max(p.inv, .5); stopRush(p, true); }
+}
+function rushAfter(p, dt) {
+  if (p.hitWall) { stopRush(p, true); return; }
+  p.rush.fx -= dt; if (p.onGround && p.rush.fx <= 0) { p.rush.fx = .09; const c = groundLook(Math.floor((p.x + p.w / 2) / T)); burst(p.x + (p.dir > 0 ? 0 : p.w), p.y + p.h - 1, c.ground, 3, 80); burst(p.x + (p.dir > 0 ? 0 : p.w), p.y + p.h - 2, '#f0dcb0', 2, 60); if (Math.random() < .5) Sound.play('thump'); shake(1.6); }
+}
+
+/* ---------- panther: gone, and then behind you ---------- */
+const clearLine = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7); for (let i = 1; i < n; i++) if (isSolidTile(tileAt(Math.floor(lerp(x0, x1, i / n) / T), Math.floor(lerp(y0, y1, i / n) / T)))) return false; return true; };
+function leaveShades(kind, x0, y0, x1, y1, dir) { const n = clamp(Math.round(Math.hypot(x1 - x0, y1 - y0) / 16), 2, 9); for (let i = 0; i <= n; i++) shades.push({ kind, x: lerp(x0, x1, i / n), y: lerp(y0, y1, i / n), dir, t: -i * .018 }); if (shades.length > 60) shades.splice(0, shades.length - 60); }
+function shadowStep(p) {
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2, b = G.boss, foes = G.enemies.filter(e => e.hittable()); if (b && !b.gone && b.hittable()) foes.push(b);
+  let best = null, score = 195;
+  for (const e of foes) { const ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - cx, ey - cy) - (e === b ? b.w / 2 : 0) + ((ex - cx) * p.dir < -6 ? 30 : 0); if (d < score && clearLine(cx, cy, ex, ey)) { score = d; best = e; } }
+  const from = [cx, p.y + p.h];
+  if (best) {
+    const ex = best.x + best.w / 2, side = Math.sign(ex - cx) || p.dir, foot = best.y + best.h;
+    const spots = [side, -side].map(d => [ex + d * (best.w / 2 + p.w / 2 + 2) - p.w / 2, foot - p.h - .5, -d]), firm = ([x, y]) => { const c = tileAt(Math.floor((x + p.w / 2) / T), Math.floor((y + p.h + 4) / T)); return isSolidTile(c) || ONEWAY[c]; };
+    const free = spots.filter(([x, y]) => !boxHitsSolid(x, y, p.w, p.h)), to = free.find(firm) || free[0] || [ex - p.w / 2, best.y - p.h - 2, p.dir];
+    p.x = to[0]; p.y = to[1]; p.dir = to[2]; p.vx = p.dir * 40; p.vy = -230; p.springing = true; p.riding = null; p.onGround = false; p.dashReady = true; p.attackCool = best === b ? .7 : .14;
+    if (best === b) { if (!(b.umbra && b.phase === 2 && !stompOpen(b))) b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); p.inv = Math.max(p.inv, .3); } else strike1(best, p.dir);
+    crossCut(ex, best.y + best.h / 2); Sound.play('slash');
+  } else {                                                 // nobody near: a long step forward, once until you land
+    if (!p.dashReady) { Sound.play('deny'); return; }
+    let d = 0; while (d < 104 && !boxHitsSolid(p.x + p.dir * (d + 4), p.y - 1, p.w, p.h)) d += 4;
+    p.x += p.dir * d; p.dashReady = false; p.vy = Math.min(p.vy, -70); p.vx = p.dir * 170; p.attackCool = .28;
+  }
+  leaveShades('panther', from[0], from[1], p.x + p.w / 2, p.y + p.h, p.dir); Sound.play('whoosh'); burst(from[0], from[1] - 10, '#6a4fc0', 14, 90); burst(p.x + p.w / 2, p.y + 8, '#a88bff', 10, 90);
+}
+function crossCut(x, y) { shades.push({ cut: true, x, y, t: 0 }); }
+function behindYou(e, p) { const px = p.x + p.w / 2, d = Math.sign(px - e.x - e.w / 2) || 1, x = px + d * 24 - e.w / 2, y = p.y + p.h - e.h - .5, c = tileAt(Math.floor((x + e.w / 2) / T), Math.floor((y + e.h + 4) / T)); return p.onGround && !boxHitsSolid(x, y, e.w, e.h) && (isSolidTile(c) || ONEWAY[c]) ? [x, y, -d] : null; }
+function wildBlink(e, p, s) {                              // you hear it first: then it is on your other side, and only then it strikes
+  const to = behindYou(e, p); if (!to) { s.t = 0; return; }
+  leaveShades(e.kind, e.x + e.w / 2, e.y + e.h, to[0] + e.w / 2, to[1] + e.h, to[2]); [e.x, e.y, e.dir] = to; e.vx = 0; Sound.play('whoosh'); burst(e.x + e.w / 2, e.y + 6, '#a24bff', 10, 80);
+}
+
+/* ---------- snow leopard: what it breathes on turns to ice ---------- */
+class FrostStep {
+  constructor(x, y, k) { Object.assign(this, { x, y, w: 16, h: 6, dx: 0, dy: 0, t: -k * .035, k, frost: true }); }
+  get on() { return this.t > 0 && this.t < 5.5; }
+  update(dt) { const was = this.t; this.t += dt; if (was <= 0 && this.t > 0) burst(this.x + 8, this.y + 2, '#e8fbff', 4, 50); if (was < 5.5 && this.t >= 5.5) { burst(this.x + 8, this.y + 3, '#cfeeff', 7, 70); if (G.player.riding === this) G.player.riding = null; } }
+  carry(p, prevBottom) { return this.on && Mover.prototype.carry.call(this, p, prevBottom); }
+  draw() {
+    if (!this.on) return; const k = easeOut(clamp(this.t / .16, 0, 1)), old = this.t > 4.2, x = Math.round(this.x + (old ? Math.sin(this.t * 60 + this.k) * .7 : 0)), y = Math.round(this.y), h = 6 * k, drop = (5 + hash2(this.k, 3) * 9) * k;
+    poly(ctx, [[x + 3, y + h - 1], [x + 12, y + h - 1], [x + 7 + hash2(3, this.k) * 3, y + h + drop]], '#7fbfe6'); poly(ctx, [[x + 4, y + h - 1], [x + 7, y + h - 1], [x + 7, y + h + drop * .7]], '#c9ecff');
+    ctx.fillStyle = '#5aa3d6'; ctx.fillRect(x, y, 16, h); ctx.fillStyle = '#a9dcf8'; ctx.fillRect(x, y, 16, h * .62); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 16, 1.6);
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(x + 3 + this.k % 3 * 3, y + 2.4, 4, 1);
+    if (old) { ctx.strokeStyle = '#3f7fb0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 5, y); ctx.lineTo(x + 8, y + 3); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 8, y + 3); ctx.lineTo(x + 13, y + 5); ctx.stroke(); }
+  }
+}
+function breathe(o, reach) { breaths.push({ o, reach, t: 0, seed: Math.random() * 99, kind: o.kind || o.form }); }
+function frostBreath(p) {
+  const cx = p.x + p.w / 2, d = p.dir, R = 150, box = { x: d > 0 ? cx - 4 : cx - R + 4, y: p.y - 26, w: R, h: p.h + 40 };
+  p.attackCool = .75; breathe(p, R); Sound.play('whoosh'); Sound.cry('snowleopard', .6, 1.1);
+  for (const e of G.enemies) if (e.hittable() && overlap(box, e)) { strike1(e, d); e.vx = 0; e.vy = 0; e.frozen = true; e.daze += 3; }
+  if (!bossFight()) for (const s of G.shots) if (!s.friendly && overlap(box, s)) { s.dead = true; burst(s.x, s.y, '#dff4ff', 8, 70); }
+  strikeBoss(p, box); breakBlocks({ x: box.x, y: p.y - 2, w: R * .7, h: p.h });
+  if (p.inWater) return;
+  const foot = p.onGround ? Math.round((p.y + p.h) / T) * T : Math.round(p.y + p.h + 3); let n = 0;
+  for (let k = p.onGround ? 0 : -1; k < 11; k++) {          // ice only where there is nothing else to stand on
+    const x = Math.floor((cx + d * (k * T + 4)) / T) * T, tx = x / T; let y = foot, r = Math.floor((foot + 1) / T);
+    if (tileAt(tx, r - 1) === '^') { y = (r - 1) * T; r--; } else if (tileAt(tx, r) === '~') { while (r > 1 && tileAt(tx, r - 1) === '~') r--; y = r * T; }
+    const c = tileAt(tx, r); if (isSolidTile(c) || ONEWAY[c] || isSolidTile(tileAt(tx, r - 1))) { if (isSolidTile(tileAt(tx, r - 1))) break; continue; }
+    if (G.movers.some(m => m.frost && m.on && m.x === x && Math.abs(m.y - y) < 5 && (m.t = Math.min(m.t, .3), true))) continue;
+    G.movers.push(new FrostStep(x, y, n++));
+  }
+  if (!p.onGround && n) p.vy = Math.min(p.vy, 20);
+  const ice = G.movers.filter(m => m.frost); if (ice.length > 24) for (const m of ice.slice(0, ice.length - 24)) m.t = Math.max(m.t, 5.2);
+}
+function drawBreath(b) {
+  const o = b.o, d = o.dir, x0 = o.x + o.w / 2 + d * 9, y0 = o.y + o.h * .35, q = b.t / .55, reach = b.reach;
+  softGlow(x0 + d * reach * .45, y0, reach * .55, '#a8dcff', .3 * (1 - q));
+  for (let i = 0; i < 34; i++) { const s = hash2(i, b.seed), k = clamp(q * 1.7 - s * .5, 0, 1); if (k <= 0 || k >= 1) continue; const x = x0 + d * easeOut(k) * reach, y = y0 + (hash2(b.seed, i) - .5) * (8 + k * 46), r = (3 + k * 8) * (1 - k * .45); disc(ctx, x, y, r, r * .8, i % 3 ? 'rgba(205,238,255,' + (.55 * (1 - k)) + ')' : 'rgba(255,255,255,' + (.75 * (1 - k)) + ')'); }
+  for (let i = 0; i < 12; i++) { const k = clamp(q * 1.9 - hash2(i, 7) * .5, 0, 1); if (k <= 0 || k >= 1) continue; const x = x0 + d * easeOut(k) * reach, y = y0 + (hash2(i, b.seed + 3) - .5) * (6 + k * 40); i % 2 ? shard(x, y, 2.6 + hash2(i, 5) * 2, i + q * 6, '#e8fbff') : fourPoint(x, y, 3 * (1 - k) + 1, '#ffffff'); }
+}
+function drawFrozen(e) {
+  const x = Math.round(e.x + e.w / 2 - 13), h = 25, y = Math.round(e.y + e.h - h + 1), late = e.daze < 1.5;
+  poly(ctx, [[x + 2, y + 3], [x + 7, y], [x + 21, y + 1], [x + 26, y + 6], [x + 26, y + h], [x, y + h], [x, y + 8]], 'rgba(150,214,250,.5)'); ctx.strokeStyle = '#eafaff'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(x + 4, y + 5, 2, 9); ctx.fillRect(x + 7, y + 4, 2, 4); ctx.fillStyle = 'rgba(70,140,200,.45)'; ctx.fillRect(x + 22, y + 9, 3, h - 11);
+  if (late) { ctx.strokeStyle = '#3f7fb0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 14, y + 1); ctx.lineTo(x + 11, y + 9); ctx.lineTo(x + 16, y + 14); ctx.lineTo(x + 12, y + h); ctx.stroke(); }
+}
+
+/* ---------- crocodile: seize, spin, throw ---------- */
+function deathRoll(p) {
+  const cx = p.x + p.w / 2, box = { x: p.dir > 0 ? cx : cx - 52, y: p.y - 10, w: 52, h: p.h + 16 };
+  const foe = G.enemies.filter(e => e.hittable() && overlap(box, e)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0] || null;
+  p.roll = { t: 0, foe, hits: 0, wet: p.inWater }; p.dashTime = p.inWater ? .7 : .52; p.attackCool = .95; Sound.cry('crocodile', .8, 1); Sound.play(foe ? 'stomp' : 'whoosh'); shake(4);
+  if (foe) { strike1(foe, p.dir); G.hitStop = .06; }
+}
+function rollTick(p, dt) {
+  const r = p.roll, f = r.foe, mouth = [p.x + p.w / 2 + p.dir * 17, p.y + p.h - 9], col = p.inWater ? '#d8f6ff' : groundLook(Math.floor((p.x + p.w / 2) / T)).top; r.t += dt;
+  if (Math.random() < dt * 40) burst(p.x + p.w / 2 - p.dir * 8, p.y + p.h - 3, col, 2, 90);
+  if (f && !f.dead) { const a = r.t * 26; f.x = mouth[0] - f.w / 2 + p.dir * 3; f.y = mouth[1] - f.h / 2 + Math.sin(a) * 8; f.vx = f.vy = 0; f.spin = a; f.daze = Math.max(f.daze, 5); if (boxHitsSolid(f.x, f.y, f.w, f.h)) { f.x = p.x; f.y = p.y + p.h - f.h - 1; } }
+  if (p.dashTime > 0) return;
+  p.roll = null;
+  if (f && !f.dead) { f.spin = 0; f.flung = { d: p.dir, t: 0 }; f.vx = p.dir * 330; f.vy = -190; f.onGround = false; Sound.play('whoosh'); burst(mouth[0], mouth[1], '#fff3b0', 10, 110); }
+}
+/* the croc turns over along its own length: back, side, belly, side */
+function drawRolling(p) {
+  const r = p.roll, cx = p.x + p.w / 2, by = p.y + p.h + 1, d = p.dir, a = r.t * 26, c = Math.cos(a), sy = (c < 0 ? -1 : 1) * Math.max(.62, Math.abs(c)), wet = p.inWater, tone = wet ? ['#eafcff', '#8fdcf5', '#4fb4e0'] : (g => ['#fff0cc', g.top, g.ground])(groundLook(Math.floor(cx / T)));
+  const ring = front => { for (let i = 0; i < 4; i++) { const x = cx + d * (18 - i * 12), w = 3.4 + i * .7, u = a * 1.1 + i * .9; ctx.strokeStyle = tone[i % 3]; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(x, by - 11, w, 14 - i, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); ctx.globalAlpha = .45 + .4 * Math.abs(Math.sin(u)); ctx.stroke(); ctx.globalAlpha = 1; } };
+  ctx.save(); ring(false); ctx.translate(cx, by - 11); ctx.scale(1.12, sy); drawAnimal('crocodile', 0, 13, 1.6, d < 0, p.t * 3, 'orion', true); ctx.restore();
+  ctx.save(); ring(true); for (let i = 0; i < 7; i++) { const k = (r.t * 3.2 + i / 7) % 1, x = cx - d * (8 + k * 30), y = by - 11 + Math.sin(a + i * 2) * (6 + k * 9); disc(ctx, x, y, 2.6 * (1 - k) + .6, 2 * (1 - k) + .6, tone[i % 3]); } ctx.restore();
+}
+
+/* ---------- drawing and keeping time ---------- */
+function Player_draw__rare(previous) {
+  if (this !== G.player || !isRare(this.form)) return previous.call(this);
+  if (this.roll && !G.dying && !this.oops) { drawRolling(this); return; }
+  if (!this.rush || G.dying || this.oops) return previous.call(this);
+  const cx = this.x + this.w / 2, by = this.y + this.h, k = Math.min(1, this.rush.t * 2), d = this.dir;
+  for (let i = 0; i < 5; i++) { const u = (G.time * 3 + i / 5) % 1; ctx.fillStyle = 'rgba(255,240,205,' + (.5 * (1 - u) * k) + ')'; ctx.fillRect(Math.round(cx - d * (14 + u * 34)) - 8, Math.round(by - 4 - i * 4.4), 16 * (1 - u * .5), 1.6); }
+  ctx.save(); ctx.translate(cx, by); ctx.rotate(d * .09 * k); ctx.scale(1.12, .96 + Math.sin(G.time * 34) * .03); ctx.translate(-cx, -by); previous.call(this); ctx.restore();
+  const hx = cx + d * 21; softGlow(hx, by - 12, 18, '#ffd48a', .5 * k); ctx.lineWidth = 2.6; for (const [r, c, a] of [[17, '#ffb455', .75], [13, '#fff3d0', .95]]) { ctx.strokeStyle = c; ctx.globalAlpha = a * k; ctx.beginPath(); ctx.arc(cx + d * 7, by - 11, r, d > 0 ? -1.05 : Math.PI - 1.05, d > 0 ? 1.05 : Math.PI + 1.05); ctx.stroke(); } ctx.globalAlpha = 1;
+}
+function drawEffects__rare(previous) {
+  previous();
+  for (const e of G.enemies) if (e.frozen && !e.dead && e.state === 'dazed') drawFrozen(e);
+  for (const s of shades) {
+    if (s.t < 0) continue;
+    if (s.cut) { const q = s.t / .28, r = 20 * easeOut(clamp(q * 2, 0, 1)); ctx.save(); ctx.globalAlpha *= 1 - q; ctx.lineCap = 'round'; for (const d of [-1, 1]) for (const [w, c] of [[5, '#7a4fe0'], [2, '#ffffff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(s.x - r * d, s.y - r); ctx.lineTo(s.x + r * d, s.y + r); ctx.stroke(); } ctx.restore(); continue; }
+    ctx.save(); ctx.globalAlpha *= .55 * (1 - s.t / .32); drawAnimal(s.kind, s.x, s.y + 1, 1.25, s.dir < 0, 0, 'shade', true); ctx.restore();
+  }
+  for (const b of breaths) if (!b.o.dead) drawBreath(b);
+}
+function updatePlay__rarePowers(previous, dt) {
+  previous(dt); if (G.screen !== 'play' || G.paused) return;
+  for (const s of shades) s.t += dt; shades = shades.filter(s => s.t < (s.cut ? .28 : .32)); for (const b of breaths) b.t += dt; breaths = breaths.filter(b => b.t < .55);
+  G.movers = G.movers.filter(m => !(m.frost && m.t > 5.6) && !(m.spirit && m.go > 500));
+  if (G.player.riding && !G.movers.includes(G.player.riding) && (G.player.riding.frost || G.player.riding.spirit)) G.player.riding = null;
+  for (const e of G.enemies) {
+    if (e.frozen && e.state !== 'dazed') { e.frozen = false; burst(e.x + e.w / 2, e.y + 4, '#dff4ff', 12, 90); }
+    const f = e.flung; if (!f) continue; f.t += dt;
+    if (e.state !== 'dazed' || e.dead || f.t > 1.2 || f.t > .1 && (e.onGround || e.hitWall)) { e.flung = null; if (!e.dead && e.state === 'dazed') { shake(3); Sound.play('thump'); burst(e.x + e.w / 2, e.y + e.h, '#f0dcb0', 10, 90); } continue; }
+    e.vx = f.d * 330; const box = { x: e.x - 5, y: e.y - 5, w: e.w + 10, h: e.h + 10 };
+    for (const o of G.enemies) if (o !== e && o.hittable() && overlap(box, o)) strike1(o, f.d);
+    if (!f.boss && strikeBoss(G.player, box)) f.boss = true; breakBlocks(box);
+  }
+}
+
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================
    WIRING  -  some functions are built up in layers. This is the one place
@@ -18769,6 +19028,7 @@ drawEffects = layered(drawEffects,
   drawEffects__mechanics,
   drawEffects__skyClouds,
   drawEffects__kingdomGuardians,
+  drawEffects__rare,
   drawEffects__showdown);
 drawHUD = layered(drawHUD,
   drawHUD__finale,
@@ -18860,10 +19120,13 @@ Shrine.prototype.update = layered(Shrine.prototype.update,
 Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
   Player_tryPossess__goldenSheep);
 Player.prototype.update = layered(Player.prototype.update,
-  Player_update__tricks);
+  Player_update__tricks,
+  Player_update__rare);
 Player.prototype.attack = layered(Player.prototype.attack,
-  Player_attack__tricks);
+  Player_attack__tricks,
+  Player_attack__rare);
 Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__rare,
   Player_draw__feel);
 Enemy.prototype.draw = layered(Enemy.prototype.draw,
   Enemy_draw__warning,
@@ -18875,6 +19138,7 @@ Enemy.prototype.update = layered(Enemy.prototype.update,
   Enemy_update__strikes);
 updatePlay = layered(updatePlay,
   updatePlay__rare,
+  updatePlay__rarePowers,
   updatePlay__fallen);
 drawHUD = layered(drawHUD,
   drawHUD__fallen);

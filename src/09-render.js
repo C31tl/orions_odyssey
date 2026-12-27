@@ -368,7 +368,7 @@ function inRect(pt, r) {
 
 /* what each animal's Z actually does */
 const Z_EFFECT = {
-  stag: 'charges, breaks cracked stone', rhino: 'charges, breaks cracked stone', panther: 'leaps far at a foe', snowleopard: 'slashes wide, smashes ice', crocodile: 'bites far, breaks stone',
+  stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab a foe, spin, throw it',
   rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
   lynx: 'slashes in front of you', cheetah: 'bursts forward, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'leaps forward at a foe',
@@ -381,7 +381,7 @@ const Z_EFFECT = {
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
 const TRAITS = {
-  stag: ['Very high jump'], rhino: ['Every landing is a ground pound'], panther: ['Very high jump', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Highest jump of all', 'Immune to cold, never slips'], crocodile: ['Swims, walks on quicksand'],
+  stag: ['Jump onto the herd to ride it over gaps'], rhino: ['Tramples thorns   Every landing is a ground pound'], panther: ['A hit lets it step again, even in the air', 'Push into a wall to cling   [\u2191] Climb'], snowleopard: ['Very high jump', 'Immune to cold, never slips'], crocodile: ['In water the roll is a torpedo', 'Swims, walks on quicksand'],
   rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['Gallop: keep running to speed up'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: [], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],

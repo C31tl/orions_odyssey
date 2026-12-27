@@ -275,6 +275,7 @@ class Player {
     if (a.attack === 'roar' && this.attackTime > 0) {
       return { x: this.x - 84, y: this.y - 64, w: this.w + 168, h: this.h + 100 };
     }
+    if (this.rush) return { x: this.dir > 0 ? this.x : this.x - 12, y: this.y - 3, w: this.w + 12, h: this.h + 1 };
     if (this.dashTime > 0 || this.diving || this.sliding) {
       return { x: this.x - 4, y: this.y - 2, w: this.w + 8, h: this.h + 6 };
     }
@@ -336,6 +337,7 @@ class Player {
     if (this.sliding && under === 'i' && Keys.is('attack')) this.attackTime = Math.max(this.attackTime, .1);   // ice never slows a belly slide
     if (this.sliding) maxSpeed = 215;
     if (this.tuck) maxSpeed *= .7;
+    if (this.rush && !reeling) { dir = this.rush.d; maxSpeed = 200 + 130 * Math.min(1, this.rush.t); }
 
     /* quicksand */
     const feetTile = tileAt(midX, Math.floor((this.y + this.h - 2) / T));
@@ -367,9 +369,9 @@ class Player {
 
     if (this.dashTime > 0) {
       this.dashTime -= dt;
-      this.vx = this.dir * 400;
-      this.vy = 0;
-      if (Math.random() < 0.7) burst(this.x, this.y + this.h / 2, '#ffe45c', 1, 40);
+      this.vx = this.dir * (this.roll ? this.inWater ? 330 : 250 : 400);
+      this.vy = this.roll && this.inWater ? ((Keys.is('downk') ? 1 : 0) - (Keys.is('up') ? 1 : 0)) * 230 : 0;
+      if (!this.roll && Math.random() < 0.7) burst(this.x, this.y + this.h / 2, '#ffe45c', 1, 40);
     } else if (this.diving) {
       this.vx = this.dir * 110;
       this.vy = 470;
@@ -543,7 +545,7 @@ class Player {
         }
       }
       if (G.boss && G.boss.hittable() && overlap(hb, G.boss)) {
-        const how = this.diving ? 'dive' : (a.heavy ? 'heavy' : 'melee');
+        const how = this.diving ? 'dive' : (isRare(this.form) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
         if ((this.diving || G.boss.umbra && G.boss.phase === 2) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
         else { G.boss.takeHit(how, this.form); if (this.diving) G.boss.open = 0; }
         if (this.diving) {
@@ -551,7 +553,7 @@ class Player {
           this.vy = -300;
         }
       }
-      if (a.breaker && (this.attackTime > 0 || this.dashTime > 0)) breakBlocks(hb);
+      if (a.breaker && (this.attackTime > 0 || this.dashTime > 0 || this.rush)) breakBlocks(hb);
     }
 
     /* world bounds and bottomless quicksand */

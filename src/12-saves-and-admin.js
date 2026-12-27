@@ -314,13 +314,13 @@ const DAY_CYCLE = 420;   // seconds for a full day and night
 function dayPhase() { return ((Save.dayClock || 0) / DAY_CYCLE + 0.1) % 1; }
 
 function isNight() {
-  if (G.tutorial || G.umbraFight) return false;
+  if (G.tutorial || G.umbraFight || G.tester) return false;
   const c = dayPhase();
   return c > 0.8 || c < 0.03;
 }
 
 function nightAmount() {
-  if (G.tutorial || G.umbraFight) return 0;
+  if (G.tutorial || G.umbraFight || G.tester) return 0;
   const c = dayPhase();
   return c > 0.72 && c <= 0.82 ? (c - 0.72) / 0.1          // mostly daylight; night is the short part
     : c > 0.82 || c <= 0.01 ? 1
@@ -624,6 +624,15 @@ function submitSecret() {
   UI.reset();
 }
 
+/* everything the panel switched on goes off, and the button leaves the title page until the code is typed again */
+function removeAdmin() {
+  if (SecretAccess.infinite) { SecretAccess.infinite = false; Save.coins = SecretAccess.savedCoins; delete Save.coinsBeforeCheat; }
+  Object.assign(SecretAccess, { infiniteRelics: false, unlocked: false, sure: 0, stage: 0, biome: 0, level: 0 });
+  if (typeof DevTools !== 'undefined') { DevTools.invincible = false; if ('enabled' in DevTools) DevTools.enabled = false; }
+  try { localStorage.removeItem('orion-dev-2'); } catch (_) {}
+  writeSave(); Sound.play('release'); G.screen = 'title'; UI.reset();
+}
+
 function leaveSecret() {
   SecretAccess.code = '';
   G.screen = 'title';
@@ -691,7 +700,9 @@ function drawSecretMenu() {
   UI.button(245, 188, 135, 22, 'Preview Stats Page', showStats, { size: 8, color: '#2f6f86' });
   text('MINIGAMES  (test runs, nothing is saved)', W / 2, 214, 7, '#bdb3d6', 'center');
   GAMES.forEach((g, i) => UI.button(69 + i * 69, 223, 66, 18, g.name, () => startMini(i, true), { size: 7, color: '#5b2fb0' }));
-  UI.button(172, 244, 136, 18, 'Return to Title', () => { G.screen = 'title'; }, { size: 8 });
+  UI.button(100, 244, 135, 18, 'Return to Title', () => { SecretAccess.sure = 0; G.screen = 'title'; }, { size: 8 });
+  const sure = SecretAccess.sure > performance.now();
+  UI.button(245, 244, 135, 18, sure ? 'Sure? Press again' : 'Remove Admin Access', () => { if (sure) removeAdmin(); else SecretAccess.sure = performance.now() + 4000; }, { size: 8, color: '#a02c45' });
 }
 
 const _secretWriteSave = writeSave;

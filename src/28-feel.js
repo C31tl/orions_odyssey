@@ -176,7 +176,7 @@ function Player_update__tricks(previous, dt) {
     if (pound) { this.pound = false; poundLanding(this); }
     else if ((this.form === 'elephant' || this.form === 'rhino') && falling > 170) slam(this);
   }
-  if ((this.form === 'seal' || this.form === 'crocodile') && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
+  if (this.form && ANIMALS[this.form].swim && wet && !this.inWater && this.vy < -40 && Keys.is('jump')) {   // porpoise leap
     this.vy = -345; this.springing = true; Sound.play('splash');
   }
   if (this.form === 'bear' && this.attackTime > 0) {     // the bear swats shots back where they came from

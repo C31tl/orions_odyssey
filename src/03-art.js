@@ -449,10 +449,12 @@ function animalSprite(kind, frame, mode) {
   const key = kind + frame + mode;
   if (spriteCache[key]) return spriteCache[key];
   const a = ART[kind];
-  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6' }[mode];
+  const eye = { evil: '#ff2bd6', free: '#1a1020', orion: '#3df5ff', shadow: '#ff2bd6', spirit: '#ffffff', shade: '#b79bff' }[mode];
   let pal = a.pal.slice();
   if (mode === 'evil') pal = pal.map(c => shadeHex(c, -28));
   if (mode === 'shadow') pal = ['#2a1440', '#160822', '#4b2a70', '#7d2ea8'];
+  if (mode === 'spirit') pal = ['#ffc93a', '#a86410', '#fff3b8', '#fff8dc'];
+  if (mode === 'shade') pal = ['#4b2f96', '#2c1a63', '#7657d0', '#b79bff'];
   const colors = { a: pal[0], b: pal[1], c: pal[2], d: pal[3], k: '#14101c', w: '#ffffff', e: eye };
   const spr = rasterize(a.body.concat(a.legs[frame]), colors);
   spriteCache[key] = spr;

@@ -56,7 +56,7 @@ function scatter(f, n, fn) {                      // deterministic debris so eac
   for (let i = 0; i < n; i++) fn(i, hash2(i, Math.floor(f.seed)), hash2(i + 31, Math.floor(f.seed * 3)));
 }
 
-const GOUGE = { snowleopard: ['#4f8fd8', '#ffffff', 4, 6], lynx: ['#2fd6c3', '#eafffb', 3, 4.5], bear: ['#b5561c', '#ffd08a', 4, 6.5], polarbear: ['#4fa8ff', '#f4fdff', 3, 6] };
+const GOUGE = { lynx: ['#2fd6c3', '#eafffb', 3, 4.5], bear: ['#b5561c', '#ffd08a', 4, 6.5], polarbear: ['#4fa8ff', '#f4fdff', 3, 6] };
 
 const STRIKE_ART = {
   /* claws */
@@ -75,13 +75,6 @@ const STRIKE_ART = {
   },
   lynx(f, q) { this.claws(f, q, 'lynx'); },
   bear(f, q) { this.claws(f, q, 'bear'); },
-  snowleopard(f, q) { this.claws(f, q, 'snowleopard'); scatter(f, 8, (i, a, b) => shard(12 + q * 34 * a, (b - .5) * 40 + q * q * 20, 2.4 + b * 2, a * 6 + q * 5, '#dff2ff')); },
-  crocodile(f, q) {                               // two rows of teeth come together
-    const r = Math.max(30, f.reach), gap = 17 * (1 - easeOut(clamp(q * 3, 0, 1))) + 1; softGlow(r * .6, 0, r, '#9fd05a', .35 * (1 - q));
-    for (const d of [-1, 1]) { ctx.fillStyle = '#4a7a34'; ctx.beginPath(); ctx.ellipse(r * .55, d * (gap + 5), r * .56, 5, 0, 0, TAU); ctx.fill(); for (let i = 0; i < 6; i++) { const x = 5 + i * r * .17; poly(ctx, [[x - 2.6, d * (gap + 3)], [x + 2.6, d * (gap + 3)], [x, d * (gap - 5)]], '#fffbe8'); } }
-    if (q > .3) scatter(f, 6, (i, a, b) => shard(r * (.5 + a * .6) + q * 16 * a, (b - .5) * 30 * q, 2.6, a * 6 + q * 6, i % 2 ? '#d8b070' : '#fff'));
-  },
-  polarbear(f, q) { this.claws(f, q, 'polarbear'); },
   rabbit(f, q) {                                  // thumping back-kick: dust ring, paw prints, clover
     const k = easeOut(q);
     ctx.save(); ctx.scale(.55, 1); crescent(10 + k * 24, -1.2, 1.2, 7 * (1 - q) + 1, '#fff6d8'); crescent(5 + k * 14, -1, 1, 4, '#ffd9ec'); ctx.restore();

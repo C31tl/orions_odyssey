@@ -538,38 +538,42 @@ function duneLedges(v) {
 }
 GAMES[4] = {
   name: 'Serpent Feast', animal: 'snake', skin: 'serpent', time: 75, goals: [40, 120, 220], unit: 'points', pad: ['left', 'right', 'down', 'jump', 'attack'],
-  how: 'Gobble beetles and grow. Eat again within four seconds to chain up to x5. Z strikes scorpions. A chili makes you fast and unstoppable. Watch for sandworms and tumbleweeds.',
-  tips: ["Eat beetles. Eat again fast to chain up to x5.", "Z strikes scorpions. Chili makes you unstoppable.", "Watch the ! for tumbleweeds and sandworms."],
+  how: 'Chase down beetles and grow. Eat again within three seconds to chain up to x5. Leave the purple ones: they are poison. Z strikes scorpions, but never while the stinger is up, and a miss breaks your chain. A chili makes you unstoppable.',
+  tips: ["Eat again fast to chain up to x5. Purple is poison.", "Z strikes scorpions when the stinger is down. A miss breaks your chain.", "Watch the ! for tumbleweeds and sandworms."],
   keys: 'Left and Right move, Space jumps, Down drops through ledges, Z strikes', touch: 'Arrows move, Jump, Down drops, Bite strikes',
-  start(v) { const p = miniBody(v.w / 2, v.gy); return { p, trail: [], len: 4, food: [], foes: [], worm: null, chain: 0, chainT: 0, hot: 0, strike: 0, cool: 0, next: 0, goldNext: 9, chiliNext: 16, weedNext: 6, wormNext: 12, scorpNext: 1.5, n: 0, stage: -1 }; },
-  meter: g => g.hot > 0 ? { label: 'CHILI! unstoppable', value: g.hot / 6, color: '#ff5a2a', full: true } : { label: g.chain > 1 ? 'Chain x' + Math.min(5, g.chain) : 'Eat to chain', value: g.chainT / 4, color: '#ffd23f' },
+  start(v) { const p = miniBody(v.w / 2, v.gy); return { p, trail: [], len: 4, food: [], foes: [], worm: null, chain: 0, chainT: 0, hot: 0, strike: 0, cool: 0, next: 0, goldNext: 9, badNext: 5, tired: 0, landed: true, chiliNext: 20, weedNext: 6, wormNext: 12, scorpNext: 1.5, n: 0, stage: -1 }; },
+  meter: g => g.hot > 0 ? { label: 'CHILI! unstoppable', value: g.hot / 6, color: '#ff5a2a', full: true } : { label: g.chain > 1 ? 'Chain x' + Math.min(5, g.chain) : 'Eat to chain', value: g.chainT / 3, color: '#ffd23f' },
   spot(g, v, i) {                                               // somewhere to put food: the sand or a ledge
     const l = duneLedges(v), at = Math.floor(hash2(i, 5) * 5);
     const on = at < 3 ? l[at] : { x: 20, y: v.gy, w: v.w - 40 };
     let x = on.x + 8 + hash2(i, 6) * (on.w - 16);
     if (Math.abs(x - g.p.x) < 50 && Math.abs(on.y - g.p.y) < 30) x = on.x + ((x - on.x + on.w / 2) % on.w);
-    return { x, y: on.y - 6 };
+    return { x, y: on.y - 6, lo: on.x + 7, hi: on.x + on.w - 7 };
   },
   update(g, dt, v) {
     const p = g.p, a = ANIMALS.snake, st = newStage(g, ['', 'SANDSTORM', 'WORM SEASON']), ledges = duneLedges(v);
-    g.hot = Math.max(0, g.hot - dt); g.strike = Math.max(0, g.strike - dt); g.cool = Math.max(0, g.cool - dt);
+    g.hot = Math.max(0, g.hot - dt); g.strike = Math.max(0, g.strike - dt); g.cool = Math.max(0, g.cool - dt); g.tired = Math.max(0, g.tired - dt);
     if ((g.chainT = Math.max(0, g.chainT - dt)) <= 0) g.chain = 0;
     if (Keys.pressed('downk') && p.onGround && p.y < v.gy - 2) { p.drop = .22; p.onGround = false; p.coyote = 0; }
-    stepBody(p, dt, a, { floor: () => v.gy, ledges, pace: g.hot > 0 ? 1.55 : 1.1 });
+    stepBody(p, dt, a, { floor: () => v.gy, ledges, pace: g.hot > 0 ? 1.55 : g.tired > 0 ? .45 : 1.1 });
     p.x = clamp(p.x, 12, v.w - 12);
-    if (padZ() && g.cool <= 0) { g.strike = .2; g.cool = .36; Sound.play('slash'); }
+    if (padZ()) { if (g.cool > 0 || g.tired > 0) { if (g.tired > 0) Sound.play('deny'); } else { g.strike = .18; g.cool = .6; g.landed = false; Sound.play('slash'); } }
+    if (!g.landed && g.strike <= 0) {                      // snapped at nothing: the chain goes, and so does your breath
+      g.landed = true; if (g.hot <= 0) { if (g.chain > 1) miniShout('MISSED! Chain lost', '#ff8a8a'); g.chain = 0; g.chainT = 0; g.tired = .8; }
+    }
     if (g.strike > 0) p.x = clamp(p.x + p.dir * 190 * dt, 12, v.w - 12);
     const last = g.trail[0];
     if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 1.5) g.trail.unshift({ x: p.x, y: p.y });
     g.trail.length = Math.min(g.trail.length, 220);
-    const put = kind => g.food.push(Object.assign({ kind, life: kind === 'bug' ? 99 : 7 }, this.spot(g, v, ++g.n)));
-    if (g.food.filter(f => f.kind === 'bug').length < 3 && (g.next -= dt) <= 0) { put('bug'); g.next = .25; }
+    const put = kind => g.food.push(Object.assign({ kind, life: kind === 'bug' ? 9 : kind === 'bad' ? 10 : 7 }, this.spot(g, v, ++g.n)));
+    if (g.food.filter(f => f.kind === 'bug').length < (st ? 3 : 2) && (g.next -= dt) <= 0) { put('bug'); g.next = .7; }
+    if ((g.badNext -= dt) <= 0) { put('bad'); g.badNext = 6.5 - st * 1.5; }
     if ((g.goldNext -= dt) <= 0) { put('gold'); g.goldNext = 13; }
-    if ((g.chiliNext -= dt) <= 0) { put('chili'); g.chiliNext = 19; }
+    if ((g.chiliNext -= dt) <= 0) { put('chili'); g.chiliNext = 26; }
     if (g.foes.filter(o => o.kind === 'scorp').length < 1 + st && (g.scorpNext -= dt) <= 0) {
       const i = ++g.n, on = hash2(i, 2) > .65 ? ledges[Math.floor(hash2(i, 3) * 3)] : { x: 0, y: v.gy, w: v.w };
       const left = p.x > on.x + on.w / 2;                                            // the far end from you
-      g.foes.push({ kind: 'scorp', x: left ? on.x + 6 : on.x + on.w - 6, y: on.y, lo: on.x + 6, hi: on.x + on.w - 6, v: (left ? 1 : -1) * (26 + st * 9), born: .8 }); g.scorpNext = 3.5;
+      g.foes.push({ kind: 'scorp', x: left ? on.x + 6 : on.x + on.w - 6, y: on.y, lo: on.x + 6, hi: on.x + on.w - 6, v: (left ? 1 : -1) * (30 + st * 11), born: .8, c: hash2(i, 8) * 2.6 }); g.scorpNext = 3.5;
     }
     if ((g.weedNext -= dt) <= 0) { const left = hash2(++g.n, 9) > .5; g.foes.push({ kind: 'weed', x: left ? -8 : v.w + 8, y: v.gy - 30, vy: 0, v: (left ? 1 : -1) * (50 + st * 16), born: 1 }); g.weedNext = st === 1 ? 3 : 6.5; }
     if (st > 0 && !g.worm && (g.wormNext -= dt) <= 0) { g.worm = { x: clamp(p.x + p.vx * .7, 24, v.w - 24), t: 0 }; g.wormNext = st === 2 ? 5 : 9; }
@@ -577,10 +581,16 @@ GAMES[4] = {
     const bite = g.strike > 0 ? box(p.dir > 0 ? p.x - 4 : p.x - 30, p.y - 20, 34, 20) : null;
     for (const f of g.food) {
       f.life -= dt;
+      if (f.kind === 'bug' || f.kind === 'gold') {          // it hears you coming and runs for it; at the end of its ledge it is cornered
+        const dx = f.x - p.x; f.run = Math.abs(dx) < 74 && Math.abs(f.y - p.y) < 26 && g.hot <= 0;
+        if (f.run) { f.d = Math.sign(dx) || 1; f.x = clamp(f.x + f.d * (f.kind === 'gold' ? 74 : 46 + st * 9) * dt, f.lo, f.hi); }
+      }
       if (f.eaten || !touches(box(me.x - 2, me.y - 2, me.w + 4, me.h + 4), [dot(f.x, f.y, 5)])) continue;
-      f.eaten = true; burst2(f.x, f.y, f.kind === 'chili' ? '#ff5a2a' : '#ffe45c', 8, 60);
+      if (f.kind === 'bad' && g.hot > 0) { f.eaten = true; burst2(f.x, f.y, '#b05cff', 8, 60); continue; }
+      f.eaten = true; g.landed = true; burst2(f.x, f.y, f.kind === 'chili' ? '#ff5a2a' : f.kind === 'bad' ? '#b05cff' : '#ffe45c', 8, 60);
+      if (f.kind === 'bad') { g.chain = 0; g.chainT = 0; g.tired = 1.4; miniShout('POISON! Chain lost', '#c98bff'); Sound.play('deny'); continue; }
       if (f.kind === 'chili') { g.hot = 6; miniShout('CHILI!', '#ff5a2a'); Sound.play('star'); continue; }
-      g.chain++; g.chainT = 4; g.len = Math.min(26, g.len + 1);
+      g.chain++; g.chainT = 3; g.len = Math.min(26, g.len + 1);
       miniScore((f.kind === 'gold' ? 5 : 1) * Math.min(5, g.chain), f.x * ZOOM, f.y * ZOOM - 16, f.kind === 'gold' ? '#ffd23f' : undefined);
     }
     const hurt = why => { if (g.hot > 0 || !miniHurt(why)) return; g.chain = 0; g.len = Math.max(4, g.len - 4); p.vy = -220; p.onGround = false; };
@@ -588,8 +598,10 @@ GAMES[4] = {
       if (o.born > 0) { o.born -= dt; continue; }
       if (o.kind === 'scorp') { o.x += o.v * dt; if (o.x < o.lo || o.x > o.hi) { o.v *= -1; o.x = clamp(o.x, o.lo, o.hi); } }
       else { o.x += o.v * dt; o.vy += 420 * dt; o.y += o.vy * dt; if (o.y > v.gy - 9) { o.y = v.gy - 9; o.vy = -130 - hash2(Math.floor(o.x), 3) * 55; } }
+      if (o.kind === 'scorp') { o.c += dt; o.up = o.c % 2.6 > 1.35; }      // stinger up, stinger down
       const shape = o.kind === 'scorp' ? [beastBox('scorpion', o.x, o.y, 1.15, o.v < 0, 2, 'evil')] : [dot(o.x, o.y, 8)];
-      if ((bite && touches(bite, shape)) || (g.hot > 0 && touches(me, shape))) { o.gone = true; burst2(o.x, o.y - 6, '#c86a3a', 14, 100); miniScore(o.kind === 'scorp' ? 3 : 1, o.x * ZOOM, o.y * ZOOM - 20, '#9dff8a'); Sound.play('break'); }
+      if (bite && o.up && g.hot <= 0 && touches(bite, shape)) { g.landed = true; g.strike = 0; hurt('Stinger'); continue; }
+      if ((bite && touches(bite, shape)) || (g.hot > 0 && touches(me, shape))) { o.gone = true; g.landed = true; burst2(o.x, o.y - 6, '#c86a3a', 14, 100); miniScore(o.kind === 'scorp' ? 3 : 1, o.x * ZOOM, o.y * ZOOM - 20, '#9dff8a'); Sound.play('break'); }
       else if (touches(me, shape)) { hurt(o.kind === 'scorp' ? 'Scorpion' : 'Tumbleweed'); if (o.kind === 'weed') o.gone = true; }
     }
     if (g.worm) {
@@ -616,12 +628,12 @@ GAMES[4] = {
       if (f.life < 2 && Math.floor(t * 9) % 2) continue;
       const x = f.x, y = f.y + Math.sin(t * 5 + f.x) * 1;
       if (f.kind === 'chili') { poly(ctx, [[x - 6, y - 1], [x + 2, y - 4], [x + 6, y], [x + 1, y + 4]], '#e0243a'); ctx.fillStyle = '#4a8a2a'; ctx.fillRect(x + 4, y - 4, 3, 3); }
-      else { const c = f.kind === 'gold' ? '#ffd23f' : '#3ab0a0'; ctx.fillStyle = '#20102a'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 3.5 - 1, y + 2, 1.5, 4); outlineCircle(x, y, 4, c); outlineCircle(x + 4.5, y, 2.2, '#20303a'); ctx.fillStyle = '#e8fff8'; ctx.fillRect(x - 2, y - 2.5, 2, 1.5); if (f.kind === 'gold') fourPoint(x - 6, y - 6 + Math.sin(t * 8) * 2, 3, '#fff6b0'); }
+      else { const c = f.kind === 'gold' ? '#ffd23f' : f.kind === 'bad' ? '#a24bff' : '#3ab0a0'; if (f.run && Math.floor(t * 14) % 2) { ctx.fillStyle = 'rgba(240,208,152,.9)'; ctx.fillRect(x - f.d * 9 - 1, y + 3, 3, 2); ctx.fillRect(x - f.d * 13 - 1, y + 1, 2, 2); } ctx.fillStyle = '#20102a'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 3.5 - 1, y + 2, 1.5, 4); outlineCircle(x, y, 4, c); outlineCircle(x + 4.5, y, 2.2, '#20303a'); ctx.fillStyle = '#e8fff8'; ctx.fillRect(x - 2, y - 2.5, 2, 1.5); if (f.kind === 'gold') fourPoint(x - 6, y - 6 + Math.sin(t * 8) * 2, 3, '#fff6b0'); if (f.kind === 'bad') for (let k = 0; k < 3; k++) { const q = (t * .9 + k / 3) % 1; disc(ctx, x - 4 + k * 4, y - 6 - q * 9, 1.8 * (1 - q) + .5, 1.8 * (1 - q) + .5, 'rgba(190,110,255,' + (1 - q) + ')'); } }
     }
     for (const o of g.foes) {
       if (o.born > 0 && o.kind === 'weed') { if (Math.floor(t * 8) % 2) text(o.x < 0 ? '! \u25b6' : '\u25c0 !', o.x < 0 ? 16 : v.w - 16, gy - 26, 11, '#ff5a2a', 'center'); continue; }
       if (o.born > 0) { if (Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) disc(ctx, o.x + k * 4, o.y - 2, 2, 2, '#f0d098'); continue; }
-      if (o.kind === 'scorp') castFlat('scorpion', o.x, o.y, 1.15, o.v < 0, t, true, gy), o.dir = o.v, inTurn(turnPose(o, 7, t), () => drawAnimal('scorpion', o.x, o.y, 1.15, turnPose(o, 7, t).flip, t, 'evil', true));
+      if (o.kind === 'scorp') castFlat('scorpion', o.x, o.y, 1.15, o.v < 0, t, true, gy), o.dir = o.v, inTurn(turnPose(o, 7, t), () => drawAnimal('scorpion', o.x, o.y, 1.15, turnPose(o, 7, t).flip, t, 'evil', true)), o.up && (softGlow(o.x - Math.sign(o.v) * 7, o.y - 19, 11, '#ff3b5c', .75 + Math.sin(t * 16) * .15), poly(ctx, [[o.x - 3, o.y - 34], [o.x + 3, o.y - 34], [o.x, o.y - 28]], '#ff5c74'));
       else { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.x / 9); ctx.strokeStyle = '#7a5428'; ctx.lineWidth = 1.5; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 0, 9, 4 + k, k * .8, 0, TAU); ctx.stroke(); } ctx.restore(); }
     }
     const blink = MINI.hurtT > 0 && Math.floor(MINI.hurtT * 12) % 2;
@@ -634,6 +646,7 @@ GAMES[4] = {
       for (let i = seg.length - 1; i >= 0; i--) { const s = seg[i], r = 4.6 - 2.6 * i / Math.max(8, g.len); outlineCircle(s.x, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, r, g.hot > 0 ? (i % 2 ? '#ff7a2a' : '#ffd23f') : i % 2 ? '#5cb338' : '#3f8a22'); if (i % 2 === 0) { ctx.fillStyle = '#e9f5a1'; ctx.fillRect(s.x - 1, s.y - r - 1 + Math.sin(t * 9 - i * .9) * 1.3, 2, 2); } }
     }
     p.shade = gy; drawHero('snake', p, 0, t, Math.abs(p.vx) > 8);
+    if (g.tired > 0) for (let i = 0; i < 3; i++) { const q = (t * 1.5 + i / 3) % 1; disc(ctx, p.x + p.dir * (8 + q * 10), p.y - 16 - q * 7, 1.7, 2.4, 'rgba(160,225,255,' + (1 - q) + ')'); }
     if (g.strike > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(p.x + p.dir * 10, p.y - 8 + k * 5); ctx.lineTo(p.x + p.dir * 22, p.y - 8 + k * 7); ctx.stroke(); } }
     drawBits(0);
     if (st === 1) { darken('rgba(196,144,96,.28)', v); ctx.fillStyle = 'rgba(255,225,170,.5)'; for (let i = 0; i < 44; i++) ctx.fillRect((hash2(i, 1) * v.w + t * (220 + i * 5)) % v.w, hash2(i, 3) * v.h, 4 + hash2(i, 4) * 12, 1); }

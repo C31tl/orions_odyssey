@@ -214,7 +214,11 @@ function attackIconKind(form) {
       if (form === 'snake' || form === 'crocodile') return 'teeth';
       if (form === 'giraffe' || form === 'elephant') return 'swing';
       return 'fist';
-    case 'lunge': return 'pounce';
+    case 'lunge': case 'blink': return 'pounce';
+    case 'juggernaut': return 'dash';
+    case 'herd': return 'roar';
+    case 'frost': return 'slash';
+    case 'roll': return 'teeth';
     case 'dive': return G.screen === 'mini' ? 'dive' : { bird: 'song', hawk: 'gust', bat: 'echo' }[form] || 'dive';
     case 'shot': return 'shot';
     case 'dash': return 'dash';

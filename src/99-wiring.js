@@ -75,6 +75,7 @@ drawEffects = layered(drawEffects,
   drawEffects__mechanics,
   drawEffects__skyClouds,
   drawEffects__kingdomGuardians,
+  drawEffects__rare,
   drawEffects__showdown);
 drawHUD = layered(drawHUD,
   drawHUD__finale,
@@ -166,10 +167,13 @@ Shrine.prototype.update = layered(Shrine.prototype.update,
 Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
   Player_tryPossess__goldenSheep);
 Player.prototype.update = layered(Player.prototype.update,
-  Player_update__tricks);
+  Player_update__tricks,
+  Player_update__rare);
 Player.prototype.attack = layered(Player.prototype.attack,
-  Player_attack__tricks);
+  Player_attack__tricks,
+  Player_attack__rare);
 Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__rare,
   Player_draw__feel);
 Enemy.prototype.draw = layered(Enemy.prototype.draw,
   Enemy_draw__warning,
@@ -181,6 +185,7 @@ Enemy.prototype.update = layered(Enemy.prototype.update,
   Enemy_update__strikes);
 updatePlay = layered(updatePlay,
   updatePlay__rare,
+  updatePlay__rarePowers,
   updatePlay__fallen);
 drawHUD = layered(drawHUD,
   drawHUD__fallen);
