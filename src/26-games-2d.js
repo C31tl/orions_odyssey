@@ -9,10 +9,22 @@ function ringHalf(x, y, rx, ry, front, color) {
   ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); ctx.stroke();
   ctx.lineWidth = 3.5; ctx.strokeStyle = color; ctx.stroke();
 }
+/* lightning: it charges as you come, strikes just as you would get there, rests, and charges again */
+const BOLT_WARN = .95, BOLT_ON = .5, BOLT_REST = .5, ARC_ON = 1.1;
+function zigzag(x0, y0, x1, y1, t) {
+  const n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / 13)), f = Math.floor(t * 22), up = Math.abs(y1 - y0) > Math.abs(x1 - x0), pts = []; for (let i = 0; i <= n; i++) { const u = i / n, j = i && i < n ? (hash2(i, f) - .5) * 11 : 0; pts.push([lerp(x0, x1, u) + (up ? j : 0), lerp(y0, y1, u) + (up ? 0 : j)]); }
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; for (const [w, c] of [[9, 'rgba(120,170,255,.35)'], [4.6, '#ffe98a'], [2, '#ffffff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+  for (let i = 1; i < n; i += 3) { const p = pts[i], d = hash2(i, f + 3) > .5 ? 1 : -1; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + (up ? d * 12 : 7), p[1] + (up ? 9 : d * 10)); ctx.stroke(); }
+}
+function stormCloud(x, y, s, lit, t) {
+  const c = lit >= 1 ? ['#5a5c86', '#8a90c0', '#e8ecff'] : ['#2c2d4a', mixHex('#44466c', '#8a7ab0', lit), mixHex('#666a94', '#c8b0e8', lit)]; ctx.save(); ctx.translate(x, y + Math.sin(t * 1.3 + x * .01)); ctx.scale(s, s);
+  for (const [k, dy, g] of [[0, 2.4, 0], [1, 0, 0], [2, -3, -3.4]]) for (const [a, b, r, q] of [[-15, 3, 13, 8], [14, 3, 14, 8.6], [0, -3, 16, 11], [-5, 5, 20, 7]]) disc(ctx, a - (k === 2 ? 2 : 0), b + dy, r + g, q + g * .8, c[k]); if (lit >= 1) softGlow(0, 0, 40, '#dfe8ff', .6); ctx.restore();
+}
 function skyShapes(o, clock) {                                  // world-space hit shapes, matching the drawings
   if (o.kind === 'balloon') return [dot(o.x, o.y, 12), box(o.x - 5, o.y + 17, 10, 8)];
   if (o.kind === 'crow') return [box(o.x - 8, o.y - 4, 16, 8)];
-  if (o.kind === 'bolt') return o.warn > 1.1 && o.warn < 1.4 ? [box(o.x - 3, 0, 6, o.ground)] : [];
+  if (o.kind === 'bolt') return o.warn > BOLT_WARN && o.warn < BOLT_WARN + BOLT_ON ? [box(o.x - 4, 0, 8, o.ground)] : [];
+  if (o.kind === 'arc') return [dot(o.x, o.y, 9), dot(o.x + o.w, o.y, 9), ...(o.warn > BOLT_WARN && o.warn < BOLT_WARN + ARC_ON ? [box(o.x, o.y - 4, o.w, 8)] : [])];
   const list = [box(o.x - 6, o.y, 12, o.ground - o.y), dot(o.x, o.y, 5)];          // windmill: tower, hub, four sails
   for (let k = 0; k < 4; k++) { const a = o.turn + k * Math.PI / 2; for (let r = 10; r <= o.len; r += 6) list.push(dot(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 3.5)); }
   return list;
@@ -31,10 +43,13 @@ function drawSkyThing(o, camX, t, v) {
     poly(ctx, [[x - 5, y - 2], [x + 3, y - 2], [x - d * 6, f ? y - 11 : y + 9]], '#3d3458');
     ctx.fillStyle = '#ff5c74'; ctx.fillRect(x + d * 5 - 1, y - 4, 2, 2);
   } else if (o.kind === 'bolt') {
-    disc(ctx, x, 16, 30, 11, '#3a3c5e'); disc(ctx, x - 16, 20, 17, 8, '#3a3c5e'); disc(ctx, x + 18, 20, 18, 9, '#3a3c5e');
-    if (o.warn > 0 && o.warn <= 1.1) { ctx.fillStyle = 'rgba(255,60,60,' + (.12 + o.warn * .2) + ')'; ctx.fillRect(x - 6, 24, 12, o.ground - 24); text('!', x, o.ground - 16, 13, '#ff4a4a', 'center'); }
-    if (o.warn > 0 && o.warn <= 1.1 && Math.floor(t * 10) % 2) { ctx.fillStyle = '#fff59a'; for (let yy = 34; yy < o.ground; yy += 18) ctx.fillRect(x - 1.5, yy, 3, 7); }
-    if (o.warn > 1.1 && o.warn < 1.4) { let px = x; for (let yy = 24; yy < o.ground; yy += 14) { const nx = x + (hash2(yy, Math.floor(t * 20)) - .5) * 7; ctx.strokeStyle = '#fff59a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(px, yy); ctx.lineTo(nx, Math.min(o.ground, yy + 14)); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); px = nx; } }
+    const k = clamp(o.warn / BOLT_WARN, 0, 1), on = o.warn > BOLT_WARN && o.warn < BOLT_WARN + BOLT_ON; stormCloud(x, 18, 1.15, on ? 1 : k * .6, t);
+    if (o.warn > 0 && k < 1) { ctx.fillStyle = 'rgba(255,70,70,' + (.1 + k * .24) + ')'; ctx.fillRect(x - 7, 28, 14, o.ground - 28); if (Math.floor(t * 12) % 2) { ctx.fillStyle = '#fff59a'; for (let yy = 34; yy < 34 + (o.ground - 34) * k; yy += 16) ctx.fillRect(x - 1, yy, 2, 7); } text('!', x, o.ground - 16, 13, '#ff4a4a', 'center'); }
+    if (on) { zigzag(x, 28, x, o.ground, t); softGlow(x, o.ground, 26, '#cfe4ff', .7); }
+  } else if (o.kind === 'arc') {
+    const x2 = x + o.w, on = o.warn > BOLT_WARN && o.warn < BOLT_WARN + ARC_ON, k = clamp(o.warn / BOLT_WARN, 0, 1); stormCloud(x, y, .62, on ? 1 : k * .6, t); stormCloud(x2, y, .62, on ? 1 : k * .6, t + 3);
+    if (o.warn > 0 && k < 1) { ctx.fillStyle = 'rgba(255,70,70,' + (.12 + k * .26) + ')'; ctx.fillRect(x + 12, y - 5, o.w - 24, 10); if (Math.floor(t * 12) % 2) { ctx.fillStyle = '#fff59a'; for (let q = 14; q < (o.w - 24) * k; q += 14) ctx.fillRect(x + q, y - 1, 6, 2); } }
+    if (on) zigzag(x + 10, y, x2 - 10, y, t);
   } else {
     poly(ctx, [[x - 13, o.ground], [x - 6, y], [x + 6, y], [x + 13, o.ground]], '#d8c49c');
     poly(ctx, [[x - 8, y + 2], [x, y - 12], [x + 8, y + 2]], '#b4483a');
@@ -52,7 +67,7 @@ function drawSkyThing(o, camX, t, v) {
 GAMES[0] = {
   name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [20, 60, 120], unit: 'points', pad: ['left', 'right', 'jump', 'attack'],
   how: 'Flap through the rings and chain them to multiply your score. Blue rings give a speed boost that smashes through anything. Z dives at crows and balloons to pop them.',
-  tips: ["Fly through rings. Chain them to multiply points.", "Blue ring: boost through anything. Z dives to pop crows.", "Avoid balloons, windmills and the red lightning columns."],
+  tips: ["Fly through rings. Chain them to multiply points.", "Blue ring: boost through anything. Z dives to pop crows.", "In the storm, red marks where lightning is about to strike. Slow down or speed up, and go over or under the ones that cross."],
   keys: 'Space flaps (hold to glide), Left and Right move, Z dives', touch: 'Tap Jump to flap (hold to glide), arrows move, Dive pops things',
   start(v) { return { camX: 0, p: miniBody(90, v.gy - 90), dive: 0, boost: 0, rings: [], foes: [], next: 1, stage: -1 }; },
   meter: g => g.boost > 0 ? { label: 'BOOST!', value: g.boost / 2.6, color: '#5ce8ff', full: true } : { label: 'Chain ' + MINI.combo + '   x' + Math.min(4, 1 + Math.floor(MINI.combo / 4)), value: (MINI.combo % 4) / 4 + (MINI.combo >= 12 ? 1 : 0), color: '#ffd23f' },
@@ -83,7 +98,9 @@ GAMES[0] = {
       const fy = clamp(between + off, v.gy - 172, v.gy - 26);
       if (at === 0) { if (h(9) > .5) g.foes.push({ kind: 'balloon', x: fx, y: fy, c: ['#ff5c74', '#ffd23f', '#8a5cff', '#3fc98a'][i % 4] }); else if (h(9) > .15) g.foes.push({ kind: 'crow', x: fx + 60, y: fy, v: -34 }); }
       else if (at === 1) { if (i % 3 === 1) g.foes.push({ kind: 'mill', x: fx, y: v.gy - 46, len: 34, spin: (h(12) > .5 ? 1 : -1) * 1.6, turn: h(13) * TAU, ground: v.gy }); else g.foes.push({ kind: h(9) > .5 ? 'balloon' : 'crow', x: fx, y: fy, c: '#ff8a3a', v: -46, bob: 22 }); }
-      else { g.foes.push({ kind: 'bolt', x: fx, warn: 0, ground: v.gy }); if (h(9) > .5) g.foes.push({ kind: 'crow', x: fx + 90, y: fy, v: -60 }); }
+      else if (i % 3 === 1) g.foes.push({ kind: 'arc', x: fx - 38, w: 76, y: clamp(between + (between > v.gy - 92 ? -36 : 36), v.gy - 160, v.gy - 34), warn: 0 });      // cloud to cloud, straight across: go over it or under it
+      else if (i % 3 === 0) g.foes.push({ kind: 'crow', x: fx + 50, y: fy, v: -60 });      // a breath between strikes
+      else { g.foes.push({ kind: 'bolt', x: fx, warn: 0, ground: v.gy }); if (h(9) > .7) g.foes.push({ kind: 'crow', x: fx + 90, y: fy, v: -60 }); }
     }
     const me = beastBox('bird', p.x, p.y, 1.25, false, 3), cx = me.x + me.w / 2, cy = me.y + me.h / 2;
     const mult = () => Math.min(4, 1 + Math.floor(MINI.combo / 4));
@@ -103,13 +120,16 @@ GAMES[0] = {
       if (o.kind === 'crow' && o.x - g.camX < v.w + 30) o.x += o.v * dt;
       if (o.bob) o.y = clamp(o.y + Math.cos(MINI.clock * 2.4 + o.x) * o.bob * dt, 20, v.gy - 16);
       if (o.kind === 'mill') o.turn += o.spin * dt;
-      if (o.kind === 'bolt' && o.x - g.camX < v.w - 20) o.warn += dt;
+      if (o.kind === 'bolt' || o.kind === 'arc') {
+        const early = o.warn, on = o.kind === 'arc' ? ARC_ON : BOLT_ON; if (o.warn > 0 || o.x - cx < speed * (BOLT_WARN + .12)) o.warn += dt;      // timed to meet you: hold back, or hurry through
+        if (early <= BOLT_WARN && o.warn > BOLT_WARN && o.x - g.camX < v.w) Sound.play('slam'); if (o.warn > BOLT_WARN + on + BOLT_REST) { o.warn = .001; o.hit = false; }
+      }
       if (o.gone || o.hit || !touches(me, skyShapes(o))) continue;
       if ((g.boost > 0 || g.dive > 0) && (o.kind === 'crow' || o.kind === 'balloon')) {
         o.gone = true; p.vy = -190; g.dive = 0; burst2(o.x, o.y, o.c || '#3d3458', 14, 100); miniScore(2, (o.x - g.camX) * ZOOM, o.y * ZOOM - 20, '#9dff8a'); Sound.play('break');
-      } else if (g.boost <= 0) { o.hit = true; miniHurt({ crow: 'Crow', balloon: 'Balloon', mill: 'Windmill', bolt: 'Lightning' }[o.kind]); }
+      } else if (g.boost <= 0) { o.hit = true; miniHurt({ crow: 'Crow', balloon: 'Balloon', mill: 'Windmill', bolt: 'Lightning', arc: 'Lightning' }[o.kind]); }
     }
-    g.rings = g.rings.filter(r => r.x > g.camX - 30); g.foes = g.foes.filter(o => !o.gone && o.x > g.camX - 60 && !(o.kind === 'bolt' && o.warn > 1.5));
+    g.rings = g.rings.filter(r => r.x > g.camX - 30); g.foes = g.foes.filter(o => !o.gone && o.x > g.camX - 130);
   },
   draw(g, t, v) {
     const b = BIOMES[0], st = Math.max(0, g.stage), c = g.camX;

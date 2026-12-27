@@ -307,3 +307,21 @@ updatePlay = layered(updatePlay,
   updatePlay__daily);
 drawHUD = layered(drawHUD,
   drawHUD__daily);
+Boss.prototype.update = layered(Boss.prototype.update,
+  Boss_update__arena);
+Boss.prototype.rest = layered(Boss.prototype.rest,
+  Boss_rest__arena);
+Boss.prototype.draw = layered(Boss.prototype.draw,
+  Boss_draw__arena);
+updatePlay = layered(updatePlay,
+  updatePlay__arena);
+drawEffects = layered(drawEffects,
+  drawEffects__arena);
+updatePlay = layered(updatePlay,
+  updatePlay__twists);
+loadStage = layered(loadStage,
+  loadStage__twists);
+drawEffects = layered(drawEffects,
+  drawEffects__twists);
+frameDraw = layered(frameDraw,
+  frameDraw__fresh);

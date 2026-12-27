@@ -497,8 +497,8 @@ const ORION_TOP = [
   '....yyyyyyyy....',
   '...yyyyyyyyyy...',
   '...yyssssssyy...',
-  '...yssesssess...',
-  '...yssesssess...',
+  '...ysswesswes...',
+  '...ysswesswes...',
   '....ssssssssss..',
   '....ssssmmsss...',
   '.....ssssss.....',
@@ -530,14 +530,14 @@ const ORION_POSES = {
 };
 
 const ORION_COLORS = {
-  y: '#ffcf4d', s: '#f3b995', e: '#2b1b4a', m: '#b5574e', r: '#e0364f',
+  y: '#ffcf4d', s: '#f3b995', e: '#2b1b4a', w: '#ffffff', m: '#b5574e', r: '#e0364f',
   t: '#3a58c7', g: '#fff59a', o: '#6b3f1d', p: '#2c2f4a', k: '#7a4a21'
 };
 
 const orionSprites = {};
 
 for (const pose in ORION_POSES) {
-  orionSprites[pose] = rasterize(ORION_TOP.concat(ORION_POSES[pose]), ORION_COLORS);
+  orionSprites[pose] = rasterize(ORION_TOP.concat(ORION_POSES[pose]), ORION_COLORS); orionSprites[pose].hero = true;
 }
 
 /* ---------- cosmetics: outfits (coins) and masks ---------- */
@@ -610,7 +610,7 @@ function makeOrion(pose, outfit, mask) {
     return row;
   });
   const cols = Object.assign({}, ORION_COLORS, o.colors, m.colors || {}); cols.P = shadeHex(cols.p, -12); cols.K = shadeHex(cols.k, -26);
-  return rasterize(rows, cols);
+  const c = rasterize(rows, cols); c.hero = true; return c;
 }
 
 let wornKey = 'classic|none';
@@ -688,6 +688,7 @@ function drawWardrobe() {
 }
 
 function drawSprite(spr, x, y, scale, flip, squashX, squashY) {
+  if (spr.hero && scale >= 1.3) { heroShown(spr, x, y, scale, flip, squashX, squashY); return; }
   const w = spr.width * scale * (squashX || 1);
   const h = spr.height * scale * (squashY || 1);
   ctx.save();
@@ -702,13 +703,13 @@ function drawSprite(spr, x, y, scale, flip, squashX, squashY) {
 const eyeCells = new WeakMap();
 function eyesOf(spr) {
   let e = eyeCells.get(spr); if (e) return e; const w = spr.width, n = Math.min(12, spr.height), d = spr.getContext('2d').getImageData(0, 0, w, n).data, dark = (x, y) => { const i = (y * w + x) * 4; return x >= 0 && x < w && y >= 0 && y < n && d[i] === 43 && d[i + 1] === 27 && d[i + 2] === 74 && d[i + 3] > 250; };
-  e = []; for (let x = 0; x < w; x++) for (let y = 0; y < n; y++) if (dark(x, y) && dark(x, y + 1) && !dark(x, y - 1) && !dark(x, y + 2) && !dark(x - 1, y) && !dark(x + 1, y)) { const i = (y * w + x - 1) * 4; e.push([x, y, 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d[i + 3]]); }
+  e = []; for (let x = 0; x < w; x++) for (let y = 0; y < n; y++) if (dark(x, y) && dark(x, y + 1) && !dark(x, y - 1) && !dark(x, y + 2) && !dark(x - 1, y)) { const wide = dark(x + 1, y) ? 2 : 1, i = (y * w + x - 1) * 4; e.push([x, y, 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d[i + 3], wide]); }
   if (e.length !== 2 || e[0][1] !== e[1][1] || !e[0][3] || !e[1][3]) e = []; eyeCells.set(spr, e); return e;
 }
 function steadyEyes(spr, w, h, scale) {
-  const kx = w / spr.width, ky = h / spr.height, ew = Math.max(1, Math.round(kx)), eh = Math.max(2, Math.round(2 * ky)); 
-  for (const [x, y, skin] of eyesOf(spr)) {
-    const x0 = Math.floor(x * kx - w / 2), x1 = Math.ceil((x + 1) * kx - w / 2), top = Math.round(y * ky - h), ex = Math.round((x + .5) * kx - w / 2 - ew / 2); ctx.fillStyle = skin; ctx.fillRect(x0, top, x1 - x0, eh); ctx.fillStyle = '#2b1b4a'; ctx.fillRect(ex, top, ew, eh);
+  const kx = w / spr.width, ky = h / spr.height, eh = Math.max(2, Math.round(2 * ky)); 
+  for (const [x, y, skin, , wide] of eyesOf(spr)) {
+    const ew = Math.max(1, Math.round(kx * wide)), x0 = Math.floor(x * kx - w / 2), x1 = Math.ceil((x + wide) * kx - w / 2), top = Math.round(y * ky - h), ex = Math.round((x + wide / 2) * kx - w / 2 - ew / 2); ctx.fillStyle = skin; ctx.fillRect(x0, top, x1 - x0, eh); ctx.fillStyle = '#2b1b4a'; ctx.fillRect(ex, top, ew, eh);
     if (scale >= 2.5) { const g = Math.max(1, Math.round(kx * .38)), inset = ew > 3 ? 1 : 0; ctx.fillStyle = '#46367e'; ctx.fillRect(ex + inset, top + eh - g - inset, ew - inset * 2, g); ctx.fillStyle = '#ffffff'; ctx.fillRect(ex + inset, top + inset, g, g); }
   }
 }

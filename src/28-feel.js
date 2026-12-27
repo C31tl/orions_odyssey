@@ -313,7 +313,7 @@ function drawHUD__fallen(previous) {                    // the light closes on h
   previous();
   const d = G.dying, left = d ? FALL_FREEZE + FALL_TIME - d.t : 9;
   if (left > FALL_SHUT) return;
-  const z = zoomNow(), x = (d.x - G.cam.x) * z, y = clamp((d.y - 20 - G.cam.y) * z, 20, H - 20), r = Math.max(0, (left - .05) / FALL_SHUT) * (VW + 60);
+  const z = zoomNow(), x0 = (d.x - G.cam.x) * z, x = mirrored() ? W - x0 : x0, y = clamp((d.y - 20 - G.cam.y) * z, 20, H - 20), r = Math.max(0, (left - .05) / FALL_SHUT) * (VW + 60);
   ctx.fillStyle = '#05020c'; ctx.beginPath(); ctx.rect(-OX, -OY, VW, VH); if (r > 0) ctx.arc(x, y, r, 0, TAU, true); ctx.fill('evenodd');
 }
 
@@ -363,7 +363,7 @@ function turned(spr, kind, view, k = 1, pad = 0) {
   const head = HEADS[kind]; if (!view || kind !== 'orion' && !head) return spr;
   let set = turnedArt.get(spr); if (!set) turnedArt.set(spr, set = {}); if (set[view]) return set[view];
   const W0 = spr.width, H0 = spr.height, out = document.createElement('canvas'); out.width = W0; out.height = H0; const g = out.getContext('2d'); g.imageSmoothingEnabled = false;
-  if (kind === 'orion') {                                  // shoulders stay as broad as ever; it is the face and the cape that come round
+  if (kind === 'orion') { out.hero = true; out.heroView = view;                                  // shoulders stay as broad as ever; it is the face and the cape that come round
     const top = 10, slide = [0, 0, -1, 0][view];
     g.drawImage(spr, 0, top, W0, H0 - top, 0, top, W0, H0 - top);
     if (view === 2) { g.clearRect(0, top, 2, 8); g.save(); g.translate(14, 0); g.scale(-1, 1); g.drawImage(spr, 1, top, 2, 7, 1, top, 2, 7); g.restore(); g.drawImage(spr, 3, top, 9, 8, 3, top, 9, 8); } else if (view === 3) g.clearRect(0, top + 1, 2, 8);

@@ -40,7 +40,7 @@ function nextBeat(c) {
   c.len = 0;
   for (const [id, m] of Object.entries(b.do || {})) {
     const a = c.actors[id];
-    for (const key of ['mode', 'flip', 'pose', 'a', 's', 'sy', 'emote', 'kind', 'spin', 'beast', 'crown', 'look', 'on', 'thrown', 'w', 'h', 'fight', 'tilt', 'fly', 'door', 'grow', 'back', 'phase', 'thin', 'bowl', 'bare', 'eyes']) if (m[key] !== undefined) a[key] = m[key];
+    for (const key of ['mode', 'flip', 'pose', 'a', 's', 'sy', 'emote', 'kind', 'spin', 'beast', 'crown', 'look', 'on', 'thrown', 'w', 'h', 'fight', 'tilt', 'fly', 'door', 'grow', 'back', 'phase', 'thin', 'bowl', 'bare', 'eyes', 'collar', 'mood']) if (m[key] !== undefined) a[key] = m[key];
     if (m.emote) { a.emoteAt = c.T; if (m.emote === '!' && !m.hop) a.startle = c.T; } if (m.cues) { a.cues = m.cues.map(q => q.slice()); c.len = Math.max(c.len, ...m.cues.map(q => q[0])); }
     if (m.at) { a.x = m.at[0]; a.y = m.at[1]; }
     if (m.to) {
@@ -139,6 +139,7 @@ function drawProp(a, T) {
     case 'crown': drawCrown(x, y, s, T); break;
     case 'dust': for (let i = 0; i < 16; i++) disc(ctx, x + (i * 37) % 130 - 65 + Math.sin(T * 6 + i) * 6, y - (i * 13) % 34, 13, 9, 'rgba(216,170,110,.55)'); break;
     case 'ledge': { const h = GROUND + 2 - y; poly(ctx, [[x - 40, GROUND + 3], [x - 33, y + h * .5], [x - 30, y], [x + 28, y], [x + 34, y + h * .45], [x + 43, GROUND + 3]], '#7a4630'); poly(ctx, [[x - 40, GROUND + 3], [x - 33, y + h * .5], [x - 30, y], [x - 8, y], [x - 12, y + h * .55], [x - 10, GROUND + 3]], '#b8744a'); poly(ctx, [[x + 12, y], [x + 28, y], [x + 34, y + h * .45], [x + 43, GROUND + 3], [x + 24, GROUND + 3], [x + 18, y + h * .4]], '#5c3226'); for (let i = 1; i < 5; i++) inkLine([[x - 34, y + i * h / 5], [x - 6, y + i * h / 5 + 2], [x + 36, y + i * h / 5 - 1]], 1.4, 'rgba(60,26,22,.45)'); poly(ctx, [[x - 34, y + 2], [x - 30, y - 4], [x + 28, y - 4], [x + 33, y + 2]], '#e0b85a'); for (let i = 0; i < 16; i++) inkLine([[x - 30 + i * 4, y - 3], [x - 31 + i * 4 + hash2(i, 5) * 4, y - 7 - hash2(i, 6) * 4]], 1.2, i % 2 ? '#c89a3e' : '#f0d078'); break; }
+    default: if (TRAIL_PROPS[a.kind]) TRAIL_PROPS[a.kind](a, T, x, y, s); break;
     case 'rock': disc(ctx, x, y - 10 * s / 3, 11, 10, '#8d8a7c'); disc(ctx, x - 3, y - 13, 5, 4, '#bdb9a4'); break;
   }
 }
@@ -164,16 +165,19 @@ function drawActor(c, a) {
   }
   const gift = c.order.map(id => c.actors[id]).find(g => g.kind === 'gift' && g.on === a.id && g.a > 0 && g.grow > 0);
   const paint = () => leaning(a.x, a.y, lean, () => {
-    if (a.kind === 'orion') drawSprite(orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.moving ? walkPose((a.trod || 0) / (a.s * 26) * 8) : a.pose, q), a.x + dx, a.y, a.s, flip, sx, sy);
-    else if (a.kind === 'lyra') { const step = Math.floor((a.trod || 0) / (a.s * 6)) % 4, up = a.moving && step % 2 ? a.s * .5 : 0; drawSprite(lyraSprites[a.moving ? ['walk0', 'idle', 'walk1', 'idle'][step] : a.pose] || lyraSprites.idle, a.x + dx, a.y - up, a.s, flip, sx, sy); }
+    ALOFT = a.pose === 'flap' || a.y < GROUND - 12 && !!BIRD_WINGS[a.kind];
+    if (a.kind === 'orion') drawFine(orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.moving ? walkPose((a.trod || 0) / (a.s * 26) * 8) : a.pose, q), a.x + dx, a.y, a.s, flip, sx, sy, faceNow(c, a));
+    else if (a.kind === 'lyra') { const step = Math.floor((a.trod || 0) / (a.s * 6)) % 4, up = a.moving && step % 2 ? a.s * .5 : 0; drawFine(lyraSprites[a.moving ? ['walk0', 'idle', 'walk1', 'idle'][step] : a.pose] || lyraSprites.idle, a.x + dx, a.y - up, a.s, flip, sx, sy, faceNow(c, a)); }
     else if (person) drawFolk(a, T, flip);
     else if (ANIMALS[a.kind]) {
-      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.s / (a.crown ? 4 : 2.6) * sx, sy / sx));
-      else inTurn(q, () => drawAnimal(a.kind, a.x + dx, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap' || a.fight > .3, sx, sy));
+      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.crown ? a.s / 4 * sx : sx, sy / sx, a.crown ? undefined : { k: 3, size: a.s, armed: true }));
+      else inTurn(q, () => drawFineAnimal(a.kind, a.x + dx, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap' || a.fight > .3, sx, sy));
+      if (a.collar && a.kind === 'lynx') filmCollar(a, flip, T);
       if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
     }
     else if (a.kind === 'umbra') drawUmbraBeast(a.x, a.y + Math.sin(T * 1.8) * 2.5 - 2, a.s * .72, { phase: a.phase || 0, t: T, look: -1, roar: a.pose === 'roar' ? Math.abs(Math.sin(T * 9)) * .6 : 0 });
     else drawProp(a, T);
+    ALOFT = false;
   });
   if (gift) { drawGift(c, gift, false); giftBody(c, a, gift, paint); drawGift(c, gift, true); } else paint();
   if (a.emote === '\u2665' && T - a.emoteAt < 1.9) warmMotes(a, T - a.emoteAt);
@@ -285,8 +289,8 @@ function drawFilm(c) {
   for (const id of c.order) drawEmote(c, c.actors[id], (x, y) => [dx + 240 + jx + (x - c.cam.x) * c.cam.z, dy + 150 + jy + (y - c.cam.y) * c.cam.z]);
   if (b && b.flash && c.bt < .7) { ctx.fillStyle = 'rgba(255,250,225,' + (1 - c.bt / .7) + ')'; fillScreen(); }
   if (b && b.memory === 2) { ctx.fillStyle = 'rgba(255,190,110,.12)'; fillScreen(); const v = ctx.createRadialGradient(W / 2, H / 2, 130, W / 2, H / 2, W * .66); v.addColorStop(0, 'rgba(60,24,40,0)'); v.addColorStop(1, 'rgba(60,24,40,.6)'); ctx.fillStyle = v; fillScreen(); } else if (b && b.memory) {                             // a remembered moment: warm and soft at the edges
-    ctx.fillStyle = 'rgba(255,190,110,.22)'; fillScreen();
-    const v = ctx.createRadialGradient(W / 2, H / 2, 90, W / 2, H / 2, W * .62); v.addColorStop(0, 'rgba(255,240,210,0)'); v.addColorStop(1, 'rgba(255,240,210,.85)'); ctx.fillStyle = v; fillScreen();
+    ctx.fillStyle = 'rgba(255,196,120,.13)'; fillScreen();
+    const v = ctx.createRadialGradient(W / 2, H / 2, 90, W / 2, H / 2, W * .62); v.addColorStop(0, 'rgba(255,240,210,0)'); v.addColorStop(1, 'rgba(255,236,200,.5)'); ctx.fillStyle = v; fillScreen();
   }
   drawLens(S, c.cam.x); pixelate(); pixelSize = 0;
   const bars = easeOut(clamp(c.T / .45, 0, 1));
@@ -306,10 +310,9 @@ function drawFilm(c) {
     if (!narr) {
       panel(10, by, 44, 46, 'rgba(40,26,70,.96)', info[0]);
       ctx.save(); ctx.beginPath(); ctx.rect(12, by + 2, 40, 42); ctx.clip();
-      if (who === 'Orion') drawSprite(orionSprites.idle, 32, by + 80, 3.4, false);
+      if (who === 'Orion' || who === 'Lyra') { const act = c.order.map(i => c.actors[i]).find(q => q.kind === who.toLowerCase()) || { kind: who.toLowerCase(), pose: 'idle' }; drawFine((who === 'Orion' ? orionSprites : lyraSprites).idle, 32, by + 84, 3.6, false, 1, 1, faceNow(c, act)); }
       else if (who === 'Umbra') drawUmbraBeast(32, by + 92, .95, { phase: 0, t: c.T, look: -1 });
-      else if (who === 'Lyra') drawLyra(32, by + 52, 2.6, false);
-      else if (V) drawAnimal(V.kind, 32, by + 45, { giraffe: 2.4, elephant: 2.1, bird: 3 }[V.kind] || 2.5, false, c.T, inShadow ? 'evil' : 'free', false);
+      else if (V) drawFineAnimal(V.kind, 32, by + 45, { giraffe: 2.4, elephant: 2.1, bird: 3 }[V.kind] || 2.5, false, c.T, inShadow ? 'evil' : 'free', false);
       ctx.restore();
       const pw = Math.max(44, Math.ceil(wide(who, 8)) + 14); panel(bx + 8, by - 9, pw, 13, info[0], info[0]); text(who, bx + 8 + pw / 2, by - 7, 8, '#1a0e30', 'center', false);
     }
@@ -341,49 +344,7 @@ const NIGHT = paintedSet('#070b26', '#2b2a66', '#3f6a48', '#26352c', { stars: tr
 const VOID = { grade: '#b48ae0', gradeCast: 'rgba(60,16,110,.26)', look: Object.assign({}, BIOMES[2], { key: 'void', sky: ['#0b0214', '#3b0b52'], light: null, landmark: null }), ground: ['#5a2384', '#241234'] };
 
 /* guardians and kings have a file of their own: 49-guardians.js */
-/* ---------- Juniper's trail: one find in every level ---------- */
-const CLUES = [
-  [['paws', 'Small prints. The left forepaw has a nick in it. That\u2019s Juniper.'], ['tuft', 'Her winter coat. She always did shed all over my bed.'], ['paws', 'She stopped under this oak. She never could ignore a squirrel.'], ['claws', 'Claw marks, high up. She climbed here to look back.', 'back'], ['flower', 'She used to sleep in flowers like these. The prints circle it twice.'], ['bell', 'The bell from her collar. She came through the windmill field.'], ['collar', 'Her collar. She didn\u2019t lose this. She was pulling at it.']],
-  [['paws', 'Her prints again, deep and far apart. She was running.'], ['claws', 'She tried to hold on to this trunk. Something dragged her on.'], ['tuft', 'Fur on the thorns. The herd must have pushed her this way.'], ['paws', 'The prints turn in a circle, then stop, then go east. She\u2019s fighting it.', 'fight'], ['net', 'A cut net. Those are lynx claws. She freed something.'], ['flower', 'A meadow flower, all the way out here. She carried it with her.'], ['paws', 'Two sets of prints. A girl\u2019s bare feet beside Juniper\u2019s.']],
-  [['paws', 'The moss keeps a print for days. She slept here.'], ['claws', 'Three scratches and a gap. That\u2019s how she asks to come inside.', 'home'], ['tuft', 'She hid from the howling. So would I.'], ['cage', 'An old cage, broken from the outside. Juniper doesn\u2019t like cages either.'], ['bell', 'Someone hung this up where I\u2019d see it. She wants to be found.'], ['paws', 'The girl\u2019s footprints again. They walk beside her, never ahead.'], ['flower', 'A flower left on the roots. Somebody is looking after her.']],
-  [['paws', 'Prints in fresh snow. She can\u2019t be far.'], ['tuft', 'Her fur, frozen to the ice. She hates the cold.'], ['fire', 'A campfire, still warm. Lynxes don\u2019t light fires. Who did?'], ['paws', 'Her prints and the girl\u2019s, curled together. They kept each other warm.', 'warm'], ['claws', 'She marked every third post. She\u2019s leaving me a path.'], ['bell', 'The ribbon is gone. Only the little bell. Hold on, Juniper.'], ['flower', 'A flower made of ice. Someone here remembers spring.']],
-  [['paws', 'The wind is already filling her prints. I have to hurry.'], ['flower', 'A dried flower from home. She held on to it all this way.'], ['claws', 'She dug her claws in at the tunnel mouth. She didn\u2019t want to go down.'], ['tuft', 'Soft fur, not sand coloured. Still hers.'], ['net', 'So many nets. No wonder someone stopped trusting people.'], ['paws', 'The prints are steady now. She isn\u2019t being dragged. She\u2019s walking.'], ['collar', 'The tomb door. And her collar tag, propped where I can\u2019t miss it.']]
-];
-
-const MEMORIES = {
-  back: 'The day we met, she was stuck in our plum tree, too proud to cry.',
-  fight: 'When she was small she was scared of everything. She still came when I called.',
-  home: 'Every night at dusk: three scratches on the door. I always got up.',
-  warm: 'The first winter she slept on my feet. Neither of us moved until morning.'
-};
-
-function clueFilm(b, l) {
-  const [prop, line, mem] = CLUES[b][l], px = prop === 'claws' ? 292 : prop === 'paws' ? 230 : 284;
-  const kneelAt = px - (prop === 'claws' ? 52 : prop === 'paws' ? 34 : 44), sound = { bell: 'coin', fire: 'whoosh' }[prop] || 'step';
-  const beats = [
-    { cam: { x: 200, z: 1.12 }, camIn: .01, do: { o: { to: [kneelAt - 30, GROUND], in: 1.5 } } },
-    { cam: { x: px - 14, y: 160, z: 1.85 }, camIn: 1.3, do: { o: { to: [kneelAt, GROUND], in: .8 } }, d: 1.3 },
-    { do: { o: { pose: prop === 'claws' ? 'reach' : 'offer' } }, sfx: sound, d: .9 },
-    { say: ['Orion', line], do: { o: { pose: prop === 'claws' ? 'reach' : 'kneel' } } }
-  ];
-  if (mem) beats.push(...memoryBeats(mem, b, l, px, kneelAt));
-  beats.push({ say: ['Orion', ['Keep going. I\u2019m right behind you.', 'I\u2019m coming.', 'This way.', 'Wait for me.', 'Good girl. I see it.'][(b * 7 + l) % 5]], cam: { x: 240, z: 1.05 }, camIn: 1, do: { o: { pose: 'idle' } } },
-    { do: { o: { to: [560, GROUND], in: 2 } }, d: 1.5 });
-  return { set: levelSet(b, l), cast: [A('t', 'piece', 330, { a: 0, look: 'oak', s: 3.3, back: true, y: GROUND - 4 }), A('c', prop, px, { s: 2 }), A('j', 'lynx', 330, { a: 0, flip: true, s: 2.6 }), A('fr', 'fire', 300, { a: 0, s: 2.6 }), A('o', 'orion', -30)], beats };
-}
-/* what he remembers, each in its own place */
-function memoryBeats(mem, b, l, px, at) {
-  const day = paintedSet('#7fc8f4', '#fff2d0', '#6cb84c', '#8a5a33', { grade: '#ffeccc' }), dusk = paintedSet('#4a4486', '#ffb38a', '#5a9a58', '#5b432c', { stars: true, night: true, grade: '#d8a8b8', pieces: [['cottage', 330, 0, 1]] }), room = paintedSet('#0c1230', '#2c3668', '#dcecf8', '#6f93bd', { land: 3, stars: true, night: true, grade: '#8898d8', pieces: [['cottage', 372, 0, 1]] });
-  const say = ['Orion', MEMORIES[mem]], home = { memory: true, set: levelSet(b, l), flash: true, cam: { x: px - 14, y: 160, z: 1.6 }, camIn: .01, do: { c: { a: 1 }, t: { a: 0 }, j: { a: 0, sy: 1 }, fr: { a: 0 }, o: { at: [at, GROUND], flip: false, pose: 'kneel', sy: 1 } }, d: 1 }; delete home.memory;
-  const first = {
-    back: [day, { t: { a: 1 }, o: { at: [150, GROUND], pose: 'idle', to: [232, GROUND], in: 1.4 }, j: { a: 1, at: [316, GROUND - 106], flip: true } }, { o: { pose: 'reach' }, j: { to: [276, GROUND], in: .8, hop: 24, face: false, wait: .4 } }],
-    fight: [day, { o: { at: [250, GROUND], pose: 'kneel', flip: true }, j: { a: 1, s: 1.8, at: [70, GROUND], flip: false, to: [120, GROUND], in: 1.4 } }, { o: { pose: 'offer' }, j: { to: [206, GROUND], in: 1.2 } }],
-    home: [dusk, { o: { at: [232, GROUND], pose: 'idle' }, j: { a: 1, at: [70, GROUND], flip: false, to: [160, GROUND], in: 1.8 } }, { o: { pose: 'offer', flip: true }, j: { to: [190, GROUND], in: .8 } }],
-    warm: [room, { fr: { a: 1, at: [300, GROUND] }, o: { at: [206, GROUND], pose: 'sit' }, j: { a: 1, at: [120, GROUND], flip: false, to: [252, GROUND + 5], in: 2 } }, { j: { tween: { sy: [.72, .8] } } }]
-  }[mem];
-  return [{ memory: true, flash: true, set: first[0], say, cam: { x: 220, z: 1.2 }, camIn: .01, do: Object.assign({ c: { a: 0 } }, first[1]) }, { memory: true, cam: { x: 238, y: 158, z: 1.6 }, camIn: 1.6, do: Object.assign({}, first[2], { j: Object.assign({ emote: '\u2665' }, first[2].j) }), sfx: 'heart', d: 2.2 }, home];
-}
-
+/* Juniper's trail has a file of its own: 66-juniper.js */
 /* ---------- warnings ---------- */
 function hazardFilm(type) {
   const b = G.biomeIndex || 0, l = G.levelIndex || 0, set = levelSet(b, l);
@@ -650,9 +611,9 @@ function updatePlay__story(previous, dt) {
   previous(dt);
   if (G.screen !== 'play' || G.cine || G.paused || G.tutorial || G.umbraFight || !G.level || !G.level.sig) return;
   const b = G.biomeIndex, l = G.levelIndex, foe = G.boss && !G.boss.gone && G.boss.hp > 0;
-  if (G.level.guardian && foe && !G.boss.king) filmAtLine('door', arenaStart() - 70, () => playFilm('meet:' + b + ':' + l, guardianFilm(b, l)));
-  else if (G.level.king && foe) filmAtLine('door', arenaStart() - 70, () => playFilm('meet:' + b + ':6', kingFilm(G.boss.kind)));
-  else if (G.stageIndex === 1 && G.checkpoints.length) filmAtLine('clue', G.checkpoints[0].x + 6, () => playFilm('clue:' + b + ':' + l, clueFilm(b, l)));
+  if (G.level.guardian && foe && !G.boss.king) filmAtLine('door', arenaStart() - 70, () => (G.level.justMet = playFilm('meet:' + b + ':' + l, guardianFilm(b, l))));
+  else if (G.level.king && foe) filmAtLine('door', arenaStart() - 70, () => (G.level.justMet = playFilm('meet:' + b + ':6', kingFilm(G.boss.kind))));
+  else if (G.stageIndex === 1 && G.checkpoints.length && TRAIL[b + ':' + l]) filmAtLine('clue', G.checkpoints[0].x + 6, () => playFilm('trail:' + b + ':' + l, TRAIL[b + ':' + l]()));
 }
 
 /* A story scene waits behind an unseen line that runs from the top of the level to the bottom, so nobody can pass over or under it.

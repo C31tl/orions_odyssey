@@ -150,7 +150,7 @@ function devExtras() {
   GAMES.forEach((g, i) => { const x = 12 + i * 92; UI.button(x, 63, 88, 44, '', away(() => startMini(i, true)), { color: '#2b2347' }); devIcon(['bird', 'cheetah', 'bear', 'penguin', 'snake'][i], x + 44, 92, 1.4, UI.focus === UI.list.length - 1); text(g.name, x + 44, 94, 8, DEV_LANDS[i], 'center'); });
   devLabel('CUTSCENES FOR ' + (BIOMES[b].name + ' ' + (l + 1)).toUpperCase(), W / 2, 115);
   const film = (stage, spec) => away(() => { startLevel(b, l); loadStage(stage, null, maxHealth()); G.cine = makeCine(spec()); });
-  [['Juniper\u2019s Clue', film(1, () => clueFilm(b, l))], [l === 6 ? 'King Appears' : 'Guardian Appears', film(2, () => l === 6 ? kingFilm(BIOMES[b].king) : guardianFilm(b, l))], [l === 6 ? 'King Freed' : 'Guardian Freed', film(2, () => freedFilm(b, l))]].forEach(([n, fn], i) => UI.button(12 + i * 153.3, 125, 149, 26, n, fn, { color: DEV_GO }));
+  [...(TRAIL[b + ':' + l] ? [['Juniper\u2019s Trail', film(1, TRAIL[b + ':' + l])]] : []), [l === 6 ? 'King Appears' : 'Guardian Appears', film(2, () => l === 6 ? kingFilm(BIOMES[b].king) : guardianFilm(b, l))], [l === 6 ? 'King Freed' : 'Guardian Freed', film(2, () => freedFilm(b, l))]].forEach(([n, fn], i) => UI.button(12 + i * 153.3, 125, 149, 26, n, fn, { color: DEV_GO }));
   devLabel('OTHER PAGES', W / 2, 160);
   [['Story', () => startStory()], ['Tutorial', () => startTutorial()], ['Ending', () => startEnding()], ['Stats', () => showStats()], ['Credits', () => jumpTo('credits', ['title'])], ['Trial', () => { Trial.show = null; jumpTo('trial', ['title', 'map']); }]].forEach(([n, fn], i) => UI.button(12 + i * 76.6, 170, 73, 26, n, away(fn), { color: DEV_GO }));
 }

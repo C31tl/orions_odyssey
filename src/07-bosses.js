@@ -52,7 +52,7 @@ class Boss {
     this.name = king ? BIOMES[G.biomeIndex].kingName : guardOf(G.biomeIndex, G.levelIndex).name + ' the ' + ANIMALS[kind].name;
   }
   hittable() {
-    return this.state !== 'dazed' && this.inv <= 0 && !this.under;
+    return this.state !== 'dazed' && this.inv <= 0 && !this.under && (G.tutorial || fightOn());
   }
   takeHit(how) {
     this.hp -= (this.dizzy > 0 ? 1 : 0) + (how === 'slam' ? 3 : how === 'heavy' || how === 'dive' ? 2 : 1);      // nothing hits like an elephant from above
@@ -200,8 +200,8 @@ class Boss {
             this.shots--;
             this.fire = 0.3;
             const kind = this.shot === 'icicle' ? 'icicle' : 'rock';
-            const x = this.shots % 2 ? p.x + 5 : clamp(p.x + rand(-170, 170), (G.level.w - 30) * T, (G.level.w - 3) * T);
-            G.shots.push(new Shot(kind, x, G.cam.y + 2, 0, 30, false));
+            const aimed = this.shots % 2, x = aimed ? p.x + 5 : clamp(p.x + rand(-170, 170), (G.level.w - 30) * T, (G.level.w - 3) * T);
+            const rock = new Shot(kind, x, G.cam.y + 2, 0, 30, false); rock.aimed = aimed; G.shots.push(rock);
           }
           if (this.timer <= 0) this.rest(1.3);
           break;
@@ -529,10 +529,11 @@ function loadStage__fighterState(previous, s, form, hp) {
 /* ---------- 6. every kingdom's guardian fights its own way ---------- */
 /* what it is doing right now, and what to do about it: shown under its health bar */
 const CALL_TIPS = ['Jump the rolling seeds', 'Jump the dust devil', 'Keep walking', 'Step out from under them', 'Keep moving, then stop'];
-const MOVE_TIPS = { charge: ['CHARGE', 'Jump over'], leap: ['LEAP', 'Get out of the ring'], volley: ['THROW', 'Dodge, one at a time'], rain: ['ROCKFALL', 'Stay out from under it'], burrow: ['BURROW', 'Get out of the ring'], roar: ['ROAR', 'Jump the wave'], slide: ['SLIDE', 'Jump over'] };
+const MOVE_TIPS = { charge: ['CHARGE', 'Jump over'], leap: ['LEAP', 'Get out of the ring'], volley: ['THROW', 'Dodge, one at a time'], rain: ['ROCKFALL', 'Lead one onto its head!'], burrow: ['BURROW', 'Get out of the ring'], roar: ['ROAR', 'Jump the wave'], slide: ['SLIDE', 'Jump over'] };
 function bossSays(b) {
   if (b.umbra || b.gone || b.state === 'dazed') return null;
   if (b.state === 'call') return [KINGDOM[G.biomeIndex].name, CALL_TIPS[G.biomeIndex], '#ff9a6a'];
+  if (b.state === 'slide' && isFlyer(b)) return ['SWOOP', 'Off the marked line!', '#ff9a6a'];
   if (MOVE_TIPS[b.state]) return [(THEIR_WORD[b.kind] || {})[b.state] || MOVE_TIPS[b.state][0], MOVE_TIPS[b.state][1], '#ff9a6a'];
   if (b.dizzy > 0) return ['DIZZY', 'Extra damage now!', '#ffe45c'];
   return b.open > 0 ? ['TIRED', 'Hit now!', '#9dff8a'] : null;

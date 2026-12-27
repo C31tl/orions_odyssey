@@ -123,15 +123,13 @@ function Player_draw__gateway(previous) {
 function drawPlay__gateway(previous) {
   const c = SD && SD.boss === G.boss && SD.card;
   if (c && G.boss) {                               // swing the view over to the boss and back, for this frame only
-    const home = G.cam.x, view = VW / zoomNow(), to = clamp(G.boss.x + G.boss.w / 2 - view * .6, 0, Math.max(0, G.level.w * T - view));
-    const k = clamp(Math.min(c.t / .45, (c.dur - c.t) / .35), 0, 1);
-    G.cam.x = lerp(home, to, k * k * (3 - 2 * k));
-    previous();
-    G.cam.x = home;
+    const home = [G.cam.x, G.cam.y, camZoom], q = clamp(Math.min(c.t / .6, (c.dur - c.t) / .4), 0, 1), k = q * q * (3 - 2 * q), close = (G.boss.king ? 1.75 : 2) + clamp(c.t / c.dur, 0, 1) * .14;
+    camZoom = lerp(home[2], close, k); const vw = VW / camZoom, vh = VH / camZoom; G.cam.x = lerp(home[0], clamp(G.boss.x + G.boss.w / 2 - vw / 2, 0, Math.max(0, G.level.w * T - vw)), k); G.cam.y = lerp(home[1], G.boss.y + G.boss.h * .55 - vh * .5, k);
+    try { previous(); } finally { [G.cam.x, G.cam.y, camZoom] = home; }
   } else previous();
   const w = G.warp || (G.finishTimer > 0 && G.finishTimer < .55 ? { phase: 'done' } : null);
   if (!w || !G.player) return;
-  drawPassage(w);
+  ctx.save(); if (mirrored()) { ctx.translate(W, 0); ctx.scale(-1, 1); } drawPassage(w); ctx.restore();
 }
 
 /* ---------- showdowns ---------- */
@@ -186,12 +184,12 @@ function updatePlay__showdown(previous, dt) {
 
   if (!S.seen && boss.hp > 0 && boss.state !== 'dazed' && p.onGround && p.x > arenaStart() - 40) {
     S.seen = true;
-    S.card = { t: 0, dur: metBosses.has(bossKey()) ? 1.2 : 2.4 };
+    S.card = G.level.justMet ? null : { t: 0, dur: metBosses.has(bossKey()) ? 1.7 : 2.7 };      // the film has just introduced it: straight to the fight
     boss.state = 'idle'; boss.timer = Math.max(boss.timer, 1); boss.vx = 0;
     boss.dir = p.x < boss.x + boss.w / 2 ? -1 : 1;
     BH.wait = Math.max(BH.wait, 2.5);
     metBosses.add(bossKey());
-    Sound.arrival(boss, S.card.dur); shake(9);
+    Sound.arrival(boss, S.card ? S.card.dur : 1); shake(9);
   }
   if (!S.rage && S.seen && !S.card && boss.hp > 0 && boss.hp <= boss.maxHp / 2) {
     S.rage = true; S.ring = 0;
@@ -279,7 +277,7 @@ function drawTelegraphs(boss) {
   const floor = SURFACE * T, t = G.time, cx = boss.x + boss.w / 2, mouth = boss.y + 10;
   const blink = Math.floor(t * 12) % 2 ? '#ff5c74' : '#fff59a';
   const bang = () => { disc(ctx, cx, boss.y - 26, 6, 7, '#2b0a18'); text('!', cx, boss.y - 31, 10, blink, 'center'); };
-  if ((boss.state === 'charge' || boss.state === 'slide') && boss.wind > 0) {
+  if ((boss.state === 'charge' || boss.state === 'slide') && boss.wind > 0 && !isFlyer(boss)) {
     for (let i = 0; i < 7; i++) {
       const x = cx + boss.dir * (boss.w * .6 + i * 22 + (t * 90) % 22);
       poly(ctx, [[x - boss.dir * 5, floor - 9], [x + boss.dir * 3, floor - 5], [x - boss.dir * 5, floor - 1], [x - boss.dir * 2, floor - 5]], 'rgba(255,92,116,' + (.9 - i * .1) + ')');
@@ -378,11 +376,6 @@ function drawHUD__showdown(previous, ...args) {
     if (S.down < 1.6 && !boss.umbra) showBand(S.down, 1.6, boss.king ? 'KING SUBDUED' : 'GUARDIAN DOWN', 'Hurry, break the shadow\u2019s hold!', '#fff59a');
   }
   if (S.free && S.free.t > .5) showBand(S.free.t - .5, 9, 'FREED!', (boss.king ? boss.name : guardOf(G.biomeIndex, G.levelIndex).name) + ' is free of the shadow', '#9dff8a');
-  if (S.card) {
-    const c = S.card;
-    letterbox(clamp(Math.min(c.t * 5, (c.dur - c.t) * 5), 0, 1));
-    showBand(c.t, c.dur, boss.name.toUpperCase(), boss.king ? KING_MOVES[boss.kind].title : GUARD_CARDS[G.biomeIndex][G.levelIndex], '#ffcf4d', boss.king ? 'THE KING AWAITS' : 'GUARDIAN');
-  }
 }
 
 function showBand(t, dur, big, small, color, over) {

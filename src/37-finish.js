@@ -27,7 +27,7 @@ ORION_COLORS.P = shadeHex(ORION_COLORS.p, -12); ORION_COLORS.K = shadeHex(ORION_
 for (let i = 0; i < 8; i++) {
   const pose = 'walk' + i;
   ORION_POSES[pose] = WALK_ARMS[[0, 0, 1, 2, 2, 2, 1, 0][i]].concat(walkLegs(i / 8 * TAU));
-  SKIN_POSES.push(pose); orionSprites[pose] = rasterize(ORION_TOP.concat(ORION_POSES[pose]), ORION_COLORS);
+  SKIN_POSES.push(pose); orionSprites[pose] = rasterize(ORION_TOP.concat(ORION_POSES[pose]), ORION_COLORS); orionSprites[pose].hero = true;
 }
 const walkPose = steps => 'walk' + (Math.floor(steps) % 8 + 8) % 8;
 const STRIDE = 42;                                          // pixels to a full stride, so the feet never skate

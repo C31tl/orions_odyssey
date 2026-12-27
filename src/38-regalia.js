@@ -29,12 +29,12 @@ const ARMOUR = {
 const beastCache = {};
 const isBeast = kind => !!ART[kind];
 
-function beastSprite(kind, frame, mode, king) {
-  const land = G.biome && ARMOUR[G.biome.key] ? G.biome.key : 'grass', key = [kind, frame, mode, king ? 'king' : land].join();
+function beastSprite(kind, frame, mode, king, plain, finer) {
+  const land = G.biome && ARMOUR[G.biome.key] ? G.biome.key : 'grass', key = [kind, frame, mode, king ? 'king' : plain ? 'plain' + plain : land, finer || ''].join();
   if (beastCache[key]) return beastCache[key];
-  const small = animalSprite(kind, frame, mode), k = king ? 3 : 2, px = small.getContext('2d').getImageData(0, 0, small.width, small.height).data, src = [];
+  const small = animalSprite(kind, frame, mode), k = plain || finer || (king ? 3 : 2), px = small.getContext('2d').getImageData(0, 0, small.width, small.height).data, src = [];
   for (let i = 0; i < small.width * small.height; i++) src.push(px[i * 4 + 3] ? '#' + [0, 1, 2].map(c => px[i * 4 + c].toString(16).padStart(2, '0')).join('') : null);
-  const big = growPixels(src, small.width, small.height, k), bw = small.width * k, bh = small.height * k, P = 6, W0 = bw + P * 2, H0 = bh + P * 2, at = new Array(W0 * H0).fill(null);
+  const big = k === 4 ? growPixels(growPixels(src, small.width, small.height, 2), small.width * 2, small.height * 2, 2) : growPixels(src, small.width, small.height, k), bw = small.width * k, bh = small.height * k, P = 6, W0 = bw + P * 2, H0 = bh + P * 2, at = new Array(W0 * H0).fill(null);
   for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) at[(y + P) * W0 + x + P] = big[y * bw + x];
   const get = (x, y) => x < 0 || y < 0 || x >= W0 || y >= H0 ? null : at[y * W0 + x], col = at.slice(), eyes = new Set(['#ff2bd6', '#1a1020', '#ffffff', '#14101c']);
 
@@ -46,6 +46,7 @@ function beastSprite(kind, frame, mode, king) {
     if (!get(x - 1, y)) d -= 10; const f = hash2(Math.floor((x + y * .5) / 1), Math.floor(y / 3) + 7); if (f > .84) d += 11; else if (f < .15) d -= 12;
     col[y * W0 + x] = shadeHex(c, d);
   }
+  if (plain) for (let y = 1; y < H0; y++) for (let x = 1; x < W0; x++) if (get(x, y) === '#1a1020' && get(x - 1, y) !== '#1a1020' && get(x, y - 1) !== '#1a1020') { col[y * W0 + x + (k > 3 ? 1 : 0)] = '#ffffff'; if (k > 3) col[(y + 1) * W0 + x + 1] = '#ffffff'; }      // a little light in the eye
 
   /* the back: for each column, the top of its longest solid run (so tails, ears and antennae are left alone) */
   const run = x => { let best = [0, 0], s = -1; for (let y = 0; y <= H0; y++) { if (get(x, y)) { if (s < 0) s = y; } else if (s >= 0) { if (y - s > best[1]) best = [s, y - s]; s = -1; } } return best; };
@@ -53,7 +54,7 @@ function beastSprite(kind, frame, mode, king) {
   let crown = [W0 * .7, P], brow = W0 * .62; for (let y = P; y < H0 && crown[1] === P; y++) { let s = -1; for (let x = Math.floor(W0 * .5); x <= W0; x++) { if (get(x, y)) { if (s < 0) s = x; } else { if (s >= 0 && x - s >= k * 4.5) { crown = [(s + x) / 2, y || 1]; brow = s; break; } s = -1; } } }
   if (kind === 'penguin') { crown = [P + 8 * k, P + k]; brow = P + 6 * k; }      // his head is up the middle, not out in front
   const put = (x, y, c) => { if (get(x, y) || c[1]) col[y * W0 + x] = c[0]; };
-  if ((mode !== 'free' || king) && !['squirrel', 'monkey'].includes(kind)) {
+  if (!plain && (mode !== 'free' || king) && !['squirrel', 'monkey'].includes(kind)) {
     const neck = Math.min(P + bw * .8, brow - 1); let a = 0, b = -1, s0 = -1, was = null;                // the longest smooth stretch of back, between tail and neck
     for (let x = P + Math.round(bw * .06); x <= neck + 1; x++) { const [top, len] = run(x), ok = len > bh * .22 && x < neck, smooth = ok && was !== null && Math.abs(top - was) <= Math.max(k, bh * .07); if (!smooth) { if (s0 >= 0 && x - 1 - s0 > b - a) { a = s0; b = x - 1; } s0 = ok ? x : -1; } was = ok ? top : null; }
     if (b - a > bw * .62) a = b - Math.round(bw * .62);
@@ -86,10 +87,24 @@ function beastSprite(kind, frame, mode, king) {
 const CROWN = ['...o.....o.....o...', '..oyo...oyo...oyo..', '..oro...obo...oro..', '.ooyoo.ooyoo.ooyoo.', '.oyyyyoyyyyyoyyyyo.', '.olyyyyyyyyyyyyyYo.', '.olyrryyybbyyyrrYo.', '.olyrryyybbyyyrrYo.', '.oYYYYYYYYYYYYYYYo.', '..ooooooooooooooo..'];
 let crownArt = null;
 
+/* a bird off the ground beats its wings, with its feet tucked up. s: one cell of the small drawing */
+let ALOFT = false;
+const BIRD_WINGS = { bird: [8, 8, 9], hawk: [8, 7, 11], albatross: [8, 8, 14] };
+function beatingWing(kind, cx, by, s, flip, t, mode, far) {
+  const [ox, oy, len] = BIRD_WINGS[kind], a0 = Math.sin(t * (kind === 'albatross' ? 6 : 11)), a = a0 > 0 ? a0 : a0 * .42, up = a * .95 + .12, pal = ART[kind].pal, k = mode === 'evil' ? -28 : 0, main = shadeHex(pal[kind === 'albatross' ? 1 : 1], k + (far ? -34 : 0)), lite = shadeHex(pal[0], k + (far ? -34 : -6)), W1 = 16;
+  ctx.save(); ctx.translate(cx, by); ctx.scale(flip ? -s : s, s); ctx.translate(ox - W1 / 2 - (far ? -1.4 : 0), -oy - (far ? .6 : 0));
+  const at = (u, v) => { const bend = up - (1 - up) * u * u * .35, x = -u * len * (.42 + .3 * Math.abs(a)) + v * 1.2, y = -u * len * bend * .95 + v * 3.6 * (1 - u * .45); return [x, y]; }, n = 6, top = [], low = []; for (let i = 0; i <= n; i++) { const u = i / n; top.push(at(u, -.35)); const q = at(u, .85); low.push([q[0] - (i % 2 ? .5 : 0), q[1] + (i % 2 ? .9 : 0)]); }
+  const shape = [...top, ...low.slice().reverse()]; ctx.lineJoin = 'round'; ctx.strokeStyle = mode === 'evil' ? '#1c0a2c' : '#2a1a24'; ctx.lineWidth = .62; ctx.beginPath(); shape.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); ctx.fillStyle = main; ctx.fill();
+  poly(ctx, [...top, ...top.map((p, i) => [lerp(p[0], low[i][0], .42), lerp(p[1], low[i][1], .42)]).reverse()], lite); for (let i = 2; i < n; i++) inkLine([[lerp(top[i][0], low[i][0], .5), lerp(top[i][1], low[i][1], .5)], low[i]], .35, 'rgba(20,10,30,.45)'); ctx.restore();
+}
+
 /* cx = centre, by = feet. s: size against the fight's own */
-function drawBeast(kind, cx, by, flip, t, mode, moving, king, s = 1, sy = 1) {
+function drawBeast(kind, cx, by, flip, t, mode, moving, king, s = 1, sy = 1, fine) {
+  if (ALOFT && BIRD_WINGS[kind]) {
+    ALOFT = false; const c = (fine ? fine.size : 2.6) * s, dip = Math.sin(t * 11 - 1) * c * .5; ctx.save(); beatingWing(kind, cx, by - dip, c, flip, t, mode, true); ctx.save(); ctx.beginPath(); ctx.rect(cx - 200, by - 400, 400, 400 - c * 2.6 - dip); ctx.clip(); drawBeast(kind, cx, by - dip, flip, t, mode, false, king, s, sy, fine); ctx.restore(); beatingWing(kind, cx, by - dip, c, flip, t, mode, false); ctx.restore(); ALOFT = true; return;
+  }
   if (!isBeast(kind)) { drawAnimal(kind, cx, by, (king ? 4 : 2.6) * s, flip, t, mode, moving, 1, sy); return; }
-  const frame = moving ? Math.floor(t * 6) % 2 : 0, B = beastSprite(kind, frame, mode, king), u = (king ? 4 / 3 : 1.3) * s, breath = moving ? 0 : Math.round(Math.sin(t * 2.4) * .8);
+  const frame = moving ? Math.floor(t * 6) % 2 : 0, B = beastSprite(kind, frame, mode, king, fine && !fine.armed && fine.k, fine && fine.armed && fine.k), u = (fine ? fine.size / fine.k : king ? 4 / 3 : 1.3) * s, breath = moving ? 0 : Math.round(Math.sin(t * 2.4) * .8);
   if (mode === 'evil') {                                   // the shadow burns off its back
     softGlow(cx, by - B.c.height * u * .45, B.c.width * u * .62, '#8a2be0', .34 + Math.sin(t * 3) * .05);
     for (let i = 0; i < 40; i++) {
@@ -98,7 +113,7 @@ function drawBeast(kind, cx, by, flip, t, mode, moving, king, s = 1, sy = 1) {
     }
   }
   ctx.save(); ctx.translate(Math.round(cx), Math.round(by)); ctx.scale(flip ? -u : u, u * sy); ctx.imageSmoothingEnabled = false;
-  const art = turned(B.c, kind, TURN, king ? 3 : 2, B.pad); ctx.drawImage(art, -B.c.width / 2, -(B.c.height - B.pad));
+  const art = turned(B.c, kind, TURN, fine ? fine.k : king ? 3 : 2, B.pad); ctx.drawImage(art, -B.c.width / 2, -(B.c.height - B.pad));
   if (king) { crownArt = crownArt || rasterize(CROWN, Object.assign({}, ICON_PAL, { r: '#ff3b5c', b: '#38b6ff' })); ctx.drawImage(crownArt, Math.round((art.crownAt ? art.crownAt(B.crown[0] + B.c.width / 2) - B.c.width / 2 : B.crown[0]) - 9.5), Math.round(B.crown[1] - 8 + breath)); }
   ctx.restore();
 }

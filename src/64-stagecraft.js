@@ -12,7 +12,7 @@ const FILM_POSES = {
   reach: ['rrrtttgttttttss.', 'rr.ttgggttt.....', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '..ppp....ppp....', '..ppp....ppp....', '..kkk....kkk....', '..kkkk...kkkk...'],
   spread: ['sstttttttttttss.', '.rrttgggttt.r...', '.rrtttgtttt.r...', '.rrtttttttt.....', '.rroooooooo.....', '.r.pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '....pp..pp......', '....pp..pp......', '....kk...kk.....', '....kk...kk.....']
 };
-for (const p in FILM_POSES) { ORION_POSES[p] = FILM_POSES[p]; SKIN_POSES.push(p); orionSprites[p] = rasterize(ORION_TOP.concat(ORION_POSES[p]), ORION_COLORS); }
+for (const p in FILM_POSES) { ORION_POSES[p] = FILM_POSES[p]; SKIN_POSES.push(p); orionSprites[p] = rasterize(ORION_TOP.concat(ORION_POSES[p]), ORION_COLORS); orionSprites[p].hero = true; }
 
 /* ---------- Lyra: long hair, a patched tunic, bare feet ---------- */
 const LYRA_TOP = ['................', '....yyyyyy......', '...yyyyyyyyy....', '..yyyyyyyyyyy...', '..yyyyhsssshy...', '..yyysesssess...', '..yyysesssess...', '..yyysssssssss..', '..yyyscsmmsc....', '..hyy.sssss.....', '..hyyrttttrr....', '.hhyyrtttttr....'];
@@ -100,7 +100,7 @@ function folkArt(who, act, leg, bare) {
 function drawFolk(a, T, flip) {
   const act = a.moving ? a.pose === 'push' ? 'push' : 'walk' : a.pose === 'work' ? (T * 1.15 + a.x * .013) % 1 < .62 ? 'raise' : 'strike' : FOLK_DO[a.pose] ? a.pose : 'idle', leg = a.moving ? Math.floor((a.trod || 0) / (a.s * 5)) % 4 : 0;
   const spr = folkArt(a.look || 'cutter', act, leg, a.bare), s = a.s, breathe = a.moving ? 0 : Math.sin(T * 2.2 + a.x) * .008;
-  drawSprite(spr, a.x, a.y + 2 * s, s, flip, 1, 1 + breathe);
+  drawFine(spr, a.x, a.y + 2 * s, s, flip, 1, 1 + breathe);
   if (a.pose === 'work' && !a.moving) { const p = (T * 1.15 + a.x * .013) % 1; if (p > .62 && p < .85) for (let i = 0; i < 6; i++) { const q = (p - .62) / .23, d = flip ? -1 : 1; inkBox(a.x + d * (30 + q * (6 + i * 4)), a.y - 26 - Math.sin(q * Math.PI) * (8 + i * 3) + i * 3, 2, 2, i % 2 ? '#e8c690' : '#b58c5e'); } }
 }
 const folkLook = (a, S) => a.look || (a.look = FOLK_OF[S.look && FOLK_OF[S.look.key] ? S.look.key : 'grass'][(a.id.charCodeAt(a.id.length - 1) || 0) % 3]);
@@ -291,8 +291,8 @@ function chimneySmoke(x, y, T) { ctx.save(); const w = wisp('#cfc8dc'); ctx.imag
 const lensArt = {};
 function drawLens(S, camX) {
   const key = S.look && S.look.key || 'grass'; if (S.noGround || S.look && S.look.cave || Pace.cap <= 2) return; const id = key + S.ground[0]; let c = lensArt[id];
-  if (!c) { c = lensArt[id] = newCanvas(340, 260); const g = c.getContext('2d'), col = shadeHex(mixHex(S.ground[0], '#0a0618', .72), -4); g.filter = 'blur(5px)'; g.lineCap = 'round'; if (key === 'ice' || key === 'desert') { g.fillStyle = key === 'ice' ? '#6f93bd' : '#8a5a38'; g.beginPath(); g.moveTo(0, 260); g.lineTo(0, 150); g.quadraticCurveTo(110, 150, 260, 260); g.fill(); } else for (let i = 0; i < 26; i++) { const x = -20 + i * 11, len = 210 - i * 7 + hash2(i, 5) * 50, lean = 50 + hash2(i, 6) * 60; g.strokeStyle = i % 3 ? col : mixHex(col, S.ground[0], .2); g.lineWidth = 9 + hash2(i, 7) * 9; g.beginPath(); g.moveTo(x, 275); g.quadraticCurveTo(x + lean * .2, 275 - len * .7, x + lean, 275 - len); g.stroke(); } }
-  crisp(() => { const sway = Math.sin(G.time * .9) * 2, sh = (camX - 240) * .35; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, -OX - 14 - sh + sway, H - 104, 118, 90); ctx.save(); ctx.translate(W + OX + 14 - sh + sway, 0); ctx.scale(-1, 1); ctx.drawImage(c, 0, H - 96, 108, 82); ctx.restore(); });
+  if (!c) { c = lensArt[id] = newCanvas(340, 260); const g = c.getContext('2d'), col = shadeHex(mixHex(S.ground[0], '#0a0618', .72), -4); g.filter = 'blur(5px)'; g.lineCap = 'round'; if (key === 'ice' || key === 'desert') { g.fillStyle = key === 'ice' ? '#6f93bd' : '#8a5a38'; g.beginPath(); g.moveTo(0, 260); g.lineTo(0, 150); g.quadraticCurveTo(110, 150, 260, 260); g.fill(); } else for (let i = 0; i < 26; i++) { const x = -20 + i * 11, len = 210 - i * 7 + hash2(i, 5) * 50, lean = 50 + hash2(i, 6) * 60; g.strokeStyle = i % 3 ? col : mixHex(col, S.ground[0], .2); g.lineWidth = 9 + hash2(i, 7) * 9; g.beginPath(); g.moveTo(x, 275); g.quadraticCurveTo(x + lean * .2, 275 - len * .7, x + lean, 275 - len); g.stroke(); } g.filter = 'none'; g.globalCompositeOperation = 'destination-out'; const f = g.createLinearGradient(170, 0, 335, 0); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = f; g.fillRect(170, 0, 170, 260); }
+  crisp(() => { const sway = Math.sin(G.time * .9) * 2, sh = (camX - 240) * .35; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, Math.min(-OX - 6, -OX - 14 - sh + sway), H - 104, 118, 90); ctx.save(); ctx.translate(Math.max(W + OX + 6, W + OX + 14 - sh + sway), 0); ctx.scale(-1, 1); ctx.drawImage(c, 0, H - 96, 108, 82); ctx.restore(); });
 }
 
 /* after the grading, whatever shines still shines */

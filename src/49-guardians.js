@@ -54,43 +54,43 @@ const THE_KINGS = {
 const guardOf = (b, l) => l === 6 ? THE_KINGS[BIOMES[b].king] : WHO_GUARDS[b][l];
 
 /* ---------- before the fight ---------- */
+/* Orion comes on somebody he knows, standing where they always stood. They do not turn round until the shadow does it for them. */
 function guardianFilm(b, l) {
-  const kind = guardKind(b, l), a = ANIMALS[kind], g = WHO_GUARDS[b][l], small = 4.2;
-  const enter = {
-    flyer:   [{ at: [440, -30], to: [350, GROUND - 46], in: 1.1, pose: 'flap' }, { to: [350, GROUND], in: .5, hop: 0, slide: true }],
-    hopper:  [{ at: [520, GROUND], to: [420, GROUND], in: .5, hop: 90 }, { to: [345, GROUND], in: .5, hop: 60 }],
-    charger: [{ at: [600, GROUND], to: [300, GROUND], in: .7, flip: true }, { to: [350, GROUND], in: .4, hop: 14, face: false }],
-    slider:  [{ at: [600, GROUND], to: [330, GROUND], in: .8, slide: true, flip: true }, { to: [350, GROUND], in: .3, hop: 20, face: false }],
-    shooter: [{ at: [350, -40], to: [350, GROUND], in: .55, slide: true }, { to: [350, GROUND], in: .4, hop: 34 }],
-    walker:  [{ at: [540, GROUND], to: [395, GROUND], in: 1.3, flip: true }, { to: [350, GROUND], in: .7 }]
-  }[a.ai] || [{ at: [540, GROUND], to: [350, GROUND], in: 1.4 }, {}];
+  const kind = guardKind(b, l), a = ANIMALS[kind], g = WHO_GUARDS[b][l], size = 4.2, flies = a.ai === 'flyer', perch = flies ? 46 : 0, still = levelSet(b, l), dark = levelSet(b, l, 'rgba(30,6,56,.36)');
+  dark.grade = '#b08ad8'; dark.gradeCast = 'rgba(56,16,96,.26)'; dark.motes = '#c48aff';
+  /* how it closes the distance is its own: it dives, it bounds, it charges, it slides, it stamps */
+  const rush = { flyer: { to: [262, GROUND - 26], in: .5, slide: true, pose: 'flap' }, hopper: { to: [262, GROUND], in: .5, hop: 78 }, charger: { to: [252, GROUND], in: .42 }, slider: { to: [252, GROUND], in: .5, slide: true }, shooter: { to: [286, GROUND], in: .42, hop: 40 }, walker: { to: [262, GROUND], in: .75 } }[a.ai] || { to: [262, GROUND], in: .6 };
+  const back = flies ? { to: [346, GROUND], in: .7, slide: true, face: false, flip: true } : { to: [346, GROUND], in: .6, hop: 16, face: false, flip: true };
   return {
-    set: levelSet(b, l, 'rgba(30,8,50,.22)'), voice: { name: g.name, kind, id: 'g' },
-    cast: [A('p', 'paws', 190, { s: 1 }), A('g', kind, 700, { s: small, flip: true, mode: 'evil', beast: true }), A('o', 'orion', -30)],
+    set: still, voice: { name: g.name, kind, id: 'g' },
+    cast: [A('sm', 'smoke', 346, { a: 0, s: 1.4, thin: true, back: true, y: GROUND - 1 }), A('g', kind, 346, { s: size, flip: false, mode: 'free', y: GROUND - perch, pose: flies ? 'flap' : 'idle' }), A('o', 'orion', -30)],
     beats: [
-      { cam: { x: 200, z: 1.15 }, camIn: .01, do: { o: { to: [120, GROUND], in: 1.1 } }, d: 1.1 },
-      { do: { g: enter[0], o: { pose: 'idle' } }, cam: { x: 240, z: 1 }, sfx: a.ai === 'flyer' ? 'flap' : 'whoosh', d: 1.4 },
-      { do: { g: enter[1], o: { emote: '!', to: [104, GROUND], in: .35, hop: 16, face: false } }, sfx: 'thump', shake: 4, d: 1 },
-      { say: ['Orion', g.hello] },
-      { cam: { x: 330, y: 158, z: 1.6 }, camIn: .5, say: [g.name, g.dark], do: { g: { to: [350, GROUND], in: .5, hop: 12, face: false } }, sfx: 'cry:' + kind, shake: 6 },
-      { title: [g.name.toUpperCase(), a.name + ', guardian of ' + BIOMES[b].levels[l]], cam: { x: 270, z: 1.12 }, d: 2.1 },
-      { say: ['Orion', g.vow], cam: { x: 240, z: 1 }, do: { o: { to: [135, GROUND], in: .4, flip: false } } }
+      { cam: { x: 250, y: 148, z: 1.02 }, camIn: .01, do: { o: { to: [132, GROUND], in: 1.7 }, sm: { tween: { a: [.75, 1.6, .6] } } }, d: 1.9 },
+      { say: ['Orion', g.hello], cam: { x: 226, y: 154, z: 1.28 }, camIn: 3, do: { o: { pose: 'idle' }, sm: { tween: { s: [2, 2.6] } } } },
+      { set: dark, cam: { x: 342, y: 156 - perch * .55, z: 1.95 }, camIn: .01, do: { sm: { tween: { s: [size > 4 ? 4.2 : 3.6, 1.1] } }, g: { fight: .35, cues: [[.55, { flip: true }], [1.1, { mode: 'evil', beast: true, fight: 0 }, 'possess']] } }, sfx: 'warn', d: 1.9 },
+      { say: [g.name, g.dark], cam: { x: 340, y: 156 - perch * .6, z: 2.25 }, camIn: 2.6, sfx: 'cry:' + kind },
+      { cam: { x: 236, y: 152, z: 1.18 }, camIn: .01, do: { sm: { tween: { a: [0, .4] } }, g: Object.assign({ flip: true }, rush), o: { mood: 'wide', cues: [[.16, { tilt: -.12 }]], to: [92, GROUND], in: .34, wait: .16, slide: true, face: false } }, sfx: flies ? 'flap' : 'whoosh', shake: flies ? 3 : 9, d: .95 },
+      { title: [g.name.toUpperCase(), a.name + ', guardian of ' + BIOMES[b].levels[l]], cam: { x: 268, y: 150, z: 1.1 }, camIn: .9, do: { g: back, o: { tilt: 0 } }, d: 2.2 },
+      { say: ['Orion', g.vow], cam: { x: 104, y: 152, z: 2 }, camIn: .01, do: { o: { mood: 'firm', pose: 'idle' } } }
     ]
   };
 }
 
 function kingFilm(kind) {
-  const b = BIOMES.findIndex(x => x.king === kind), k = THE_KINGS[kind];
+  const b = BIOMES.findIndex(x => x.king === kind), k = THE_KINGS[kind], hall = levelSet(b, 6, 'rgba(24,4,46,.44)'), size = 5.4;
+  hall.grade = '#b48ae0'; hall.gradeCast = 'rgba(50,12,90,.3)'; hall.motes = '#c48aff';
   return {
-    set: levelSet(b, 6, 'rgba(40,6,66,.34)'), voice: { name: k.name, kind, id: 'g' },
-    cast: [A('g', kind, 352, { s: 5.4, flip: true, a: 0, mode: 'evil', crown: true }), A('o', 'orion', -30)],
+    set: hall, voice: { name: k.name, kind, id: 'g' },
+    cast: [A('sm', 'smoke', 352, { s: 4, a: .9, back: true, y: GROUND - 1 }), A('g', kind, 352, { s: size, flip: false, a: 1, sy: .84, mode: 'evil', crown: true }), A('o', 'orion', -30)],
     beats: [
-      { cam: { x: 205, z: 1.15 }, camIn: .01, do: { o: { to: [112, GROUND], in: 1.3 } } },
-      { say: ['Orion', k.hello], do: { o: { pose: 'idle' } } },
-      { cam: { x: 345, y: 140, z: 1.5 }, do: { g: { a: 1, at: [352, GROUND + 90], to: [352, GROUND], in: 1.1, slide: true } }, sfx: 'thump', shake: 5, d: 1.5 },
-      { say: [k.name, k.dark], do: { g: { to: [352, GROUND], in: .55, hop: 26, face: false }, o: { emote: '!' } }, sfx: 'cry:' + kind, shake: 9 },
-      { title: [BIOMES[b].kingName.toUpperCase(), 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name], cam: { x: 265, z: 1.08 }, d: 2.3 },
-      { say: ['Orion', k.vow], cam: { x: 240, z: 1 } }
+      { cam: { x: 350, y: 150, z: 2.1 }, camIn: .01, do: { g: { tween: { sy: [.88, 1.4] } } }, sfx: 'warn', d: 1.5 },
+      { cam: { x: 240, y: 146, z: 1.02 }, camIn: .01, do: { o: { to: [112, GROUND], in: 1.6 } }, d: 1.8 },
+      { say: ['Orion', k.hello], cam: { x: 140, y: 156, z: 1.55 }, camIn: .01, do: { o: { pose: 'idle', mood: 'worry' } } },
+      { cam: { x: 344, y: 138, z: 1.7 }, camIn: .01, do: { sm: { tween: { s: [7, 1.4] } }, g: { tween: { sy: [1, .9, .3] }, cues: [[.9, { flip: true }, 'thump']] } }, shake: 6, d: 1.9 },
+      { say: [k.name, k.dark], cam: { x: 336, y: 136, z: 1.95 }, camIn: 2.6, sfx: 'cry:' + kind, shake: 7 },
+      { cam: { x: 240, y: 146, z: 1.04 }, camIn: .01, do: { sm: { tween: { a: [0, .5] } }, g: { to: [322, GROUND], in: .5, hop: 44, face: false }, o: { mood: 'wide', tilt: -.1, to: [84, GROUND], in: .45, wait: .5, slide: true, face: false } }, sfx: 'whoosh', d: .62 },
+      { title: [BIOMES[b].kingName.toUpperCase(), 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name], cam: { x: 252, y: 144, z: 1.1 }, camIn: 1.6, do: { o: { tilt: 0 } }, sfx: 'slam', shake: 12, d: 2.4 },
+      { say: ['Orion', k.vow], cam: { x: 96, y: 152, z: 2 }, camIn: .01, do: { o: { mood: 'firm' } } }
     ]
   };
 }

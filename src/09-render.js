@@ -111,6 +111,7 @@ function drawGate(x, y, tx, ty, b) {                  // a door built by whoever
 
 /* Juniper is the one lynx with a collar and a little bell */
 function drawJuniper(x, y, scale, flip, t, mode, moving) {
+  if (scale >= 1.15) { drawFineAnimal('lynx', x, y, scale, flip, t, mode, moving, 1, 1); filmCollar({ x: Math.round(x), y: Math.round(y), s: scale, sy: 1 }, flip); return; }
   drawAnimal('lynx', x, y, scale, flip, t, mode, moving);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -scale : scale, scale);
   const cell = (c, r, color, w, h) => { ctx.fillStyle = color; ctx.fillRect(c - 8, r - 16, w || 1, h || 1); };
@@ -337,6 +338,7 @@ function drawPlay() {
   }
   if (G.cine) { if (pixelText) pixelText = []; drawScene();      // words belonging to the level stay in the level
     if (pixelText) pixelate(); }
+  else if (arenaShot()) drawArenaShot();
   else drawHUD();
   if (G.paused) drawPause();
   else if (G.confirmLeave) drawConfirmLeave();
@@ -522,7 +524,7 @@ function drawHUD() {
   if (p.sink > 0.3 && firstSight('sinking', G.level)) text('Sinking! Jump!', W / 2, DeviceInfo.mobile ? 102 : 62, 10, '#ffd29a', 'center');
 
   const boss = G.boss;
-  if (boss && !boss.gone && (boss.umbra || G.player.x > boss.x - 360)) {
+  if (boss && !boss.gone && fightOn()) {
     const bw = 210, bx = W / 2 - bw / 2, by = 31;
     if (boss.umbra) drawUmbraBar(boss);
     else drawBossBar(boss);

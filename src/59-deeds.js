@@ -63,7 +63,7 @@ function loadStage__deeds(previous, ...args) { deedTrack = {}; combo.n = 0; prev
 function Player_hurt__deeds(previous, ...args) { const hp = this.hp; previous.apply(this, args); if (this.hp < hp && G.boss && !G.boss.gone && bossFight()) deedTrack.bled = true; }
 function Boss_possess__deeds(previous) { if (!deedTrack.bled && !DevTools.invincible && !Dev.weak && !Dev.safe) deed('clean'); previous.call(this); }
 
-const deedShown = () => !G.cine && !G.phaseCard && !G.warp && !G.paused && (G.screen === 'play' || G.screen === 'complete');
+const deedShown = () => !arenaShot() && !G.cine && !G.phaseCard && !G.warp && !G.paused && (G.screen === 'play' || G.screen === 'complete');
 /* a small card slides in at the lower right, out of the way of everything */
 function drawDeedNews() {
   const q = deedNews[0]; if (!q || !q.t || !deedShown()) return; const k = easeOut(clamp(Math.min(q.t * 3, (4 - q.t) * 3), 0, 1)), name = q.many ? q.many + ' deeds already done' : q.d.name, w = Math.max(wide(name, 9) + 52, 112), mid = DeviceInfo.mobile && G.screen === 'play', x = mid ? W / 2 - w / 2 : W + OX - k * (w + 6), y = mid ? H + 4 - k * 40 : G.screen === 'complete' ? 96 : H - 40;

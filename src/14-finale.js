@@ -189,7 +189,9 @@ function drawHUD__finale(previous) {
 }
 
 function updatePlay__finale(previous, dt) {
-  if (G.phaseCard && !G.paused && !G.confirmLeave) { G.phaseCard.t += dt; if (G.phaseCard.t > 3.4) G.phaseCard = null; }
+  if (G.phaseCard && G.umbraFight && !G.paused && !G.confirmLeave) {        // everything waits while the round is announced
+    const c = G.phaseCard; c.t += dt; if (c.t > .6 && (Keys.pressed('jump') || Mouse.click)) { Mouse.click = false; c.t = Math.max(c.t, 3.05); } if (c.t > 3.4) G.phaseCard = null; if (G.boss) G.boss.t += dt; updateEffects(dt); Keys.clear(); return;
+  }
   if (G.ending && G.purify && PURIFY_TIME - G.endTimer > 2 && Keys.pressed('jump')) G.endTimer = .01;
   previous(dt);
 }

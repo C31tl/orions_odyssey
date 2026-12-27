@@ -69,8 +69,9 @@ function resize() {
 
 /* the world is drawn closer than the menus; the HUD stays at its own size */
 const ZOOM = 1.25;
+let camZoom = ZOOM;                                        // a boss fight steps back a little, its opening shot moves in: 67-arena.js
 
-const zoomNow = () => typeof G !== 'undefined' && G.screen === 'play' && !G.cine ? ZOOM : 1;
+const zoomNow = () => typeof G !== 'undefined' && G.screen === 'play' && !G.cine ? camZoom : 1;
 
 const viewW = () => VW / zoomNow(), viewH = () => VH / zoomNow();
 
@@ -265,7 +266,7 @@ function updateTouchAbilityIcon() {
 }
 
 function updateTouchControls() {
-  const inLevel = DeviceInfo.mobile && G.screen === 'play' && !G.paused && !G.confirmLeave && !G.cine;
+  const inLevel = DeviceInfo.mobile && G.screen === 'play' && !G.paused && !G.confirmLeave && !G.cine && !arenaShot();
   const inMini = DeviceInfo.mobile && G.screen === 'mini' && !MINI.paused && (MINI.phase === 'ready' || MINI.phase === 'go');
   touchRoot.classList.toggle('visible', inLevel || inMini);
   if (!inLevel && !inMini) dropStick();
@@ -378,9 +379,11 @@ const Keys = {
     item3: ['Digit3']
   },
   is(name) {
+    if (mirrored()) name = { left: 'right', right: 'left' }[name] || name;
     return this.map[name].some(c => this.down[c]);
   },
   pressed(name) {
+    if (mirrored()) name = { left: 'right', right: 'left' }[name] || name;
     return this.map[name].some(c => this.hit[c]);
   },
   clear() {
@@ -558,7 +561,7 @@ function sharpBackdrop() {
 }
 
 function pixelate() {
-  const queued = pixelText; pixelText = null;
+  const queued = pixelText, back = !!queued && !pixelSize && mirrored(), turn = () => { if (back) ctx.setTransform(-1, 0, 0, 1, canvas.width, 0); }; pixelText = null;      // the mirror world is turned round here, words excepted
   const px = pixelSize || SCALE * zoomNow();
   const w = Math.max(1, Math.round(canvas.width / px)), h = Math.max(1, Math.round(canvas.height / px));
   if (!pixelBuffer) pixelBuffer = document.createElement('canvas');
@@ -570,20 +573,21 @@ function pixelate() {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  if (backdropHeld) { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(backdrop, 0, 0); backdropHeld = false; }
+  if (backdropHeld) { ctx.clearRect(0, 0, canvas.width, canvas.height); turn(); ctx.drawImage(backdrop, 0, 0); backdropHeld = false; } else if (back) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  turn();
   ctx.drawImage(pixelBuffer, 0, 0, canvas.width, canvas.height);
-  for (const q of queued || []) { ctx.setTransform(q.m); ctx.globalAlpha = q.alpha; q.draw(); }
+  for (const q of queued || []) { const m = q.m; if (!back) ctx.setTransform(m); else if (q.at === undefined) ctx.setTransform(-m.a, m.b, -m.c, m.d, canvas.width - m.e, m.f); else ctx.setTransform(m.a, m.b, m.c, m.d, canvas.width - 2 * m.a * q.at - m.e, m.f); ctx.globalAlpha = q.alpha; q.draw(); }
   ctx.restore();
 }
 
 /* lettering waits until the pixel pass is over, so it stays sharp */
-function crisp(draw) {
-  if (pixelText) pixelText.push({ m: ctx.getTransform(), alpha: ctx.globalAlpha, draw });
+function crisp(draw, at) {
+  if (pixelText) pixelText.push({ m: ctx.getTransform(), alpha: ctx.globalAlpha, draw, at });
   else draw();
 }
 
 function text(str, x, y, size, color, align, shadow) {
-  if (pixelText) { crisp(() => text(str, x, y, size, color, align, shadow)); return; }
+  if (pixelText) { crisp(() => text(str, x, y, size, color, align, shadow), align === 'center' ? x : mirrored() ? x + wide(str, size) * (align === 'right' ? -.5 : .5) : x); return; }
   ctx.font = 'bold ' + size + 'px "Trebuchet MS", Verdana, sans-serif';
   ctx.textAlign = align || 'left';
   ctx.textBaseline = 'top';
