@@ -191,7 +191,8 @@ function drawMap() {
   drawUmbraBeast(ux, uy + 19, .42, { phase: 0, t, look: -.8 });
   for (let i = 0; i < 5; i++) disc(ctx, ux - 16 + i * 8, uy + 23, 2.6, 2.6, i < kings ? '#ffd23f' : '#3b3f63');
   if (ready) UI.button(ux - 40, uy + 29, 80, 18, Save.finalDone ? 'Rematch' : 'Face Umbra', () => startUmbra(), { size: 9, color: '#7a1fa2' });
-  else text('Umbra: free 5 Kings', ux, uy + 29, 6, '#d9c4ff', 'center');
+  if (allKingsFreed()) UI.button(W - 124, H - 23, 118, 18, 'Trial of Kings', () => { go('trial'); Trial.show = null; }, { color: '#a0721e' });
+  if (!ready) text('Umbra: free 5 Kings', ux, uy + 29, 6, '#d9c4ff', 'center');
   backButton();
 }
 
@@ -683,7 +684,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.11';
+const GAME_VERSION = '3.12';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

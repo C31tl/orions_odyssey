@@ -553,7 +553,7 @@ function toFilm(c) {
 
 function playFilm(id, spec) {
   if (!Save.scenes) Save.scenes = {};
-  if (Save.scenes[id] || DevTools.invincible || Dev.skip) return false;
+  if (Save.scenes[id] || DevTools.invincible || Dev.skip || G.trial) return false;
   Save.scenes[id] = true; writeSave();
   G.cine = makeCine(spec); Keys.clear(); Mouse.click = false;
   return true;

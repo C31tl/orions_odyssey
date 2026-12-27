@@ -251,3 +251,19 @@ updatePlay = layered(updatePlay,
   updatePlay__own);
 drawEffects = layered(drawEffects,
   drawEffects__own);
+Shot.prototype.update = layered(Shot.prototype.update,
+  Shot_update__own);
+Shot.prototype.draw = layered(Shot.prototype.draw,
+  Shot_draw__quill);
+startLevel = layered(startLevel,
+  startLevel__trial);
+completeLevel = layered(completeLevel,
+  completeLevel__trial);
+jumpTo = layered(jumpTo,
+  jumpTo__trial);
+updatePlay = layered(updatePlay,
+  updatePlay__trial);
+drawHUD = layered(drawHUD,
+  drawHUD__trial);
+frameDraw = layered(frameDraw,
+  frameDraw__trial);

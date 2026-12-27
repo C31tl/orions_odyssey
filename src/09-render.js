@@ -369,14 +369,14 @@ function inRect(pt, r) {
 /* what each animal's Z actually does */
 const Z_EFFECT = {
   stag: 'a spirit herd tramples ahead', rhino: 'press again to stop', panther: 'strike the nearest foe from behind', snowleopard: 'freezes foes, grows an ice bridge', crocodile: 'grab foes, spin, throw them',
-  rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'hits foes and switches',
+  rabbit: 'tap: back kick, hold: short burrow', bird: 'dazes everyone in earshot', squirrel: 'bounces off walls and floors',
   lynx: 'hide first for triple damage', cheetah: 'dash to top speed, even mid-air', lion: 'dazes everything nearby',
   elephant: 'breaks cracked stone', giraffe: 'tap to swing, hold to reach ledges', wolf: 'hit one foe, the pack takes two more',
-  owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'hits foes and switches',
+  owl: 'dazes foes, wakes moon bridges', bear: 'breaks stone, bats shots back', monkey: 'comes back, catch it to throw again',
   gorilla: 'smashes stone; in the air, ground pound', hawk: 'bursts forward, claws out', penguin: 'slides under low gaps',
-  seal: 'hits foes and switches', polarbear: 'grows as it rolls, scoops up foes', albatross: 'hurls foes away, lifts you in the air', armadillo: 'press again to uncurl', camel: 'hits foes and switches',
-  scorpion: 'hits foes and switches', snake: 'bites in front of you', fox: 'leaps, and leaves a decoy',
-  hedgehog: 'rolls forward fast', bat: 'dazes foes ahead, rings switches', hyena: 'stuns nearby foes'
+  seal: 'floats foes up, bounce on them', polarbear: 'grows as it rolls, scoops up foes', albatross: 'hurls foes away, lifts you in the air', armadillo: 'press again to uncurl', camel: 'three shots at once',
+  scorpion: 'goes through a whole line of foes', snake: 'bites in front of you', fox: 'leaps, and leaves a decoy',
+  hedgehog: 'rolls, then flings quills', bat: 'dazes foes ahead, rings switches', hyena: 'spreads from foe to foe'
 };
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */

@@ -578,6 +578,8 @@ OUTFITS.push(
 
 /* the rarest outfit of all */
 OUTFITS.push(
+  { id: 'champion', name: 'Kings\u2019 Champion', price: null, prize: true, how: 'Prize: Trial of Kings, on the World Map.', colors: { r: '#7a1fa2', t: '#f3efe2', g: '#ffd23f', p: '#4a2a6a', k: '#ffd23f', o: '#ffd23f', 1: '#ffd23f', 2: '#ff5c74' },
+    rows: { 0: '...1..1..1..1...', 1: '...1112112111...', 2: '...1111111111...' } },
   { id: 'sheep', name: 'Golden Sheep', price: null, prize: true, how: 'Coveted: join the rare Golden Sheep.',
     colors: { '1': '#ffd23f', '2': '#fff3b0', '3': '#b87a10', r: '#fff3b0', t: '#ffc21a', g: '#ffffff', p: '#b87a10', k: '#4a2e08', o: '#fff3b0' },
     rows: { 0: '....12.21.21....', 1: '..331111111133..', 2: '.3221111111122..', 3: '.3.121212121.3..', 4: '..321......123..', 5: '...1............', 9: '...111111111....' } }

@@ -9,7 +9,7 @@ function tapBoss(p, box, how = 'melee') {
   const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.umbra && b.phase === 2 && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
-const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball };
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut };
 function Player_attack__own(previous) {
   if (this.ball) { uncurl(this); return; }
   const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
@@ -37,11 +37,23 @@ function drawGust(g) {
   for (let i = 0; i < 4; i++) featherShape(g.x - g.d * (6 + i * 10), g.y + Math.sin(g.t * 16 + i * 2) * 17, 5, g.t * 9 + i * 2, i % 2 ? '#ffffff' : '#c3cfde');
   ctx.restore();
 }
-/* in the air those wings open out, longer than the rest of it put together */
-function drawSoaring(cx, by, s, d, t, mode, beat, moving) {
-  const evil = mode === 'evil' || mode === 'shadow', c = evil ? ['#241a3a', '#4b3f6b', '#8f86ad'] : ['#2b3140', '#4a5368', '#eef2f8'], up = Math.sin(beat) * 10;
-  const wing = (k, len, near) => { const x0 = cx - d * 1.5 * s, y0 = by - 11 * s, x1 = x0 + k * len * .5, y1 = y0 - 6 - up * .7, x2 = x0 + k * len, y2 = y0 - 3 - up * 1.35; poly(ctx, [[x0 - k * 4, y0 + 2], [x0 + k * 4, y0 - 4], [x1, y1 - 3], [x2, y2 - 1], [x2 - k * 3, y2 + 2], [x1, y1 + 4], [x0 + k * 3, y0 + 5]], c[0]); poly(ctx, [[x0 - k * 2, y0 + 1], [x0 + k * 4, y0 - 2.6], [x1, y1 - 1.6], [x1, y1 + 2.4], [x0 + k * 3, y0 + 3.4]], near ? c[2] : c[1]); };
-  wing(d, 23 * s, false); drawAnimal('albatross', cx, by, s, d < 0, t, mode, moving); wing(-d, 29 * s, true);
+/* in flight it is a different shape altogether: level body, legs tucked away, and the two long wings doing the work */
+function drawSoaring(cx, by, s, d, mode, beat, open = 1, armour) {
+  const evil = mode === 'evil' || mode === 'shadow', C = evil ? { line: '#221833', dark: '#3a2f56', mid: '#5b4f7d', body: '#cfd3e2', under: '#9a94b8', bill: '#c98a5c', eye: '#ff2bd6' } : { line: '#232a38', dark: '#333c4f', mid: '#56617a', body: '#f6f8fc', under: '#c3cfde', bill: '#f0a45c', eye: mode === 'orion' ? '#3df5ff' : '#1a1020' };
+  const up = Math.sin(beat), bob = -up * 1.6; ctx.save(); ctx.translate(cx, by - 10 * s + bob * s); ctx.scale(d * s, s);
+  const wing = (root, lean, near) => {                       // shoulder, wrist, tip: the wrist leads and the tip follows a little behind
+    const L1 = 11 * open, L2 = 15 * open, a1 = -.4 - up * .6, a2 = a1 + .4 - Math.sin(beat - .7) * .45, dir = a => [lean * Math.cos(a), Math.sin(a)], u = dir(a1), v = dir(a2), w = [root[0] + u[0] * L1, root[1] + u[1] * L1], e = [w[0] + v[0] * L2, w[1] + v[1] * L2];
+    const off = (q, along, k, across) => [q[0] + along[0] * k - along[1] * lean * across, q[1] + along[1] * k + along[0] * lean * across];      // so many steps out along the wing, so many back across it
+    const shape = k => [off(root, u, -2, -1.4 - k), off(w, u, 0, -1.8 - k), off(e, v, .6 * k, -.3 - k * .3), off(e, v, -4, 2.2 + k), off(w, v, 0, 4.2 + k), off(root, u, 3, 5 + k), off(root, u, -3, 4 + k)];
+    poly(ctx, shape(1), C.line); poly(ctx, shape(0), near ? C.mid : C.dark);
+    poly(ctx, [off(w, v, 0, -1.8), off(e, v, 0, -.3), off(e, v, -4, 2.2), off(w, v, 1, 4.2)], C.dark); if (near) poly(ctx, [off(root, u, 0, -.8), off(w, u, 0, -1), off(w, u, 0, .9), off(root, u, 1, 1.4)], C.under);
+  };
+  wing([3, -2.5], 1, false);
+  poly(ctx, [[-9, -2], [-17, -2.6], [-18.4, .4], [-9, 2.4]], C.dark);                                                   // tail
+  disc(ctx, -1, 0, 11.5, 4.9, C.body); poly(ctx, [[-11, 1], [9, 1], [6, 4.2], [-5, 4.6]], C.under); poly(ctx, [[6, -4], [12, -6], [13, .5], [6, 3]], C.body);
+  disc(ctx, 12.4, -3.4, 4.3, 3.8, C.body); poly(ctx, [[15.4, -4.8], [22, -3.6], [23, -.6], [21.4, -1.2], [15.6, -1.4]], C.bill); ctx.fillStyle = C.eye; ctx.fillRect(13, -4.7, 1.5, 1.5); ctx.fillStyle = C.line; ctx.fillRect(11.4, -5.9, 3.6, .9);
+  if (armour) { poly(ctx, [[-8, -5.6], [-3, -9], [-1, -5.4], [2, -9.6], [4, -5.2], [6, -3.4], [-9, -2.6]], '#6fb4e0'); poly(ctx, [[-8, -5.6], [-3, -9], [-1, -5.4], [2, -9.6], [4, -5.2]], '#d6f3ff'); }
+  wing([-1, -2.8], -1, true); ctx.restore();
 }
 
 /* ---------- armadillo: becomes round ---------- */
@@ -164,35 +176,83 @@ function drawSnowball(b) {
   for (let i = 0; i < 5; i++) { const a = b.spin + i * 1.3, q = r * (.35 + (i % 3) * .2); disc(ctx, cx + Math.cos(a) * q, cy + Math.sin(a) * q, r * .13, r * .1, '#a9cfee'); }
 }
 
+/* ---------- the throwers: five shots that behave like nobody else's ---------- */
+function tripleSpit(p, spit) { spit(); const d = SHOTS.spit; for (const vy of [-125, 40]) G.shots.push(new Shot('spit', p.x + p.w / 2 + p.dir * 9, p.y + 4, p.dir * d.speed * .94, vy, true)); p.attackCool = .6; }
+function Shot_update__own(previous, dt) {
+  if (!this.friendly || this.home === 2) { if (this.home === 2) bananaHome(this, dt); else previous.call(this, dt); return; }
+  if (this.kind === 'acorn') {                              // the squirrel's acorn bounces
+    const cx = this.x + this.w / 2, cy = this.y + this.h / 2, solid = (x, y) => { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return isSolidTile(c) && c !== 'S'; }, nx = cx + this.vx * dt, ny = cy + (this.vy + this.d.grav * dt) * dt;
+    if ((this.bounced || 0) < 4 && solid(nx, ny)) { this.bounced = (this.bounced || 0) + 1; if (solid(nx, cy)) this.vx *= -.85; else this.vy = -Math.max(95, Math.abs(this.vy) * .8); this.life = Math.min(this.life, 1.5); burst(cx, cy, '#e8a35c', 4, 50); Sound.play('tick'); }
+    previous.call(this, dt); return;
+  }
+  const foes = this.kind === 'acorn' ? null : G.enemies.filter(e => e.hittable()); previous.call(this, dt);
+  if (this.kind === 'bubble' && this.dead) { const e = foes.find(q => q.state === 'dazed'); if (e) { e.bubble = 4; e.bubbleY = e.y; e.daze += 2; Sound.play('flap'); } }      // the seal's bubble closes round whoever it meets
+  if (this.kind === 'sting' && this.dead && this.life > 0 && foes.some(e => e.state === 'dazed') && (this.through = (this.through || 0) + 1) < 4) this.dead = false;                   // the scorpion's goes straight through
+  if (this.kind === 'banana') { const cx = Math.floor((this.x + this.w / 2) / T), cy = Math.floor((this.y + this.h / 2) / T), sw = tileAt(cx, cy) === 'S'; if (!sw && !this.home && (this.dead && this.life > 0 && this.y < ROWS * T || this.t > .85) && G.player.form === 'monkey') { this.dead = false; this.home = 2; this.back = 0; this.x -= Math.sign(this.vx) * 4; this.y -= 3; } }
+}
+function bananaHome(s, dt) {                                // and the monkey's comes back; catch it and the next one is ready at once
+  const p = G.player, dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 310; s.vy = dy / d * 310; s.x += s.vx * dt; s.y += s.vy * dt;
+  if (d < 13) { s.dead = true; p.attackCool = 0; Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
+  if (s.back > 2 || isSolidTile(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; burst(s.x, s.y, '#ffe135', 5, 60); return; }
+  const box = { x: s.x - 5, y: s.y - 5, w: s.w + 10, h: s.h + 10 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('shot', Math.sign(s.vx) || 1); if (!s.hitBoss && tapBoss(p, box, 'shot')) s.hitBoss = true;
+}
+function bubbleTick(e, dt) {
+  e.bubble -= dt; if (e.state !== 'dazed' || e.dead || e.bubble <= 0) { e.bubble = 0; burst(e.x + e.w / 2, e.y + e.h / 2, '#dff6ff', 14, 90); return; }
+  const y = Math.max(e.bubbleY - 26, e.y - 34 * dt); e.vx = 0; e.vy = 0; if (!boxHitsSolid(e.x, y - 3, e.w, e.h)) e.y = y + Math.sin(e.t * 3) * .2;
+  const p = G.player; if (p.vy > 60 && !p.oops && Math.abs(p.x + p.w / 2 - e.x - e.w / 2) < 17 && p.y + p.h > e.y - 7 && p.y + p.h < e.y + 8) { p.vy = -455; p.springing = true; p.flaps = 0; p.riding = null; e.bubble = 0; Sound.play('spring'); burst(e.x + e.w / 2, e.y, '#dff6ff', 14, 100); }      // it makes a good trampoline
+}
+
+/* ---------- hyena: catching ---------- */
+function laughOut(p, roar) { roar(); p.laughing = true; }
+function laughTick(e, dt) {
+  const l = e.laugh; l.t += dt; if (Math.random() < dt * 7) floatText(e.x + e.w / 2 + rand(-8, 8), e.y - 10, 'Ha!', '#ffe08a');
+  if (l.t < .32) return; e.laugh = null; if (l.n >= 5) return;
+  for (const o of G.enemies) if (o.hittable() && Math.hypot(o.x - e.x, o.y - e.y) < 96) { o.takeHit('song', Math.sign(o.x - e.x) || 1); if (o.state === 'dazed') { o.laugh = { t: 0, n: l.n + 1 }; Sound.cry('hyena', .35, 1.2); } }
+}
+
+/* ---------- hedgehog: leaves them something to remember it by ---------- */
+function looseQuills(p) { const cx = p.x + p.w / 2, cy = p.y + 4; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.08 + i / 7 * .98); G.shots.push(new Shot('quill', cx, cy, Math.cos(a) * 250, Math.sin(a) * 230, true)); } Sound.play('shoot'); burst(cx, cy, '#f1d9b5', 8, 90); }
+
 /* ---------- keeping time ---------- */
 function Player_update__own(previous, dt) {
   const p = this; if (p !== G.player) return previous.call(p, dt);
   if (p.ball && (p.form !== 'armadillo' || p.oops)) p.ball = null; if (p.ball && p.stun > 0 && !p.ball.stuck) uncurl(p);
+  const spun = p.form === 'hedgehog' && p.dashTime > 0, listen = p.form === 'hyena' && p.attackTime > 0 ? G.enemies.filter(e => e.hittable()) : null;
   const active = p.form === 'wolf' && p.packReady ? G.enemies.filter(e => e.hittable()) : null, hp = G.boss ? G.boss.hp : 0, fell = p.vy;
   const row = skimming(p), wasAir = !p.onGround; if (row && p.y + p.h <= row + 4) { p.y = Math.min(p.y, row - p.h - .02); p.onGround = true; p.vy = 0; }
   if (p.ball) ballMeetsBoss(p);
   previous.call(p, dt);
   const row2 = skimming(p); if (row2 && p.vy >= 0 && p.y + p.h > row2 - 2 && p.y + p.h < row2 + 11) { p.y = row2 - p.h - .02; p.vy = 0; p.onGround = true; p.sink = 0; p.sandHeld = 0; p.quicksandSinking = false; p.flaps = 0; p.dashReady = p.dashTime <= 0 || p.dashReady; if (Math.random() < dt * 40) burst(p.x + p.w / 2 - p.dir * 6, row2, tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor(row2 / T)) === 'q' ? '#f0d490' : '#eafcff', 2, 90); }
+  if (spun && p.dashTime <= 0 && p.form === 'hedgehog') looseQuills(p); if (listen) for (const e of listen) if (e.state === 'dazed') e.laugh = { t: 0, n: 0 };
   if (p.onGround || p.inWater) p.lifts = 0;
+  if (p.form === 'albatross') {                            // the wings open as it leaves the ground and fold as it lands; each flap is one full beat
+    p.wings = approach(p.wings || 0, !p.onGround && !p.inWater ? 1 : 0, dt * 6); const work = p.vy < -20 ? 15 : G.time - (p.gustAt || -9) < .4 ? 20 : 1.7; p.beat = (p.beat || 0) + dt * work;
+    if (work < 2) { const rest = Math.round((p.beat - .35) / TAU) * TAU + .35 + Math.sin(p.t * 1.8) * .22; p.beat = approach(p.beat, rest, dt * 7); }
+  } else p.wings = 0;
   if (p.ball) ballTick(p, dt, fell); if (p.blaze > 0) blazeTick(p, dt); hideTick(p, dt);
   if (active) { const got = active.find(e => e.state === 'dazed'); if (got) callPack(p, got); else if (G.boss && G.boss.hp < hp && !G.boss.gone && G.boss.state !== 'dazed') callPack(p, G.boss); else if (!(p.attackTime > 0)) p.packReady = false; }
 }
 function updatePlay__own(previous, dt) {
   previous(dt); if (G.screen !== 'play' || G.paused || G.cine) return;
   if (gusts.level !== G.level) { gusts = []; packs = []; snowballs = []; decoy = null; gusts.level = G.level; }
+  for (const e of G.enemies) { if (e.bubble > 0) bubbleTick(e, dt); if (e.laugh) laughTick(e, dt); }
   for (const g of gusts) gustTick(g, dt); for (const w of packs) packTick(w, dt); for (const b of snowballs) snowTick(b, dt);
   const keep = gusts.level; gusts = gusts.filter(g => g.t < .5); gusts.level = keep; packs = packs.filter(w => w.t < .57); snowballs = snowballs.filter(b => !b.done);
   if (decoy) { const q = decoy; q.t += dt; for (const s of G.shots) if (!s.friendly && !s.dead && overlap(s, q)) { s.dead = true; q.hit = true; } if (!boxHitsSolid(q.x, q.y + 1, q.w, q.h)) { q.vy = Math.min(q.vy + GRAV * dt, 400); moveBody(q, dt, false); } if (q.hit || q.t > 3.4 || q.y > (SURFACE + 4) * T) popDecoy(!!q.hit); }
 }
 function drawEffects__own(previous) {
   if (decoy) { const q = decoy, late = q.t > 2.8 && Math.floor(q.t * 14) % 2; ctx.save(); ctx.globalAlpha *= late ? .4 : .88; drawAnimal('fox', q.x + q.w / 2, q.y + q.h + 1, 1.25, q.d < 0, q.t, 'orion', false); ctx.restore(); }
-  previous(); for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
+  previous(); for (const e of G.enemies) if (e.bubble > 0 && !e.dead) { const r = 16 + Math.sin(e.t * 5), x = e.x + e.w / 2, y = e.y + e.h / 2; disc(ctx, x, y, r, r, 'rgba(160,220,255,.26)'); ctx.strokeStyle = e.bubble < .8 && Math.floor(e.t * 12) % 2 ? '#ffffff' : '#cdefff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); disc(ctx, x - 6, y - 7, 3, 2, 'rgba(255,255,255,.85)'); }
+  for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
 }
 function Player_draw__own(previous) {
   if (this !== G.player || G.dying || this.oops) return previous.call(this);
   const cx = this.x + this.w / 2, by = this.y + this.h, blink = this.inv > 0 && !(this.starTime > 0) && Math.floor(this.t * 16) % 2;
-  if (this.ball) { if (!blink) { if (!this.ball.stuck) { ctx.fillStyle = 'rgba(255,236,196,.45)'; for (let i = 0; i < 3; i++) ctx.fillRect(cx - this.dir * (14 + i * 9) - 5, by - 4 - i * 5, 10 - i * 2, 1.6); } drawArmaBall(cx, by + 1, 9, this.ball.spin); drawStar(cx, this.y - 13, 3.5, this.t, '#ffcf4d'); } return; }
-  if (this.form === 'albatross' && !this.onGround && !this.inWater && this.morph <= 0) { if (!blink) { const since = G.time - (this.gustAt || -9), beat = since < .3 ? since / .3 * TAU : this.vy < -30 ? this.t * 15 : .5 + Math.sin(this.t * 2) * .16; drawSoaring(cx, by + 1, 1.25, this.dir, this.t, 'orion', beat, false); drawStar(cx, this.y - 14, 3.5, this.t, '#ffcf4d'); } return; }
+  if (this.ball) { if (!blink) { if (!this.ball.stuck) { ctx.fillStyle = 'rgba(255,236,196,.45)'; for (let i = 0; i < 3; i++) ctx.fillRect(cx - this.dir * (14 + i * 9) - 5, by - 4 - i * 5, 10 - i * 2, 1.6); } drawArmaBall(cx, by + 1, 9, this.ball.spin); drawStar(cx, this.y - 13, 3.5, this.t, '#ffcf4d'); } drawPowerBars(this); return; }
+  if (this.form === 'albatross' && this.wings > .12 && !this.inWater) {
+    if (!blink) { drawBehindPowers(this); const q = turnPose(this); inTurn(q, () => { ctx.save(); ctx.translate(cx, by); ctx.scale(q.w, q.h); drawSoaring(0, 1, 1.15, q.flip ? -1 : 1, 'orion', this.beat || 0, easeOut(this.wings)); ctx.restore(); }); drawBeforePowers(this); drawStar(cx, this.y - 12, 3.5, this.t, '#ffcf4d'); }
+    drawMeters(this); drawPowerBars(this); return;
+  }
   if (this.blaze > 0) { for (let i = 0; i < 6; i++) { const u = (G.time * 4 + i / 6) % 1; ctx.globalAlpha = .7 * (1 - u); ctx.fillStyle = i % 2 ? '#ffb02e' : '#fff0b0'; ctx.fillRect(Math.round(cx - this.dir * (12 + u * 40)) - 8, Math.round(by - 3 - i * 2.4), 16 * (1 - u * .5), 1.6); } ctx.globalAlpha = 1; softGlow(cx + this.dir * 8, by - 9, 20, '#ff9a2e', .45); }
   if (this.hide > .02) {                                   // low in the grass: only the eyes give it away
     const k = this.hide; ctx.save(); ctx.globalAlpha *= 1 - k * .62; ctx.translate(cx, by); ctx.scale(1 + k * .1, 1 - k * .24); ctx.translate(-cx, -by); previous.call(this); ctx.restore();
@@ -204,10 +264,15 @@ function Player_draw__own(previous) {
 function Enemy_draw__own(previous) {
   const s = this.strike, cx = this.x + this.w / 2, by = this.y + this.h;
   if (this.kind === 'armadillo' && (s && s.move === 'rush' && s.at === 'hit' || this.flung)) { drawArmaBall(cx, by + 1, 9, this.x / 7, 'evil'); return; }
-  if (this.kind === 'albatross' && this.state === 'active') { drawSoaring(cx, by + 1, 1.2, this.dir, this.t, 'evil', s && s.at === 'warn' ? 1.6 : .4 + Math.sin(this.t * 5) * .9, false); if (s && s.at === 'warn') { ctx.fillStyle = '#ffe45c'; ctx.fillRect(cx - 1.5, this.y - 27, 3, 7); ctx.fillRect(cx - 1.5, this.y - 18, 3, 3); } return; }
+  if (this.kind === 'albatross' && this.state === 'active') { drawSoaring(cx, by + 1, 1.15, this.dir, 'evil', s && s.at === 'warn' ? 1.4 : s && s.at === 'hit' ? 2.6 : this.t * 5, 1); if (s && s.at === 'warn') { ctx.fillStyle = '#ffe45c'; ctx.fillRect(cx - 1.5, this.y - 27, 3, 7); ctx.fillRect(cx - 1.5, this.y - 18, 3, 3); } return; }
   previous.call(this);
 }
 function Boss_draw__own(previous) {
+  if (this.kind === 'albatross' && !this.gone && this.state !== 'dazed' && !(this.wind > 0) && (this.state === 'slide' || !this.onGround)) { softGlow(this.x + this.w / 2, this.y + this.h / 2, this.w, '#a24bff', .35); drawSoaring(this.x + this.w / 2, this.y + this.h, this.h / 15, this.dir, 'evil', this.t * 9, 1, true); return; }
   if (this.kind === 'armadillo' && this.state === 'slide' && !(this.wind > 0) && !this.gone) { softGlow(this.x + this.w / 2, this.y + this.h / 2, this.w, '#a24bff', .35); drawArmaBall(this.x + this.w / 2, this.y + this.h + 1, this.h * .5, this.x / (this.h * .5), 'evil'); return; }
   previous.call(this);
+}
+function Shot_draw__quill(previous) {
+  if (this.kind !== 'quill') return previous.call(this); const a = Math.atan2(this.vy, this.vx), x = this.x + 2, y = this.y + 2, c = Math.cos(a), n = Math.sin(a);
+  for (const [w, k, col] of [[3, 7, '#2a1a10'], [1.6, 6, '#f1d9b5']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - c * k, y - n * k); ctx.lineTo(x + c * k, y + n * k); ctx.stroke(); }
 }

@@ -260,6 +260,7 @@ class Mover {
 
 /* ---------- projectiles ---------- */
 const SHOTS = {
+  quill:  { speed: 250, grav: 260, size: 4, color: '#f1d9b5', hi: '#2a1a10' },
   acorn:  { speed: 280, grav: 160, size: 6, color: '#a86b2d', hi: '#5b3a12' },
   banana: { speed: 270, grav: 140, size: 7, color: '#ffe135', hi: '#9b7d00' },
   bubble: { speed: 230, grav: 220, size: 8, color: 'rgba(170,230,255,.75)', hi: '#ffffff' },
