@@ -497,7 +497,7 @@ const ORION_TOP = [
   '....yyyyyyyy....',
   '...yyyyyyyyyy...',
   '...yyssssssyy...',
-  '...ysssssssss...',
+  '...yssesssess...',
   '...yssesssess...',
   '....ssssssssss..',
   '....ssssmmsss...',
@@ -695,7 +695,22 @@ function drawSprite(spr, x, y, scale, flip, squashX, squashY) {
   ctx.translate(Math.round(x), Math.round(y));
   if (flip) ctx.scale(-1, 1);
   ctx.drawImage(spr, -w / 2, -h, w, h);
+  if (spr.width === 16 && scale > 1.01) steadyEyes(spr, w, h, scale);
   ctx.restore();
+}
+/* enlarged by an odd amount, one eye would come out wider than the other: both are drawn again, alike, with a little light in them when there is room */
+const eyeCells = new WeakMap();
+function eyesOf(spr) {
+  let e = eyeCells.get(spr); if (e) return e; const w = spr.width, n = Math.min(12, spr.height), d = spr.getContext('2d').getImageData(0, 0, w, n).data, dark = (x, y) => { const i = (y * w + x) * 4; return x >= 0 && x < w && y >= 0 && y < n && d[i] === 43 && d[i + 1] === 27 && d[i + 2] === 74 && d[i + 3] > 250; };
+  e = []; for (let x = 0; x < w; x++) for (let y = 0; y < n; y++) if (dark(x, y) && dark(x, y + 1) && !dark(x, y - 1) && !dark(x, y + 2) && !dark(x - 1, y) && !dark(x + 1, y)) { const i = (y * w + x - 1) * 4; e.push([x, y, 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')', d[i + 3]]); }
+  if (e.length !== 2 || e[0][1] !== e[1][1] || !e[0][3] || !e[1][3]) e = []; eyeCells.set(spr, e); return e;
+}
+function steadyEyes(spr, w, h, scale) {
+  const kx = w / spr.width, ky = h / spr.height, ew = Math.max(1, Math.round(kx)), eh = Math.max(2, Math.round(2 * ky)); 
+  for (const [x, y, skin] of eyesOf(spr)) {
+    const x0 = Math.floor(x * kx - w / 2), x1 = Math.ceil((x + 1) * kx - w / 2), top = Math.round(y * ky - h), ex = Math.round((x + .5) * kx - w / 2 - ew / 2); ctx.fillStyle = skin; ctx.fillRect(x0, top, x1 - x0, eh); ctx.fillStyle = '#2b1b4a'; ctx.fillRect(ex, top, ew, eh);
+    if (scale >= 2.5) { const g = Math.max(1, Math.round(kx * .38)), inset = ew > 3 ? 1 : 0; ctx.fillStyle = '#46367e'; ctx.fillRect(ex + inset, top + eh - g - inset, ew - inset * 2, g); ctx.fillStyle = '#ffffff'; ctx.fillRect(ex + inset, top + inset, g, g); }
+  }
 }
 
 const batFrames = {};

@@ -15,7 +15,7 @@ const FILM_POSES = {
 for (const p in FILM_POSES) { ORION_POSES[p] = FILM_POSES[p]; SKIN_POSES.push(p); orionSprites[p] = rasterize(ORION_TOP.concat(ORION_POSES[p]), ORION_COLORS); }
 
 /* ---------- Lyra: long hair, a patched tunic, bare feet ---------- */
-const LYRA_TOP = ['................', '....yyyyyy......', '...yyyyyyyyy....', '..yyyyyyyyyyy...', '..yyyyhsssshy...', '..yyyssssssss...', '..yyysesssess...', '..yyysssssssss..', '..yyyscsmmsc....', '..hyy.sssss.....', '..hyyrttttrr....', '.hhyyrtttttr....'];
+const LYRA_TOP = ['................', '....yyyyyy......', '...yyyyyyyyy....', '..yyyyyyyyyyy...', '..yyyyhsssshy...', '..yyysesssess...', '..yyysesssess...', '..yyysssssssss..', '..yyyscsmmsc....', '..hyy.sssss.....', '..hyyrttttrr....', '.hhyyrtttttr....'];
 const LYRA_POSES = {
   idle: ['.hhyyrttgttt....', '.hhy.rtgggts....', '..hy..ttgtts....', '..h...tttt.s....', '......oooo......', '.....tttttt.....', '.....ttttTt.....', '....ttttttTt....', '....TTTTTTTT....', '.....ss..ss.....', '.....ss..ss.....', '.....sss.sss....'],
   walk0: ['.hhyyrttgttt....', '.hhy.rtgggtts...', 'hhy...ttgtt..s..', '.h....tttt......', '......oooo......', '.....tttttt.....', '.....tttttTt....', '....ttttttTTt...', '...TTTTTTTTT....', '....ss....ss....', '...ss......ss...', '..ss.......sss..'],
