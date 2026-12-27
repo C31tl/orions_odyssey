@@ -527,7 +527,7 @@ function drawHUD() {
     if (boss.umbra) drawUmbraBar(boss);
     else drawBossBar(boss);
     if (boss.umbra && boss.state !== 'dazed' && G.banner <= 0) {
-      if (firstSight('umbra-hint' + boss.phase, boss)) textBox(UMBRA_PHASES[boss.phase].hint, W / 2, by + 27, 330, 7, '#fff59a', 'rgba(20,16,40,.82)', '#d884ff');
+      if (!G.phaseCard && firstSight('umbra-hint:' + boss.round.id, boss)) textBox(UMBRA_PHASES[boss.phase].hint, W / 2, by + 27, 330, 7, '#fff59a', 'rgba(20,16,40,.82)', '#d884ff');
     }
   }
 

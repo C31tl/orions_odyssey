@@ -123,7 +123,7 @@ function wantedSong() {
   const s = G.screen;
   if (s === 'logo' || s === 'gameover') return null;
   if (s === 'play') {
-    if (G.umbraFight) return 'umbra' + (G.boss ? Math.min(3, (G.boss.phase || 0) + 1) : 1);
+    if (G.umbraFight) return 'umbra' + (G.boss ? [1, 1, 1, 2, 2, 3][G.boss.phase || 0] : 1);
     if (G.boss) return (G.boss.king ? 'king' : 'guard') + G.biomeIndex;
     return levelSong(G.tutorial ? 0 : G.biomeIndex, G.tutorial ? 0 : G.levelIndex);
   }

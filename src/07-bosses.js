@@ -287,14 +287,16 @@ class Boss {
   }
 }
 
-/* ---------- Umbra, the Hollow Beast: three phases, three tactics ---------- */
+/* ---------- Umbra, the Hollow Beast: six rounds, and in each a King you freed brings the animals who can win it ---------- */
 const UMBRA_PHASES = [
-  { name: 'The Shell', hint: 'Its armour only cracks under STRONG melee. Become the Gorilla!', hp: 6, accepts: ['heavy'] },
-  { name: 'The Storm', hint: 'It floats out of reach. Hit it with PROJECTILES: Squirrel or Scorpion!', hp: 7, accepts: ['shot'] },
-  { name: 'The Heart', hint: 'Right after it lands, strike its heart: Gorilla, or dive as the Hawk!', hp: 6, accepts: ['heavy', 'melee', 'dive'] }
+  { id: 'shell', art: 0, name: 'The Shell', king: 'bear', by: ['gorilla', 'gorilla'], hp: 6, accepts: ['heavy'], hint: 'Its armour only cracks under a heavy fist. Become the Gorilla!', wrong: 'Only a heavy fist cracks it!', gift: 'King Oakenpaw brings his strongest' },
+  { id: 'rush', art: 3, name: 'The Stampede', king: 'lion', by: ['lion', 'lion'], hp: 6, accepts: ['herd'], hint: 'Be the Lion. Let the shadow herd come close, then roar: it turns and runs down Umbra!', wrong: 'Turn its own herd on it!', gift: 'King Aurelion lends you his roar' },
+  { id: 'sand', art: 5, name: 'The Burrow', king: 'scorpion', by: ['armadillo', 'armadillo'], hp: 6, accepts: ['heavy'], hint: 'It hunts you from under the ground. Roll into the moving mound as the Armadillo!', wrong: 'Roll into it!', gift: 'King Sandsting sends his best digger' },
+  { id: 'cold', art: 4, name: 'The Long Cold', king: 'penguin', by: ['polarbear', 'polarbear'], hp: 6, accepts: ['heavy'], hint: 'Only a BIG snowball breaks the ice. Be the Polar Bear and roll it from far away!', wrong: 'Too small! Roll it from farther away', gift: 'Emperor Waddleton sends a friend with big paws' },
+  { id: 'storm', art: 1, name: 'The Storm', king: 'rabbit', by: ['squirrel', 'scorpion'], hp: 7, accepts: ['shot'], hint: 'It floats out of reach. Throw things at it: Squirrel or Scorpion!', wrong: 'Throw something at it!', gift: 'King Thistlefoot brings a good throwing arm' },
+  { id: 'heart', art: 2, name: 'The Heart', king: 'all', by: ['gorilla', 'hawk'], hp: 6, accepts: ['heavy', 'melee', 'dive'], hint: 'Right after it lands, strike its heart: Gorilla, or dive as the Hawk!', wrong: 'Aim for the heart!', gift: 'All five Kings stand with you' }
 ];
-
-UMBRA_PHASES[2].hp = 6;
+const LAST_ROUND = UMBRA_PHASES.length - 1;
 
 class Umbra {
   constructor(x, groundY) {
@@ -319,14 +321,16 @@ class Umbra {
     this.name = 'Umbra \u2014 ' + UMBRA_PHASES[0].name;
     this.tipCool = 0;
   }
+  get round() { return UMBRA_PHASES[this.phase]; }
+  get heart() { return this.phase === LAST_ROUND; }
   hittable() {
     return this.state !== 'dazed' && this.inv <= 0;
   }
   takeHit(how) {
     const ph = UMBRA_PHASES[this.phase];
     if (!ph.accepts.includes(how)) {
-      if (this.tipCool <= 0) {
-        floatText(this.x + this.w / 2, this.y - 16, 'No effect!', '#ff9aa9');
+      if (this.tipCool <= 0 && !G.player.ball) {
+        floatText(this.x + this.w / 2, this.sunk ? this.y - 4 : this.y - 16, ph.wrong, '#ff9aa9');
         Sound.play('deny');
         this.tipCool = 1;
       }
@@ -338,7 +342,7 @@ class Umbra {
     shake(8);
     burst(this.x + this.w / 2, this.y + 12, '#e58bff', 28, 180);
     if (this.hp <= 0) {
-      if (this.phase < 2) {
+      if (!this.heart) {
         this.phase++;
         this.maxHp = UMBRA_PHASES[this.phase].hp;
         this.hp = this.maxHp;
@@ -371,7 +375,7 @@ class Umbra {
     this.tipCool -= dt;
     this.open = (this.open || 0) - dt;
     const p = G.player;
-    const slow = Save.settings.easy ? 1.45 : isHard() ? 0.75 : 1;
+    const slow = (Save.settings.easy ? 1.45 : isHard() ? 0.75 : 1) * (this.hp <= this.maxHp * .4 ? .84 : 1);      // each round quickens as it nears its end
     if (this.state === 'dazed') {
       this.y = approach(this.y, this.groundY - this.h, 120 * dt);
       return;
@@ -380,7 +384,8 @@ class Umbra {
     this.timer -= dt;
     const cx = this.x + this.w / 2;
     const arena = G.level.w * T;               // Umbra follows its own route, not Orion
-    if (this.phase === 0) {
+    if (UMBRA_ROUNDS[this.round.id]) UMBRA_ROUNDS[this.round.id](this, dt, slow);
+    else if (this.round.id === 'shell') {
       this.y = approach(this.y, this.groundY - this.h, 160 * dt);
       if (this.goal === undefined) this.goal = arena * 0.2;
       if (Math.abs(this.goal - cx) < 4) this.goal = this.goal < arena / 2 ? arena * 0.8 : arena * 0.2;
@@ -393,7 +398,7 @@ class Umbra {
         Sound.play('slam');
         shake(6);
       }
-    } else if (this.phase === 1) {
+    } else if (this.round.id === 'storm') {
       const targetX = arena / 2 + Math.sin(this.t * 0.4) * arena * 0.3 - this.w / 2;
       this.x = lerp(this.x, targetX, dt * 1.2);
       this.y = lerp(this.y, this.groundY - 112 + Math.sin(this.t * 1.3) * 8, dt * 2);
@@ -457,7 +462,7 @@ function Boss_update__bossOpenings(previous, dt) {
 }
 
 function stompOpen(boss) {                       // Umbra's other phases already refuse stomps
-  return boss.umbra ? boss.phase !== 2 || boss.open > 0 : boss.open > 0;
+  return boss.umbra ? !boss.heart || boss.open > 0 : boss.open > 0;
 }
 
 function Boss_draw__bossOpenings(previous) {
@@ -469,7 +474,7 @@ function Boss_draw__bossOpenings(previous) {
 
 function Umbra_draw__bossOpenings(previous) {
   previous.call(this);
-  if (!this.gone && this.state !== 'dazed' && this.phase === 2 && this.open > 0) text('NOW!', this.x + this.w / 2, this.y - 40, 10, '#ffe45c', 'center');
+  if (!this.gone && this.state !== 'dazed' && this.heart && this.open > 0) text('NOW!', this.x + this.w / 2, this.y - 40, 10, '#ffe45c', 'center');
 }
 
 const bossHealth = base => Math.max(2, Math.round(base * BOSS_HEALTH[difficulty()]));

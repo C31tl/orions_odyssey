@@ -84,7 +84,7 @@ function devLevels() {
     if (i < 5) devIcon(BIOMES[i].king, x + 36.5, 82, 1.35, on); else drawUmbraBeast(x + 36.5, 83, .2, { phase: 0, t: G.time, look: -.8 });
     text(i < 5 ? BIOMES[i].name : 'Umbra', x + 36.5, 84, 7, on ? '#fff' : DEV_LANDS[i] || '#e08aff', 'center');
   }
-  if (umbra) UMBRA_PHASES.forEach((ph, i) => UI.button(12 + i * 153.3, 104, 149, 40, 'Phase ' + (i + 1) + ': ' + ph.name, () => { S.level = i; }, { color: S.level === i ? DEV_ON : '#2b2347' }));
+  if (umbra) UMBRA_PHASES.forEach((ph, i) => UI.button(12 + i % 3 * 153.3, 104 + (i > 2 ? 21 : 0), 149, 19, (i + 1) + '. ' + ph.name, () => { S.level = i; }, { color: S.level === i ? DEV_ON : '#2b2347' }));
   else for (let l = 0; l < 7; l++) {
     const x = 12 + l * 65.6, on = S.level === l; UI.button(x, 104, 62, 40, '', () => { S.level = l; }, { color: on ? DEV_ON : '#2b2347' });
     text(String(l + 1), x + 15, 115, 15, on ? '#fff' : '#ffcf4d', 'center'); devIcon(devGuard(S.biome, l), x + 40, 137, l === 6 ? 1.6 : 1.3, on);

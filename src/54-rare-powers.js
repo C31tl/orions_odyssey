@@ -7,7 +7,7 @@ let shades = [], breaths = [];                             // panther after-imag
 const strike1 = (e, dir, how = 'attack') => { e.toughness = 0; e.takeHit(how, dir); };      // a rare animal needs only one good hit
 
 function strikeBoss(p, box) {
-  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.umbra && b.phase === 2 && !stompOpen(b)) return false;
+  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); return true;
 }
 
@@ -111,7 +111,7 @@ function shadowStep(p) {
     const spots = [side, -side].map(d => [ex + d * (best.w / 2 + p.w / 2 + 2) - p.w / 2, foot - p.h - .5, -d]), firm = ([x, y]) => { const c = tileAt(Math.floor((x + p.w / 2) / T), Math.floor((y + p.h + 4) / T)); return isSolidTile(c) || ONEWAY[c]; };
     const free = spots.filter(([x, y]) => !boxHitsSolid(x, y, p.w, p.h)), to = free.find(firm) || free[0] || [ex - p.w / 2, best.y - p.h - 2, p.dir];
     p.x = to[0]; p.y = to[1]; p.dir = to[2]; p.vx = p.dir * 40; p.vy = -265; p.springing = true; p.riding = null; p.onGround = false; p.dashReady = true; p.attackCool = best === b ? 1.5 : .55;
-    if (best === b) { if (!(b.umbra && b.phase === 2 && !stompOpen(b))) b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); p.inv = Math.max(p.inv, .3); } else strike1(best, p.dir);
+    if (best === b) { if (!(b.heart && !stompOpen(b))) b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); p.inv = Math.max(p.inv, .3); } else strike1(best, p.dir);
     crossCut(ex, best.y + best.h / 2); Sound.play('slash');
   } else {                                                 // nobody near: a long step forward, once until you land
     if (!p.dashReady) { Sound.play('deny'); return; }

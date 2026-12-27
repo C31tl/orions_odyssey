@@ -6,7 +6,7 @@
 let gusts = [], packs = [], snowballs = [], decoy = null;
 
 function tapBoss(p, box, how = 'melee') {
-  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.umbra && b.phase === 2 && !stompOpen(b)) return false;
+  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
 const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut };
@@ -75,7 +75,7 @@ function ballTick(p, dt, fell) {
   if (Math.random() < dt * 16 && p.onGround) burst(p.x + 7 - b.d * 6, p.y + 10, '#e8d2a8', 1, 50);
 }
 function ballMeetsBoss(p) {
-  const b = G.boss, box = { x: p.x - 4, y: p.y - 4, w: p.w + 8, h: p.h + 8 }; if (!b || b.gone || b.under || b.state === 'dazed' || !overlap(box, b)) return;
+  const b = G.boss, box = { x: p.x - 4, y: p.y - 4, w: p.w + 8, h: p.h + 8 }; if (!b || b.gone || b.under && !b.sunk || b.state === 'dazed' || !overlap(box, b)) return;
   if (b.hittable()) tapBoss(p, box, 'heavy'); p.ball.d = Math.sign(p.x + 7 - b.x - b.w / 2) || -p.ball.d; p.ball.wait = .2; p.dir = p.ball.d; p.vx = p.ball.d * 255; p.vy = -190; p.inv = Math.max(p.inv, .3); Sound.play('thump'); shake(4);
 }
 function drawArmaBall(cx, by, r, spin, mode) {
@@ -110,7 +110,7 @@ function callPack(p, first) {
 }
 function packTick(w, dt) {
   w.t += dt; if (w.t < .32 || w.done) return; w.done = true; const e = w.to; if (!e || e.dead || e.gone) return;
-  if (e === G.boss) { if (e.state !== 'dazed' && !e.under && !(e.umbra && e.phase === 2 && !stompOpen(e))) { e.inv = 0; e.takeHit('melee', 'wolf'); } } else if (e.hittable()) e.takeHit('attack', w.d);
+  if (e === G.boss) { if (e.state !== 'dazed' && !e.under && !(e.heart && !stompOpen(e))) { e.inv = 0; e.takeHit('melee', 'wolf'); } } else if (e.hittable()) e.takeHit('attack', w.d);
   burst(e.x + e.w / 2, e.y + e.h / 2, '#cfe0ff', 12, 110); Sound.play('slash');
 }
 function drawPackmate(w) {
@@ -124,7 +124,7 @@ function trickPounce(p, pounce) {
 }
 function popDecoy(hit) {
   const q = decoy; decoy = null; if (!q) return; const cx = q.x + q.w / 2, cy = q.y + q.h / 2; burst(cx, cy, '#ff9a3d', 18, 120); burst(cx, cy, '#fff0d0', 14, 80);
-  if (!hit) return; Sound.play('break'); abilityFX('ring', cx, q.y + q.h - 2, 1, '#ffb45c');
+  if (!hit) return; deed('decoy'); Sound.play('break'); abilityFX('ring', cx, q.y + q.h - 2, 1, '#ffb45c');
   for (const e of G.enemies) if (e.hittable() && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < 52) e.takeHit('attack', Math.sign(e.x - q.x) || 1);
 }
 /* a foe that can see the decoy fights the decoy; one that cannot see a hiding lynx fights nobody */
@@ -192,14 +192,14 @@ function Shot_update__own(previous, dt) {
 }
 function bananaHome(s, dt) {                                // and the monkey's comes back; catch it and the next one is ready at once
   const p = G.player, dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 310; s.vy = dy / d * 310; s.x += s.vx * dt; s.y += s.vy * dt;
-  if (d < 13) { s.dead = true; p.attackCool = 0; Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
-  if (s.back > 2 || isSolidTile(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; burst(s.x, s.y, '#ffe135', 5, 60); return; }
+  if (d < 13) { s.dead = true; p.attackCool = 0; p.catches = (p.catches || 0) + 1; if (p.catches >= 5) deed('catch'); Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
+  if (s.back > 2 || isSolidTile(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; burst(s.x, s.y, '#ffe135', 5, 60); return; }
   const box = { x: s.x - 5, y: s.y - 5, w: s.w + 10, h: s.h + 10 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('shot', Math.sign(s.vx) || 1); if (!s.hitBoss && tapBoss(p, box, 'shot')) s.hitBoss = true;
 }
 function bubbleTick(e, dt) {
   e.bubble -= dt; if (e.state !== 'dazed' || e.dead || e.bubble <= 0) { e.bubble = 0; burst(e.x + e.w / 2, e.y + e.h / 2, '#dff6ff', 14, 90); return; }
   const y = Math.max(e.bubbleY - 26, e.y - 34 * dt); e.vx = 0; e.vy = 0; if (!boxHitsSolid(e.x, y - 3, e.w, e.h)) e.y = y + Math.sin(e.t * 3) * .2;
-  const p = G.player; if (p.vy > 60 && !p.oops && Math.abs(p.x + p.w / 2 - e.x - e.w / 2) < 17 && p.y + p.h > e.y - 7 && p.y + p.h < e.y + 8) { p.vy = -455; p.springing = true; p.flaps = 0; p.riding = null; e.bubble = 0; Sound.play('spring'); burst(e.x + e.w / 2, e.y, '#dff6ff', 14, 100); }      // it makes a good trampoline
+  const p = G.player; if (p.vy > 60 && !p.oops && Math.abs(p.x + p.w / 2 - e.x - e.w / 2) < 17 && p.y + p.h > e.y - 7 && p.y + p.h < e.y + 8) { p.vy = -455; p.springing = true; p.flaps = 0; p.riding = null; e.bubble = 0; deed('bubble'); Sound.play('spring'); burst(e.x + e.w / 2, e.y, '#dff6ff', 14, 100); }      // it makes a good trampoline
 }
 
 /* ---------- hyena: catching ---------- */

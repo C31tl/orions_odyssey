@@ -384,6 +384,7 @@ function drawChecklist() {
     if (!seen) text('?', x + 17, y + 13, 16, '#fff', 'center');
   });
   UI.button(74, H - 26, 82, 20, 'View Stats', viewStats, { size: 9, color: '#397e55' });
+  UI.button(162, H - 26, 82, 20, 'Deeds', () => go('deeds'), { size: 9, color: '#a0721e' });
   const a = ANIMALS[checkSel];
   const x = 306, y = 34, w = 164;
   panel(x, y, w, 197);          // same top and bottom as the grid
@@ -481,49 +482,6 @@ function drawSettings() {
 }
 
 /* ---------- how to play ---------- */
-const HOW_PAGES = [
-  { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
-  { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap Possess.' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
-  { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each stage has a gold star relic off the road. Some are hidden.'] },
-  { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.', 'Each level sets a challenge that pays a blue star relic.', 'Some animals have a gift for a level: it shows under the challenge.'] },
-  { title: 'Hazards', lines: ['Savanna: stampedes and sandstorms. Watch for the warning.', 'Forest: falling boulders, tall cliffs and vines to climb.', 'Antarctica: slick ice and cold. Warm up at campfires.', 'Desert: quicksand is bottomless; jump clear quickly or use the camel.', 'Lanterns are checkpoints. Night brings out different animals.', 'Traps, icicles and pits cost a heart. Orbs relaunch you in midair.', 'Cracked blocks break under a strong animal\u2019s attack.', 'Red switches open gates when hit by an attack or projectile.'] }
-];
-
-function drawHowTo() {
-  drawBackground(BIOMES[1], G.time * 5, 0, G.time);
-  ctx.fillStyle = 'rgba(10,6,24,.6)';
-  fillScreen();
-  panel(30, 12, 420, 226);
-  const p = HOW_PAGES[howPage];
-  text(p.title, W / 2, 26, 18, '#ffcf4d', 'center');
-  if (howPage === 0) {
-    text('COMPUTER', 52, 48, 9, '#ffcf4d');
-    p.lines.forEach((ln, i) => text(ln, 52, 66 + i * 17, 7.2, '#fff'));
-    text('MOBILE / TOUCH', 270, 48, 9, '#ffcf4d');
-    [
-      '[JOYSTICK]  Slide to move',
-      '[JUMP]  Jump (hold for height)',
-      'Possess button: possess / interact',
-      '[ABILITY]  Attack / animal ability',
-      '[ORION]  Return to Orion',
-      '[↑] [↓]  Climb / drop when shown',
-      'Top right: tap power-ups / pause'
-    ].forEach((ln, i) => text(ln, 270, 63 + i * 14, 7.2, '#fff'));
-    text('CONTROLLER', 270, 168, 9, '#ffcf4d');
-    ['Stick or pad: move      [A] Jump', '[X] Ability   [Y] Possess   [B] Orion', '[LB] [RB] [LT] Power-ups   [Start] Pause'].forEach((ln, i) => text(ln, 270, 183 + i * 14, 7.2, '#fff'));
-  } else {
-    p.lines.forEach((ln, i) => text(ln, 52, 62 + i * 19, 9, '#fff'));
-  }
-  text((howPage + 1) + ' / ' + HOW_PAGES.length, W / 2, 247, 9, '#fff', 'center');
-  UI.button(W / 2 - 110, H - 28, 80, 22, '\u2190 Prev', () => {
-    howPage = (howPage + HOW_PAGES.length - 1) % HOW_PAGES.length;
-  }, { size: 9 });
-  UI.button(W / 2 + 30, H - 28, 80, 22, 'Next \u2192', () => {
-    howPage = (howPage + 1) % HOW_PAGES.length;
-  }, { size: 9 });
-  backButton();
-}
-
 /* ---------- results ---------- */
 function drawComplete() {
   const b = G.biomeIndex, l = G.levelIndex, bi = BIOMES[b], t = G.time;
@@ -684,7 +642,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.12';
+const GAME_VERSION = '4.0';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

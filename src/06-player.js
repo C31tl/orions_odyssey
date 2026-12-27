@@ -550,7 +550,7 @@ class Player {
       }
       if (G.boss && G.boss.hittable() && overlap(hb, G.boss)) {
         const how = this.diving ? 'dive' : ((isRare(this.form) || this.ambush) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
-        if ((this.diving || G.boss.umbra && G.boss.phase === 2) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
+        if ((this.diving || G.boss.heart) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
         else { G.boss.takeHit(how, this.form); if (this.diving) G.boss.open = 0; }
         if (this.diving) {
           this.diving = false;

@@ -126,12 +126,12 @@ function drawScene__parley(previous) {
 }
 
 /* Orion answers each time Umbra changes shape */
-const REPLIES = [null, 'I saw the stumps and the nets. I won\u2019t pretend I didn\u2019t.', 'I\u2019ll protect them. And I\u2019ll make my village help.'];
+const REPLIES = { rush: 'Nobody is coming to take them. I promise.', sand: 'I found you anyway.', cold: 'You do feel it. That\u2019s why it hurts.', storm: 'I saw the stumps and the nets. I won\u2019t pretend I didn\u2019t.', heart: 'I\u2019ll protect them. And I\u2019ll make my village help.' };
 
 function updatePlay__parleyReplies(previous, dt) {
   const card = G.phaseCard;
   previous(dt);
-  if (card && !G.phaseCard && G.umbraFight) G.reply = { t: 0, text: REPLIES[card.phase] };
+  if (card && !G.phaseCard && G.umbraFight) G.reply = { t: 0, text: REPLIES[UMBRA_PHASES[card.phase].id] };
   if (G.reply && !G.paused && (G.reply.t += dt) > 3.5) G.reply = null;
 }
 

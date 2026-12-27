@@ -183,6 +183,15 @@ function paintUmbra(g, o) {
     const yy = y + rise; poly(g, [[x - w, yy], [x - w * .55, yy - 8], [x + w * .55, yy - 8], [x + w, yy], [x + w * .5, yy + 9], [x - w * .5, yy + 9]], '#5c5878'); poly(g, [[x - w * .8, yy - 1], [x - w * .45, yy - 6], [x + w * .45, yy - 6], [x + w * .8, yy - 1]], '#8f8bb0');
     g.strokeStyle = '#ff8df2'; g.lineWidth = 2; for (let k = 0; k < Math.round((o.hurt || 0) * 8); k++) if (k % 3 === i) { const cx = x - 5 + k * 1.6; g.beginPath(); g.moveTo(cx, yy - 6); g.lineTo(cx + 3, yy); g.lineTo(cx, yy + 7); g.stroke(); }
   }
+  if (ph === 3 && !pure) for (let i = 0; i < 9; i++) {       // the Stampede: dust and horn, a mane that never lies still
+    const a = Math.PI * (.95 + i / 8 * 1.1), r = 27 + Math.sin(t * 7 + i * 1.9) * 3, x = Math.cos(a) * 15, y = -46 + rise + Math.sin(a) * 8; poly(g, [[x - 5, y + 5], [Math.cos(a) * r, -46 + rise + Math.sin(a) * r * .8], [x + 5, y + 5]], i % 2 ? '#a8481c' : '#e08a34');
+  }
+  if (ph === 4 && !pure) for (const [x, y, w, h] of [[-21, -36, 7, 20], [21, -36, 7, 20], [-13, -42, 6, 15], [13, -42, 6, 15], [0, -14, 9, 16]]) {      // the Long Cold: ice growing out of it
+    poly(g, [[x - w, y + rise + 4], [x + (x > 0 ? 5 : x < 0 ? -5 : 0), y + rise - h], [x + w, y + rise + 4]], '#4a9cc8'); poly(g, [[x - w * .5, y + rise + 3], [x + (x > 0 ? 5 : x < 0 ? -5 : 0), y + rise - h], [x + w * .1, y + rise + 3]], '#d4f4ff');
+  }
+  if (ph === 5 && !pure) for (const [x, y, w] of [[0, -40, 17], [0, -30, 20], [0, -20, 22]]) {           // the Burrow: plated like something that lives in the ground
+    const yy = y + rise; poly(g, [[-w, yy], [-w * .7, yy - 7], [w * .7, yy - 7], [w, yy], [w * .8, yy + 4], [-w * .8, yy + 4]], '#7a5220'); poly(g, [[-w * .86, yy - 1], [-w * .62, yy - 6], [w * .62, yy - 6], [w * .86, yy - 1]], '#c08a3a'); g.fillStyle = '#e8bf6e'; g.fillRect(-w * .5, yy - 5, w, 1.6);
+  }
   if (ph === 2 && !pure) {
     const b = 1 + Math.pow(Math.abs(Math.sin(t * 5)), 6) * .25, y = -27 + rise; poly(g, [[-5, -44], [5, -44], [13, -27], [5, -8], [-5, -8], [-13, -27]], '#4a0a34');
     poly(g, [[0, y - 12 * b], [9 * b, y - 1], [0, y + 11 * b], [-9 * b, y - 1]], '#ff4fd8'); poly(g, [[0, y - 12 * b], [9 * b, y - 1], [0, y + 1]], '#ffb0f0'); poly(g, [[0, y - 7], [0, y + 1], [-5, y - 1]], '#ffffff');

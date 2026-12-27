@@ -1,7 +1,7 @@
 /* =====================================================================
    FINALE LAYER - Umbra's art, arena, phase changes, purification, ending
    ===================================================================== */
-const UMBRA_TINT = ['#7b2cbf', '#2f6fe0', '#e0246f'];
+const UMBRA_TINT = ['#7b2cbf', '#2f6fe0', '#e0246f', '#d9702a', '#3fa6d8', '#c08a2e'];
 
 function softGlow(x, y, r, color, alpha) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -17,23 +17,23 @@ function softGlow(x, y, r, color, alpha) {
 Umbra.prototype.draw = function() {
   if (this.gone) return;
   const cx = this.x + this.w / 2, gy = this.y + this.h, t = this.t, p = G.player, dz = this.state === 'dazed';
-  let squash = 0, roar = clamp(this.inv - 1.2, 0, 1);
+  let squash = 0, roar = Math.max(clamp(this.inv - 1.2, 0, 1), this.call > 0 ? .9 : 0);
   /* every attack announces itself */
-  if (!dz && this.phase === 0 && this.fire < .7) {
+  if (!dz && this.round.id === 'shell' && this.fire < .7) {
     const k = 1 - clamp(this.fire / .7, 0, 1);
     squash = k * .1;
     softGlow(cx, this.groundY - 6, 20 + k * 30, '#c04bff', k);
     ctx.fillStyle = 'rgba(255,120,220,' + (.3 + .5 * k) + ')';
     for (let i = 1; i <= 4; i++) for (const d of [-1, 1]) poly(ctx, [[cx + d * (34 + i * 20), this.groundY - 8], [cx + d * (42 + i * 20), this.groundY - 4], [cx + d * (34 + i * 20), this.groundY]], ctx.fillStyle);
   }
-  if (!dz && this.phase === 1 && this.fire < .6 && this.inv <= 0) {
+  if (!dz && this.round.id === 'storm' && this.fire < .6 && this.inv <= 0) {
     const k = 1 - clamp(this.fire / .6, 0, 1), ang = Math.atan2(p.y - this.y - 30, p.x - cx);
     ctx.strokeStyle = 'rgba(150,190,255,' + .35 * k + ')'; ctx.lineWidth = 1; ctx.setLineDash([4, 5]);
     for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(cx, this.y + 30); ctx.lineTo(cx + Math.cos(ang + i * .35) * 110, this.y + 30 + Math.sin(ang + i * .35) * 110); ctx.stroke(); }
     ctx.setLineDash([]);
     softGlow(cx, this.y + 30, 10 + k * 22, '#9ec5ff', k);
   }
-  if (!dz && this.phase === 2 && this.vy === 0 && this.timer < .8) {
+  if (!dz && this.heart && this.vy === 0 && this.timer < .8) {
     const k = 1 - clamp(this.timer / .8, 0, 1);
     squash = k * .18;
     const goal = G.level.w * T * [0.2, 0.5, 0.8, 0.5][(this.hop || 0) % 4];
@@ -43,7 +43,7 @@ Umbra.prototype.draw = function() {
   }
   ctx.save();
   if (this.inv > 0 && this.inv < 1 && Math.floor(t * 16) % 2) ctx.globalAlpha = .65;
-  drawUmbraBeast(cx, gy, .82, { phase: this.phase, t, look: (p.x - cx) / 90, hurt: 1 - this.hp / this.maxHp, pure: dz, squash, roar, flash: clamp((this.inv - .15) * 1.2, 0, .5) * (this.hp < this.maxHp ? 1 : 0) });
+  drawUmbraBeast(cx, gy, .82, { phase: this.round.art, t, look: (p.x - cx) / 90, hurt: 1 - this.hp / this.maxHp, pure: dz, squash, roar, flash: clamp((this.inv - .15) * 1.2, 0, .5) * (this.hp < this.maxHp ? 1 : 0) });
   ctx.restore();
   if (dz) {
     for (let i = 0; i < 10; i++) { const k = (t * .5 + i * .1) % 1; fourPoint(cx + Math.sin(i * 2.4 + t) * 40, gy - k * 90, 3 * (1 - k) + 1, '#fff3b0'); }
@@ -56,7 +56,7 @@ Umbra.prototype.draw = function() {
 function drawBackground__finale(previous, b, camX, camY, t) {
   previous(b, camX, camY, t);
   if (G.screen !== 'play' || !G.umbraFight || !G.boss) return;
-  const ph = G.boss.phase, pure = G.boss.state === 'dazed' || G.ending;
+  const ph = G.boss.round.art, pure = G.boss.state === 'dazed' || G.ending;
   ctx.save();
   softGlow(W / 2, H * .42, W * .6, pure ? '#ffd86b' : UMBRA_TINT[ph], .35);
   /* a colossal shadow watching from behind */
@@ -92,7 +92,7 @@ function Umbra_takeHit__umbraHits(previous, how, form) {
   if (this.hp !== hp || this.phase !== phase) G.hitStop = Math.max(G.hitStop || 0, how === 'shot' ? .03 : .08);
   if (this.phase !== phase) {
     this.inv = 2.6; this.fire = 3.2; this.timer = 3.2;
-    if (!told('phase-card' + this.phase)) G.phaseCard = { t: 0, phase: this.phase };
+    if (!told('round-card:' + this.round.id)) G.phaseCard = { t: 0, phase: this.phase };
     G.hitStop = .3; shake(16);
     abilityFX('ring', this.x + this.w / 2, this.y + 28, 1, '#fff');
     burst(this.x + this.w / 2, this.y + 28, '#e58bff', 90, 260);
@@ -103,16 +103,16 @@ let umbraChip = 1;
 
 function drawUmbraBar(boss) {
   const bw = 230, bx = W / 2 - bw / 2, by = 31, frac = boss.hp / boss.maxHp;
-  const total = (2 - boss.phase + frac) / 3;
+  const total = (LAST_ROUND - boss.phase + frac) / (LAST_ROUND + 1);
   umbraChip = total > umbraChip ? total : Math.max(total, umbraChip - .004);
-  panel(bx - 4, by - 2, bw + 8, 27, 'rgba(14,6,28,.85)', UMBRA_TINT[boss.phase]);
+  panel(bx - 4, by - 2, bw + 8, 27, 'rgba(14,6,28,.85)', UMBRA_TINT[boss.round.art]);
   text(boss.name.toUpperCase(), W / 2, by + 1, 8, '#f3d5ff', 'center');
   ctx.fillStyle = '#2a0d38'; ctx.fillRect(bx + 2, by + 13, bw - 4, 7);
   ctx.fillStyle = '#ffe9a8'; ctx.fillRect(bx + 2, by + 13, (bw - 4) * umbraChip, 7);
-  ctx.fillStyle = UMBRA_TINT[boss.phase]; ctx.fillRect(bx + 2, by + 13, (bw - 4) * total, 7);
+  ctx.fillStyle = UMBRA_TINT[boss.round.art]; ctx.fillRect(bx + 2, by + 13, (bw - 4) * total, 7);
   ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(bx + 2, by + 13, (bw - 4) * total, 2);
   ctx.fillStyle = '#0e061c';
-  for (const i of [1, 2]) ctx.fillRect(bx + 2 + (bw - 4) * i / 3 - 1, by + 12, 2, 9);
+  for (let i = 1; i <= LAST_ROUND; i++) ctx.fillRect(bx + 2 + (bw - 4) * i / (LAST_ROUND + 1) - 1, by + 12, 2, 9);
 }
 
 function letterbox(k) {
@@ -174,20 +174,22 @@ function drawHUD__finale(previous) {
   previous();
   const c = G.phaseCard;
   if (!c || !G.umbraFight || G.paused) return;
-  const fade = clamp(Math.min(c.t * 4, (2.4 - c.t) * 3), 0, 1);
+  const fade = clamp(Math.min(c.t * 4, (3.4 - c.t) * 3), 0, 1), R = UMBRA_PHASES[c.phase];
   ctx.save(); ctx.globalAlpha = fade;
   letterbox(fade);
   ctx.fillStyle = 'rgba(10,4,22,.72)'; ctx.fillRect(-OX, 96, VW, 60);
-  ctx.fillStyle = UMBRA_TINT[c.phase]; ctx.fillRect(-OX, 96, VW, 2); ctx.fillRect(-OX, 154, VW, 2);
+  ctx.fillStyle = UMBRA_TINT[R.art]; ctx.fillRect(-OX, 96, VW, 2); ctx.fillRect(-OX, 154, VW, 2);
   const slide = (1 - easeOut(clamp(c.t * 2, 0, 1))) * 120;
-  text(['', 'SECOND FORM', 'FINAL FORM'][c.phase], W / 2 - slide, 104, 9, '#d9c2ff', 'center');
+  text(R.gift, W / 2 - slide, 104, 9, '#ffe9a8', 'center');
+  const lent = R.king === 'all' ? BIOMES.map(b => b.king) : [R.king]; lent.forEach((k, i) => { const x = 74 - slide * 1.6 + (i - (lent.length - 1) / 2) * 25, s = lent.length > 1 ? 1.5 : 2.6; drawAnimal(k, x, 151, s, false, G.time + i, 'free', false); drawCrown(x + 5 * s / 2, 151 - 15 * s, s * .5, G.time); });
+  [...new Set(R.by)].forEach((k, i, all) => drawAnimal(k, W - 74 + slide * 1.6 + (i - (all.length - 1) / 2) * 46, 151, 2.2, true, G.time, 'free', true));
   text(UMBRA_PHASES[c.phase].name.toUpperCase(), W / 2 + slide, 119, 24, '#fff', 'center');
-  text(['', '\u201cYou\u2019re one of them. You\u2019ll bring nets.\u201d', '\u201cIf I let go, who will protect them?\u201d'][c.phase], W / 2, 162, 10, '#e8c9ff', 'center');
+  text(UMBRA_LINES[R.id], W / 2, 162, 10, '#e8c9ff', 'center');
   ctx.restore();
 }
 
 function updatePlay__finale(previous, dt) {
-  if (G.phaseCard && !G.paused && !G.confirmLeave) { G.phaseCard.t += dt; if (G.phaseCard.t > 2.4) G.phaseCard = null; }
+  if (G.phaseCard && !G.paused && !G.confirmLeave) { G.phaseCard.t += dt; if (G.phaseCard.t > 3.4) G.phaseCard = null; }
   if (G.ending && G.purify && PURIFY_TIME - G.endTimer > 2 && Keys.pressed('jump')) G.endTimer = .01;
   previous(dt);
 }
@@ -254,7 +256,7 @@ function Umbra_takeHit__lastBattle(previous, how, form) {
 function Player_attack__lastBattle(previous) {
   const b = G.boss, n = G.shots.length;
   previous.call(this);
-  if (!G.umbraFight || !b || b.phase !== 1 || b.state === 'dazed') return;
+  if (!G.umbraFight || !b || b.round.id !== 'storm' || b.state === 'dazed') return;
   for (const s of G.shots.slice(n)) {
     if (!s.friendly) continue;
     const dx = b.x + b.w / 2 - (s.x + s.w / 2), dy = b.y + b.h / 2 - (s.y + s.h / 2);

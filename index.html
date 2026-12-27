@@ -1033,7 +1033,7 @@ function wantedSong() {
   const s = G.screen;
   if (s === 'logo' || s === 'gameover') return null;
   if (s === 'play') {
-    if (G.umbraFight) return 'umbra' + (G.boss ? Math.min(3, (G.boss.phase || 0) + 1) : 1);
+    if (G.umbraFight) return 'umbra' + (G.boss ? [1, 1, 1, 2, 2, 3][G.boss.phase || 0] : 1);
     if (G.boss) return (G.boss.king ? 'king' : 'guard') + G.biomeIndex;
     return levelSong(G.tutorial ? 0 : G.biomeIndex, G.tutorial ? 0 : G.levelIndex);
   }
@@ -2441,7 +2441,7 @@ function buildUmbraStage() {
     '       ======              ======       ',
     '                                        ',
     '                                        ',
-    ' ====                              ==== ',
+    '======                            ======',
     '                                        ',
     '                                        ',
     '   P R    R                  R    R  X  ',
@@ -3809,7 +3809,7 @@ class Player {
       }
       if (G.boss && G.boss.hittable() && overlap(hb, G.boss)) {
         const how = this.diving ? 'dive' : ((isRare(this.form) || this.ambush) && !G.boss.umbra ? 'slam' : a.heavy ? 'heavy' : 'melee');
-        if ((this.diving || G.boss.umbra && G.boss.phase === 2) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
+        if ((this.diving || G.boss.heart) && !stompOpen(G.boss)) { if (this.diving) deflect(G.boss, this); }
         else { G.boss.takeHit(how, this.form); if (this.diving) G.boss.open = 0; }
         if (this.diving) {
           this.diving = false;
@@ -4391,14 +4391,16 @@ class Boss {
   }
 }
 
-/* ---------- Umbra, the Hollow Beast: three phases, three tactics ---------- */
+/* ---------- Umbra, the Hollow Beast: six rounds, and in each a King you freed brings the animals who can win it ---------- */
 const UMBRA_PHASES = [
-  { name: 'The Shell', hint: 'Its armour only cracks under STRONG melee. Become the Gorilla!', hp: 6, accepts: ['heavy'] },
-  { name: 'The Storm', hint: 'It floats out of reach. Hit it with PROJECTILES: Squirrel or Scorpion!', hp: 7, accepts: ['shot'] },
-  { name: 'The Heart', hint: 'Right after it lands, strike its heart: Gorilla, or dive as the Hawk!', hp: 6, accepts: ['heavy', 'melee', 'dive'] }
+  { id: 'shell', art: 0, name: 'The Shell', king: 'bear', by: ['gorilla', 'gorilla'], hp: 6, accepts: ['heavy'], hint: 'Its armour only cracks under a heavy fist. Become the Gorilla!', wrong: 'Only a heavy fist cracks it!', gift: 'King Oakenpaw brings his strongest' },
+  { id: 'rush', art: 3, name: 'The Stampede', king: 'lion', by: ['lion', 'lion'], hp: 6, accepts: ['herd'], hint: 'Be the Lion. Let the shadow herd come close, then roar: it turns and runs down Umbra!', wrong: 'Turn its own herd on it!', gift: 'King Aurelion lends you his roar' },
+  { id: 'sand', art: 5, name: 'The Burrow', king: 'scorpion', by: ['armadillo', 'armadillo'], hp: 6, accepts: ['heavy'], hint: 'It hunts you from under the ground. Roll into the moving mound as the Armadillo!', wrong: 'Roll into it!', gift: 'King Sandsting sends his best digger' },
+  { id: 'cold', art: 4, name: 'The Long Cold', king: 'penguin', by: ['polarbear', 'polarbear'], hp: 6, accepts: ['heavy'], hint: 'Only a BIG snowball breaks the ice. Be the Polar Bear and roll it from far away!', wrong: 'Too small! Roll it from farther away', gift: 'Emperor Waddleton sends a friend with big paws' },
+  { id: 'storm', art: 1, name: 'The Storm', king: 'rabbit', by: ['squirrel', 'scorpion'], hp: 7, accepts: ['shot'], hint: 'It floats out of reach. Throw things at it: Squirrel or Scorpion!', wrong: 'Throw something at it!', gift: 'King Thistlefoot brings a good throwing arm' },
+  { id: 'heart', art: 2, name: 'The Heart', king: 'all', by: ['gorilla', 'hawk'], hp: 6, accepts: ['heavy', 'melee', 'dive'], hint: 'Right after it lands, strike its heart: Gorilla, or dive as the Hawk!', wrong: 'Aim for the heart!', gift: 'All five Kings stand with you' }
 ];
-
-UMBRA_PHASES[2].hp = 6;
+const LAST_ROUND = UMBRA_PHASES.length - 1;
 
 class Umbra {
   constructor(x, groundY) {
@@ -4423,14 +4425,16 @@ class Umbra {
     this.name = 'Umbra \u2014 ' + UMBRA_PHASES[0].name;
     this.tipCool = 0;
   }
+  get round() { return UMBRA_PHASES[this.phase]; }
+  get heart() { return this.phase === LAST_ROUND; }
   hittable() {
     return this.state !== 'dazed' && this.inv <= 0;
   }
   takeHit(how) {
     const ph = UMBRA_PHASES[this.phase];
     if (!ph.accepts.includes(how)) {
-      if (this.tipCool <= 0) {
-        floatText(this.x + this.w / 2, this.y - 16, 'No effect!', '#ff9aa9');
+      if (this.tipCool <= 0 && !G.player.ball) {
+        floatText(this.x + this.w / 2, this.sunk ? this.y - 4 : this.y - 16, ph.wrong, '#ff9aa9');
         Sound.play('deny');
         this.tipCool = 1;
       }
@@ -4442,7 +4446,7 @@ class Umbra {
     shake(8);
     burst(this.x + this.w / 2, this.y + 12, '#e58bff', 28, 180);
     if (this.hp <= 0) {
-      if (this.phase < 2) {
+      if (!this.heart) {
         this.phase++;
         this.maxHp = UMBRA_PHASES[this.phase].hp;
         this.hp = this.maxHp;
@@ -4475,7 +4479,7 @@ class Umbra {
     this.tipCool -= dt;
     this.open = (this.open || 0) - dt;
     const p = G.player;
-    const slow = Save.settings.easy ? 1.45 : isHard() ? 0.75 : 1;
+    const slow = (Save.settings.easy ? 1.45 : isHard() ? 0.75 : 1) * (this.hp <= this.maxHp * .4 ? .84 : 1);      // each round quickens as it nears its end
     if (this.state === 'dazed') {
       this.y = approach(this.y, this.groundY - this.h, 120 * dt);
       return;
@@ -4484,7 +4488,8 @@ class Umbra {
     this.timer -= dt;
     const cx = this.x + this.w / 2;
     const arena = G.level.w * T;               // Umbra follows its own route, not Orion
-    if (this.phase === 0) {
+    if (UMBRA_ROUNDS[this.round.id]) UMBRA_ROUNDS[this.round.id](this, dt, slow);
+    else if (this.round.id === 'shell') {
       this.y = approach(this.y, this.groundY - this.h, 160 * dt);
       if (this.goal === undefined) this.goal = arena * 0.2;
       if (Math.abs(this.goal - cx) < 4) this.goal = this.goal < arena / 2 ? arena * 0.8 : arena * 0.2;
@@ -4497,7 +4502,7 @@ class Umbra {
         Sound.play('slam');
         shake(6);
       }
-    } else if (this.phase === 1) {
+    } else if (this.round.id === 'storm') {
       const targetX = arena / 2 + Math.sin(this.t * 0.4) * arena * 0.3 - this.w / 2;
       this.x = lerp(this.x, targetX, dt * 1.2);
       this.y = lerp(this.y, this.groundY - 112 + Math.sin(this.t * 1.3) * 8, dt * 2);
@@ -4561,7 +4566,7 @@ function Boss_update__bossOpenings(previous, dt) {
 }
 
 function stompOpen(boss) {                       // Umbra's other phases already refuse stomps
-  return boss.umbra ? boss.phase !== 2 || boss.open > 0 : boss.open > 0;
+  return boss.umbra ? !boss.heart || boss.open > 0 : boss.open > 0;
 }
 
 function Boss_draw__bossOpenings(previous) {
@@ -4573,7 +4578,7 @@ function Boss_draw__bossOpenings(previous) {
 
 function Umbra_draw__bossOpenings(previous) {
   previous.call(this);
-  if (!this.gone && this.state !== 'dazed' && this.phase === 2 && this.open > 0) text('NOW!', this.x + this.w / 2, this.y - 40, 10, '#ffe45c', 'center');
+  if (!this.gone && this.state !== 'dazed' && this.heart && this.open > 0) text('NOW!', this.x + this.w / 2, this.y - 40, 10, '#ffe45c', 'center');
 }
 
 const bossHealth = base => Math.max(2, Math.round(base * BOSS_HEALTH[difficulty()]));
@@ -5825,7 +5830,7 @@ function drawHUD() {
     if (boss.umbra) drawUmbraBar(boss);
     else drawBossBar(boss);
     if (boss.umbra && boss.state !== 'dazed' && G.banner <= 0) {
-      if (firstSight('umbra-hint' + boss.phase, boss)) textBox(UMBRA_PHASES[boss.phase].hint, W / 2, by + 27, 330, 7, '#fff59a', 'rgba(20,16,40,.82)', '#d884ff');
+      if (!G.phaseCard && firstSight('umbra-hint:' + boss.round.id, boss)) textBox(UMBRA_PHASES[boss.phase].hint, W / 2, by + 27, 330, 7, '#fff59a', 'rgba(20,16,40,.82)', '#d884ff');
     }
   }
 
@@ -6792,6 +6797,7 @@ function drawChecklist() {
     if (!seen) text('?', x + 17, y + 13, 16, '#fff', 'center');
   });
   UI.button(74, H - 26, 82, 20, 'View Stats', viewStats, { size: 9, color: '#397e55' });
+  UI.button(162, H - 26, 82, 20, 'Deeds', () => go('deeds'), { size: 9, color: '#a0721e' });
   const a = ANIMALS[checkSel];
   const x = 306, y = 34, w = 164;
   panel(x, y, w, 197);          // same top and bottom as the grid
@@ -6889,49 +6895,6 @@ function drawSettings() {
 }
 
 /* ---------- how to play ---------- */
-const HOW_PAGES = [
-  { title: 'Controls', lines: ['[←] [→] / [A] [D]: Move', '[SPACE]: Jump (hold for height)', '[E]: Possess a dazed animal', '[Z]: Attack / animal ability', '[Q]: Return to Orion', '[S] / [↓]: Drop through platforms', '[1] [2] [3]: Use shop power-ups', '[P]: Pause menu', '[ESC]: Back / leave level'] },
-  { title: 'Daze & Possess', lines: ['Possessed animals have glowing magenta eyes.', 'Jump on one, or hit it with an attack, to daze it.', DeviceInfo.mobile ? 'Stars will circle its head. Stand close and tap Possess.' : 'Stars will circle its head. Stand close and press [E].', 'You become that animal and gain its ability.', 'Daze and possess another animal to switch forms.', 'Dazed animals wake up after a few seconds, so be quick.', 'A purple shrine marks an animal you will need nearby.', 'Shrines bring their animal back, so you can never get stuck.'] },
-  { title: 'Levels & Lives', lines: ['Every level has 3 stages. Reach the portal to advance.', 'The last stage holds a Guardian. Empty its health bar,', DeviceInfo.mobile ? 'then tap Possess and win the level.' : 'then press [E] to possess it and win the level.', 'Level 7 of each biome is ruled by a King.', 'Free the King to open the next biome.', 'You have 3 lives per level. Running out of hearts costs one.', 'Lose all three and you return to the biome menu.', 'Each stage has a gold star relic off the road. Some are hidden.'] },
-  { title: 'Levels & medals', lines: ['Every level has its own centrepiece, sky and twist.', 'Gusts, lightning and falling things always warn you first.', 'In dark places, coins, torches and animals glow.', 'Daze animals within 3 seconds of each other for combo coins.', 'Finish fast to earn gold, silver or bronze on each stage.', 'Each level sets a challenge that pays a blue star relic.', 'Some animals have a gift for a level: it shows under the challenge.'] },
-  { title: 'Hazards', lines: ['Savanna: stampedes and sandstorms. Watch for the warning.', 'Forest: falling boulders, tall cliffs and vines to climb.', 'Antarctica: slick ice and cold. Warm up at campfires.', 'Desert: quicksand is bottomless; jump clear quickly or use the camel.', 'Lanterns are checkpoints. Night brings out different animals.', 'Traps, icicles and pits cost a heart. Orbs relaunch you in midair.', 'Cracked blocks break under a strong animal\u2019s attack.', 'Red switches open gates when hit by an attack or projectile.'] }
-];
-
-function drawHowTo() {
-  drawBackground(BIOMES[1], G.time * 5, 0, G.time);
-  ctx.fillStyle = 'rgba(10,6,24,.6)';
-  fillScreen();
-  panel(30, 12, 420, 226);
-  const p = HOW_PAGES[howPage];
-  text(p.title, W / 2, 26, 18, '#ffcf4d', 'center');
-  if (howPage === 0) {
-    text('COMPUTER', 52, 48, 9, '#ffcf4d');
-    p.lines.forEach((ln, i) => text(ln, 52, 66 + i * 17, 7.2, '#fff'));
-    text('MOBILE / TOUCH', 270, 48, 9, '#ffcf4d');
-    [
-      '[JOYSTICK]  Slide to move',
-      '[JUMP]  Jump (hold for height)',
-      'Possess button: possess / interact',
-      '[ABILITY]  Attack / animal ability',
-      '[ORION]  Return to Orion',
-      '[↑] [↓]  Climb / drop when shown',
-      'Top right: tap power-ups / pause'
-    ].forEach((ln, i) => text(ln, 270, 63 + i * 14, 7.2, '#fff'));
-    text('CONTROLLER', 270, 168, 9, '#ffcf4d');
-    ['Stick or pad: move      [A] Jump', '[X] Ability   [Y] Possess   [B] Orion', '[LB] [RB] [LT] Power-ups   [Start] Pause'].forEach((ln, i) => text(ln, 270, 183 + i * 14, 7.2, '#fff'));
-  } else {
-    p.lines.forEach((ln, i) => text(ln, 52, 62 + i * 19, 9, '#fff'));
-  }
-  text((howPage + 1) + ' / ' + HOW_PAGES.length, W / 2, 247, 9, '#fff', 'center');
-  UI.button(W / 2 - 110, H - 28, 80, 22, '\u2190 Prev', () => {
-    howPage = (howPage + HOW_PAGES.length - 1) % HOW_PAGES.length;
-  }, { size: 9 });
-  UI.button(W / 2 + 30, H - 28, 80, 22, 'Next \u2192', () => {
-    howPage = (howPage + 1) % HOW_PAGES.length;
-  }, { size: 9 });
-  backButton();
-}
-
 /* ---------- results ---------- */
 function drawComplete() {
   const b = G.biomeIndex, l = G.levelIndex, bi = BIOMES[b], t = G.time;
@@ -7092,7 +7055,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.12';
+const GAME_VERSION = '4.0';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -8630,7 +8593,7 @@ function drawFeatureTile(ch, tx, ty, t) {
 /* =====================================================================
    FINALE LAYER - Umbra's art, arena, phase changes, purification, ending
    ===================================================================== */
-const UMBRA_TINT = ['#7b2cbf', '#2f6fe0', '#e0246f'];
+const UMBRA_TINT = ['#7b2cbf', '#2f6fe0', '#e0246f', '#d9702a', '#3fa6d8', '#c08a2e'];
 
 function softGlow(x, y, r, color, alpha) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -8646,23 +8609,23 @@ function softGlow(x, y, r, color, alpha) {
 Umbra.prototype.draw = function() {
   if (this.gone) return;
   const cx = this.x + this.w / 2, gy = this.y + this.h, t = this.t, p = G.player, dz = this.state === 'dazed';
-  let squash = 0, roar = clamp(this.inv - 1.2, 0, 1);
+  let squash = 0, roar = Math.max(clamp(this.inv - 1.2, 0, 1), this.call > 0 ? .9 : 0);
   /* every attack announces itself */
-  if (!dz && this.phase === 0 && this.fire < .7) {
+  if (!dz && this.round.id === 'shell' && this.fire < .7) {
     const k = 1 - clamp(this.fire / .7, 0, 1);
     squash = k * .1;
     softGlow(cx, this.groundY - 6, 20 + k * 30, '#c04bff', k);
     ctx.fillStyle = 'rgba(255,120,220,' + (.3 + .5 * k) + ')';
     for (let i = 1; i <= 4; i++) for (const d of [-1, 1]) poly(ctx, [[cx + d * (34 + i * 20), this.groundY - 8], [cx + d * (42 + i * 20), this.groundY - 4], [cx + d * (34 + i * 20), this.groundY]], ctx.fillStyle);
   }
-  if (!dz && this.phase === 1 && this.fire < .6 && this.inv <= 0) {
+  if (!dz && this.round.id === 'storm' && this.fire < .6 && this.inv <= 0) {
     const k = 1 - clamp(this.fire / .6, 0, 1), ang = Math.atan2(p.y - this.y - 30, p.x - cx);
     ctx.strokeStyle = 'rgba(150,190,255,' + .35 * k + ')'; ctx.lineWidth = 1; ctx.setLineDash([4, 5]);
     for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(cx, this.y + 30); ctx.lineTo(cx + Math.cos(ang + i * .35) * 110, this.y + 30 + Math.sin(ang + i * .35) * 110); ctx.stroke(); }
     ctx.setLineDash([]);
     softGlow(cx, this.y + 30, 10 + k * 22, '#9ec5ff', k);
   }
-  if (!dz && this.phase === 2 && this.vy === 0 && this.timer < .8) {
+  if (!dz && this.heart && this.vy === 0 && this.timer < .8) {
     const k = 1 - clamp(this.timer / .8, 0, 1);
     squash = k * .18;
     const goal = G.level.w * T * [0.2, 0.5, 0.8, 0.5][(this.hop || 0) % 4];
@@ -8672,7 +8635,7 @@ Umbra.prototype.draw = function() {
   }
   ctx.save();
   if (this.inv > 0 && this.inv < 1 && Math.floor(t * 16) % 2) ctx.globalAlpha = .65;
-  drawUmbraBeast(cx, gy, .82, { phase: this.phase, t, look: (p.x - cx) / 90, hurt: 1 - this.hp / this.maxHp, pure: dz, squash, roar, flash: clamp((this.inv - .15) * 1.2, 0, .5) * (this.hp < this.maxHp ? 1 : 0) });
+  drawUmbraBeast(cx, gy, .82, { phase: this.round.art, t, look: (p.x - cx) / 90, hurt: 1 - this.hp / this.maxHp, pure: dz, squash, roar, flash: clamp((this.inv - .15) * 1.2, 0, .5) * (this.hp < this.maxHp ? 1 : 0) });
   ctx.restore();
   if (dz) {
     for (let i = 0; i < 10; i++) { const k = (t * .5 + i * .1) % 1; fourPoint(cx + Math.sin(i * 2.4 + t) * 40, gy - k * 90, 3 * (1 - k) + 1, '#fff3b0'); }
@@ -8685,7 +8648,7 @@ Umbra.prototype.draw = function() {
 function drawBackground__finale(previous, b, camX, camY, t) {
   previous(b, camX, camY, t);
   if (G.screen !== 'play' || !G.umbraFight || !G.boss) return;
-  const ph = G.boss.phase, pure = G.boss.state === 'dazed' || G.ending;
+  const ph = G.boss.round.art, pure = G.boss.state === 'dazed' || G.ending;
   ctx.save();
   softGlow(W / 2, H * .42, W * .6, pure ? '#ffd86b' : UMBRA_TINT[ph], .35);
   /* a colossal shadow watching from behind */
@@ -8721,7 +8684,7 @@ function Umbra_takeHit__umbraHits(previous, how, form) {
   if (this.hp !== hp || this.phase !== phase) G.hitStop = Math.max(G.hitStop || 0, how === 'shot' ? .03 : .08);
   if (this.phase !== phase) {
     this.inv = 2.6; this.fire = 3.2; this.timer = 3.2;
-    if (!told('phase-card' + this.phase)) G.phaseCard = { t: 0, phase: this.phase };
+    if (!told('round-card:' + this.round.id)) G.phaseCard = { t: 0, phase: this.phase };
     G.hitStop = .3; shake(16);
     abilityFX('ring', this.x + this.w / 2, this.y + 28, 1, '#fff');
     burst(this.x + this.w / 2, this.y + 28, '#e58bff', 90, 260);
@@ -8732,16 +8695,16 @@ let umbraChip = 1;
 
 function drawUmbraBar(boss) {
   const bw = 230, bx = W / 2 - bw / 2, by = 31, frac = boss.hp / boss.maxHp;
-  const total = (2 - boss.phase + frac) / 3;
+  const total = (LAST_ROUND - boss.phase + frac) / (LAST_ROUND + 1);
   umbraChip = total > umbraChip ? total : Math.max(total, umbraChip - .004);
-  panel(bx - 4, by - 2, bw + 8, 27, 'rgba(14,6,28,.85)', UMBRA_TINT[boss.phase]);
+  panel(bx - 4, by - 2, bw + 8, 27, 'rgba(14,6,28,.85)', UMBRA_TINT[boss.round.art]);
   text(boss.name.toUpperCase(), W / 2, by + 1, 8, '#f3d5ff', 'center');
   ctx.fillStyle = '#2a0d38'; ctx.fillRect(bx + 2, by + 13, bw - 4, 7);
   ctx.fillStyle = '#ffe9a8'; ctx.fillRect(bx + 2, by + 13, (bw - 4) * umbraChip, 7);
-  ctx.fillStyle = UMBRA_TINT[boss.phase]; ctx.fillRect(bx + 2, by + 13, (bw - 4) * total, 7);
+  ctx.fillStyle = UMBRA_TINT[boss.round.art]; ctx.fillRect(bx + 2, by + 13, (bw - 4) * total, 7);
   ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(bx + 2, by + 13, (bw - 4) * total, 2);
   ctx.fillStyle = '#0e061c';
-  for (const i of [1, 2]) ctx.fillRect(bx + 2 + (bw - 4) * i / 3 - 1, by + 12, 2, 9);
+  for (let i = 1; i <= LAST_ROUND; i++) ctx.fillRect(bx + 2 + (bw - 4) * i / (LAST_ROUND + 1) - 1, by + 12, 2, 9);
 }
 
 function letterbox(k) {
@@ -8803,20 +8766,22 @@ function drawHUD__finale(previous) {
   previous();
   const c = G.phaseCard;
   if (!c || !G.umbraFight || G.paused) return;
-  const fade = clamp(Math.min(c.t * 4, (2.4 - c.t) * 3), 0, 1);
+  const fade = clamp(Math.min(c.t * 4, (3.4 - c.t) * 3), 0, 1), R = UMBRA_PHASES[c.phase];
   ctx.save(); ctx.globalAlpha = fade;
   letterbox(fade);
   ctx.fillStyle = 'rgba(10,4,22,.72)'; ctx.fillRect(-OX, 96, VW, 60);
-  ctx.fillStyle = UMBRA_TINT[c.phase]; ctx.fillRect(-OX, 96, VW, 2); ctx.fillRect(-OX, 154, VW, 2);
+  ctx.fillStyle = UMBRA_TINT[R.art]; ctx.fillRect(-OX, 96, VW, 2); ctx.fillRect(-OX, 154, VW, 2);
   const slide = (1 - easeOut(clamp(c.t * 2, 0, 1))) * 120;
-  text(['', 'SECOND FORM', 'FINAL FORM'][c.phase], W / 2 - slide, 104, 9, '#d9c2ff', 'center');
+  text(R.gift, W / 2 - slide, 104, 9, '#ffe9a8', 'center');
+  const lent = R.king === 'all' ? BIOMES.map(b => b.king) : [R.king]; lent.forEach((k, i) => { const x = 74 - slide * 1.6 + (i - (lent.length - 1) / 2) * 25, s = lent.length > 1 ? 1.5 : 2.6; drawAnimal(k, x, 151, s, false, G.time + i, 'free', false); drawCrown(x + 5 * s / 2, 151 - 15 * s, s * .5, G.time); });
+  [...new Set(R.by)].forEach((k, i, all) => drawAnimal(k, W - 74 + slide * 1.6 + (i - (all.length - 1) / 2) * 46, 151, 2.2, true, G.time, 'free', true));
   text(UMBRA_PHASES[c.phase].name.toUpperCase(), W / 2 + slide, 119, 24, '#fff', 'center');
-  text(['', '\u201cYou\u2019re one of them. You\u2019ll bring nets.\u201d', '\u201cIf I let go, who will protect them?\u201d'][c.phase], W / 2, 162, 10, '#e8c9ff', 'center');
+  text(UMBRA_LINES[R.id], W / 2, 162, 10, '#e8c9ff', 'center');
   ctx.restore();
 }
 
 function updatePlay__finale(previous, dt) {
-  if (G.phaseCard && !G.paused && !G.confirmLeave) { G.phaseCard.t += dt; if (G.phaseCard.t > 2.4) G.phaseCard = null; }
+  if (G.phaseCard && !G.paused && !G.confirmLeave) { G.phaseCard.t += dt; if (G.phaseCard.t > 3.4) G.phaseCard = null; }
   if (G.ending && G.purify && PURIFY_TIME - G.endTimer > 2 && Keys.pressed('jump')) G.endTimer = .01;
   previous(dt);
 }
@@ -8883,7 +8848,7 @@ function Umbra_takeHit__lastBattle(previous, how, form) {
 function Player_attack__lastBattle(previous) {
   const b = G.boss, n = G.shots.length;
   previous.call(this);
-  if (!G.umbraFight || !b || b.phase !== 1 || b.state === 'dazed') return;
+  if (!G.umbraFight || !b || b.round.id !== 'storm' || b.state === 'dazed') return;
   for (const s of G.shots.slice(n)) {
     if (!s.friendly) continue;
     const dx = b.x + b.w / 2 - (s.x + s.w / 2), dy = b.y + b.h / 2 - (s.y + s.h / 2);
@@ -9347,12 +9312,12 @@ function drawScene__parley(previous) {
 }
 
 /* Orion answers each time Umbra changes shape */
-const REPLIES = [null, 'I saw the stumps and the nets. I won\u2019t pretend I didn\u2019t.', 'I\u2019ll protect them. And I\u2019ll make my village help.'];
+const REPLIES = { rush: 'Nobody is coming to take them. I promise.', sand: 'I found you anyway.', cold: 'You do feel it. That\u2019s why it hurts.', storm: 'I saw the stumps and the nets. I won\u2019t pretend I didn\u2019t.', heart: 'I\u2019ll protect them. And I\u2019ll make my village help.' };
 
 function updatePlay__parleyReplies(previous, dt) {
   const card = G.phaseCard;
   previous(dt);
-  if (card && !G.phaseCard && G.umbraFight) G.reply = { t: 0, text: REPLIES[card.phase] };
+  if (card && !G.phaseCard && G.umbraFight) G.reply = { t: 0, text: REPLIES[UMBRA_PHASES[card.phase].id] };
   if (G.reply && !G.paused && (G.reply.t += dt) > 3.5) G.reply = null;
 }
 
@@ -16445,6 +16410,15 @@ function paintUmbra(g, o) {
     const yy = y + rise; poly(g, [[x - w, yy], [x - w * .55, yy - 8], [x + w * .55, yy - 8], [x + w, yy], [x + w * .5, yy + 9], [x - w * .5, yy + 9]], '#5c5878'); poly(g, [[x - w * .8, yy - 1], [x - w * .45, yy - 6], [x + w * .45, yy - 6], [x + w * .8, yy - 1]], '#8f8bb0');
     g.strokeStyle = '#ff8df2'; g.lineWidth = 2; for (let k = 0; k < Math.round((o.hurt || 0) * 8); k++) if (k % 3 === i) { const cx = x - 5 + k * 1.6; g.beginPath(); g.moveTo(cx, yy - 6); g.lineTo(cx + 3, yy); g.lineTo(cx, yy + 7); g.stroke(); }
   }
+  if (ph === 3 && !pure) for (let i = 0; i < 9; i++) {       // the Stampede: dust and horn, a mane that never lies still
+    const a = Math.PI * (.95 + i / 8 * 1.1), r = 27 + Math.sin(t * 7 + i * 1.9) * 3, x = Math.cos(a) * 15, y = -46 + rise + Math.sin(a) * 8; poly(g, [[x - 5, y + 5], [Math.cos(a) * r, -46 + rise + Math.sin(a) * r * .8], [x + 5, y + 5]], i % 2 ? '#a8481c' : '#e08a34');
+  }
+  if (ph === 4 && !pure) for (const [x, y, w, h] of [[-21, -36, 7, 20], [21, -36, 7, 20], [-13, -42, 6, 15], [13, -42, 6, 15], [0, -14, 9, 16]]) {      // the Long Cold: ice growing out of it
+    poly(g, [[x - w, y + rise + 4], [x + (x > 0 ? 5 : x < 0 ? -5 : 0), y + rise - h], [x + w, y + rise + 4]], '#4a9cc8'); poly(g, [[x - w * .5, y + rise + 3], [x + (x > 0 ? 5 : x < 0 ? -5 : 0), y + rise - h], [x + w * .1, y + rise + 3]], '#d4f4ff');
+  }
+  if (ph === 5 && !pure) for (const [x, y, w] of [[0, -40, 17], [0, -30, 20], [0, -20, 22]]) {           // the Burrow: plated like something that lives in the ground
+    const yy = y + rise; poly(g, [[-w, yy], [-w * .7, yy - 7], [w * .7, yy - 7], [w, yy], [w * .8, yy + 4], [-w * .8, yy + 4]], '#7a5220'); poly(g, [[-w * .86, yy - 1], [-w * .62, yy - 6], [w * .62, yy - 6], [w * .86, yy - 1]], '#c08a3a'); g.fillStyle = '#e8bf6e'; g.fillRect(-w * .5, yy - 5, w, 1.6);
+  }
   if (ph === 2 && !pure) {
     const b = 1 + Math.pow(Math.abs(Math.sin(t * 5)), 6) * .25, y = -27 + rise; poly(g, [[-5, -44], [5, -44], [13, -27], [5, -8], [-5, -8], [-13, -27]], '#4a0a34');
     poly(g, [[0, y - 12 * b], [9 * b, y - 1], [0, y + 11 * b], [-9 * b, y - 1]], '#ff4fd8'); poly(g, [[0, y - 12 * b], [9 * b, y - 1], [0, y + 1]], '#ffb0f0'); poly(g, [[0, y - 7], [0, y + 1], [-5, y - 1]], '#ffffff');
@@ -18761,7 +18735,7 @@ let shades = [], breaths = [];                             // panther after-imag
 const strike1 = (e, dir, how = 'attack') => { e.toughness = 0; e.takeHit(how, dir); };      // a rare animal needs only one good hit
 
 function strikeBoss(p, box) {
-  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.umbra && b.phase === 2 && !stompOpen(b)) return false;
+  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); return true;
 }
 
@@ -18865,7 +18839,7 @@ function shadowStep(p) {
     const spots = [side, -side].map(d => [ex + d * (best.w / 2 + p.w / 2 + 2) - p.w / 2, foot - p.h - .5, -d]), firm = ([x, y]) => { const c = tileAt(Math.floor((x + p.w / 2) / T), Math.floor((y + p.h + 4) / T)); return isSolidTile(c) || ONEWAY[c]; };
     const free = spots.filter(([x, y]) => !boxHitsSolid(x, y, p.w, p.h)), to = free.find(firm) || free[0] || [ex - p.w / 2, best.y - p.h - 2, p.dir];
     p.x = to[0]; p.y = to[1]; p.dir = to[2]; p.vx = p.dir * 40; p.vy = -265; p.springing = true; p.riding = null; p.onGround = false; p.dashReady = true; p.attackCool = best === b ? 1.5 : .55;
-    if (best === b) { if (!(b.umbra && b.phase === 2 && !stompOpen(b))) b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); p.inv = Math.max(p.inv, .3); } else strike1(best, p.dir);
+    if (best === b) { if (!(b.heart && !stompOpen(b))) b.takeHit(b.umbra ? 'heavy' : 'slam', p.form); p.inv = Math.max(p.inv, .3); } else strike1(best, p.dir);
     crossCut(ex, best.y + best.h / 2); Sound.play('slash');
   } else {                                                 // nobody near: a long step forward, once until you land
     if (!p.dashReady) { Sound.play('deny'); return; }
@@ -19083,7 +19057,7 @@ function devLevels() {
     if (i < 5) devIcon(BIOMES[i].king, x + 36.5, 82, 1.35, on); else drawUmbraBeast(x + 36.5, 83, .2, { phase: 0, t: G.time, look: -.8 });
     text(i < 5 ? BIOMES[i].name : 'Umbra', x + 36.5, 84, 7, on ? '#fff' : DEV_LANDS[i] || '#e08aff', 'center');
   }
-  if (umbra) UMBRA_PHASES.forEach((ph, i) => UI.button(12 + i * 153.3, 104, 149, 40, 'Phase ' + (i + 1) + ': ' + ph.name, () => { S.level = i; }, { color: S.level === i ? DEV_ON : '#2b2347' }));
+  if (umbra) UMBRA_PHASES.forEach((ph, i) => UI.button(12 + i % 3 * 153.3, 104 + (i > 2 ? 21 : 0), 149, 19, (i + 1) + '. ' + ph.name, () => { S.level = i; }, { color: S.level === i ? DEV_ON : '#2b2347' }));
   else for (let l = 0; l < 7; l++) {
     const x = 12 + l * 65.6, on = S.level === l; UI.button(x, 104, 62, 40, '', () => { S.level = l; }, { color: on ? DEV_ON : '#2b2347' });
     text(String(l + 1), x + 15, 115, 15, on ? '#fff' : '#ffcf4d', 'center'); devIcon(devGuard(S.biome, l), x + 40, 137, l === 6 ? 1.6 : 1.3, on);
@@ -19220,7 +19194,7 @@ function drawEffects__dev(previous) {
 let gusts = [], packs = [], snowballs = [], decoy = null;
 
 function tapBoss(p, box, how = 'melee') {
-  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.umbra && b.phase === 2 && !stompOpen(b)) return false;
+  const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
 const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut };
@@ -19289,7 +19263,7 @@ function ballTick(p, dt, fell) {
   if (Math.random() < dt * 16 && p.onGround) burst(p.x + 7 - b.d * 6, p.y + 10, '#e8d2a8', 1, 50);
 }
 function ballMeetsBoss(p) {
-  const b = G.boss, box = { x: p.x - 4, y: p.y - 4, w: p.w + 8, h: p.h + 8 }; if (!b || b.gone || b.under || b.state === 'dazed' || !overlap(box, b)) return;
+  const b = G.boss, box = { x: p.x - 4, y: p.y - 4, w: p.w + 8, h: p.h + 8 }; if (!b || b.gone || b.under && !b.sunk || b.state === 'dazed' || !overlap(box, b)) return;
   if (b.hittable()) tapBoss(p, box, 'heavy'); p.ball.d = Math.sign(p.x + 7 - b.x - b.w / 2) || -p.ball.d; p.ball.wait = .2; p.dir = p.ball.d; p.vx = p.ball.d * 255; p.vy = -190; p.inv = Math.max(p.inv, .3); Sound.play('thump'); shake(4);
 }
 function drawArmaBall(cx, by, r, spin, mode) {
@@ -19324,7 +19298,7 @@ function callPack(p, first) {
 }
 function packTick(w, dt) {
   w.t += dt; if (w.t < .32 || w.done) return; w.done = true; const e = w.to; if (!e || e.dead || e.gone) return;
-  if (e === G.boss) { if (e.state !== 'dazed' && !e.under && !(e.umbra && e.phase === 2 && !stompOpen(e))) { e.inv = 0; e.takeHit('melee', 'wolf'); } } else if (e.hittable()) e.takeHit('attack', w.d);
+  if (e === G.boss) { if (e.state !== 'dazed' && !e.under && !(e.heart && !stompOpen(e))) { e.inv = 0; e.takeHit('melee', 'wolf'); } } else if (e.hittable()) e.takeHit('attack', w.d);
   burst(e.x + e.w / 2, e.y + e.h / 2, '#cfe0ff', 12, 110); Sound.play('slash');
 }
 function drawPackmate(w) {
@@ -19338,7 +19312,7 @@ function trickPounce(p, pounce) {
 }
 function popDecoy(hit) {
   const q = decoy; decoy = null; if (!q) return; const cx = q.x + q.w / 2, cy = q.y + q.h / 2; burst(cx, cy, '#ff9a3d', 18, 120); burst(cx, cy, '#fff0d0', 14, 80);
-  if (!hit) return; Sound.play('break'); abilityFX('ring', cx, q.y + q.h - 2, 1, '#ffb45c');
+  if (!hit) return; deed('decoy'); Sound.play('break'); abilityFX('ring', cx, q.y + q.h - 2, 1, '#ffb45c');
   for (const e of G.enemies) if (e.hittable() && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < 52) e.takeHit('attack', Math.sign(e.x - q.x) || 1);
 }
 /* a foe that can see the decoy fights the decoy; one that cannot see a hiding lynx fights nobody */
@@ -19406,14 +19380,14 @@ function Shot_update__own(previous, dt) {
 }
 function bananaHome(s, dt) {                                // and the monkey's comes back; catch it and the next one is ready at once
   const p = G.player, dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 310; s.vy = dy / d * 310; s.x += s.vx * dt; s.y += s.vy * dt;
-  if (d < 13) { s.dead = true; p.attackCool = 0; Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
-  if (s.back > 2 || isSolidTile(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; burst(s.x, s.y, '#ffe135', 5, 60); return; }
+  if (d < 13) { s.dead = true; p.attackCool = 0; p.catches = (p.catches || 0) + 1; if (p.catches >= 5) deed('catch'); Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
+  if (s.back > 2 || isSolidTile(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; burst(s.x, s.y, '#ffe135', 5, 60); return; }
   const box = { x: s.x - 5, y: s.y - 5, w: s.w + 10, h: s.h + 10 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('shot', Math.sign(s.vx) || 1); if (!s.hitBoss && tapBoss(p, box, 'shot')) s.hitBoss = true;
 }
 function bubbleTick(e, dt) {
   e.bubble -= dt; if (e.state !== 'dazed' || e.dead || e.bubble <= 0) { e.bubble = 0; burst(e.x + e.w / 2, e.y + e.h / 2, '#dff6ff', 14, 90); return; }
   const y = Math.max(e.bubbleY - 26, e.y - 34 * dt); e.vx = 0; e.vy = 0; if (!boxHitsSolid(e.x, y - 3, e.w, e.h)) e.y = y + Math.sin(e.t * 3) * .2;
-  const p = G.player; if (p.vy > 60 && !p.oops && Math.abs(p.x + p.w / 2 - e.x - e.w / 2) < 17 && p.y + p.h > e.y - 7 && p.y + p.h < e.y + 8) { p.vy = -455; p.springing = true; p.flaps = 0; p.riding = null; e.bubble = 0; Sound.play('spring'); burst(e.x + e.w / 2, e.y, '#dff6ff', 14, 100); }      // it makes a good trampoline
+  const p = G.player; if (p.vy > 60 && !p.oops && Math.abs(p.x + p.w / 2 - e.x - e.w / 2) < 17 && p.y + p.h > e.y - 7 && p.y + p.h < e.y + 8) { p.vy = -455; p.springing = true; p.flaps = 0; p.riding = null; e.bubble = 0; deed('bubble'); Sound.play('spring'); burst(e.x + e.w / 2, e.y, '#dff6ff', 14, 100); }      // it makes a good trampoline
 }
 
 /* ---------- hyena: catching ---------- */
@@ -19545,6 +19519,307 @@ function frameDraw__trial(previous, dt) {
   if (G.screen !== 'trial') return previous(dt);
   beginFrame(); UI.begin(); drawTrial(); if (G.fade > 0) { G.fade = Math.max(0, G.fade - dt * 2); if (pixelText) pixelate(); ctx.fillStyle = 'rgba(0,0,0,' + G.fade + ')'; fillScreen(); }
   if (Keys.pressed('back')) { Trial.show = null; jumpTo('map', ['title']); } else UI.update(); Keys.clear(); Mouse.click = false; return true;
+}
+
+/* ################ src/58-last-stand.js ################ */
+/* =====================================================================
+   THE LAST STAND  -  the Kings you freed come to help. Each brings the
+   animals of his land, and each round of Umbra needs a different gift.
+   ===================================================================== */
+const UMBRA_LINES = {
+  shell: '\u201cNothing gets in. Nothing ever gets in again.\u201d', rush: '\u201cRun, all of you! Run, before they come back!\u201d', sand: '\u201cDown here, nobody can find us.\u201d',
+  cold: '\u201cIf you feel nothing, nothing can hurt you.\u201d', storm: '\u201cYou\u2019re one of them. You\u2019ll bring nets.\u201d', heart: '\u201cIf I let go, who will protect them?\u201d'
+};
+let herd = null, frost = [], kingsHere = [], stand = null;
+const HERD_KINDS = ['hyena', 'cheetah', 'hyena'];
+
+/* walk to a side of the arena; true once it is there */
+function takeSide(b, dt, speed) {
+  const want = b.side > 0 ? G.level.w * T - b.w - 34 : 34, gap = want - b.x; b.y = approach(b.y, b.groundY - b.h, 200 * dt);
+  if (Math.abs(gap) < 3) { b.dir = -b.side; return true; }
+  b.dir = Math.sign(gap); b.x += b.dir * Math.min(Math.abs(gap), speed * dt); return false;
+}
+const UMBRA_ROUNDS = {
+  /* it calls a herd out of the dark; the herd can be jumped, or turned */
+  rush(b, dt, slow) {
+    b.side = b.side || 1; const there = takeSide(b, dt, 105);
+    if (b.call > 0) { b.call -= dt; if (Math.random() < dt * 30) burst(b.x + b.w / 2 - b.side * rand(20, 60), b.groundY - 2, '#e0a060', 2, 60); if (b.call <= 0) { const x = b.x + b.w / 2 + b.side * 10; herd = { d: -b.side, turned: false, t: 0, slow, beasts: HERD_KINDS.map((k, i) => ({ k, x: x + b.side * i * 92, y: b.groundY })) }; Sound.play('slam'); } }
+    else if (there && !herd && b.fire <= 0) { b.call = 1.15; b.fire = 3.1 * slow; Sound.play('roar'); shake(5); }
+  },
+  /* it follows from below, stops, and comes up */
+  sand(b, dt, slow) {
+    const p = G.player, floor = b.groundY - b.h, cx = b.x + b.w / 2, D = b.dig || (b.dig = { at: 'sink', t: 0, deep: 0 }); D.t += dt;
+    if (D.at === 'sink') { D.deep = approach(D.deep, 1, dt * 1.7); if (Math.random() < dt * 40) burst(cx + rand(-26, 26), b.groundY - 2, '#c99a5c', 1, 70); if (D.deep >= 1) { D.at = 'hunt'; D.t = 0; } }
+    else if (D.at === 'hunt') {
+      const gap = p.x + p.w / 2 - cx; b.dir = Math.sign(gap) || 1; b.x += b.dir * Math.min(Math.abs(gap), 74 / slow * dt); if (Math.random() < dt * 16) burst(cx - b.dir * 20, b.groundY - 3, '#c99a5c', 1, 50);
+      if (D.t > 1.5 && Math.abs(gap) < 12 || D.t > 7) { D.at = 'warn'; D.t = 0; Sound.play('thump'); }
+    } else if (D.at === 'warn') { if (Math.random() < dt * 40) burst(cx + rand(-24, 24), b.groundY - 3, '#e0b878', 1, 110); if (D.t > .85 * slow) { D.at = 'up'; D.t = 0; Sound.play('slam'); shake(8); burst(cx, b.groundY - 4, '#c99a5c', 34, 210); } }
+    else { D.deep = approach(D.deep, 0, dt * 9); if (D.t > (D.hurt ? 1.5 : 1.15)) { D.at = 'sink'; D.t = 0; D.hurt = false; } }
+    b.sunk = b.under = D.deep > .55; b.y = floor + D.deep * (b.h - 15);
+  },
+  /* shut in ice at one side: a wave along the floor, then icicles from above */
+  cold(b, dt, slow) {
+    b.side = b.side || 1; const there = takeSide(b, dt, 95); if (!there) return; const p = G.player, cx = b.x + b.w / 2;
+    if (b.call > 0) {
+      b.call -= dt; if (b.call > 0) return;
+      if (b.trick) { frost.push({ wave: true, x: cx - b.side * 34, d: -b.side, v: 128 / slow, t: 0 }); Sound.play('slam'); shake(5); }
+      else { [-72, 0, 72].forEach((o, i) => frost.push({ x: clamp(p.x + p.w / 2 + o, 20, G.level.w * T - 20), t: -i * .12, wait: .95 * slow })); Sound.play('warn'); }
+      b.trick = !b.trick;
+    } else if (b.fire <= 0) { b.trick = b.trick === undefined ? true : b.trick; b.call = .75; b.fire = 3.6 * slow; Sound.play('whoosh'); }
+  }
+};
+
+function herdTick(dt) {
+  const h = herd, b = G.boss, p = G.player; if (!h) return; h.t += dt; const v = h.turned ? 300 : 138 / h.slow;
+  for (const q of h.beasts) { q.x += h.d * v * dt; if (Math.random() < dt * 9) burst(q.x - h.d * 9, q.y - 2, h.turned ? '#ffe08a' : '#a06ad0', 1, 40); }
+  if (!h.turned && p.form === 'lion' && p.attackTime > 0 && h.beasts.some(q => Math.abs(q.x - p.x - p.w / 2) < 120)) {
+    h.turned = true; h.d = -h.d; Sound.cry('lion', 1, .9); shake(6); G.hitStop = Math.max(G.hitStop || 0, .09); for (const q of h.beasts) burst(q.x, q.y - 10, '#ffe08a', 14, 120); floatText(p.x + p.w / 2, p.y - 46, 'They turned!', '#ffe08a');
+  }
+  if (h.turned) { for (const q of h.beasts) if (b && !b.gone && b.round.id === 'rush' && overlap({ x: q.x - 12, y: q.y - 18, w: 24, h: 18 }, b)) { q.gone = true; burst(q.x, q.y - 10, '#ffe08a', 16, 150); if (!h.hit) { h.hit = true; b.inv = 0; b.side = -b.side; b.fire = Math.max(b.fire, 2.4); b.takeHit('herd', 'lion'); } } }
+  else for (const q of h.beasts) if (overlap(p, { x: q.x - 9, y: q.y - 15, w: 18, h: 15 }) && p.inv <= 0) p.hurt(q.x);
+  h.beasts = h.beasts.filter(q => !q.gone && q.x > -40 && q.x < G.level.w * T + 330 && !(h.d < 0 ? q.x < -30 : q.x > G.level.w * T + 30 && (h.turned || h.t > 4))); if (!h.beasts.length) herd = null;
+}
+function frostTick(dt) {
+  const p = G.player;
+  for (const f of frost) {
+    f.t += dt; if (f.wave) { f.x += f.d * f.v * dt; if (Math.random() < dt * 20) burst(f.x, SURFACE * T - 4, '#dff6ff', 1, 60); if (overlap(p, { x: f.x - 7, y: SURFACE * T - 17, w: 14, h: 17 }) && p.inv <= 0) p.hurt(f.x); if (f.x < 4 || f.x > G.level.w * T - 4) f.done = true; }
+    else if (f.t > f.wait) { f.done = true; G.shots.push(new Shot('icicle', f.x, Math.max(G.cam.y - 14, 4), 0, 150, false)); }
+  }
+  frost = frost.filter(f => !f.done);
+}
+
+/* ---------- who is here to help ---------- */
+const KING_LEDGE = 16, KING_X = [20, 50, 81];               // the low ledges at either end, out of everyone's way
+function kingSpot(i, all) { const b = G.boss, end = G.level.w * T; if (all) return i < 3 ? KING_X[i] : end - KING_X[(i - 3) * 2] - 6; return b.x + b.w / 2 > end / 2 ? 44 : end - 44; }
+function callKings(fresh) {
+  const b = G.boss; if (!b || !b.umbra || !stand) return; const R = b.round;
+  kingsHere = (R.king === 'all' ? BIOMES.map(q => q.king) : [R.king]).map((k, i) => ({ k, x: kingSpot(i, R.king === 'all'), y: KING_LEDGE * T, t: fresh ? -.35 - i * .18 : 9 }));
+  for (const s of G.shrines) if (s.enemy && s.enemy !== G.friend) { s.enemy.dead = true; if (fresh) burst(s.enemy.x + 7, s.enemy.y + 7, '#fff0b8', 14, 90); }
+  G.enemies = G.enemies.filter(e => !e.dead); G.shrines = R.by.map((k, i) => new Shrine(k, stand[i][0], stand[i][1]));
+}
+function loadStage__lastStand(previous, ...args) {
+  herd = null; frost = []; kingsHere = []; stand = null; previous(...args); if (!G.umbraFight || !G.boss) return;
+  stand = [G.shrines[1], G.shrines[2]].map(s => [s.x, s.y]); callKings(false);
+}
+function Umbra_takeHit__lastStand(previous, how, form) {
+  const was = this.phase, hp = this.hp; previous.call(this, how, form);
+  if (this.phase !== was) {
+    herd = null; frost = []; this.call = 0; this.dig = null; this.sunk = this.under = false; this.goal = undefined; this.side = this.x > G.level.w * T / 2 ? 1 : -1; this.vx = this.vy = 0;
+    const p = G.player, from = kingsHere[0]; if (p.hp < maxHealth() && from) { p.hp++; stand.gift = { x: from.x, y: from.y - 26, t: 0 }; Sound.play('heart'); } callKings(true);
+  } else if (this.hp !== hp) { if (this.round.id === 'cold') this.side = -this.side; if (this.dig) { this.dig.at = 'up'; this.dig.t = 0; this.dig.hurt = true; burst(this.x + this.w / 2, this.groundY - 6, '#c99a5c', 30, 200); } kingsHere.forEach(k => { k.cheer = 1.2; }); }
+}
+function updatePlay__lastStand(previous, dt) {
+  previous(dt); if (!G.umbraFight || !G.boss || G.paused || G.cine || G.confirmLeave || G.screen !== 'play') return;
+  if (G.boss.state === 'dazed' || G.boss.gone || G.ending) { herd = null; frost = []; } else if (!(G.hitStop > 0)) { herdTick(dt); frostTick(dt); }
+  const k0 = kingsHere[0]; if (k0 && !G.boss.heart && 'rush cold'.includes(G.boss.round.id) && Math.abs(G.boss.x + G.boss.w / 2 - k0.x) < 96) { burst(k0.x, k0.y - 12, '#fff0b8', 16, 100); k0.x = kingSpot(0, false); k0.t = -.25; }      // Umbra is coming this way: over to the other side
+  for (const k of kingsHere) { const was = k.t; k.t += dt; k.cheer = (k.cheer || 0) - dt; if (was < 0 && k.t >= 0) { Sound.play('magic'); burst(k.x, k.y - 12, '#fff0b8', 22, 120); } }
+  if (stand && stand.gift && (stand.gift.t += dt) > .8) { const p = G.player; burst(p.x + p.w / 2, p.y + 6, '#ff8aa8', 14, 90); stand.gift = null; }
+}
+
+/* ---------- painting it ---------- */
+function drawMound(b) {
+  const cx = b.x + b.w / 2, y = b.groundY, D = b.dig, shiver = D.at === 'warn' ? Math.sin(G.time * 60) * 2 : 0, h = 13 + (D.at === 'warn' ? D.t * 7 : Math.sin(G.time * 9) * 1.5), w = 33;
+  if (D.at === 'warn') { softGlow(cx, y - 8, 46, '#ffb04a', .3 + D.t * .5); ctx.strokeStyle = 'rgba(255,190,90,' + (.4 + Math.sin(G.time * 20) * .3) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(cx, y - 1, 40, 5, 0, Math.PI, TAU); ctx.stroke(); }
+  poly(ctx, [[cx - w - 3, y + 1], [cx - w * .62 + shiver, y - h * .7], [cx - 7 + shiver, y - h - 1], [cx + 9 + shiver, y - h], [cx + w * .64 + shiver, y - h * .62], [cx + w + 3, y + 1]], '#1a0c26'); poly(ctx, [[cx - w, y + 1], [cx - w * .58 + shiver, y - h * .62], [cx - 6 + shiver, y - h + 1], [cx + 8 + shiver, y - h + 2], [cx + w * .6 + shiver, y - h * .55], [cx + w, y + 1]], '#5c3a7a');
+  poly(ctx, [[cx - w * .5 + shiver, y - h * .55], [cx - 6 + shiver, y - h + 1], [cx + 8 + shiver, y - h + 2], [cx + w * .4 + shiver, y - h * .62], [cx + 3 + shiver, y - h * .55]], '#a868d8');
+  for (const d of [-1, 1]) { ctx.strokeStyle = '#8a6248'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + d * 7 + shiver, y - h + 3); ctx.lineTo(cx + d * 12 + shiver, y - h - 7); ctx.lineTo(cx + d * 10 + shiver, y - h - 13); ctx.moveTo(cx + d * 12 + shiver, y - h - 7); ctx.lineTo(cx + d * 18 + shiver, y - h - 10); ctx.stroke(); }
+}
+function Umbra_draw__lastStand(previous) {
+  const b = this, D = b.dig, cx = b.x + b.w / 2; if (b.gone) return;
+  if (D && b.round.id === 'sand' && b.state !== 'dazed') {
+    if (D.deep > .9) { drawMound(b); return; }
+    ctx.save(); ctx.beginPath(); ctx.rect(b.x - 90, b.groundY - 220, b.w + 180, 220); ctx.clip(); previous.call(this); ctx.restore(); return;
+  }
+  previous.call(this); if (b.state === 'dazed') return;
+  if (b.round.id === 'cold') {
+    const hurt = 1 - b.hp / b.maxHp, y = b.groundY, up = b.call > 0 ? 1 - b.call / .75 : 0; ctx.save(); ctx.globalAlpha *= .5; const block = [[cx - 40, y], [cx - 44, y - 46], [cx - 30, y - 88], [cx + 6, y - 97], [cx + 36, y - 80], [cx + 43, y - 36], [cx + 39, y]]; poly(ctx, block, '#8fd4f2'); ctx.globalAlpha *= 1.3; poly(ctx, [[cx - 36, y - 44], [cx - 25, y - 82], [cx - 14, y - 86], [cx - 26, y - 40], [cx - 29, y - 8]], '#ffffff'); poly(ctx, [[cx + 22, y - 74], [cx + 31, y - 70], [cx + 34, y - 40], [cx + 27, y - 44]], '#e8fbff'); ctx.restore();
+    ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = 1.5; ctx.beginPath(); block.forEach(([x, q], i) => i ? ctx.lineTo(x, q) : ctx.moveTo(x, q)); ctx.stroke();
+    if (hurt > 0) { ctx.strokeStyle = '#1d5a80'; ctx.lineWidth = 2; for (const c of [[[-6, -92], [2, -70], [-12, -52], [-2, -30], [-10, -12]], [[2, -70], [20, -58], [14, -40], [30, -24]]]) { ctx.beginPath(); c.forEach(([x, q], i) => i ? ctx.lineTo(cx + x, y + q) : ctx.moveTo(cx + x, y + q)); ctx.stroke(); } }
+    if (up > 0) { if (b.trick) { softGlow(cx - b.side * 34, y - 6, 16 + up * 26, '#bff0ff', up); for (let i = 1; i < 5; i++) poly(ctx, [[cx - b.side * (44 + i * 18), y - 8], [cx - b.side * (52 + i * 18), y - 4], [cx - b.side * (44 + i * 18), y]], 'rgba(190,240,255,' + up * .8 + ')'); } else softGlow(cx, y - 96, 14 + up * 26, '#bff0ff', up); }
+  }
+  if (b.round.id === 'rush' && b.call > 0) { const k = 1 - b.call / 1.15; for (let i = 0; i < 5; i++) { const x = cx - b.side * (52 + i * 20 + (G.time * 40 % 20)); poly(ctx, [[x, b.groundY - 9], [x - b.side * 9, b.groundY - 5], [x, b.groundY - 1]], 'rgba(255,170,80,' + k * (1 - i * .16) + ')'); } }
+}
+function drawEffects__lastStand(previous) {
+  if (G.umbraFight && G.boss && !G.ending && G.screen === 'play') {
+    for (const k of kingsHere) {
+      if (k.t < 0) continue; const land = clamp(k.t * 2.4, 0, 1), y = k.y - (1 - easeOut(land)) * 46, hop = k.cheer > 0 ? Math.abs(Math.sin(k.cheer * 9)) * 6 : 0, left = G.boss.x + G.boss.w / 2 < k.x; softGlow(k.x, y - 14, 34 + (1 - land) * 40, '#ffe9a8', .35 + (1 - land) * .5); if (land < 1) { ctx.fillStyle = 'rgba(255,240,180,' + (1 - land) * .35 + ')'; ctx.fillRect(k.x - 14, G.cam.y - 10, 28, y - G.cam.y + 10); }
+      drawAnimal(k.k, k.x, y - hop, 1.9, left, G.time + k.x, 'free', hop > 0); drawCrown(k.x + (left ? -6 : 6), y - 30 - hop, 1.1, G.time);
+    }
+    if (herd) for (const q of herd.beasts) { softGlow(q.x, q.y - 9, 22, herd.turned ? '#ffd86b' : '#8a35d0', .45); drawAnimal(q.k, q.x, q.y - Math.abs(Math.sin(herd.t * 14 + q.x * .02)) * 3, 1.5, herd.d < 0, herd.t, herd.turned ? 'free' : 'evil', true); }
+    for (const f of frost) {
+      const y = SURFACE * T; if (f.wave) { softGlow(f.x, y - 8, 20, '#bff0ff', .5); for (const [o, h] of [[-f.d * 13, 9], [-f.d * 6, 14], [2 * f.d, 18]]) { poly(ctx, [[f.x + o - 5, y], [f.x + o + f.d * 3, y - h], [f.x + o + 5, y]], '#2f7fae'); poly(ctx, [[f.x + o - 3, y], [f.x + o + f.d * 3, y - h + 2], [f.x + o + 1, y]], '#dff8ff'); } }
+      else if (f.t > 0) { const k = f.t / f.wait; ctx.strokeStyle = 'rgba(190,240,255,' + (.35 + k * .65) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(f.x, y - 2, 15 - k * 7, 3.6 - k * 1.4, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(f.x, y - 6); ctx.lineTo(f.x, y - 120); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    if (stand && stand.gift) { const g = stand.gift, p = G.player, k = easeOut(clamp(g.t / .8, 0, 1)); drawHeart(lerp(g.x, p.x + p.w / 2, k) - 4, lerp(g.y, p.y, k) - Math.sin(k * Math.PI) * 30, true); }
+  }
+  previous();
+}
+
+/* ################ src/59-deeds.js ################ */
+/* =====================================================================
+   DEEDS  -  things worth doing, and a few worth discovering
+   ===================================================================== */
+const kindsMet = () => Object.keys(Save.possessed).filter(k => ANIMALS[k]), relicCount = () => [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0), kingsFree = () => [0, 1, 2, 3, 4].filter(b => levelDone(b, 6)).length;
+const blueCount = () => { let n = 0; for (let b = 0; b < 5; b++) for (let l = 0; l < 7; l++) if (taskDone(b, l)) n++; return n; };
+/* id, name, what to do, coins, who is on the card, how far along (now, goal). Those without a count are caught in the act. */
+const DEEDS = [
+  ['steps', 'First Steps', 'Finish your first level.', 25, 'rabbit', () => [[0, 1, 2, 3, 4].reduce((n, b) => n + levelsDoneIn(b), 0), 1]],
+  ['five', 'Making Friends', 'Become 5 different animals.', 40, 'bird', () => [kindsMet().length, 5]],
+  ['twenty', 'Full House', 'Become 20 different animals.', 150, 'elephant', () => [kindsMet().length, 20]],
+  ['all', 'Every Last One', 'Become every animal there is.', 500, 'giraffe', () => [kindsMet().length, ANIMAL_ORDER.length]],
+  ['night', 'Night Shift', 'Become all five night animals.', 100, 'owl', () => [kindsMet().filter(k => ANIMALS[k].night).length, 5]],
+  ['rare', 'Rare Company', 'Become a rare animal.', 80, 'stag', () => [kindsMet().filter(k => ANIMALS[k].rare && k !== 'goldsheep').length, 1]],
+  ['golden', 'The Golden One', 'Become the Golden Sheep.', 250, 'goldsheep', () => [Save.possessed.goldsheep ? 1 : 0, 1]],
+  ['crown', 'A Crown Returned', 'Free one of the five Kings.', 60, 'lion', () => [kingsFree(), 1]],
+  ['crowns', 'Five Crowns', 'Free all five Kings.', 250, 'penguin', () => [kingsFree(), 5]],
+  ['dawn', 'Let Go', 'Win the final battle.', 300, 'lynx', () => [Save.finalDone ? 1 : 0, 1]],
+  ['stars', 'Stargazer', 'Collect 50 star relics.', 120, 'hawk', () => [relicCount(), 50]],
+  ['sky', 'Constellation', 'Collect every star relic.', 500, 'snowleopard', () => [relicCount(), RELICS_IN_ALL]],
+  ['blue', 'Above and Beyond', 'Earn 10 blue challenge relics.', 120, 'polarbear', () => [blueCount(), 10]],
+  ['games', 'Fun and Games', 'Reach every goal in all five minigames.', 250, 'seal', () => [[0, 1, 2, 3, 4].reduce((n, b) => n + miniSave(b).tier, 0), 15]],
+  ['trial', 'Fit for a King', 'Win the Trial of Kings.', 200, 'bear', () => [Save.trialBest ? 1 : 0, 1]],
+  ['clock', 'Four Minutes Flat', 'Win the Trial of Kings with a gold time.', 300, 'cheetah', () => [Save.trialBest && trialMedal(Save.trialBest) === 0 ? 1 : 0, 1]],
+  ['clean', 'Not a Scratch', 'Free a Guardian or a King without losing a heart in the fight.', 100, 'gorilla'],
+  ['chain', 'Chain Reaction', 'Daze 5 animals, each within 3 seconds of the last.', 80, 'wolf'],
+  ['glide', 'Ocean Crosser', 'Fly 40 paces as the Albatross without touching the ground.', 80, 'albatross'],
+  ['pinball', 'Pinball', 'Bounce off 6 walls in one Armadillo roll.', 80, 'armadillo'],
+  ['snow', 'Snowball Effect', 'Scoop up 2 animals in one Polar Bear snowball.', 80, 'polarbear'],
+  ['laugh', 'Contagious', 'Make a Hyena laugh spread twice.', 80, 'hyena'],
+  ['line', 'Three in a Row', 'Hit 3 foes with one Scorpion stinger.', 100, 'scorpion'],
+  ['catch', 'Good Catch', 'Catch the Monkey\u2019s banana 5 times in a row.', 60, 'monkey'],
+  ['bubble', 'Trampoline', 'Bounce on an animal in a Seal bubble.', 60, 'seal'],
+  ['skim', 'Too Fast to Sink', 'Run 8 paces over water or quicksand as the Cheetah.', 80, 'cheetah'],
+  ['decoy', 'That Wasn\u2019t Me', 'Trick a foe into attacking the Fox\u2019s decoy.', 60, 'fox'],
+  ['rich', 'Deep Pockets', 'Carry 1000 coins at once.', 50, 'squirrel', () => [Math.min(Save.coins, 1000), 1000]]
+].map(([id, name, how, coins, icon, count]) => ({ id, name, how, coins, icon, count }));
+const deedDone = id => !!(Save.deeds && Save.deeds[id]);
+let deedNews = [], deedSel = 0, deedPoll = 0, deedTrack = {};
+
+function deed(id) {
+  if (deedDone(id) || G.tester || G.tutorial || MINI.dev && G.screen === 'mini') return; const d = DEEDS.find(q => q.id === id); if (!d) return;
+  Save.deeds = Save.deeds || {}; Save.deeds[id] = 1; if (!SecretAccess.infinite) Save.coins += d.coins; writeSave(); deedNews.push({ d, t: 0 });
+}
+/* a journey from before there were deeds gets its due, without a parade of cards */
+function deedCatchUp() {
+  if (Save.deeds) return; Save.deeds = {}; let n = 0, last = null; for (const d of DEEDS) if (d.count && d.id !== 'rich') { const [a, b] = d.count(); if (a >= b) { Save.deeds[d.id] = 1; if (!SecretAccess.infinite) Save.coins += d.coins; n += d.coins; last = d; } }
+  if (last) deedNews.push({ d: last, t: 0, many: Object.keys(Save.deeds).length, coins: n }); writeSave();
+}
+function deedTick(dt) {
+  if ((deedPoll -= dt) <= 0) { deedPoll = .8; deedCatchUp(); if (!SecretAccess.infinite) for (const d of DEEDS) if (d.count && !deedDone(d.id)) { const [a, b] = d.count(); if (a >= b) deed(d.id); } }
+  if (deedNews.length && deedShown()) { const q = deedNews[0]; if (!q.t) { Sound.play('relic'); } q.t += dt; if (q.t > 4) deedNews.shift(); }
+  const p = G.player, K = deedTrack; if (G.screen !== 'play' || !p || G.paused || G.tester) return;
+  if (combo.n >= 5 && G.runTime - combo.at < .2) deed('chain');
+  if (p.ball && p.ball.n >= 6) deed('pinball');
+  if (snowballs.some(b => b.held.length >= 2)) deed('snow');
+  if (G.enemies.some(e => e.laugh && e.laugh.n >= 2)) deed('laugh');
+  if (G.shots.some(s => s.kind === 'sting' && s.through >= 3)) deed('line');
+  if (p.form === 'albatross' && !p.onGround && !p.inWater && !p.riding) { if (K.air === undefined) K.air = p.x; if (Math.abs(p.x - K.air) >= 40 * T) deed('glide'); } else K.air = undefined;
+  if (p.blaze > 0 && skimming(p)) { K.skim = (K.skim || 0) + Math.abs(p.vx) * dt; if (K.skim >= 8 * T) deed('skim'); } else if (!(p.blaze > 0)) K.skim = 0;
+}
+function frameUpdate__deeds(previous, dt) { previous(dt); deedTick(dt); }
+function loadStage__deeds(previous, ...args) { deedTrack = {}; previous(...args); }
+function Player_hurt__deeds(previous, ...args) { const hp = this.hp; previous.apply(this, args); if (this.hp < hp && G.boss && !G.boss.gone && bossFight()) deedTrack.bled = true; }
+function Boss_possess__deeds(previous) { if (!deedTrack.bled && !DevTools.invincible && !Dev.weak && !Dev.safe) deed('clean'); previous.call(this); }
+
+const deedShown = () => !G.cine && !G.phaseCard && !G.warp && !G.paused && (G.screen === 'play' || G.screen === 'complete');
+/* a small card slides in at the lower right, out of the way of everything */
+function drawDeedNews() {
+  const q = deedNews[0]; if (!q || !q.t || !deedShown()) return; const k = easeOut(clamp(Math.min(q.t * 3, (4 - q.t) * 3), 0, 1)), name = q.many ? q.many + ' deeds already done' : q.d.name, w = Math.max(wide(name, 9) + 52, 112), mid = DeviceInfo.mobile && G.screen === 'play', x = mid ? W / 2 - w / 2 : W + OX - k * (w + 6), y = mid ? H + 4 - k * 40 : G.screen === 'complete' ? 96 : H - 40;
+  panel(x, y, w, 32, 'rgba(24,18,46,.95)', '#ffd23f'); disc(ctx, x + 19, y + 26, 11, 2.4, 'rgba(0,0,0,.4)'); drawAnimal(q.d.icon, x + 19, y + 27, q.d.icon === 'owl' ? 1 : 1.3, false, G.time, 'free', true); text(name, x + 37, y + 5, 9, '#ffcf4d'); drawCoin(x + 42, y + 22, G.time); text('+' + (q.coins || q.d.coins), x + 50, y + 18, 8, '#fff');
+}
+function frameDraw__deeds(previous, dt) {
+  if (G.screen !== 'deeds') { const r = previous(dt); if (deedNews.length) { ctx.save(); drawDeedNews(); ctx.restore(); } return r; }
+  beginFrame(); UI.begin(); drawDeeds(); if (G.fade > 0) { G.fade = Math.max(0, G.fade - dt * 2); if (pixelText) pixelate(); ctx.fillStyle = 'rgba(0,0,0,' + G.fade + ')'; fillScreen(); }
+  if (Keys.pressed('back')) back(); else UI.update(); Keys.clear(); Mouse.click = false; return true;
+}
+function drawDeeds() {
+  drawBackground(BIOMES[2], G.time * 5, 0, G.time); ctx.fillStyle = 'rgba(10,6,24,.6)'; fillScreen(); deedCatchUp();
+  const n = DEEDS.filter(d => deedDone(d.id)).length; text('Deeds', 12, 7, 17, '#ffcf4d'); text(n + ' / ' + DEEDS.length + ' done', W - 12, 13, 8, '#fff', 'right');
+  DEEDS.forEach((d, i) => {
+    const x = 12 + (i % 7) * 41, y = 34 + Math.floor(i / 7) * 50, done = deedDone(d.id); UI.button(x, y, 39, 47, '', () => { deedSel = i; }, { color: deedSel === i ? '#7a4fd0' : done ? '#3b3266' : '#211a38' });
+    drawAnimal(d.icon, x + 19.5, y + (d.icon === 'owl' ? 38 : 35), d.icon === 'owl' ? 1.1 : 1.4, false, G.time + i, done ? 'free' : 'shadow', deedSel === i);
+    if (done) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1.5, y + 1.5, 36, 44); ctx.strokeStyle = '#9dff8a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 25, y + 39); ctx.lineTo(x + 28, y + 42); ctx.lineTo(x + 34, y + 35); ctx.stroke(); }
+    else if (d.count) { const [a, b] = d.count(), k = clamp(a / b, 0, 1); ctx.fillStyle = '#120c22'; ctx.fillRect(x + 6, y + 40, 27, 3); ctx.fillStyle = '#8fd6f5'; ctx.fillRect(x + 6, y + 40, 27 * k, 3); }
+  });
+  const d = DEEDS[deedSel], x = 306, w = 164, cx = x + w / 2, done = deedDone(d.id); panel(x, 34, w, 197); if (done) softGlow(cx, 92, 60, '#ffd98a', .4);
+  disc(ctx, cx, 118, 34, 5, '#1c0c38'); disc(ctx, cx, 116, 32, 4, '#4a3a78'); drawAnimal(d.icon, cx, 116, d.icon === 'owl' ? 3.2 : 4.2, false, G.time, done ? 'free' : 'shadow', done);
+  text(d.name, cx, 130, 13, '#ffcf4d', 'center'); let y = wrapText(d.how, cx, 150, w - 20, 8, '#fff', 11, 'center') + 5;
+  if (done) text('Done!', cx, y, 9, '#9dff8a', 'center'); else if (d.count) { const [a, b] = d.count(); text(a + ' / ' + b, cx, y, 9, '#8fd6f5', 'center'); }
+  drawCoin(cx - 14, 218, G.time); text((done ? '+' : '') + d.coins, cx - 4, 213, 9, done ? '#9dff8a' : '#ffe9a8'); backButton();
+}
+
+/* ################ src/60-help.js ################ */
+/* =====================================================================
+   HOW TO PLAY  -  shown, rather than told
+   ===================================================================== */
+const HELP_PAGES = [['Controls', helpControls], ['Daze and Possess', helpPossess], ['A Level', helpLevel], ['Good to Know', helpThings], ['Look Out!', helpHazards]];
+
+function cap(x, y, label, o = {}) {                         // a key (or a round button), returns where it ends
+  const w = o.round ? 15 : Math.max(15, wide(label, 8) + 9);
+  if (o.round) { disc(ctx, x + 7.5, y + 8.5, 7.5, 7.5, '#130b22'); disc(ctx, x + 7.5, y + 7, 7.5, 7.5, o.round); disc(ctx, x + 6, y + 4.6, 4, 2.2, 'rgba(255,255,255,.3)'); }
+  else { ctx.fillStyle = '#130b22'; ctx.fillRect(x, y, w, 16); ctx.fillStyle = '#8f86b4'; ctx.fillRect(x + 1, y + 1, w - 2, 13); ctx.fillStyle = '#f3eefc'; ctx.fillRect(x + 1, y + 1, w - 2, 11); }
+  text(label, x + w / 2, y + 2.5, 8, o.round ? '#fff' : '#2a1d48', 'center', o.round ? undefined : false); return x + w + 3;
+}
+function capRow(x, y, caps, label, round) { let q = x; for (const c of caps) q = cap(q, y, c, round ? { round: Array.isArray(round) ? round[0] : round } : {}); text(label, q + 3, y + 3.5, 8, '#fff'); }
+function view(x, y, w, h, b, paint, ground = 14) {          // a little window onto the world
+  const B = BIOMES[b], gy = y + h - ground; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  const g = ctx.createLinearGradient(0, y, 0, gy); g.addColorStop(0, B.sky[0]); g.addColorStop(1, B.sky[1]); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  disc(ctx, x + w * .22, gy + 6, w * .34, 21, B.far); disc(ctx, x + w * .8, gy + 8, w * .4, 26, B.mid); ctx.fillStyle = B.ground; ctx.fillRect(x, gy, w, ground); ctx.fillStyle = B.groundDark; for (let i = 0; i < w / 14; i++) ctx.fillRect(x + i * 14 + hash2(i, 3) * 8, gy + 6 + hash2(i, 5) * 4, 4, 2); ctx.fillStyle = B.top; ctx.fillRect(x, gy, w, 3);
+  paint(x, gy, B); ctx.restore(); ctx.strokeStyle = '#a3713f'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+}
+function orion(x, y, s, flip, jump) { drawSprite(jump ? orionSprites.jump : orionSprites.idle, x, y, s, !!flip); }
+function under(x, y, w, lines, size = 8) { lines.forEach((s, i) => text(s, x + w / 2, y + i * 11, size, '#fff', 'center')); }
+function arrowTo(x, y) { poly(ctx, [[x, y - 5], [x + 7, y], [x, y + 5]], '#ffcf4d'); }
+function stunned(x, y) { for (let i = 0; i < 3; i++) { const a = G.time * 4 + i * TAU / 3; drawStar(x + Math.cos(a) * 11, y + Math.sin(a) * 3, 3, G.time, '#ffe45c'); } }
+
+function helpControls() {
+  const keys = y => { text('KEYBOARD', 46, y, 8, '#ffcf4d'); y += 14; [[['\u2190', '\u2192'], 'Move'], [['SPACE'], 'Jump (hold: higher)'], [['E'], 'Possess a dazed animal'], [['Z'], 'Attack or ability'], [['Q'], 'Back to Orion'], [['\u2193'], 'Drop through a ledge'], [['1', '2', '3'], 'Power-ups'], [['P'], 'Pause']].forEach(([c, s], i) => capRow(46 + (i % 2) * 190, y + (i >> 1) * 19, c, s)); return y + 82; };
+  const touch = y => { text('TOUCH', 46, y, 8, '#ffcf4d'); y += 14; [['Joystick: move', 'Jump: hold to go higher'], ['Possess: when an animal is dazed', 'Ability: attack'], ['Orion: leave the animal', 'Top right: power-ups and pause']].forEach((r, i) => r.forEach((s, k) => { disc(ctx, 51 + k * 190, y + 5 + i * 14, 3, 3, ['#8fd6f5', '#ffcf4d', '#c79bff'][i]); text(s, 60 + k * 190, y + i * 14, 8, '#fff'); })); return y + 48; };
+  const pad = y => { text('CONTROLLER', 46, y, 8, '#ffcf4d'); y += 13; [['A', 'Jump', '#3f9a4c'], ['X', 'Ability', '#3a6fd0'], ['Y', 'Possess', '#c9932a'], ['B', 'Orion', '#c43c46']].forEach(([c, s, col], i) => { cap(46 + i * 96, y, c, { round: col }); text(s, 65 + i * 96, y + 3.5, 8, '#fff'); }); return y + 24; };
+  let y = 47; for (const part of DeviceInfo.mobile ? [touch, pad, keys] : [keys, pad, touch]) y = part(y);
+}
+function helpPossess() {
+  const t = G.time, u = t * .7 % 1, h = Math.sin(u * Math.PI) * 26, hit = u > .86 || u < .1;
+  view(44, 50, 122, 88, 0, (x, g) => { drawAnimal('lynx', x + 76, g, 1.9, true, t, 'evil', !hit); orion(x + 34 + u * 42, g - 24 * u - h, 1.5, false, true); if (hit) for (let i = 0; i < 6; i++) fourPoint(x + 76 + Math.cos(i) * 14, g - 24 + Math.sin(i * 2) * 7, 3, '#fff59a'); });
+  view(179, 50, 122, 88, 0, (x, g) => { orion(x + 36, g, 1.5); drawAnimal('lynx', x + 80, g, 1.9, true, 0, 'evil', false, 1, .84); stunned(x + 77, g - 31); if (DeviceInfo.mobile) disc(ctx, x + 36, g - 40, 8, 8, '#9b5cf0'); else cap(x + 28, g - 50 + Math.max(0, Math.sin(t * 5)) * 2, 'E'); });
+  view(314, 50, 122, 88, 0, (x, g) => { const k = t * .5 % 2, l = k > 1, q = l ? 2 - k : k; softGlow(x + 30 + q * 62, g - 12, 24, '#ffe9a8', .5); drawAnimal('lynx', x + 30 + q * 62, g - Math.abs(Math.sin(t * 5)) * 9, 1.9, l, t, 'orion', true); drawStar(x + 30 + q * 62, g - 38, 4, t, '#ffcf4d'); });
+  arrowTo(169, 94); arrowTo(304, 94);
+  under(44, 144, 122, ['Pink eyes: under a', 'shadow. Jump on it.']); under(179, 144, 122, ['Dazed! Be quick:', DeviceInfo.mobile ? 'tap Possess' : 'press E next to it']); under(314, 144, 122, ['Now you are the lynx,', 'with all it can do']);
+  view(44, 176, 60, 50, 0, (x, g) => { const b = G.biome, pl = G.player; G.biome = BIOMES[0]; G.player = pl || { x: 0, y: 0, w: 14, h: 24 }; Shrine.prototype.draw.call({ asleep: () => false, x: x + 22, y: g, t, enemy: {}, timer: 9, kind: 'lynx' }); G.biome = b; G.player = pl; drawAnimal('lynx', x + 32, g, 1.2, true, t, 'evil', false); }, 10);
+  text('Den stones with a paw print: this animal always', 114, 182, 8, '#fff'); text('comes back here, so you can never get stuck.', 114, 193, 8, '#fff'); text('The other animal is let go when you change into a new one.', 114, 210, 7, '#cfc4ea');
+}
+function helpLevel() {
+  const t = G.time, gate = (x, g) => { const pl = G.player, wp = G.warp, b = G.biomeIndex; G.player = { x: x + 40, w: 14, y: 0, h: 24 }; G.warp = null; G.biomeIndex = 0; ctx.save(); ctx.translate(x + 84, g); ctx.scale(.86, .86); drawPortal({ x: -14, y: -40, w: 28, h: 40 }, t); ctx.restore(); G.player = pl; G.warp = wp; G.biomeIndex = b; };
+  view(44, 50, 122, 74, 0, (x, g) => { orion(x + 26 + Math.sin(t) * 6, g, 1.4); gate(x, g); }); view(179, 50, 122, 74, 0, (x, g) => { drawAnimal('squirrel', x + 32, g, 1.6, false, t, 'orion', true); gate(x, g); }); view(314, 50, 122, 74, 0, (x, g) => { orion(x + 20, g, 1.4); drawAnimal('rabbit', x + 82, g, 3, true, t, 'evil', true); });
+  arrowTo(169, 88); arrowTo(304, 88); under(44, 129, 122, ['Stage 1: find the gate']); under(179, 129, 122, ['Stage 2: farther in']); under(314, 129, 122, ['Beat the Guardian,', 'then possess it']);
+  const row = (x, y, icon, a, b) => { icon(x + 12, y + 9); text(a, x + 32, y, 8, '#ffe9a8'); text(b, x + 32, y + 11, 7.2, '#fff'); };
+  row(46, 158, (x, y) => { drawHeart(x - 5, y - 6, true); drawHeart(x + 5, y - 2, true); }, 'Hearts and lives', 'No hearts left costs one of 3 lives.'); row(248, 158, (x, y) => drawStar(x, y, 9, t, GOLD_STAR), 'Gold star relics', 'One in each stage. Some are hidden.');
+  row(46, 188, (x, y) => drawStar(x, y, 10, t, BLUE_STAR), 'Blue star relic', 'For the challenge every level sets.'); row(248, 188, (x, y) => drawMedal(x, y, 3, 8), 'Medals', 'Bronze, silver or gold for being quick.');
+  text('Every seventh level belongs to a King. Free him to open the next land.', W / 2, 218, 7.5, '#cfc4ea', 'center');
+}
+function helpThings() {
+  const t = G.time, W0 = [44, 179, 314], cell = (i, b, paint, a, c) => { const x = W0[i % 3], y = 46 + (i > 2 ? 95 : 0); view(x, y, 122, 62, b, paint, 12); under(x, y + 66, 122, [a, c], 7.5); }, inB = (b, f) => { const k = G.biome; G.biome = BIOMES[b]; f(); G.biome = k; }, bare = { w: 12, grid: Array.from({ length: ROWS }, () => Array(12).fill(' ')) };
+  cell(0, 2, (x, g, b) => { const s = Math.max(0, Math.sin(t * 3)) * 4; const L = G.level; G.level = bare; for (const k of [1, 2]) drawCracked(x + 78, g - 16 * k, 5, k, b); G.level = L; drawAnimal('gorilla', x + 48 + s, g, 1.7, false, t, 'orion', true); }, 'Cracked stone breaks for', 'big, strong animals');
+  cell(1, 0, (x, g, b) => { const u = t * .8 % 1; drawAnimal('squirrel', x + 26, g, 1.6, false, t, 'orion', false); disc(ctx, x + 38 + u * 48, g - 14 - Math.sin(u * 3) * 6, 3, 3, '#a86b2d'); drawSwitch(x + 86, g - 16, t, b); }, 'Red crystals open gates:', 'hit or throw something at them');
+  cell(2, 0, (x, g) => { inB(0, () => drawLantern({ x: x + 70, y: g, lit: true }, t)); orion(x + 40, g, 1.3); }, 'A lantern is a checkpoint:', 'you start again from there');
+  cell(3, 1, (x, g) => { softGlow(x + 60, g - 14, 34, '#ffd23f', .6); drawAnimal('rhino', x + 60, g, 1.9, false, t, 'evil', true); }, 'Rare animals glow gold. They', 'take two hits, and are worth it');
+  cell(4, 2, (x, g) => { ctx.fillStyle = 'rgba(12,10,50,.62)'; ctx.fillRect(x, g - 60, 122, 80); disc(ctx, x + 96, g - 38, 8, 8, '#fdf6d8'); drawAnimal('owl', x + 40, g, 1.3, false, t, 'free', false); drawAnimal('fox', x + 78, g, 1.5, true, t, 'free', false); }, 'Some animals only come', 'out at night');
+  cell(5, 4, (x, g) => { [22, 60, 98].forEach((q, i) => { drawAnimal(['camel', 'snake', 'camel'][i], x + q, g, 1.4, false, 0, 'evil', false); stunned(x + q, g - 27); drawCoin(x + q, g - 39 - i * 2, t + i); }); }, 'Daze one after another,', 'quickly, for extra coins');
+}
+function helpHazards() {
+  const t = G.time, cell = (i, b, paint, a, c, ground) => { const x = 44 + (i % 2) * 200, y = 46 + (i > 1 ? 95 : 0); view(x, y, 192, 62, b, paint, ground || 12); text(BIOMES[b].name + ': ' + a, x + 96, y + 66, 8, '#ffe9a8', 'center'); text(c, x + 96, y + 77, 7.5, '#fff', 'center'); };
+  cell(0, 1, (x, g) => { ctx.fillStyle = '#7d4a26'; ctx.fillRect(x + 20, g - 23, 44, 3); ctx.fillRect(x + 25, g - 20, 3, 20); ctx.fillRect(x + 56, g - 20, 3, 20); orion(x + 42, g - 23, 1.1, false, false); for (let i = 0; i < 3; i++) { const q = 210 - (t * 70 + i * 74) % 240; for (let k = 0; k < 3; k++) disc(ctx, x + q + 16 + k * 7, g - 2 - k, 5 - k, 3, 'rgba(240,215,160,.6)'); drawAnimal(['cheetah', 'hyena', 'cheetah'][i], x + q, g - Math.abs(Math.sin(t * 9 + i)) * 2, 1.1, true, t, 'evil', true); } }, 'stampedes', 'The ground shakes first. Get up high.');
+  cell(1, 2, (x, g) => { const q = 190 - t * 46 % 210; ctx.save(); ctx.translate(x + q, g - 12); ctx.rotate(-t * 4); disc(ctx, 0, 0, 13, 13, '#2c2a2e'); disc(ctx, 0, 0, 12, 12, '#6d6a72'); disc(ctx, -3, -4, 6, 5, '#918d98'); disc(ctx, 5, 4, 3, 2.4, '#4c4950'); ctx.restore(); const near = clamp(1 - Math.abs(q - 46) / 42, 0, 1); orion(x + 46, g - Math.sin(near * Math.PI / 2) * 30, 1.3, false, near > 0); }, 'falling boulders', 'Look for the shadow, then jump or step aside.');
+  cell(2, 3, (x, g) => { for (let i = 0; i < 22; i++) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + ((hash2(i, 1) * 200 - t * 34 + 2000) % 200), g - 54 + (hash2(i, 2) * 60 + t * 26) % 56, 1.6, 1.6); } orion(x + 76, g, 1.3, true); softGlow(x + 48, g - 8, 34, '#ffb04a', .7); poly(ctx, [[x + 38, g], [x + 58, g - 4], [x + 58, g - 1], [x + 38, g]], '#5b3a2a'); poly(ctx, [[x + 41, g - 1], [x + 44, g - 12], [x + 48 + Math.sin(t * 9) * 2, g - 21], [x + 52, g - 11], [x + 55, g - 1]], '#ff8a2a'); poly(ctx, [[x + 45, g - 1], [x + 48 + Math.sin(t * 11), g - 12], [x + 52, g - 1]], '#ffe07a'); drawAnimal('polarbear', x + 140, g, 1.6, true, t, 'free', false); }, 'the cold', 'Warm up at fires, or borrow some fur.');
+  cell(3, 4, (x, g) => { ctx.fillStyle = '#c99a4a'; ctx.fillRect(x + 24, g, 66, 20); ctx.fillStyle = '#a87a34'; for (let i = 0; i < 6; i++) ctx.fillRect(x + 28 + i * 10, g + 3 + Math.sin(t * 2 + i) * 1.5, 7, 1.5); ctx.save(); ctx.beginPath(); ctx.rect(x, g - 60, 192, 61); ctx.clip(); orion(x + 56, g + 9 + Math.sin(t * 1.6) * 5, 1.4, false, true); ctx.restore(); drawAnimal('camel', x + 140, g, 1.7, true, t, 'free', false); }, 'quicksand', 'Jump out at once. Camels walk over it.', 18);
+}
+
+function drawHowTo() {
+  drawBackground(BIOMES[1], G.time * 5, 0, G.time); ctx.fillStyle = 'rgba(10,6,24,.6)'; fillScreen(); panel(30, 8, 420, 232); howPage = clamp(howPage, 0, HELP_PAGES.length - 1);
+  const [title, paint] = HELP_PAGES[howPage]; text(title, W / 2, 19, 18, '#ffcf4d', 'center'); paint();
+  HELP_PAGES.forEach((q, i) => disc(ctx, W / 2 - 20 + i * 10, 254, i === howPage ? 3.4 : 2.2, i === howPage ? 3.4 : 2.2, i === howPage ? '#ffcf4d' : '#8d83ae'));
+  const turn = d => { howPage = (howPage + HELP_PAGES.length + d) % HELP_PAGES.length; };
+  UI.button(W / 2 - 112, H - 27, 80, 21, '\u2190 Prev', () => turn(-1), { size: 9 }); UI.button(W / 2 + 32, H - 27, 80, 21, 'Next \u2192', () => turn(1), { size: 9 }); backButton();
 }
 
 /* ################ src/99-wiring.js ################ */
@@ -19817,6 +20092,26 @@ drawHUD = layered(drawHUD,
   drawHUD__trial);
 frameDraw = layered(frameDraw,
   frameDraw__trial);
+loadStage = layered(loadStage,
+  loadStage__lastStand);
+Umbra.prototype.takeHit = layered(Umbra.prototype.takeHit,
+  Umbra_takeHit__lastStand);
+Umbra.prototype.draw = layered(Umbra.prototype.draw,
+  Umbra_draw__lastStand);
+updatePlay = layered(updatePlay,
+  updatePlay__lastStand);
+drawEffects = layered(drawEffects,
+  drawEffects__lastStand);
+frameUpdate = layered(frameUpdate,
+  frameUpdate__deeds);
+loadStage = layered(loadStage,
+  loadStage__deeds);
+Player.prototype.hurt = layered(Player.prototype.hurt,
+  Player_hurt__deeds);
+Boss.prototype.possess = layered(Boss.prototype.possess,
+  Boss_possess__deeds);
+frameDraw = layered(frameDraw,
+  frameDraw__deeds);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);

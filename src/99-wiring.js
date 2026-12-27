@@ -267,3 +267,23 @@ drawHUD = layered(drawHUD,
   drawHUD__trial);
 frameDraw = layered(frameDraw,
   frameDraw__trial);
+loadStage = layered(loadStage,
+  loadStage__lastStand);
+Umbra.prototype.takeHit = layered(Umbra.prototype.takeHit,
+  Umbra_takeHit__lastStand);
+Umbra.prototype.draw = layered(Umbra.prototype.draw,
+  Umbra_draw__lastStand);
+updatePlay = layered(updatePlay,
+  updatePlay__lastStand);
+drawEffects = layered(drawEffects,
+  drawEffects__lastStand);
+frameUpdate = layered(frameUpdate,
+  frameUpdate__deeds);
+loadStage = layered(loadStage,
+  loadStage__deeds);
+Player.prototype.hurt = layered(Player.prototype.hurt,
+  Player_hurt__deeds);
+Boss.prototype.possess = layered(Boss.prototype.possess,
+  Boss_possess__deeds);
+frameDraw = layered(frameDraw,
+  frameDraw__deeds);
