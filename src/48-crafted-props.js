@@ -17,22 +17,25 @@ function drawStilt(key, x, y0, y1, seed) {               // slim, and darker tha
   else { inkBox(x - 1.8, y0, 3.6, h, d); inkBox(x - 1.8, y0, 1.4, h, m); if (key === 'savanna') for (let y = y0 + 9; y < y1 - 3; y += 13) { inkBox(x - 2.3, y, 4.6, 2, '#e2cb95'); } else { inkBox(x - 3, y1 - 2.5, 6, 2.5, '#5c5a52'); inkBox(x - 3, y1 - 2.5, 6, 1, '#84826f'); } }
 }
 
+const placeOf = tx => (G.level.places || []).find(q => tx >= q.a && tx < q.b);
+const openSky = tx => { const q = placeOf(tx); return !!q && !!PLACES[q.kind].sky; }, indoorsAt = tx => { const q = placeOf(tx); return !!q && !PLACES[q.kind].sky; };
 function drawSupports(t) {                               // behind the ground: every platform and floating roof stands on something
   const L = G.level, g = L.grid, key = G.biome.key, c0 = Math.max(0, Math.floor(G.cam.x / T) - 24), c1 = Math.min(L.w - 1, Math.floor((G.cam.x + W) / T) + 24);
   if (!PROP_WOOD[key]) return;
   const foot = (x, y) => { let k = y + 1; while (k < ROWS && !isSolidTile(g[k][x]) && g[k][x] !== '=') k++; return k < ROWS ? k : -1; };
   for (let y = 1; y < SURFACE; y++) for (let x = c0; x <= c1; x++) {
-    const ch = g[y][x]; if (ch !== '=' && ch !== '#' && ch !== '%') continue;
+    const ch = g[y][x]; if (ch !== '=' && ch !== '#' && ch !== '%' && ch !== 'i') continue;
     let n = 1; while (x + n < L.w && g[y][x + n] === ch) n++;
+    if (ch === 'i') { let k = y + 1; while (k < ROWS && !isSolidTile(g[k][x]) && g[k][x] !== '~') k++; if (k >= ROWS || k === y + 1 || g[k][x] === '~') { x += n - 1; continue; } }      // ice floats on water; over a dry pit it needs legs
     if (ch === '#') {                                      // only rock with nothing under it and nothing beside it; blossom crates simply hang there
       if (isCrate(x, y)) { x += n - 1; continue; }
-      let free = n < 30 && !isSolidTile(g[y][x - 1] || '#') && !isSolidTile(g[y][x + n] || '#'); for (let i = 0; free && i < n; i++) if (g[y + 1][x + i] !== ' ' && g[y + 1][x + i] !== 'c') free = false;
-      let up = y; while (free && up > 0 && g[up - 1][x] === '#') up--; if (!free || up < 3) { x += n - 1; continue; }
+      let free = n < 41 && !isSolidTile(g[y][x - 1] || '#') && !isSolidTile(g[y][x + n] || '#'); for (let i = 0; free && i < n; i++) if (g[y + 1][x + i] !== ' ' && g[y + 1][x + i] !== 'c') free = false;
+      let up = y; while (free && up > 0 && g[up - 1][x] === '#') up--; if (!free || up < 3 && (G.biome.cave && !openSky(x) || indoorsAt(x) || L.backs && L.backs.has(x + ',' + (y + 1)))) { x += n - 1; continue; }      // a cave has a roof to hang from; the open sky has not
     }
     if (g[y][x - 1] === ch) { x += n - 1; continue; }
     if (ch === '%' && Array.from({ length: n }, (_, i) => G.tileState[tileKey(x + i, y)]).some(q => q && q.t >= .55)) { x += n - 1; continue; }      // its props go when it does
     const at = n < 3 ? [x + n / 2] : [x + .45, x + n - .45], mids = Math.floor((n - 1) / 6); for (let i = 1; i <= mids; i++) at.push(x + n * i / (mids + 1));
-    const feet = at.map(a => foot(clamp(Math.floor(a), 0, L.w - 1), y)), top = y * T + (ch === '#' ? T - 2 : 6);
+    const feet = at.map(a => foot(clamp(Math.floor(a), 0, L.w - 1), y)), top = y * T + (ch === '#' || ch === 'i' ? T - 2 : 6);
     at.forEach((a, i) => { if (feet[i] > 0 && feet[i] - y < 13) drawStilt(key, a * T, top, feet[i] * T + 1, x * 3 + i); });
     if (n > 2 && n < 7 && (key === 'grass' || key === 'savanna') && feet[0] === feet[1] && feet[0] - y > 2) {      // a cross-brace keeps two posts true
       const c = PROP_WOOD[key][0], a = at[0] * T, b = at[1] * T, h = Math.min((feet[0] - y) * T - 14, b - a); inkLine([[a, top + 4], [b, top + 4 + h]], 1.6, c); inkLine([[b, top + 4], [a, top + 4 + h]], 1.6, c);
@@ -204,7 +207,7 @@ function earthBacks() {
       const deep = y - SURFACE; let roof = 0; for (let k = 1; k <= 3 && !roof; k++) if (S(x, y - k)) roof = S(x, y - k - 1) ? k : -1;
       let floor = 0; for (let k = 1; k <= 3 && !floor; k++) if (S(x, y + k)) floor = k;
       const thorny = y + 1 < ROWS && g[y + 1][x] === '^' || g[y][x] === '^';
-      if (roof > 0 && floor && roof + floor < 5 || deep >= 1 && !thorny && g[y][x] !== '^') L.backs.set(x + ',' + y, deep >= 1 && roof <= 0 ? .55 : 1);
+      if (roof > 0 && floor && roof + floor < 5 || deep >= 1 && !thorny && g[y][x] !== '^' && (roof > 0 || !S(x, SURFACE + 1) && !S(x, SURFACE + 2))) L.backs.set(x + ',' + y, deep >= 1 && roof <= 0 ? .55 : 1);
     }
     for (let y = 0; y < SURFACE + 1; y++) for (let x = 0; x < L.w; x++) {         // an overhang is not a burrow: it needs a wall at one end, or some length
       if (!L.backs.has(x + ',' + y)) continue; let n = 1; while (L.backs.has((x + n) + ',' + y)) n++;

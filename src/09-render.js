@@ -191,7 +191,7 @@ function drawTiles(t) {
           break;
         }
         case '^':
-          drawThorns(b.key, x, y + T, 11, tx);
+          drawThorns(b.key, x, y + T, 11, tx, b);
           break;
         case '~': {
           const top = ty === 0 || L.grid[ty - 1][tx] === ' ';

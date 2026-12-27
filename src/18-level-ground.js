@@ -345,10 +345,8 @@ function drawDesertCycle__scenery(previous) { if (!G.biome || !G.biome.cave) pre
 
 function drawDarkness__caveDark(previous, alpha) {
   if (alpha < .6) return previous(alpha);       // dusk is only dim
-  if (!G.boss) {                                  // where a cave opens to the sky, the sun comes in
-    const p = mid(G.player), open = (G.level.places || []).reduce((k, q) => PLACES[q.kind].sky ? Math.max(k, clamp(Math.min(p - q.a * T, q.b * T - p) / 70 + .5, 0, 1)) : k, 0);
-    if (open >= 1) return; if (open > 0) ctx.globalAlpha = 1 - open;
-  }
+  const suns = (G.level.places || []).filter(q => PLACES[q.kind].sky), who = mid(G.player);      // where a cave opens to the sky, the sun comes in
+  const open = suns.reduce((k, q) => Math.max(k, clamp(Math.min(who - q.a * T, q.b * T - who) / 44 + .6, 0, 1)), 0); if (open >= 1) return;
   darkCanvas = darkCanvas || document.createElement('canvas');
   const w = Math.ceil(VW), h = Math.ceil(VH);
   if (darkCanvas.width !== w || darkCanvas.height !== h) { darkCanvas.width = w; darkCanvas.height = h; }
@@ -363,12 +361,16 @@ function drawDarkness__caveDark(previous, alpha) {
     d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, TAU); d.fill();
   };
   const p = G.player;
-  hole(p.x + p.w / 2, p.y + p.h / 2, (kind === 'story' ? 96 : kind === 'hard' ? 68 : 80) + Math.sin(G.time * 5) * 2);
+  hole(p.x + p.w / 2, p.y + p.h / 2, (lampNow || (kind === 'story' ? 96 : kind === 'hard' ? 68 : 80)) + Math.sin(G.time * 5) * 2);
   for (const k of G.checkpoints) if (k.lit) hole(k.x, k.y - 14, 30);
   const boss = G.boss;                              // a boss glows with its own shadow-light, so it can be read
   if (boss && !boss.gone) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * 1.8 + (SD && SD.boss === boss && (SD.card || SD.free) ? 40 : 0));
   for (const s of G.shots) if (!s.friendly) hole(s.x + s.w / 2, s.y + s.h / 2, 22);
-  ctx.drawImage(darkCanvas, -OX, -OY);
+  if (lampNow) for (const s of SIG.parts) if (s.m === SIG.m) for (const o of s.o) if (!o.gone) hole(o.x, o.y, 20);      // a glow worm shows itself, and nothing else
+  for (const q of suns) {                              // daylight is daylight, even seen from inside
+    const a = q.a * T - G.cam.x + OX, z = q.b * T - G.cam.x + OX, g = d.createLinearGradient(a - 26, 0, z + 26, 0), e = 40 / (z - a + 52); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(e, '#000'); g.addColorStop(1 - e, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(a - 26, 0, z - a + 52, h);
+  }
+  ctx.globalAlpha = 1 - open; ctx.drawImage(darkCanvas, -OX, -OY); ctx.globalAlpha = 1;
 }
 
 /* ---------- say it once ---------- */
@@ -387,7 +389,7 @@ function firstSight(key, owner) {                 // stays true for as long as i
   return owner._told[key];
 }
 
-const ONCE_TEXT = /required!$|thrown shot!$|different animal|^Gate opened!|^Not enough room|freed!$|^Shield broke|^Possess an animal|^No effect|^Now! |^None left|^Speed boost|^Shield up|^Invincible!|^Sandstorm|^Freezing|^Moon bridge|^Checkpoint|^Guarded/;
+const ONCE_TEXT = /required!$|with projectiles!$|different animal|^Gate opened!|^Not enough room|freed!$|^Shield broke|^Possess an animal|^No effect|^Now! |^None left|^Speed boost|^Shield up|^Invincible!|^Sandstorm|^Freezing|^Moon bridge|^Checkpoint|^Guarded/;
 
 function floatText__saidOnce(previous, x, y, str, color) {
   if (/^DAZED! (Press|Tap)/.test(str)) { if (told('possess-prompt')) str = 'DAZED!'; }

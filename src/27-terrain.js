@@ -80,7 +80,7 @@ const TERRAIN = [
     const top = [6, 8, 9][v];
     for (let h = 1; h <= top + 1; h++) g.put(6, h, 'v');
     g.hill(7, 3, top); g.coins(6, 3, 1);
-    if (v === 0) for (let h = 1; h <= top + 1; h++) g.put(10, h, 'v');     // climbable from either side g.coins(7, top + 2, 3);
+    if (v !== 1) for (let h = 1; h <= top + 1; h++) g.put(10, h, 'v');     // climbable from either side
     if (v === 0) { bridge(g, [[13, 5, 5], [21, 4, 4]]); foes(g, 15, 27); }
     else if (v === 1) { g.run(10, 1, 14, '^'); bridge(g, [[13, 7, 3], [19, 6, 3], [25, 3, 3]]); foes(g, 30); }
     else { g.pit(12, 10); bridge(g, [[13, 8, 2], [18, 7, 2], [23, 5, 3]]); g.put(26, 1, 'e'); foes(g, 31); }

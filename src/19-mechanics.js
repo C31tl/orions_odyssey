@@ -115,11 +115,11 @@ const MECH = [
     for (const o of sigObjs('4')) {
       o.wait = Math.max(0, (o.wait || 0) - dt);
       if (!o.wait && touch(p, o.x - 9, o.y - 10, 18, 20)) {
-        o.wait = 1.6; s.float = bonded('puff') ? 5 : 2.4; s.until = G.time + s.float + .1; taskHit('puff' + o.tx); p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
+        o.wait = 1.6; s.slow = bonded('puff') ? 5.5 : 34; s.float = bonded('puff') ? 9 : 4.5; s.until = G.time + s.float + .1; taskHit('puff' + o.tx); p.vy = -230; p.springing = true; p.flaps = 0; Sound.play('flap'); burst(o.x, o.y, '#fff', 14, 60);
       }
     }
     if (p.onGround) s.float = 0;
-    if (s.float > 0) { s.float -= dt; if (p.vy > 34) p.vy = 34; }
+    if (s.float > 0) { s.float -= dt; if (p.vy > s.slow) p.vy = s.slow; }
   },
   draw(s, t) {
     for (const o of sigObjs('3')) {
@@ -1177,6 +1177,7 @@ function buildStage(b, l, s) {
     if (runs.length && runs[runs.length - 1][1] === from) runs[runs.length - 1][1] = st.w; else runs.push([from, st.w]);
   }
   st.places = placeFor(b, l, s, runs);
+  for (let y = 1; y < ROWS; y++) for (let x = 0; x < st.w; x++) if (st.grid[y][x] === '^' && isSolidTile(st.grid[y - 1][x])) st.grid[y][x] = '#';      // nothing grows with rock resting on it
   if (s === 2) { flag(); appendChunk(st, sigArena(b, l)); st.guardian = true; }
   else appendChunk(st, endRows(b, l, s));
   return st;
@@ -1249,31 +1250,9 @@ function drawMechanisms__mechanics(previous, t) { previous(t); sigEach((m, s) =>
 
 function drawEffects__mechanics(previous) { previous(); sigEach((m, s) => { if (m.front) m.front(s, G.time); }); }
 
+let lampNow = 0;                                          // the glow level's own light, for the dark to be cut to
 function drawDarkness__mechanics(previous, alpha) {
-  if (SIG.m && SIG.m.key === 'glow' && G.player) {
-    const r = SIG.lamp || lampBase();
-    const x = (mid(G.player) - G.cam.x), y = (G.player.y + 8 - G.cam.y);
-    const g = ctx.createRadialGradient(x, y, r * .35, x, y, r);
-    g.addColorStop(0, 'rgba(4,3,10,0)'); g.addColorStop(1, 'rgba(10,9,26,.88)');
-    const boss = G.boss;
-    if (!boss || boss.gone) { ctx.fillStyle = g; fillScreen(); return; }
-    darkCanvas = darkCanvas || document.createElement('canvas');       // same dark, with the boss cut out of it
-    if (darkCanvas.width !== Math.ceil(VW) || darkCanvas.height !== Math.ceil(VH)) { darkCanvas.width = Math.ceil(VW); darkCanvas.height = Math.ceil(VH); }
-    const d = darkCanvas.getContext('2d');
-    d.save(); d.clearRect(0, 0, darkCanvas.width, darkCanvas.height);
-    d.translate(OX, OY); d.fillStyle = g; d.fillRect(-OX, -OY, darkCanvas.width, darkCanvas.height);
-    d.globalCompositeOperation = 'destination-out';
-    const hole = (hx, hy, hr) => {
-      const h = d.createRadialGradient(hx - G.cam.x, hy - G.cam.y, hr * .35, hx - G.cam.x, hy - G.cam.y, hr);
-      h.addColorStop(0, 'rgba(0,0,0,.95)'); h.addColorStop(1, 'rgba(0,0,0,0)');
-      d.fillStyle = h; d.beginPath(); d.arc(hx - G.cam.x, hy - G.cam.y, hr, 0, TAU); d.fill();
-    };
-    hole(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * 1.8 + (SD && SD.boss === boss && (SD.card || SD.free) ? 40 : 0));
-    for (const q of G.shots) if (!q.friendly) hole(q.x + q.w / 2, q.y + q.h / 2, 22);
-    d.restore();
-    ctx.drawImage(darkCanvas, -OX, -OY);
-    return;
-  }
+  lampNow = SIG.m && SIG.m.key === 'glow' ? SIG.lamp || lampBase() : 0;
   previous(alpha);
 }
 

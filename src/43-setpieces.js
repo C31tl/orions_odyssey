@@ -9,6 +9,8 @@ const KINGDOM_STUFF = {
   ice:     { rock: ['#4a78a8', '#8cbde2', '#d8f1ff'], turf: ['#b4d8ee', '#ffffff'], cap: ['#2c6a9c', '#62b4e0', '#effbff'], stem: '#dcecf6' },
   desert:  { rock: ['#8d6636', '#c4965a', '#ecc88c'], turf: ['#c79c50', '#f0d38c'], cap: ['#8c4a2c', '#cf7c48', '#ffe6b4'], stem: '#f0dcb0' }
 };
+/* the turf at a place: what grows on an object is what grows around it */
+const turfAt = x => { const b = G.level && G.biome ? groundLook(Math.floor(x / T)) : null; return b && b.top ? [b.topDark, b.top] : stuff().turf; };
 const stuff = () => KINGDOM_STUFF[G.biome && G.biome.key] || KINGDOM_STUFF.grass;
 
 /* a slab of living rock: level on top, broken underneath, with facets, a lit lip and whatever grows on it */
@@ -28,7 +30,7 @@ function drawSwapStone(m) {
   m.show = approach(m.show === undefined ? +m.on : m.show, +m.on, .09);
   if (m.show < 1) { const a = 1 - m.show; ctx.globalAlpha = a * .30; drawSlab(x, y, w, tone, seed); ctx.globalAlpha = a * .8; ctx.fillStyle = tone[1]; for (let i = 0; i < 9; i++) ctx.fillRect(x + hash2(i, seed) * w, y + 4 + ((hash2(seed, i) * 14 + G.time * 5) % 15), 2, 2); ctx.globalAlpha = 1; }
   if (m.show <= 0) return;
-  ctx.globalAlpha = m.show; drawSlab(x, y, w, tone, seed, stuff().turf);
+  ctx.globalAlpha = m.show; drawSlab(x, y, w, tone, seed, turfAt(x + w / 2));
   if (m.c === '3') { disc(ctx, cx, y + 6.5, 2.6, 2.6, '#ffd9a0'); ctx.fillStyle = '#ffd9a0'; for (const [a, b] of [[-5, 0], [4, 0], [-.6, -4.4], [-.6, 3.6]]) ctx.fillRect(cx + a, y + 6 + b, 1.4, 1.4); }
   else { disc(ctx, cx, y + 6.5, 3.2, 3.2, '#dcefff'); disc(ctx, cx + 1.6, y + 5.8, 2.7, 2.7, tone[1]); }
   ctx.globalAlpha = 1;
@@ -41,7 +43,7 @@ function drawRuin(x, y, tx, ty) {
   for (const [bx, bw] of off ? [[0, 7], [8, 8]] : [[0, 11], [12, 4]]) { ctx.fillStyle = k > .5 ? r[1] : shadeHex(r[1], -9); ctx.fillRect(x + bx, y + 1, bw, 13.5); ctx.fillStyle = r[2]; ctx.fillRect(x + bx, y + 1, bw, 1.4); ctx.fillStyle = shadeHex(r[1], -20); ctx.fillRect(x + bx, y + 12.5, bw, 2); }
   if (k < .3) { ctx.strokeStyle = r[0]; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 4, y + 2); ctx.lineTo(x + 7, y + 7); ctx.lineTo(x + 5, y + 12); ctx.stroke(); }
   if (k > .8) { ctx.strokeStyle = shadeHex(r[1], 22); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x + 8, y + 8, 3.6, .4, 5.4); ctx.stroke(); }
-  if (top) { const g = stuff().turf; ctx.fillStyle = g[0]; ctx.fillRect(x, y - 1, 16, 3); ctx.fillStyle = g[1]; ctx.fillRect(x, y - 1, 16, 1.2); ctx.fillStyle = g[0]; for (let i = 0; i < 3; i++) ctx.fillRect(x + 2 + i * 5, y + 2, 2, 1 + hash2(tx, i) * 4); }
+  if (top) { const g = turfAt(x + 8); ctx.fillStyle = g[0]; ctx.fillRect(x, y - 1, 16, 3); ctx.fillStyle = g[1]; ctx.fillRect(x, y - 1, 16, 1.2); ctx.fillStyle = g[0]; for (let i = 0; i < 3; i++) ctx.fillRect(x + 2 + i * 5, y + 2, 2, 1 + hash2(tx, i) * 4); }
 }
 
 /* the mine cart: planks and iron, on timber trestles */

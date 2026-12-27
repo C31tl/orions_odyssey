@@ -199,8 +199,15 @@ function thorn(x, y, rows, wide, c, back) {              // placed a pixel at a 
   }
 }
 
-function drawThorns(key, x, y, h, seed) {
-  const c = BARBS[key] || BARBS.dark, k = h / 11;
+const barbCache = {};
+function barbsOn(key, look) {                          // same thorns, but the wood and the grass at their feet belong to this very ground
+  const c = BARBS[key] || BARBS.dark; if (!look || !look.top || look.top[0] !== '#' || look.top.length !== 7) return c;
+  const id = key + look.top + look.ground; if (barbCache[id]) return barbCache[id];
+  const soil = look.ground && look.ground.length === 7 ? look.ground : c.body;
+  return barbCache[id] = { line: mixHex(c.line, soil, .15), body: mixHex(c.body, soil, .3), lit: mixHex(c.lit, look.top, .2), tip: c.tip, foot: [look.topDark && look.topDark.length === 7 ? look.topDark : look.top, look.top] };
+}
+function drawThorns(key, x, y, h, seed, look) {
+  const c = barbsOn(key, look), k = h / 11;
   thorn(x, y, 8 * k, 3, c, true); thorn(x + 16, y, 8 * k, 3, c, true);      // low ones behind, shared with the tile next door
   thorn(x + 8, y, 15 * k, 5, c);
   for (let i = 0; i < 4; i++) disc(ctx, x + 1 + i * 4.6, y, 3, (1.4 + hash2(seed, i)) * Math.min(1, k + .3), c.foot[i % 2]);      // they grow out of the land itself
@@ -244,7 +251,7 @@ function drawFeatureTile(ch, tx, ty, t) {
     // thorns that push up out of a mound of soil
     const st = trapState(tx), key = G.biome.key, hz = hazardLook(key);
     const h = st === 'up' ? 11 : st === 'warn' ? 3 + Math.sin(t * 40) : 0;
-    if (h > 0) drawThorns(key, x + (st === 'warn' ? Math.sin(t * 55) : 0), y + T - 2, h, tx);
+    if (h > 0) drawThorns(key, x + (st === 'warn' ? Math.sin(t * 55) : 0), y + T - 2, h, tx, groundLook(tx));
     disc(ctx, x + 8, y + T, 8, 3.2, hz.soil);
     ctx.fillStyle = hz.base; ctx.fillRect(x + 4, y + T - 3, 3, 1); ctx.fillRect(x + 9, y + T - 2, 4, 1);
     if (st === 'warn') {

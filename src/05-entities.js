@@ -353,7 +353,7 @@ function hitSwitch(tx, ty) {
   if (requiredForm && !(ANIMALS[requiredForm].attack === 'shot' ? thrower : G.player && G.player.form === requiredForm)) {
     if (!G.switchHintAt || G.time - G.switchHintAt > 1.1) {
       G.switchHintAt = G.time;
-      floatText(tx * T + 8, ty * T - 12, ANIMALS[requiredForm].attack === 'shot' ? 'Hit it with a thrown shot!' : 'A different animal can do this!', '#9ff7ff');
+      floatText(tx * T + 8, ty * T - 12, ANIMALS[requiredForm].attack === 'shot' ? 'Hit crystals with projectiles!' : 'A different animal can do this!', '#9ff7ff');
       Sound.play('deny');
     }
     return;

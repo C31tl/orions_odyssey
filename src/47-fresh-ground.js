@@ -56,7 +56,7 @@ const FEATURE = {
   ramparts(g, x, r, d) { const n = r.i(10, 14), h = r.i(2, 3); g.hill(x, n, h); for (let i = r.i(2, 3); i < n - 3; i += r.i(4, 6)) { if (r.p(.3 + d * .3)) g.put(x + i, h + 1, '^'); else g.hill(x + i, 2, h + r.i(1, 2)); g.coins(x + i + 1, h + 2, 1); } foes(g, x + n - 2 + 3); return n + 2; },
   kopje(g, x, r, d) { const a = r.i(2, 3), b = a + r.i(1, 2), c = r.i(1, 3); g.hill(x, 2, a); mound(g, x + 2, r.i(3, 5), b); g.hill(x + 7, 2, c); g.pit(x + 9, r.i(2, 3)); return 12; },
   /* forest */
-  vines(g, x, r, d) { const h = r.i(6, 9), n = r.i(3, 5); for (let k = 1; k <= h + 1; k++) g.put(x, k, 'v'); mound(g, x + 1, n, h); g.coins(x, 4, 1); if (r.p(.6)) ledge(g, x + n + 3, r.i(3, 5), 3); return n + 6; },
+  vines(g, x, r, d) { const h = r.i(6, 9), n = r.i(3, 5); for (let k = 1; k <= h + 1; k++) { g.put(x, k, 'v'); g.put(x + n + 1, k, 'v'); } mound(g, x + 1, n, h); g.coins(x, 4, 1); if (r.p(.6)) ledge(g, x + n + 3, r.i(3, 5), 3); return n + 6; },
   logs(g, x, r, d) { const n = r.i(10, 15); g.pit(x, n); footholds(g, x, n, r, { ch: () => '%', hi: 4 }); return n; },
   beats(g, x, r, d) { const k = r.i(2, 4); let h = 1; g.pit(x, k * 5 + 2); for (let i = 0; i < k; i++) { ledge(g, x + 1 + i * 5, h, 4, i % 2 ? '2' : '1'); h = clamp(h + r.of([-1, 1, 1, 2]), 1, 5); } return k * 5 + 2; },
   roots(g, x, r, d) { const n = r.i(3, 4), a = r.i(2, 3); mound(g, x, n, a); g.pit(x + n, r.i(3, 4)); g.hill(x + n + 4, 2, a + 1); if (r.p(.5)) g.hill(x + n + 6, r.i(2, 4), r.i(1, 2)); return n + 10; },

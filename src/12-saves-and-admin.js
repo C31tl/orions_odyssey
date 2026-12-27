@@ -676,13 +676,15 @@ function drawSecretMenu() {
   text((SecretAccess.level + 1) + '. ' + b.levels[SecretAccess.level], 240, 86, 10, '#fff', 'center');
   UI.button(78, 96, 48, 20, '\u2190', () => { SecretAccess.level = (SecretAccess.level + b.levels.length - 1) % b.levels.length; });
   UI.button(354, 96, 48, 20, '\u2192', () => { SecretAccess.level = (SecretAccess.level + 1) % b.levels.length; });
-  UI.button(100, 126, 280, 26, 'START THIS LEVEL', () => lyra ? startUmbra() : startLevel(SecretAccess.biome, SecretAccess.level), { color: '#397e55', size: 10 });
-  UI.button(100, 160, 135, 22, SecretAccess.infinite ? 'Infinite Coins: ON' : 'Infinite Coins: OFF', () => {
+  const stage = SecretAccess.stage || 0;
+  if (!lyra) { text('STAGE', 105, 124, 8, '#bdb3d6', 'center'); for (let i = 0; i < 3; i++) UI.button(140 + i * 70, 119, 60, 18, i === 2 ? '3 (boss)' : String(i + 1), () => { SecretAccess.stage = i; }, { size: 8, color: stage === i ? '#397e55' : '#514078' }); }
+  UI.button(100, 140, 280, 18, 'START THIS STAGE', () => { if (lyra) { startUmbra(); return; } startLevel(SecretAccess.biome, SecretAccess.level); if (stage) loadStage(stage, null, maxHealth()); }, { color: '#397e55', size: 9 });
+  UI.button(100, 162, 135, 22, SecretAccess.infinite ? 'Infinite Coins: ON' : 'Infinite Coins: OFF', () => {
     if (!SecretAccess.infinite) { SecretAccess.savedCoins = Save.coins; Save.coinsBeforeCheat = Save.coins; SecretAccess.infinite = true; Save.coins = 999999999; }
     else { SecretAccess.infinite = false; Save.coins = SecretAccess.savedCoins; delete Save.coinsBeforeCheat; }
     writeSave();
   }, { size: 8, color: SecretAccess.infinite ? '#397e55' : '#514078' });
-  UI.button(245, 160, 135, 22, SecretAccess.infiniteRelics ? 'Infinite Relics: ON' : 'Infinite Relics: OFF', () => {
+  UI.button(245, 162, 135, 22, SecretAccess.infiniteRelics ? 'Infinite Relics: ON' : 'Infinite Relics: OFF', () => {
     SecretAccess.infiniteRelics = !SecretAccess.infiniteRelics;
   }, { size: 8, color: SecretAccess.infiniteRelics ? '#397e55' : '#514078' });
   UI.button(100, 188, 135, 22, 'Animal Tester', () => startTester(), { size: 8, color: '#2f6f86' });
