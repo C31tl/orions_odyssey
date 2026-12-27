@@ -4,6 +4,13 @@
 const HURT_STUN = .26;
 const ORION_STATS = { speed: 122, jump: 335 };
 
+/* is it standing there, or did a wing only brush the corner on the way past? Flyers get their strength back from the first, not the second */
+function footed(p) {
+  if (!p.form || !ANIMALS[p.form].flaps && p.form !== 'owl' || p.riding || p.stood > .12) return true;
+  const ty = Math.floor((p.y + p.h + 2) / T); let under = 0; for (let k = .5; k < p.w; k++) { const c = tileAt(Math.floor((p.x + k) / T), ty); if (isSolidTile(c) || ONEWAY[c] || c === 'q') under++; }
+  return under >= p.w * .5;
+}
+
 class Player {
   constructor(x, y, form, hp) {
     this.isPlayer = true;
@@ -427,7 +434,7 @@ class Player {
     if (this.vy >= 0) this.springing = false;
 
     /* jumping with coyote time and input buffering */
-    this.coyote = this.onGround ? (Save.settings.easy ? 0.13 : 0.1) : this.coyote - dt;
+    this.coyote = this.onGround && footed(this) ? (Save.settings.easy ? 0.13 : 0.1) : this.coyote - dt;
     this.buffer = jumpHit ? 0.14 : this.buffer - dt;
     if (this.buffer > 0 && !this.inWater && !this.diving && !this.sliding) {
       const wall = this.cling || (this.climbing && !onVine ? this.dir : 0);
@@ -502,10 +509,11 @@ class Player {
     if (this.onGround && !wasGround && fallSpeed > 210) Sound.play('land');
     if (this.onGround || this.inWater || this.climbing) this.leapt = false;
     if (this.onGround || this.inWater) this.grip = Math.min(GRIP, this.grip + dt * 6);
+    this.stood = this.onGround ? (this.stood || 0) + dt : 0;
     if (this.onGround) {
-      this.flaps = 0;
+      if (footed(this)) this.flaps = 0;
       this.flapping = false;
-      if (this.form === 'owl') this.owlLiftEnergy = Math.min(OWL.energy, this.owlLiftEnergy + dt * OWL.recharge);
+      if (this.form === 'owl' && footed(this)) this.owlLiftEnergy = Math.min(OWL.energy, this.owlLiftEnergy + dt * OWL.recharge);
       this.airJump = true;
       if (this.dashTime <= 0) this.dashReady = true;
       if (!wasGround && fallSpeed > 250) {
