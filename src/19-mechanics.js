@@ -1269,9 +1269,10 @@ function updateHazards(dt) {
   if (G.tutorial || G.boss || !SIG.m) return;
   const near = !!sigMain();
   if (SIG.m.key === 'stampede') {
+    const run = SIG.parts.find(s => s.m === SIG.m);
+    if (run && !G.herd.length && filmAtLine('herd', run.x0, () => playScene('stampede'))) { G.hazardTimer = .6; return; }
     G.hazardTimer -= dt;
     if (G.hazardTimer <= 0 && G.stampedeWarn <= 0 && !G.herd.length && near) {
-      if (p.onGround && playScene('stampede')) return;
       G.stampedeWarn = 1.8; G.stampedeY = GY; Sound.play('warn');
     }
     if (G.stampedeWarn > 0) {

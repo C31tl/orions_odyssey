@@ -597,11 +597,30 @@ function arenaStart() { return (G.level.w - 32) * T; }
 function updatePlay__story(previous, dt) {
   previous(dt);
   if (G.screen !== 'play' || G.cine || G.paused || G.tutorial || G.umbraFight || !G.level || !G.level.sig) return;
-  const p = G.player, b = G.biomeIndex, l = G.levelIndex;
-  if (!p.onGround || p.riding) return;
-  if (G.level.guardian && G.boss && !G.boss.king && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('meet:' + b + ':' + l, guardianFilm(b, l));
-  else if (G.level.king && G.boss && !G.boss.gone && G.boss.hp > 0 && p.x > arenaStart() - 70) playFilm('meet:' + b + ':6', kingFilm(G.boss.kind));
-  else if (G.stageIndex === 1 && G.checkpoints.length && p.x > G.checkpoints[0].x - 4 && p.x < G.checkpoints[0].x + 90) playFilm('clue:' + b + ':' + l, clueFilm(b, l));
+  const b = G.biomeIndex, l = G.levelIndex, foe = G.boss && !G.boss.gone && G.boss.hp > 0;
+  if (G.level.guardian && foe && !G.boss.king) filmAtLine('door', arenaStart() - 70, () => playFilm('meet:' + b + ':' + l, guardianFilm(b, l)));
+  else if (G.level.king && foe) filmAtLine('door', arenaStart() - 70, () => playFilm('meet:' + b + ':6', kingFilm(G.boss.kind)));
+  else if (G.stageIndex === 1 && G.checkpoints.length) filmAtLine('clue', G.checkpoints[0].x + 6, () => playFilm('clue:' + b + ':' + l, clueFilm(b, l)));
+}
+
+/* A story scene waits behind an unseen line that runs from the top of the level to the bottom, so nobody can pass over or under it.
+   The line stands above firm ground: whoever crosses it in the air comes down safely when the scene is over. */
+function firmColumn(tx) {
+  let floor = 0, open = false;                              // a roof is not a floor: only rock with air above it counts
+  for (let y = 0; y < ROWS; y++) { const c = tileAt(tx, y); if (isSolidTile(c)) { if (open) floor = y; open = false; } else { if (c !== ' ') return 0; open = true; } }
+  return open ? 0 : floor;
+}
+function sceneLine(key, x) {
+  const L = G.level, had = L.lines || (L.lines = {}); if (had[key] !== undefined) return had[key];
+  const at = Math.floor(x / T), good = tx => { const y = [0, 1, 2].map(d => firmColumn(tx + d)); return y.every(v => v) && Math.max(...y) - Math.min(...y) < 2; };
+  let best = at; for (let d = 0; d < 24; d++) { if (good(at + d)) { best = at + d; break; } if (at - d > 4 && good(at - d)) { best = at - d; break; } }
+  return (had[key] = best * T + T);
+}
+function filmAtLine(key, x, play) {
+  const p = G.player, line = sceneLine(key, x), now = mid(p), L = G.level, seen = L.lineWas || (L.lineWas = {}), was = seen[key] === undefined || Math.abs(now - seen[key]) > 60 ? now : seen[key]; seen[key] = now;
+  if (G.dying || p.oops || now < line || (was >= line && !p.onGround)) return false;       // past it already, as after a fall: wait for the ground
+  if (!play()) return false;
+  p.vx = 0; p.dashTime = 0; return true;
 }
 
 function pawTrail() {                              // prints on flat ground, all heading onward
@@ -627,10 +646,6 @@ function drawCheckpoints__junipersTrail(previous, t) {
       ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 2); drawPaw(0, 0, .5, 'rgba(45,25,12,' + (.26 + near * .2) + ')'); ctx.restore();
       if (near > 0 && i === Math.floor(t * 2) % 3) fourPoint(px, py - 4, 2 * near, 'rgba(255,240,180,.8)');
     }
-  }
-  if (G.stageIndex === 1 && G.checkpoints.length && !G.tutorial && !(Save.scenes || {})['clue:' + G.biomeIndex + ':' + G.levelIndex] && G.level.sig) {
-    const x = G.checkpoints[0].x + 30, y = SURFACE * T - 16 + Math.sin(t * 3) * 2;
-    softGlow(x, y, 16, '#fff0a0', .8); fourPoint(x, y, 5 + Math.sin(t * 6), '#fff');
   }
   previous(t);
 }
