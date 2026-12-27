@@ -7073,7 +7073,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.2.1';
+const GAME_VERSION = '3.2.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -13895,7 +13895,7 @@ GAMES[1] = {
   how: 'Outrun the herd. Jump ravines, rocks and elephants, and slide under fallen branches. Z is your air dash. Eight paw tokens start a STAMPEDE DASH that smashes everything.',
   tips: ["Run as far as you can. Paw tokens charge a smashing dash.", "Jump ravines and rocks. Hold Down under vine curtains.", "Elephants are tall: jump, then press Z in the air."],
   keys: 'Space jumps, Down slides, Z dashes in the air, Left and Right move', touch: 'Jump, Down to slide, Dash in mid-air',
-  start(v) { return { camX: 0, p: miniBody(110, v.gy), next: 420, things: [], gaps: [], paws: [], power: 0, rush: 0, air: 0, used: false, slide: 0, bonus: 0, stage: -1, sx: 110 }; },
+  start(v) { return { camX: 0, p: miniBody(110, v.gy), next: 420, things: [], gaps: [], paws: [], power: 0, rush: 0, air: 0, lead: 0, used: false, slide: 0, bonus: 0, stage: -1, sx: 110 }; },
   meter: g => g.rush > 0 ? { label: 'STAMPEDE DASH!', value: g.rush / 3.5, color: '#ff8a2a', full: true } : { label: 'Paw tokens ' + g.power + '/8', value: g.power / 8, color: '#ffd23f' },
   update(g, dt, v) {
     const p = g.p, a = ANIMALS.cheetah, st = newStage(g, ['', 'DUST STORM', 'SUNSET STAMPEDE']);
@@ -13909,7 +13909,8 @@ GAMES[1] = {
     stepBody(p, dt, a, { dir: 0, floor: x => g.gaps.some(q => x > q.x + 3 && x < q.x + q.w - 3) ? Infinity : v.gy, noJump: g.slide > 0 && !padJump() });
     if (p.onGround) g.used = false;
     if (g.air > 0) p.vy = 0;                                               // the cheetah's dash holds its height
-    p.x = g.camX + g.sx + (g.air > 0 ? (.24 - g.air) * 140 : 0); p.dir = 1;
+    g.lead = g.air > 0 ? Math.min(60, g.lead + 140 * dt) : Math.max(0, g.lead - 45 * dt);   // the dash's lead eases off; it never snaps back
+    p.x = g.camX + g.sx + g.lead; p.dir = 1;
     if (g.rush > 0 && p.y > v.gy - 4 && g.gaps.some(q => p.x > q.x - 8 && p.x < q.x + q.w + 8)) { p.y = v.gy; p.vy = 0; p.onGround = true; }
     if (p.y > v.gy + 46) { miniHurt('Ravine'); p.y = v.gy - 70; p.vy = -120; g.used = false; }
     MINI.score = Math.floor((g.camX + g.bonus) / 8);
@@ -19972,21 +19973,31 @@ const CLOUD_W = 300, CLOUD_H = 140;
 const cloudForms = new Map();
 function cloudForm(seed, flat) {                            // the shape and its shading, worked out once; a sky only has to colour it in
   const id = seed + (flat ? 'f' : ''), had = cloudForms.get(id); if (had) return had;
-  const R = 2, w = CLOUD_W * R, h = CLOUD_H * R, z = new Float32Array(w * h), puffs = [], big = flat ? 9 : 10;
-  for (let i = 0; i < big; i++) { const k = i / (big - 1), up = Math.sin(Math.PI * (.06 + k * .88)), a = hash2(seed, i), b = hash2(i, seed + 9); puffs.push(flat ? [54 + k * 192, 80 + (a - .5) * 16, 26 + b * 20, 6 + up * 9] : [48 + k * 204, 98 - up * (16 + a * 38), 17 + up * (15 + b * 12), 14 + up * (14 + b * 11)]); }
-  for (let i = 0, n = puffs.length; i < (flat ? 26 : 74); i++) {                                  // smaller heads crowd the tops of the larger ones
-    const [x, y, rx, ry] = puffs[Math.floor(hash2(i, seed + 3) * n)], a = -Math.PI * (.02 + hash2(seed + 5, i) * .96), s = .2 + hash2(i, seed + 7) * .3; puffs.push([x + Math.cos(a) * rx * .84, y + Math.sin(a) * ry * .84, rx * s, Math.max(3, ry * s * 1.05)]);
+  const R = 2, w = CLOUD_W * R, h = CLOUD_H * R, puffs = [], big = flat ? 7 : 6, crown = .3 + hash2(seed, 40) * .4; let z = new Float32Array(w * h);
+  for (let i = 0; i < big; i++) {                                                                 // broad forms, tallest at the crown, small at both ends
+    const k = i / (big - 1), up = Math.pow(Math.max(0, 1 - Math.abs(k - crown) / (k < crown ? crown + .22 : 1.22 - crown)), .8), a = hash2(seed, i), b = hash2(i, seed + 9);
+    puffs.push(flat ? [56 + k * 188, 82 + (a - .5) * 10, 34 + b * 18, 6 + up * 9] : [56 + k * 188 + (a - .5) * 12, 98 - up * (24 + a * 12), 27 + up * (14 + b * 9), 13 + up * (21 + b * 8)]);
+  }
+  for (let i = 0, n = puffs.length; i < (flat ? 6 : 11); i++) {                                   // a few shoulders break the outline
+    const [x, y, rx, ry] = puffs[i % n], a = -Math.PI * (.12 + hash2(seed + 5, i) * .76), s = .42 + hash2(i, seed + 7) * .22; puffs.push([x + Math.cos(a) * rx * .72, y + Math.sin(a) * ry * .72, rx * s, Math.max(4, ry * s)]);
   }
   for (const [px, py, prx, pry] of puffs) {
-    const cx = px * R, cy = py * R, rx = prx * R, ry = pry * R, deep = Math.min(rx, ry), lift = deep * .5;
-    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(h, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(w, cx + rx); x++) { const u = (x - cx) / rx, v = (y - cy) / ry, q = 1 - u * u - v * v; if (q > 0) { const t = Math.sqrt(q) * deep + lift * Math.min(1, q * 6), i = y * w + x; if (t > z[i]) z[i] = t; } }
+    const cx = px * R, cy = py * R, rx = prx * R, ry = pry * R, deep = Math.min(rx, ry);
+    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(h, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(w, cx + rx); x++) { const u = (x - cx) / rx, v = (y - cy) / ry, q = 1 - u * u - v * v; if (q > 0) { const t = Math.sqrt(q) * deep, i = y * w + x; if (t > z[i]) z[i] = t; } }
   }
-  const tone = new Uint8Array(w * h), body = new Uint8Array(w * h), foot0 = (flat ? 82 : 92) * R, foot1 = (flat ? 98 : 122) * R;
+  const soften = (src, r) => {                                                                    // a running average, across and then down
+    const mid = new Float32Array(w * h), out = new Float32Array(w * h), n = r * 2 + 1;
+    for (let y = 0; y < h; y++) { let sum = 0; for (let x = -r; x < w; x++) { if (x + r < w) sum += src[y * w + x + r]; if (x - r - 1 >= 0) sum -= src[y * w + x - r - 1]; if (x >= 0) mid[y * w + x] = sum / n; } }
+    for (let x = 0; x < w; x++) { let sum = 0; for (let y = -r; y < h; y++) { if (y + r < h) sum += mid[(y + r) * w + x]; if (y - r - 1 >= 0) sum -= mid[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = sum / n; } }
+    return out;
+  };
+  const rim = soften(z.map(t => t > 0 ? 1 : 0), 3); z = soften(soften(z, 5), 4);
+  const tone = new Uint8Array(w * h), body = new Uint8Array(w * h), foot0 = (flat ? 82 : 96) * R, foot1 = (flat ? 98 : 118) * R;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x, t = z[i]; if (t <= 0) continue;
-    const e = 3, at = (X, Y) => z[clamp(Y, 0, h - 1) * w + clamp(X, 0, w - 1)], nx = (at(x - e, y) - at(x + e, y)) / 7, ny = (at(x, y - e) - at(x, y + e)) / 7, len = Math.sqrt(nx * nx + ny * ny + 1.5), grainy = smoothNoise(x / 13, y / 9, seed) - .5;
-    let k = (-nx * .5 - ny * .78 + .62) / len + grainy * .16; k = clamp(.36 + k * .72 - Math.max(0, y / h - .42) * .95, 0, 1); k = k * k * (3 - 2 * k);
-    const edge = clamp(t / 2.2, 0, 1), foot = clamp(1 - (y - foot0 - smoothNoise(x / 26, seed, 4) * 22) / (foot1 - foot0), 0, 1);
+    const i = y * w + x; if (rim[i] <= .02) continue;
+    const e = 4, at = (X, Y) => z[clamp(Y, 0, h - 1) * w + clamp(X, 0, w - 1)], nx = (at(x - e, y) - at(x + e, y)) / 9, ny = (at(x, y - e) - at(x, y + e)) / 9, len = Math.sqrt(nx * nx + ny * ny + 1.5), wisp = smoothNoise(x / 34, y / 20, seed) - .5;
+    let k = (-nx * .5 - ny * .78 + .62) / len; k = clamp(.5 + k * .6 + wisp * .14 - Math.max(0, y / h - .45) * 1.05, 0, 1); k = k * k * (3 - 2 * k);
+    const edge = clamp((rim[i] - .12 + wisp * .16) / .62, 0, 1), foot = clamp(1 - (y - foot0 - smoothNoise(x / 40, seed, 4) * 16) / (foot1 - foot0), 0, 1);
     tone[i] = k * 255; body[i] = 255 * edge * foot * foot * (3 - 2 * foot);
   }
   const form = { w, h, tone, body }; cloudForms.set(id, form); return form;
@@ -20430,13 +20441,14 @@ const FACTS = [
 function factOfTheDay(d = new Date()) { let n = d.getDate() - 1; for (let m = 0; m < d.getMonth(); m++) n += [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m]; return FACTS[n * 73 % 366]; }
 let factLines = null;
 function factRows() {                                      // broken where the two lines come out most alike
-  const str = 'Fact of the day: ' + factOfTheDay(); if (factLines && factLines.str === str) return factLines; const s = 7, room = 254, words = str.split(' '); let rows = [str];
-  if (wide(str, s) > room) { let best = 1e9; for (let i = 4; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), m = Math.max(wide(a, s), wide(b, s)); if (m < best) { best = m; rows = [a, b]; } } }
+  const str = factOfTheDay(); if (factLines && factLines.str === str) return factLines; const s = 7, words = str.split(' '); let rows = [str];
+  if (wide(str, s) > 214) { let best = 1e9; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), m = Math.max(wide(a, s), wide(b, s)); if (m < best) { best = m; rows = [a, b]; } } }
   return (factLines = { str, rows, w: Math.max(...rows.map(r => wide(r, s))) });
 }
-function drawTitle__fact(previous) {
-  previous(); if (G.screen !== 'title') return; const { rows, w } = factRows(), s = 7, cx = 239, y0 = rows.length > 1 ? 251.6 : 256;
-  ctx.fillStyle = 'rgba(24,12,20,.46)'; ctx.fillRect(cx - w / 2 - 6, y0 - 1.6, w + 12, rows.length * 8.5 + 2.4); rows.forEach((r, i) => { const x = cx - wide(r, s) / 2; text(r, x, y0 + i * 8.5, s, '#fff6dc'); if (!i) text('Fact of the day:', x, y0, s, '#ffcf4d'); });
+/* it lives with the animals: a small note under the animal's own panel */
+function drawChecklist__fact(previous, ...args) {
+  previous(...args); const { rows } = factRows(), x = 248, y = 236, w = 222; ctx.fillStyle = 'rgba(24,12,20,.72)'; ctx.fillRect(x, y, w, 31); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x, y, w, 1.2);
+  text('Fact of the day', x + w / 2, y + 3, 7, '#ffcf4d', 'center'); rows.forEach((r, i) => text(r, x + w / 2, y + (rows.length > 1 ? 12.4 : 16) + i * 8.6, 7, '#fff6dc', 'center'));
 }
 
 /* ################ src/99-wiring.js ################ */
@@ -20743,8 +20755,8 @@ completeLevel = layered(completeLevel,
   completeLevel__daily);
 frameDraw = layered(frameDraw,
   frameDraw__daily);
-drawTitle = layered(drawTitle,
-  drawTitle__fact);
+drawChecklist = layered(drawChecklist,
+  drawChecklist__fact);
 updatePlay = layered(updatePlay,
   updatePlay__daily);
 drawHUD = layered(drawHUD,

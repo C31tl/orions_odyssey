@@ -301,8 +301,8 @@ completeLevel = layered(completeLevel,
   completeLevel__daily);
 frameDraw = layered(frameDraw,
   frameDraw__daily);
-drawTitle = layered(drawTitle,
-  drawTitle__fact);
+drawChecklist = layered(drawChecklist,
+  drawChecklist__fact);
 updatePlay = layered(updatePlay,
   updatePlay__daily);
 drawHUD = layered(drawHUD,

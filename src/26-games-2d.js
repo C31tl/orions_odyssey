@@ -146,7 +146,7 @@ GAMES[1] = {
   how: 'Outrun the herd. Jump ravines, rocks and elephants, and slide under fallen branches. Z is your air dash. Eight paw tokens start a STAMPEDE DASH that smashes everything.',
   tips: ["Run as far as you can. Paw tokens charge a smashing dash.", "Jump ravines and rocks. Hold Down under vine curtains.", "Elephants are tall: jump, then press Z in the air."],
   keys: 'Space jumps, Down slides, Z dashes in the air, Left and Right move', touch: 'Jump, Down to slide, Dash in mid-air',
-  start(v) { return { camX: 0, p: miniBody(110, v.gy), next: 420, things: [], gaps: [], paws: [], power: 0, rush: 0, air: 0, used: false, slide: 0, bonus: 0, stage: -1, sx: 110 }; },
+  start(v) { return { camX: 0, p: miniBody(110, v.gy), next: 420, things: [], gaps: [], paws: [], power: 0, rush: 0, air: 0, lead: 0, used: false, slide: 0, bonus: 0, stage: -1, sx: 110 }; },
   meter: g => g.rush > 0 ? { label: 'STAMPEDE DASH!', value: g.rush / 3.5, color: '#ff8a2a', full: true } : { label: 'Paw tokens ' + g.power + '/8', value: g.power / 8, color: '#ffd23f' },
   update(g, dt, v) {
     const p = g.p, a = ANIMALS.cheetah, st = newStage(g, ['', 'DUST STORM', 'SUNSET STAMPEDE']);
@@ -160,7 +160,8 @@ GAMES[1] = {
     stepBody(p, dt, a, { dir: 0, floor: x => g.gaps.some(q => x > q.x + 3 && x < q.x + q.w - 3) ? Infinity : v.gy, noJump: g.slide > 0 && !padJump() });
     if (p.onGround) g.used = false;
     if (g.air > 0) p.vy = 0;                                               // the cheetah's dash holds its height
-    p.x = g.camX + g.sx + (g.air > 0 ? (.24 - g.air) * 140 : 0); p.dir = 1;
+    g.lead = g.air > 0 ? Math.min(60, g.lead + 140 * dt) : Math.max(0, g.lead - 45 * dt);   // the dash's lead eases off; it never snaps back
+    p.x = g.camX + g.sx + g.lead; p.dir = 1;
     if (g.rush > 0 && p.y > v.gy - 4 && g.gaps.some(q => p.x > q.x - 8 && p.x < q.x + q.w + 8)) { p.y = v.gy; p.vy = 0; p.onGround = true; }
     if (p.y > v.gy + 46) { miniHurt('Ravine'); p.y = v.gy - 70; p.vy = -120; g.used = false; }
     MINI.score = Math.floor((g.camX + g.bonus) / 8);

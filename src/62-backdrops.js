@@ -14,21 +14,31 @@ const CLOUD_W = 300, CLOUD_H = 140;
 const cloudForms = new Map();
 function cloudForm(seed, flat) {                            // the shape and its shading, worked out once; a sky only has to colour it in
   const id = seed + (flat ? 'f' : ''), had = cloudForms.get(id); if (had) return had;
-  const R = 2, w = CLOUD_W * R, h = CLOUD_H * R, z = new Float32Array(w * h), puffs = [], big = flat ? 9 : 10;
-  for (let i = 0; i < big; i++) { const k = i / (big - 1), up = Math.sin(Math.PI * (.06 + k * .88)), a = hash2(seed, i), b = hash2(i, seed + 9); puffs.push(flat ? [54 + k * 192, 80 + (a - .5) * 16, 26 + b * 20, 6 + up * 9] : [48 + k * 204, 98 - up * (16 + a * 38), 17 + up * (15 + b * 12), 14 + up * (14 + b * 11)]); }
-  for (let i = 0, n = puffs.length; i < (flat ? 26 : 74); i++) {                                  // smaller heads crowd the tops of the larger ones
-    const [x, y, rx, ry] = puffs[Math.floor(hash2(i, seed + 3) * n)], a = -Math.PI * (.02 + hash2(seed + 5, i) * .96), s = .2 + hash2(i, seed + 7) * .3; puffs.push([x + Math.cos(a) * rx * .84, y + Math.sin(a) * ry * .84, rx * s, Math.max(3, ry * s * 1.05)]);
+  const R = 2, w = CLOUD_W * R, h = CLOUD_H * R, puffs = [], big = flat ? 7 : 6, crown = .3 + hash2(seed, 40) * .4; let z = new Float32Array(w * h);
+  for (let i = 0; i < big; i++) {                                                                 // broad forms, tallest at the crown, small at both ends
+    const k = i / (big - 1), up = Math.pow(Math.max(0, 1 - Math.abs(k - crown) / (k < crown ? crown + .22 : 1.22 - crown)), .8), a = hash2(seed, i), b = hash2(i, seed + 9);
+    puffs.push(flat ? [56 + k * 188, 82 + (a - .5) * 10, 34 + b * 18, 6 + up * 9] : [56 + k * 188 + (a - .5) * 12, 98 - up * (24 + a * 12), 27 + up * (14 + b * 9), 13 + up * (21 + b * 8)]);
+  }
+  for (let i = 0, n = puffs.length; i < (flat ? 6 : 11); i++) {                                   // a few shoulders break the outline
+    const [x, y, rx, ry] = puffs[i % n], a = -Math.PI * (.12 + hash2(seed + 5, i) * .76), s = .42 + hash2(i, seed + 7) * .22; puffs.push([x + Math.cos(a) * rx * .72, y + Math.sin(a) * ry * .72, rx * s, Math.max(4, ry * s)]);
   }
   for (const [px, py, prx, pry] of puffs) {
-    const cx = px * R, cy = py * R, rx = prx * R, ry = pry * R, deep = Math.min(rx, ry), lift = deep * .5;
-    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(h, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(w, cx + rx); x++) { const u = (x - cx) / rx, v = (y - cy) / ry, q = 1 - u * u - v * v; if (q > 0) { const t = Math.sqrt(q) * deep + lift * Math.min(1, q * 6), i = y * w + x; if (t > z[i]) z[i] = t; } }
+    const cx = px * R, cy = py * R, rx = prx * R, ry = pry * R, deep = Math.min(rx, ry);
+    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(h, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(w, cx + rx); x++) { const u = (x - cx) / rx, v = (y - cy) / ry, q = 1 - u * u - v * v; if (q > 0) { const t = Math.sqrt(q) * deep, i = y * w + x; if (t > z[i]) z[i] = t; } }
   }
-  const tone = new Uint8Array(w * h), body = new Uint8Array(w * h), foot0 = (flat ? 82 : 92) * R, foot1 = (flat ? 98 : 122) * R;
+  const soften = (src, r) => {                                                                    // a running average, across and then down
+    const mid = new Float32Array(w * h), out = new Float32Array(w * h), n = r * 2 + 1;
+    for (let y = 0; y < h; y++) { let sum = 0; for (let x = -r; x < w; x++) { if (x + r < w) sum += src[y * w + x + r]; if (x - r - 1 >= 0) sum -= src[y * w + x - r - 1]; if (x >= 0) mid[y * w + x] = sum / n; } }
+    for (let x = 0; x < w; x++) { let sum = 0; for (let y = -r; y < h; y++) { if (y + r < h) sum += mid[(y + r) * w + x]; if (y - r - 1 >= 0) sum -= mid[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = sum / n; } }
+    return out;
+  };
+  const rim = soften(z.map(t => t > 0 ? 1 : 0), 3); z = soften(soften(z, 5), 4);
+  const tone = new Uint8Array(w * h), body = new Uint8Array(w * h), foot0 = (flat ? 82 : 96) * R, foot1 = (flat ? 98 : 118) * R;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x, t = z[i]; if (t <= 0) continue;
-    const e = 3, at = (X, Y) => z[clamp(Y, 0, h - 1) * w + clamp(X, 0, w - 1)], nx = (at(x - e, y) - at(x + e, y)) / 7, ny = (at(x, y - e) - at(x, y + e)) / 7, len = Math.sqrt(nx * nx + ny * ny + 1.5), grainy = smoothNoise(x / 13, y / 9, seed) - .5;
-    let k = (-nx * .5 - ny * .78 + .62) / len + grainy * .16; k = clamp(.36 + k * .72 - Math.max(0, y / h - .42) * .95, 0, 1); k = k * k * (3 - 2 * k);
-    const edge = clamp(t / 2.2, 0, 1), foot = clamp(1 - (y - foot0 - smoothNoise(x / 26, seed, 4) * 22) / (foot1 - foot0), 0, 1);
+    const i = y * w + x; if (rim[i] <= .02) continue;
+    const e = 4, at = (X, Y) => z[clamp(Y, 0, h - 1) * w + clamp(X, 0, w - 1)], nx = (at(x - e, y) - at(x + e, y)) / 9, ny = (at(x, y - e) - at(x, y + e)) / 9, len = Math.sqrt(nx * nx + ny * ny + 1.5), wisp = smoothNoise(x / 34, y / 20, seed) - .5;
+    let k = (-nx * .5 - ny * .78 + .62) / len; k = clamp(.5 + k * .6 + wisp * .14 - Math.max(0, y / h - .45) * 1.05, 0, 1); k = k * k * (3 - 2 * k);
+    const edge = clamp((rim[i] - .12 + wisp * .16) / .62, 0, 1), foot = clamp(1 - (y - foot0 - smoothNoise(x / 40, seed, 4) * 16) / (foot1 - foot0), 0, 1);
     tone[i] = k * 255; body[i] = 255 * edge * foot * foot * (3 - 2 * foot);
   }
   const form = { w, h, tone, body }; cloudForms.set(id, form); return form;

@@ -373,11 +373,12 @@ const FACTS = [
 function factOfTheDay(d = new Date()) { let n = d.getDate() - 1; for (let m = 0; m < d.getMonth(); m++) n += [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m]; return FACTS[n * 73 % 366]; }
 let factLines = null;
 function factRows() {                                      // broken where the two lines come out most alike
-  const str = 'Fact of the day: ' + factOfTheDay(); if (factLines && factLines.str === str) return factLines; const s = 7, room = 254, words = str.split(' '); let rows = [str];
-  if (wide(str, s) > room) { let best = 1e9; for (let i = 4; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), m = Math.max(wide(a, s), wide(b, s)); if (m < best) { best = m; rows = [a, b]; } } }
+  const str = factOfTheDay(); if (factLines && factLines.str === str) return factLines; const s = 7, words = str.split(' '); let rows = [str];
+  if (wide(str, s) > 214) { let best = 1e9; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), m = Math.max(wide(a, s), wide(b, s)); if (m < best) { best = m; rows = [a, b]; } } }
   return (factLines = { str, rows, w: Math.max(...rows.map(r => wide(r, s))) });
 }
-function drawTitle__fact(previous) {
-  previous(); if (G.screen !== 'title') return; const { rows, w } = factRows(), s = 7, cx = 239, y0 = rows.length > 1 ? 251.6 : 256;
-  ctx.fillStyle = 'rgba(24,12,20,.46)'; ctx.fillRect(cx - w / 2 - 6, y0 - 1.6, w + 12, rows.length * 8.5 + 2.4); rows.forEach((r, i) => { const x = cx - wide(r, s) / 2; text(r, x, y0 + i * 8.5, s, '#fff6dc'); if (!i) text('Fact of the day:', x, y0, s, '#ffcf4d'); });
+/* it lives with the animals: a small note under the animal's own panel */
+function drawChecklist__fact(previous, ...args) {
+  previous(...args); const { rows } = factRows(), x = 248, y = 236, w = 222; ctx.fillStyle = 'rgba(24,12,20,.72)'; ctx.fillRect(x, y, w, 31); ctx.fillStyle = '#8a5a32'; ctx.fillRect(x, y, w, 1.2);
+  text('Fact of the day', x + w / 2, y + 3, 7, '#ffcf4d', 'center'); rows.forEach((r, i) => text(r, x + w / 2, y + (rows.length > 1 ? 12.4 : 16) + i * 8.6, 7, '#fff6dc', 'center'));
 }
