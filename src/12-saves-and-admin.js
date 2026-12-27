@@ -16,69 +16,74 @@ const _loadSaveSingle = loadSave;
 
 const _writeSaveSingle = writeSave;
 
+/* a stored file, whole again: anything missing gets its starting value, anything unreadable is refused */
+function wholeSave(d) {
+  if (!d || typeof d !== 'object') return null; const f = freshSave(), c = Object.assign(freshSave(), JSON.parse(JSON.stringify(d)));
+  c.settings = Object.assign(f.settings, d.settings || {}); c.items = Object.assign(f.items, d.items || {});
+  for (const k of ['completed', 'stars']) if (!Array.isArray(c[k]) || c[k].length !== 5 || !c[k].every(Array.isArray)) return null;
+  for (const k of ['seen', 'possessed', 'upgrades', 'skins', 'mini', 'scenes']) if (!c[k] || typeof c[k] !== 'object') c[k] = {};
+  return c;
+}
+const BIN_KEY = 'orions-odyssey-last-deleted';              // the last file thrown away, in case it should not have been
+const levelsIn = d => d.completed.reduce((n, r) => n + r.filter(Boolean).length, 0);
+const blankSave = d => !d || !levelsIn(d) && !d.coins && !Object.keys(d.possessed || {}).length;
+function binSave(d) { if (blankSave(d)) return; try { localStorage.setItem(BIN_KEY, JSON.stringify(d)); } catch (e) {} }
+function binned() { try { return wholeSave(JSON.parse(localStorage.getItem(BIN_KEY))); } catch (e) { return null; } }
+
+function storedSlots() {
+  const raw = localStorage.getItem(SLOT_KEY); if (!raw) return null; const q = JSON.parse(raw);
+  return Array.isArray(q.slots) ? { active: clamp(q.active | 0, 0, 2), slots: [0, 1, 2].map(i => wholeSave(q.slots[i])) } : null;
+}
 function readSaveSlots() {
-  try {
-    const raw = localStorage.getItem(SLOT_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.slots)) saveSlots = [0, 1, 2].map(i => parsed.slots[i] || null);
-      activeSaveSlot = clamp(parsed.active | 0, 0, 2);
-    }
-  } catch (e) { saveSlots = [null, null, null]; activeSaveSlot = 0; }
+  try { const q = storedSlots(); if (q) { saveSlots = q.slots; activeSaveSlot = q.active; } }
+  catch (e) { try { localStorage.setItem(SLOT_KEY + '-unreadable', localStorage.getItem(SLOT_KEY)); } catch (_) {} saveSlots = [null, null, null]; activeSaveSlot = 0; }      // kept aside, never simply overwritten
 }
 
+let savingFailed = false;
 function writeSaveSlots() {
-  try { localStorage.setItem(SLOT_KEY, JSON.stringify({ active: activeSaveSlot, slots: saveSlots })); } catch (e) {}
+  try { localStorage.setItem(SLOT_KEY, JSON.stringify({ active: activeSaveSlot, slots: saveSlots })); savingFailed = false; } catch (e) { savingFailed = true; }
 }
+/* there is always a file for the journey being played: with none left, this one becomes it */
+function ensureSaveSlot() { if (saveSlots[activeSaveSlot]) return; saveSlots[activeSaveSlot] = JSON.parse(JSON.stringify(Save)); writeSaveSlots(); }
 
 loadSave = function () {
   _loadSaveSingle();
   readSaveSlots();
-  if (saveSlots[activeSaveSlot]) {
-    const f = freshSave();
-    Save = Object.assign(f, saveSlots[activeSaveSlot]);
-    Save.settings = Object.assign(f.settings, saveSlots[activeSaveSlot].settings || {});
-    Save.items = Object.assign(f.items, saveSlots[activeSaveSlot].items || {});
-  } else {
-    saveSlots[activeSaveSlot] = JSON.parse(JSON.stringify(Save));
-    writeSaveSlots();
-  }
+  if (!saveSlots[activeSaveSlot] && saveSlots.some(d => d)) activeSaveSlot = saveSlots.findIndex(d => d);
+  if (saveSlots[activeSaveSlot]) Save = wholeSave(saveSlots[activeSaveSlot]);
+  else ensureSaveSlot();
 };
 
 writeSave = function () {
   _writeSaveSingle();
+  try { const q = storedSlots(); if (q) q.slots.forEach((d, i) => { if (i !== activeSaveSlot) saveSlots[i] = d; }); } catch (e) {}      // the game may be open in another tab, playing another file
   saveSlots[activeSaveSlot] = JSON.parse(JSON.stringify(Save));
   writeSaveSlots();
 };
 
 function chooseSaveSlot(i, createFresh) {
-  activeSaveSlot = i;
-  if (createFresh || !saveSlots[i]) {
-    Save = freshSave();
-    saveSlots[i] = JSON.parse(JSON.stringify(Save));
-  } else {
-    const f = freshSave();
-    Save = Object.assign(f, JSON.parse(JSON.stringify(saveSlots[i])));
-    Save.settings = Object.assign(f.settings, Save.settings || {});
-    Save.items = Object.assign(f.items, Save.items || {});
-  }
+  ensureSaveSlot(); activeSaveSlot = i;
+  if (createFresh || !saveSlots[i]) { Save = freshSave(); saveSlots[i] = JSON.parse(JSON.stringify(Save)); }
+  else Save = wholeSave(saveSlots[i]) || freshSave();
   writeSaveSlots();
   _writeSaveSingle();
   galleryBiome = 0;
   go('title');
 }
 
+const filesKept = () => saveSlots.filter(d => d).length;
 function deleteSaveSlot(i) {
-  saveSlots[i] = null;
-  if (activeSaveSlot === i) {
-    // switch to a surviving file so it is never overwritten by a blank one
-    const other = saveSlots.findIndex(d => d);
-    activeSaveSlot = other < 0 ? i : other;
-    const f = freshSave(), d = other < 0 ? {} : JSON.parse(JSON.stringify(saveSlots[other]));
-    Save = Object.assign(f, d);
-  }
+  if (!saveSlots[i] || filesKept() < 2) return false;       // the last file cannot be thrown away
+  binSave(saveSlots[i]); saveSlots[i] = null;
+  if (activeSaveSlot === i) { activeSaveSlot = saveSlots.findIndex(d => d); Save = wholeSave(saveSlots[activeSaveSlot]); }
   writeSaveSlots();
   _writeSaveSingle();
+  return true;
+}
+/* a file arriving from outside, or back from the bin, never lands on top of a journey */
+function placeSave(d, words) {
+  const at = saveSlots.findIndex(blankSave); if (at < 0) { Sound.play('deny'); showToast('All three slots are full. Delete one first.', '#ff9a9a'); return false; }
+  saveSlots[at] = d; activeSaveSlot = at; Save = wholeSave(d); writeSaveSlots(); _writeSaveSingle(); galleryBiome = 0; Sound.play('click'); showToast(words + (at + 1)); return true;
 }
 
 function exportSaveSlot(i) {
@@ -101,21 +106,17 @@ function importSaveFile(file) {
       const parsed = JSON.parse(String(reader.result || ''));
       const data = parsed && parsed.game === 'orions-odyssey' ? parsed.save : parsed;
       if (!data || typeof data !== 'object' || !Array.isArray(data.completed) || !Array.isArray(data.stars)) throw new Error('Invalid save');
-      const f = freshSave(), clean = Object.assign(f, data);
-      clean.settings = Object.assign(f.settings, data.settings || {});
-      clean.items = Object.assign(f.items, data.items || {});
-      if (clean.completed.length !== 5 || clean.stars.length !== 5 || !clean.completed.every(Array.isArray)) throw new Error('Invalid save');
-      Save = clean;
-      writeSave(); Sound.play('click');
-      showToast('Save imported into Slot ' + (activeSaveSlot + 1));
+      const clean = wholeSave(data); if (!clean) throw new Error('Invalid save');
+      placeSave(clean, 'Save imported into Slot ');
     } catch (e) { Sound.play('deny'); showToast('That file is not a valid Orion save', '#ff9a9a'); }
   };
   reader.readAsText(file);
 }
 
-let deleteArmed = -1;
+let deleteAsk = -1, savesSeenAt = -9;                       // the slot being asked about, forgotten as soon as the page is left
 
 function drawSaveSlots() {
+  if (G.time - savesSeenAt > .3 || G.time < savesSeenAt) { deleteAsk = -1; ensureSaveSlot(); } savesSeenAt = G.time; if (deleteAsk >= 0 && (!saveSlots[deleteAsk] || filesKept() < 2)) deleteAsk = -1;
   pageBackdrop(1, .14);
   panel(36, 22, 408, 226, 'rgba(12,8,30,.94)');
   text('ADVENTURE FILES', W / 2, 34, 19, '#ffcf4d', 'center');
@@ -132,18 +133,16 @@ function drawSaveSlots() {
       const animals = Object.keys(data.possessed || {}).filter(k => data.possessed[k]).length;
       text(animals + ' forms found', x + 58, y + 59, 7, '#d9d1ee', 'center');
       UI.button(x + 9, y + 78, 98, 23, 'Continue', () => chooseSaveSlot(i, false), { color: '#2e9d72', size: 8 });
-      UI.button(x + 5, y + 113, 52, 16, 'Export', () => exportSaveSlot(i), { color: '#365d83', size: 7 });
-      UI.button(x + 59, y + 113, 52, 16, deleteArmed === i ? 'Sure?' : 'Delete', () => {
-        if (deleteArmed !== i) { deleteArmed = i; return; }
-        deleteArmed = -1;
-        deleteSaveSlot(i);
-      }, { color: deleteArmed === i ? '#c0283f' : '#65334b', size: 7 });
+      const only = filesKept() < 2; UI.button(x + 5, y + 113, only ? 106 : 52, 16, 'Export', () => exportSaveSlot(i), { color: '#365d83', size: 7 });
+      if (!only) UI.button(x + 59, y + 113, 52, 16, 'Delete', () => { deleteAsk = i; UI.reset(); }, { color: '#65334b', size: 7 });
     } else {
       text('EMPTY SLOT', x + 58, y + 39, 8, '#aaa2bd', 'center');
       UI.button(x + 9, y + 78, 98, 23, 'New Journey', () => chooseSaveSlot(i, true), { color: '#e0364f', size: 8 });
     }
   }
-  UI.button(112, 220, 112, 20, 'Import Save', () => {
+  const lost = binned(), x0 = lost ? 58 : 112;
+  if (lost) UI.button(180, 220, 120, 20, 'Undo Delete', () => { if (placeSave(lost, 'Journey restored to Slot ')) { try { localStorage.removeItem(BIN_KEY); } catch (e) {} } }, { size: 8, color: '#2e7d5b' });
+  UI.button(x0, 220, 112, 20, 'Import Save', () => {
     let picker = document.getElementById('orion-save-import');
     if (!picker) {
       picker = document.createElement('input'); picker.id = 'orion-save-import'; picker.type = 'file';
@@ -153,7 +152,14 @@ function drawSaveSlots() {
     }
     picker.click();
   }, { size: 8, color: '#365d83' });
-  UI.button(238, 220, 104, 20, 'Back', () => { deleteArmed = -1; go('title'); }, { size: 8 });
+  UI.button(lost ? 310 : 238, 220, lost ? 112 : 104, 20, 'Back', () => go('title'), { size: 8 });
+  if (savingFailed) text('This browser is not keeping saves. Export your file to be safe.', W / 2, 209, 7, '#ff9a9a', 'center');
+  if (deleteAsk >= 0) {                                    // a question of its own, away from the button that asked it
+    const d = saveSlots[deleteAsk], i = deleteAsk; UI.list.length = 0; ctx.fillStyle = 'rgba(8,4,20,.72)'; fillScreen(); if (pixelText) pixelText.length = 0;
+    panel(110, 78, 260, 112); text('Delete Slot ' + (i + 1) + '?', W / 2, 92, 16, '#ffcf4d', 'center'); text(levelsIn(d) + ' levels and ' + (d.coins || 0) + ' coins.', W / 2, 118, 9, '#fff', 'center');
+    UI.button(244, 146, 110, 26, 'Keep It', () => { deleteAsk = -1; UI.reset(); }, { color: '#2e9d72', size: 9 });
+    UI.button(126, 146, 110, 26, 'Delete', () => { deleteAsk = -1; if (deleteSaveSlot(i)) showToast('Slot ' + (i + 1) + ' deleted. Undo Delete brings it back.'); UI.reset(); }, { color: '#a02c45', size: 9 });
+  }
   drawToast();
 }
 
@@ -179,7 +185,7 @@ function drawTitle__drawTitleExpanded(previous) {
 
 function frameDraw__saveSlots(previous, dt) {
   if (G.screen === 'saves') {
-    beginFrame(); UI.begin(); drawSaveSlots(); UI.update(); Keys.clear(); Mouse.click = false; return true;
+    beginFrame(); UI.begin(); drawSaveSlots(); if (Keys.pressed('back')) { if (deleteAsk >= 0) { deleteAsk = -1; UI.reset(); } else go('title'); } else UI.update(); Keys.clear(); Mouse.click = false; return true;
   }
   return previous(dt);
 }

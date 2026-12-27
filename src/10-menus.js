@@ -462,7 +462,7 @@ function drawSettings() {
       resetArmed = true;
       return;
     }
-    const keep = Object.assign({}, Save.settings);
+    binSave(Save); const keep = Object.assign({}, Save.settings);
     Save = freshSave();
     Save.settings = keep;
     Save.storySeen = true;
@@ -638,7 +638,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.2';
+const GAME_VERSION = '4.2.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
