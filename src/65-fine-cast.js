@@ -9,8 +9,6 @@ const FACES = {
   lyra: { iris: '#9a70e4', deep: '#3a1f78', lash: '#33204e', brow: '#8a74c4', blush: '#f09a98', lip: '#a4505a', nose: '#cc8674' }
 };
 function hexCells(spr) { const w = spr.width, h = spr.height, px = spr.getContext('2d').getImageData(0, 0, w, h).data, out = []; for (let i = 0; i < w * h; i++) out.push(px[i * 4 + 3] > 40 ? '#' + [0, 1, 2].map(c => px[i * 4 + c].toString(16).padStart(2, '0')).join('') : null); return out; }
-/* Orion's own head, drawn at the fine size: 48 across, 31 down. Hats and masks go on over it. */
-const HERO_PLAIN = rasterize(ORION_TOP, ORION_COLORS);
 /* cartoon faces: big plain eyes with one glint, and a line for a mouth */
 const EYE_ART = {
   calm: ['.DDDD.', 'DDhhDD', 'DDhhDD', 'DDDDDD', 'DDDDDD', 'DDDDDD', '.DDDD.'], soft: ['......', '.DDDD.', 'DDhhDD', 'DDhhDD', 'DDDDDD', 'DDDDDD', '.DDDD.'], firm: ['......', 'DDDDDD', 'DDhhDD', 'DDhhDD', 'DDDDDD', 'DDDDDD', '.DDDD.'],
@@ -18,23 +16,6 @@ const EYE_ART = {
 };
 const BROWS = { calm: null, soft: null, wide: [1, 0, 0, 0, 0, 1], firm: [0, 0, 0, 1, 1, 2], worry: [2, 1, 1, 0, 0, 0] };
 const MOUTHS = { calm: ['o....o', '.oooo.'], soft: ['o....o', 'oo..oo', '.oooo.'], worry: ['.oooo.', 'o....o'], firm: ['.oooo.'], wide: ['.OOOO.', 'OOOOOO', 'OOttOO', '.OOOO.'], open: ['OOOOOO', '.OttO.'], round: ['.OOOO.', 'OOOOOO', 'OOttOO', '.OOOO.'] };
-function heroHead(face, hairC, skinC) {
-  const W1 = 48, H1 = 31, px = new Array(W1 * H1).fill(null), F = FACES.orion, set = (x, y, c) => { if (c && x >= 0 && y >= 0 && x < W1 && y < H1) px[y * W1 + x] = c; }, sk = d => d ? shadeHex(skinC, d) : skinC, hr = d => shadeHex(hairC, clamp(d, -44, 34));
-  const inFace = (x, y) => Math.pow(Math.abs(x - 24.6) / 13.6, 2.5) + Math.pow(Math.abs(y - 17.6) / 11.6, 2.5) < 1;
-  const fringe = x => 9.6 + [1.6, 3.4, 2.4, 0, 2.6, 1, 3][Math.max(0, Math.min(6, Math.floor((x - 10) / 4.4)))] * (1 - Math.abs(((x - 10) / 4.4) % 1 - .5));
-  const inHair = (x, y) => Math.pow(Math.abs(x - 24) / 15.4, 2.4) + Math.pow(Math.abs(y - 13) / 11.8, 2.4) < 1 && (y < fringe(x) || x < 12.5 && y < 21) || x > 23 && x < 29 && y > 0 && y < 4 && x - 23 > (3 - y) * 1.6;
-  for (let y = 0; y < H1; y++) for (let x = 0; x < W1; x++) {
-    if (y >= 28 && x >= 19 && x <= 29) set(x, y, sk(-22));
-    if (inFace(x, y)) set(x, y, sk(!inFace(x - 1, y + 2) ? -14 : 0));
-    if (inHair(x, y)) set(x, y, hr(!inHair(x, y + 2) || x < 11 ? -20 : y > 4 && y < 7 && x > 26 && x < 34 ? 22 : 0));      // two flat tones and one shine
-  }
-  const pal = { D: '#2b1b3a', h: '#ffffff', o: '#7a3530', O: '#6a1f2a', t: '#f08a84' }, mood = face.mood || 'calm', dots = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') set(x + i, y + j, pal[q]); }));
-  const art = face.blink ? EYE_ART.shut : EYE_ART[mood] || EYE_ART.calm, up = mood === 'wide' ? 1 : 0; dots(17, 14 - up, art); dots(29, 14 - up, art);
-  const B = BROWS[mood]; if (B) for (let i = 0; i < 6; i++) for (const k of [0, 1]) { set(17 + i, 10 - up + B[i] + k, F.brow); set(29 + i, 10 - up + B[5 - i] + k, F.brow); }
-  for (const x of [13, 14, 15, 16, 35, 36, 37]) for (const y of [21, 22]) if (inFace(x, y) && !inHair(x, y)) set(x, y, mixHex(skinC, '#f58f8f', .65));
-  const M = MOUTHS[face.open > 1 ? 'round' : face.open ? 'open' : mood] || MOUTHS.calm; dots(23, 23, M);
-  return px;
-}
 /* face: { who, blink, open, mood } */
 function finePerson(spr, face) {
   if (face && face.who === 'orion') return fineHero(spr, face);
@@ -68,15 +49,27 @@ function finePerson(spr, face) {
   const c = newCanvas(W0, H0), g = c.getContext('2d'); for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const v = col[y * W0 + x], near = !v && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => x + i >= 0 && y + j >= 0 && x + i < W0 && y + j < H0 && col[(y + j) * W0 + x + i]); if (v || near) { g.fillStyle = v || '#2a1a24'; g.fillRect(x, y, 1, 1); } }
   return (set[key] = c);
 }
-/* body grown from the small drawing, head from the big one, and whatever he is wearing on it */
+/* Orion is his own small drawing, the same everywhere; only his eyes are drawn finer than the rest of him */
+function heroEyes(src, w) {                               // each eye is a white cell beside a dark one: found, taken out, and drawn again
+  const at = [], W = '#ffffff', D = ORION_COLORS.e, skin = ORION_COLORS.s; for (let y = 4; y < 8; y++) for (let x = 1; x < w - 1; x++) { const a = src[y * w + x], b = src[y * w + x + 1]; if ((a === W && b === D || a === D && b === W) && src[(y + 1) * w + x] === a && src[(y + 1) * w + x + 1] === b) { at.push([x, y]); for (const j of [0, 1]) for (const i of [0, 1]) src[(y + j) * w + x + i] = skin; } } return at.slice(0, 2);
+}
+function heroFace(put, eyes, face, brows) {                // put(x, y, colour), at three to a cell
+  const pal = { D: '#2b1b3a', h: '#ffffff', O: '#6a1f2a', t: '#f08a84' }, mood = face.mood || 'calm', art = face.blink ? EYE_ART.shut : EYE_ART[mood] || EYE_ART.calm, up = mood === 'wide' ? 1 : 0, B = brows && BROWS[mood];
+  eyes.forEach(([x, y], n) => { const X = x * FINE, Y = y * FINE - 1 - up; art.forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') put(X + i, Y + j, pal[q]); })); if (B) for (let i = 0; i < 6; i++) for (const k of [0, 1]) put(X + i, Y - 4 + B[n ? 5 - i : i] + k, '#9a6216'); });
+  if (face.open && eyes.length === 2) { const X = eyes[0][0] * FINE + 6, Y = eyes[0][1] * FINE + 8; (face.open > 1 ? ['.OOOO.', 'OOOOOO', 'OOttOO', '.OOOO.'] : ['OOOOOO', '.OttO.']).forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') put(X + i, Y + j, pal[q]); })); }
+}
+/* in the story he gets the same light and outline as everybody else there */
 function fineHero(spr, face) {
   let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const key = [face.blink ? 1 : 0, face.open || 0, face.mood || ''].join(); if (set[key]) return set[key];
-  const w = 16, view = spr.heroView || 0, src = hexCells(spr), base = hexCells(HERO_PLAIN), plain = (x, y) => { const q = view === 1 ? 15 - x : view === 2 ? x + 1 : x; return q < 0 || q > 15 ? null : base[y * w + q]; }, low = src.slice(), hat = new Array(src.length).fill(null);
-  for (let y = 0; y < 10; y++) for (let x = 0; x < w; x++) { const c = src[y * w + x]; low[y * w + x] = null; if (c && c !== plain(x, y)) hat[y * w + x] = c; }
-  const body = finePlain(low, w, spr.height), over = finePlain(hat, w, spr.height), capped = hat.slice(0, 48).some(Boolean), head = heroHead(face, ORION_COLORS.y, ORION_COLORS.s), W0 = body.w, H0 = body.h, col = body.col.slice();
-  for (let y = 0; y < 31; y++) for (let x = 0; x < 48; x++) { const c = head[y * 48 + (view === 1 ? 47 - x : x)]; if (c && !(capped && y < 6) && !(y > 29 && col[(y + FPAD) * W0 + x + FPAD])) { const X = x + FPAD - (view === 2 ? 3 : 0); if (X >= 0) col[(y + FPAD) * W0 + X] = c; } }
-  over.col.forEach((c, i) => { if (c) col[i] = c; });
-  return (set[key] = inked(col, W0, H0));
+  const src = hexCells(spr), W0 = spr.width, eyes = heroEyes(src, W0), skin = ORION_COLORS.s, cell = (x, y) => src[y * W0 + x]; let nose = null;
+  for (let y = 5; y < 9 && !nose; y++) for (const d of [1, -1]) for (let x = 1; x < W0 - 1 && !nose; x++) if (cell(x, y) === skin && cell(x - d, y) === skin && !cell(x + d, y) && !cell(x, y - 1) && !cell(x, y + 1)) { nose = [x, y, d]; src[y * W0 + x] = null; }
+  const body = finePlain(src, W0, spr.height); if (nose) { const [x, y, d] = nose, X = x * FINE + FPAD + (d < 0 ? 2 : 0), Y = y * FINE + FPAD; for (const [i, j, k] of [[0, 0, 8], [0, 1, 0], [0, 2, -16], [1, 1, 8], [1, 2, -16]]) body.col[(Y + j) * body.w + X + i * d] = shadeHex(skin, k); }      // a button nose
+  heroFace((x, y, c) => { body.col[(y + FPAD) * body.w + x + FPAD] = c; }, eyes, face, true); return (set[key] = inked(body.col, body.w, body.h));
+}
+/* and everywhere else he is plain, square and flat, as in the levels */
+function bigHero(spr, face) {
+  let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const key = 'big' + (face.blink ? 1 : 0) + face.mood; if (set[key]) return set[key];
+  const w = spr.width, src = hexCells(spr), eyes = heroEyes(src, w), q = 3, u = FINE * q, c = newCanvas(w * u, spr.height * u), g = c.getContext('2d'); src.forEach((v, i) => { if (v) { g.fillStyle = v; g.fillRect((i % w) * u, Math.floor(i / w) * u, u, u); } }); heroFace((x, y, v) => { g.fillStyle = v; g.fillRect(x * q, y * q, q, q); }, eyes, face, false); return (set[key] = c);
 }
 /* cloth, leather and hats: light above, shade below, a few folds */
 function finePlain(src, w, h) {
@@ -87,7 +80,9 @@ function finePlain(src, w, h) {
 }
 function inked(col, W0, H0) { const c = newCanvas(W0, H0), g = c.getContext('2d'); for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const v = col[y * W0 + x], near = !v && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => x + i >= 0 && y + j >= 0 && x + i < W0 && y + j < H0 && col[(y + j) * W0 + x + i]); if (v || near) { g.fillStyle = v || '#2a1a24'; g.fillRect(x, y, 1, 1); } } return c; }
 /* wherever Orion is shown larger than in a level, he is drawn properly */
-function heroShown(spr, x, y, scale, flip, sx, sy) { const T = G.time || 0; drawFine(spr, x, y, scale, flip, sx, sy, { who: 'orion', blink: T % 4.1 < .13, mood: spr === orionSprites.ouch ? 'wide' : 'calm' }); }
+function heroShown(spr, x, y, scale, flip, sx, sy) {
+  const T = G.time || 0, c = bigHero(spr, { blink: T % 4.1 < .13, mood: spr === orionSprites.ouch ? 'wide' : 'calm' }), w = spr.width * scale * (sx || 1), h = spr.height * scale * (sy || 1); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, -h, w, h); ctx.restore();
+}
 function drawFine(spr, x, y, scale, flip, sx, sy, face) {
   const c = finePerson(spr, face), u = scale / FINE, w = c.width * u * (sx || 1), h = c.height * u * (sy || 1), foot = u * (sy || 1);
   ctx.save(); ctx.imageSmoothingEnabled = u * SCALE < 1.5; ctx.imageSmoothingQuality = 'high'; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, -h + foot, w, h); ctx.restore();
