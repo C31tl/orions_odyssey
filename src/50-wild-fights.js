@@ -36,7 +36,7 @@ function strikeStart(e, p, move) {
 function strikeHit(e, p, s) {                              // the moment the warning runs out
   const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
   if (s.move === 'melee' || s.move === 'kick') { const d = s.move === 'kick' ? -e.dir : e.dir; s.dir = d; enemyFX(e, 'slash', cx + d * (e.w / 2 - 2), e.y + e.h * (s.move === 'kick' ? .68 : .5), d, '#171126', Math.min(30, e.a.reach || 24)); Sound.play('slash'); if (s.move === 'melee' && !e.edgeAhead(2)) e.vx = e.dir * 90; }
-  else if (s.move === 'roar') { enemyFX(e, 'roar', cx + e.dir * 8, cy, e.dir); Sound.play('roar'); shake(4); }
+  else if (s.move === 'roar') { enemyFX(e, 'roar', cx + e.dir * 8, cy, e.dir); Sound.play('roar'); shake(4, cx); }
   else if (s.move === 'leap') { const speed = [230, 170, 110].find(v => e.clearHop(e.dir, v * 2 * 165 / GRAV)); s.vx = speed ? speed * e.dir : 0; e.vy = -165; e.onGround = false; enemyFX(e, 'dash', cx, cy, e.dir, '#d4eaff'); Sound.play('whoosh'); }
   else if (s.move === 'blink') wildBlink(e, p, s);
   else if (s.move === 'frost') { breathe(e, 66); Sound.play('whoosh'); }

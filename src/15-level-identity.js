@@ -160,7 +160,7 @@ function updateTwist(dt) {
         const box = k === 'lightning' ? { x: s.x - 10, y: s.y - 90, w: 20, h: 90 } : { x: s.x - 7, y: s.y - 14, w: 14, h: 14 };
         if (overlap(p, box)) p.hurt(s.x);
         s.hit = true;
-        shake(k === 'lightning' ? 9 : 4);
+        shake(k === 'lightning' ? Math.max(0, 7 - Math.abs(s.x - mid(p)) / 26) : 3, s.x);
         Sound.play(k === 'lightning' ? 'slam' : 'thump');
         burst(s.x, s.y - 4, k === 'lightning' ? '#dff0ff' : '#c79a6a', 16, 120);
       }
@@ -246,7 +246,7 @@ function drawDarkness(alpha) {
     g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, TAU); d.fill();
   };
-  hole(G.player.x + G.player.w / 2, G.player.y + G.player.h / 2, 112);
+  hole(G.player.x + G.player.w / 2, G.player.y + G.player.h / 2, 98);
   for (const it of G.items) if (!underCover(it)) hole(it.x, it.y, it.kind === 'coin' ? 18 : 30);
   for (const e of G.enemies) hole(e.x + 7, e.y + 7, 26);
   for (const s of G.shrines) hole(s.x + 8, s.y - 10, 40);
@@ -257,9 +257,8 @@ function drawDarkness(alpha) {
     else if (ch === '^') hole(tx * T + 8, ty * T + 12, 16);
   }
   if (G.portal) hole(G.portal.x + 16, G.portal.y + 24, 60);
-  const boss = G.boss;                              // the boss and whatever it throws are always lit
+  const boss = G.boss;                              // the boss is always lit
   if (boss && !boss.gone) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, 110);
-  for (const s of G.shots) if (!s.friendly) hole(s.x + s.w / 2, s.y + s.h / 2, 24);
   ctx.drawImage(darkCanvas, -OX, -OY);
 }
 
@@ -275,7 +274,11 @@ function drawMedal(x, y, m, r) { disc(ctx, x, y, r, r, MEDAL_COLOR[m]); disc(ctx
 
 function drawHUD__levelIdentity(previous) {
   if (G.screen === 'play' && !G.umbraFight && !G.tutorial && TW.sky) {
-    if (!indoors()) outOfDoors(() => drawSky(G.time));
+    if (!indoors()) {
+      const lamp = G.daily && G.daily.twist === 'dark', p = G.player;      // butterflies and petals show only where the lantern reaches
+      ctx.save(); if (lamp) { ctx.beginPath(); ctx.arc((p.x + p.w / 2 - G.cam.x) * zoomNow(), (p.y + p.h / 2 - G.cam.y) * zoomNow(), 72 * zoomNow(), 0, TAU); ctx.clip(); }
+      outOfDoors(() => drawSky(G.time)); ctx.restore();
+    }
     if (TW.kind === 'dark') drawDarkness(Save.settings.easy ? .62 : isHard() ? .9 : .82);
     else if (TW.kind === 'dusk') drawDarkness(.3);
     if (TW.kind === 'gust') {

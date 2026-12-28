@@ -47,3 +47,20 @@ function watchPace(now) {
 }
 
 function loop__pace(previous, now) { pollPad(); watchPace(now); previous(now); }
+
+/* ---------- even motion ----------
+   The world moves in steps of a sixtieth of a second; screens do not all keep that beat.  On a 60 Hz screen every
+   picture gets exactly one step, whatever the timer says by a hair more or less.  On any other screen the picture is
+   drawn between the last two steps, so nothing stands still for one picture and jumps in the next. */
+const Beat = { log: [], even: true, at: 0 };
+function evenTime(dt) {
+  if (dt > .002 && dt < .045) { Beat.log[Beat.at++ % 40] = dt; if (Beat.at % 10 === 0 && Beat.log.length > 19) { const m = Beat.log.slice().sort((a, b) => a - b)[Beat.log.length >> 1]; Beat.even = Math.abs(m - STEP) < (Beat.even ? .0011 : .0007); } }
+  return Beat.even;
+}
+const thingsThatMove = () => [G.cam, G.player, G.boss, ...G.enemies, ...G.movers, ...G.shots, ...(G.herd || [])];
+function rememberPlaces() { if (G.screen !== 'play' || !G.player) return; for (const o of thingsThatMove()) if (o) { o.wasX = o.x; o.wasY = o.y; } }
+function between(k, draw) {
+  if (G.screen !== 'play' || G.paused || !G.player || G.cine) return draw(); const kept = [];
+  for (const o of thingsThatMove()) if (o && o.wasX !== undefined && (o.wasX !== o.x || o.wasY !== o.y) && Math.abs(o.x - o.wasX) < 26 && Math.abs(o.y - o.wasY) < 26) { kept.push([o, o.x, o.y, o.x = lerp(o.wasX, o.x, k), o.y = lerp(o.wasY, o.y, k)]); }
+  try { draw(); } finally { for (const [o, x, y, lx, ly] of kept) { if (o.x === lx) o.x = x; if (o.y === ly) o.y = y; } }
+}

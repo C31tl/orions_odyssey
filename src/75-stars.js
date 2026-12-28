@@ -32,7 +32,7 @@ function starField(g, w, h, { n = 3000, u = .3, band, wide = .16, low = 1, tint 
 const skyFields = new Map();
 function skyStars(g, n, w, h, t, slide = 0, top = 0, tint = null) {
   const id = [n, Math.round(w), Math.round(h), tint].join(); let c = skyFields.get(id);
-  if (!c) { if (skyFields.size > 5) skyFields.delete(skyFields.keys().next().value); c = newCanvas(Math.round(w * 3), Math.round(h * 3)); const q = c.getContext('2d'); q.scale(c.width / w, c.height / h); starField(q, w, h, { n: n * 40, u: .43, band: x => .42 + Math.sin(x * TAU + .6) * .24, wide: .26, tint, loop: 6, seed: n, big: 11, cloud: .06 }); skyFields.set(id, c); }
+  if (!c) { if (skyFields.size > 5) skyFields.delete(skyFields.keys().next().value); c = newCanvas(Math.round(w * 3), Math.round(h * 3)); const q = c.getContext('2d'); q.scale(c.width / w, c.height / h); starField(q, w, h, { n: n * 46, u: .52, band: x => .42 + Math.sin(x * TAU + .6) * .24, wide: .26, tint, loop: 6, seed: n, big: 14, cloud: .08 }); skyFields.set(id, c); }
   const a0 = g.globalAlpha, was = g.imageSmoothingEnabled, off = ((slide % w) + w) % w; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, -off, top, w, h); if (off > 0) g.drawImage(c, w - off, top, w, h);
   shimmer(g, 16, w, h, t, off, top); g.globalAlpha = a0; g.imageSmoothingEnabled = was;
 }

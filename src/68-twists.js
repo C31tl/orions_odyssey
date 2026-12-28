@@ -100,7 +100,7 @@ function drawEffects__twists(previous) {
   if (id === 'dark') {
     const q = 3, W1 = Math.ceil(w / q) + 8, H1 = Math.ceil(h / q) + 8; if (!lampCanvas || lampCanvas.width !== W1 || lampCanvas.height !== H1) lampCanvas = newCanvas(W1, H1); const g = lampCanvas.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W1, H1); g.fillStyle = 'rgba(7,5,20,.955)'; g.fillRect(0, 0, W1, H1); g.globalCompositeOperation = 'destination-out';
     const lamp = (x, y, r, a) => { const X = (x - cam.x) / q + 4, Y = (y - cam.y) / q + 4, R = r / q; if (X < -R || X > W1 + R) return; const m = g.createRadialGradient(X, Y, 0, X, Y, R); m.addColorStop(0, 'rgba(0,0,0,' + a + ')'); m.addColorStop(.55, 'rgba(0,0,0,' + a * .8 + ')'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(X - R, Y - R, R * 2, R * 2); };
-    lamp(cx, cy, 118 + Math.sin(t * 7) * 2, 1); for (const it of G.items) lamp(it.x, it.y, 20, .8); for (const c of G.checkpoints) lamp(c.x + 6, SURFACE * T - 26, 58, .9); if (G.portal) lamp(G.portal.x + 16, G.portal.y + 20, 70, 1); if (G.boss && !G.boss.gone) lamp(G.boss.x + G.boss.w / 2, G.boss.y + G.boss.h / 2, 110, 1); for (const s of G.shrines) lamp(s.x + 8, SURFACE * T - 16, 44, .8); for (const s of G.shots) lamp(s.x, s.y, 24, .9);
+    lamp(cx, cy, 103 + Math.sin(t * 7) * 2, 1); for (const c of G.checkpoints) lamp(c.x + 6, SURFACE * T - 26, 58, .9); if (G.portal) lamp(G.portal.x + 16, G.portal.y + 20, 70, 1); if (G.boss && !G.boss.gone) lamp(G.boss.x + G.boss.w / 2, G.boss.y + G.boss.h / 2, 110, 1); for (const s of G.shrines) lamp(s.x + 8, SURFACE * T - 16, 44, .8);
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(lampCanvas, cam.x - 4 * q, cam.y - 4 * q, W1 * q, H1 * q); ctx.restore();
   }
 }

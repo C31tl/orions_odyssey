@@ -178,9 +178,9 @@ let loadingState = null;
 
 function drawTitle__drawTitleExpanded(previous) {
   previous();
-  const gx = W / 2 - 170;
-  UI.button(gx + 172, 174, 82, 23, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
-  UI.button(gx + 258, 174, 82, 23, 'Save Files', () => go('saves'), { size: 8 });
+  const { w: tw, h: th, s: ts, y2 } = titleGrid(), gx = W / 2 - (ts * 3 + tw) / 2;
+  UI.button(gx + ts * 2, y2, tw, th, 'Wardrobe', () => { wardrobeMsg = ''; go('wardrobe'); }, { size: 8 });
+  UI.button(gx + ts * 3, y2, tw, th, 'Save Files', () => go('saves'), { size: 8 });
 }
 
 function frameDraw__saveSlots(previous, dt) {
@@ -489,12 +489,14 @@ function loop(now) {
   let elapsed = (now - lastFrame) / 1000;
   lastFrame = now;
   if (elapsed > 0.1) elapsed = 0.1;
+  const smooth = !evenTime(elapsed); if (!smooth) { elapsed = Math.max(1, Math.round(elapsed / STEP)) * STEP; acc = 1e-7; }
   acc += elapsed;
   let stepped = false;
   const inAction = () => (G.screen === 'play' && !G.paused && !G.confirmLeave) || miniLive();
   const wasPlaying = inAction();
   while (acc >= STEP) {
     acc -= STEP;
+    if (smooth) rememberPlaces();
     frameUpdate(STEP);
     if (!stepped && wasPlaying) {
       /* one-shot inputs belong to the first simulation step only */
@@ -502,7 +504,7 @@ function loop(now) {
     }
     stepped = true;
   }
-  drawSafely(elapsed);
+  if (smooth) between(clamp(acc / STEP, 0, 1), () => drawSafely(elapsed)); else drawSafely(elapsed);
   if (stepped || !wasPlaying) {
     Keys.clear();
     Mouse.click = false;

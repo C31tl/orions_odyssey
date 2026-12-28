@@ -43,16 +43,16 @@ function drawTitle() {
       go('gallery');
     }
   }, { size: 14, color: '#e0364f' });
-  const gx = W / 2 - 170;
-  UI.button(gx, 146, 82, 23, 'World Map', () => go('map'), { size: 8, disabled: !Save.tutorialDone });
-  UI.button(gx + 86, 146, 82, 23, 'Animals', () => go('checklist'), { size: 8 });
-  UI.button(gx + 172, 146, 82, 23, 'How to Play', () => {
+  const { w: tw, h: th, s: ts, y1, y2 } = titleGrid(), gx = W / 2 - (ts * 3 + tw) / 2;
+  UI.button(gx, y1, tw, th, 'World Map', () => go('map'), { size: 8, disabled: !Save.tutorialDone });
+  UI.button(gx + ts, y1, tw, th, 'Animals', () => go('checklist'), { size: 8 });
+  UI.button(gx + ts * 2, y1, tw, th, 'How to Play', () => {
     howPage = 0;
     go('howto');
   }, { size: 8 });
-  UI.button(gx + 258, 146, 82, 23, 'Settings', () => go('settings'), { size: 8 });
-  UI.button(gx, 174, 82, 23, 'Story', () => startStory(), { size: 8 });
-  UI.button(gx + 86, 174, 82, 23, 'Credits', () => go('credits'), { size: 8 });
+  UI.button(gx + ts * 3, y1, tw, th, 'Settings', () => go('settings'), { size: 8 });
+  UI.button(gx, y2, tw, th, 'Story', () => startStory(), { size: 8 });
+  UI.button(gx + ts, y2, tw, th, 'Credits', () => go('credits'), { size: 8 });
   if (dailyReady() && !(daily().done && daily().beat)) { UI.button(W / 2 - 62, 202, 124, 20, 'Daily Challenge', () => go('daily'), { size: 8, color: '#a0721e' }); drawStar(W / 2 - 47, 212, 4 + Math.sin(t * 4) * .6, t, '#ffe45c'); }
   if (Keys.pressed('back')) go('title');
 }
@@ -71,6 +71,8 @@ function drawTutorialAsk() {
   });
   backButton();
 }
+
+const titleGrid = () => DeviceInfo.mobile ? { w: 82, h: 23, s: 86, y1: 146, y2: 174 } : { w: 74, h: 18, s: 78, y1: 154, y2: 176 };      // room for the view behind, but never too small for a thumb
 
 /* ---------- world map ---------- */
 const MAP_SPOTS = [[62, 172], [146, 100], [236, 178], [320, 100], [412, 176]];
@@ -630,7 +632,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.8.4';
+const GAME_VERSION = '3.9';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

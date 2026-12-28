@@ -175,6 +175,9 @@ function gateChunk(type, n, animal, hard) {             // the obstacles themsel
 
 function gateHint(type, animal) {
   const m = DeviceInfo.mobile, name = ANIMALS[animal].name;
+  if (type === 'burrow') return 'No way over this one. Hold ' + (m ? 'the ability button' : '[Z]') + ' as the rabbit to dig underneath.';
+  if (type === 'sky') return 'A steady wind blows here. The songbird gets ' + SKY_FLAPS + ' flaps, and every golden ring gives them back.';
+  if (type === 'sand') return 'Only the camel can walk on quicksand.';
   if (animal === 'giraffe') return m ? 'Too high to jump! Hold attack to stretch your neck, let go when the ledge glows.' : 'Too high to jump! Hold [Z] to stretch your neck, let go when the ledge glows.';
   if (type === 'switch') return 'A crystal holds this gate shut. Find a clear line and ' + (m ? 'throw' : 'throw with [Z]') + '.';
   if (type === 'tunnel') return animal === 'snake' ? 'A very narrow gap. The snake can slither through.' : m ? 'A very narrow gap. Become the penguin and tap its button to slide.' : 'A very narrow gap. Become the penguin and press [Z] to slide.';
@@ -192,10 +195,17 @@ const SAVANNA_GATES = [                              // the giraffe is needed al
   [[2, 0], [1, 2], [2]], [[0, 2], [2, 1], [1]], [[1, 2], [2, 0], [2]], [[2, 1], [0, 2], [0]], [[2, 0], [2, 1], [2]], [[0, 2], [1, 2], [1]], [[2, 1], [2, 0], []]
 ];
 
-const gatePlan = (b, l) => (b === 1 ? SAVANNA_GATES : GATE_PLAN)[l];
+/* the meadows have five kinds: 0 the lynx's cliff, 1 a crystal, 2 the rabbit's ledges, 3 a burrow, 4 open sky.  Never more than one or two crystals in a level, and no two alike */
+const GRASS_GATES = [
+  [[0, 3], [4, 3], [4]], [[1, 4], [3, 4], [2]], [[4, 1], [3, 4], [0]], [[0, 4], [3, 4], [1]], [[4, 3], [2, 3], [4]], [[3, 1], [4, 3], [0]], [[0, 4], [3, 4], []]
+];
+const DESERT_GATES = [
+  [[0, 2], [1, 0], [2]], [[1, 0], [2, 0], [0]], [[0, 1], [2, 0], [2]], [[3, 0], [0, 2], [1]], [[2, 0], [0, 2], [0]], [[2, 0], [0, 2], [1]], [[0, 2], [2, 0], []]
+];
+const gatePlan = (b, l) => [GRASS_GATES, SAVANNA_GATES, GATE_PLAN, GATE_PLAN, DESERT_GATES][b][l];
 
 function shapeNumber(b, l, s, k) {                   // count the earlier gates of this kind, so no two in a kingdom share a number
-  const kind = (L, S, K) => (K ? gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, -1) : gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, S)).join(), type = kind(l, s, k);
+  const kind = (L, S, K) => (K ? gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, -1 - S) : gateFor(BIOMES[b], gatePlan(b, L)[S][K], L, S)).join(), type = kind(l, s, k);
   let n = b * 100 + b;
   for (let L = 0; L < 7; L++) for (let S = 0; S < 3; S++) for (let K = 0; K < gatePlan(b, L)[S].length; K++) {
     if (L === l && S === s && K === k) return n;
@@ -340,9 +350,7 @@ function drawBackground__scenery(previous, b, camX, camY, t) {
 
 function drawDesertCycle__scenery(previous) { if (!G.biome || !G.biome.cave) previous(); }
 
-/* ---------- true darkness: only what is near Orion can be seen ---------- */
-
-/* ---------- true darkness: only what is near Orion can be seen ---------- */
+/* ---------- true darkness: the circle is how far Orion, or the animal he is, can see.  Things in flight carry no light ---------- */
 
 function drawDarkness__caveDark(previous, alpha) {
   if (alpha < .6) return previous(alpha);       // dusk is only dim
@@ -362,16 +370,15 @@ function drawDarkness__caveDark(previous, alpha) {
     d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, TAU); d.fill();
   };
   const p = G.player;
-  hole(p.x + p.w / 2, p.y + p.h / 2, (lampNow || (kind === 'story' ? 96 : kind === 'hard' ? 68 : 80)) + Math.sin(G.time * 5) * 2);
+  hole(p.x + p.w / 2, p.y + p.h / 2, (lampNow || (kind === 'story' ? 84 : kind === 'hard' ? 60 : 70)) + Math.sin(G.time * 5) * 2);
   for (const k of G.checkpoints) if (k.lit) hole(k.x, k.y - 14, 30);
   const boss = G.boss;                              // a boss glows with its own shadow-light, so it can be read
   if (boss && !boss.gone) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * 1.8 + (SD && SD.boss === boss && (SD.card || SD.free) ? 40 : 0));
-  for (const s of G.shots) if (!s.friendly) hole(s.x + s.w / 2, s.y + s.h / 2, 22);
   if (lampNow) for (const s of SIG.parts) if (s.m === SIG.m) for (const o of s.o) if (!o.gone) hole(o.x, o.y, 20);      // a glow worm shows itself, and nothing else
   for (const q of suns) {                              // daylight is daylight, even seen from inside
     const a = q.a * T - G.cam.x + OX, z = q.b * T - G.cam.x + OX, g = d.createLinearGradient(a - 26, 0, z + 26, 0), e = 40 / (z - a + 52); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(e, '#000'); g.addColorStop(1 - e, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(a - 26, 0, z - a + 52, h);
   }
-  if (boss) { const gap = clamp(G.time - (boss.litAt || G.time), 0, .1); boss.litAt = G.time; boss.lit = approach(boss.lit || 0, boss.gone || p.x < arenaStart() - 30 ? 0 : 1, gap * 1.3); }      // a fight in a cave is fought in the light: the room brightens as you step in
+  if (boss) { const gap = clamp(G.time - (boss.litAt || G.time), 0, .1); boss.litAt = G.time; boss.lit = approach(boss.lit || 0, boss.gone || !(SD && SD.seen) && p.x < arenaStart() - 30 ? 0 : 1, gap * 1.3); }      // a fight in a cave is fought in the light: the room brightens as you step in
   ctx.globalAlpha = (1 - open) * (1 - (boss ? boss.lit : 0) * .74); ctx.drawImage(darkCanvas, -OX, -OY); ctx.globalAlpha = 1;
 }
 

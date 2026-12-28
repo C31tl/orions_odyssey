@@ -83,7 +83,7 @@ const TRAIL_PROPS = {
 
 function filmCollar(a, flip, T) {                          // the red collar and the little bell
   const s = a.s; ctx.save(); ctx.translate(a.x, a.y); ctx.scale(flip ? -s : s, s * a.sy); const cell = (c, r, color, w, h) => { ctx.fillStyle = color; ctx.fillRect(c - 8, r - 16, w || 1, h || 1); };
-  cell(9, 8, '#e0364f', 2); cell(11, 8.4, '#e0364f', 2); cell(12.5, 9, '#e0364f', 2); cell(9, 8.8, '#a81f38', 2, .4); disc(ctx, 5.2, -5.4, 1.15, 1.15, '#ffd84a'); ctx.restore();
+wornCollar(cell); ctx.restore();
 }
 
 /* ---------- the scenes ---------- */

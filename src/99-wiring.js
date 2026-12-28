@@ -345,3 +345,31 @@ dressScenery = layered(dressScenery,
   dressScenery__vistas);
 drawLand = layered(drawLand,
   drawLand__vistas);
+drawNet = layered(drawNet,
+  drawNet__pixels);
+drawFence = layered(drawFence,
+  drawFence__pixels);
+drawCage = layered(drawCage,
+  drawCage__pixels);
+drawStump = layered(drawStump,
+  drawStump__pixels);
+drawNetHeap = layered(drawNetHeap,
+  drawNetHeap__pixels);
+drawHarpoons = layered(drawHarpoons,
+  drawHarpoons__pixels);
+drawDiggings = layered(drawDiggings,
+  drawDiggings__pixels);
+drawCrate = layered(drawCrate,
+  drawCrate__pixels);
+drawSnare = layered(drawSnare,
+  drawSnare__pixels);
+drawProp = layered(drawProp,
+  drawProp__pixels);
+bigHero = layered(bigHero,
+  bigHero__emblem);
+finePerson = layered(finePerson,
+  finePerson__emblem);
+Shrine.prototype.update = layered(Shrine.prototype.update,
+  Shrine_update__relay);
+Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
+  Player_tryPossess__relay);

@@ -141,15 +141,7 @@ const STRIKE_ART = {
       for (let i = 0; i < 4; i++) { const s = hash2(i + 5, f.seed | 0), x = side * (14 + easeOut(q) * (50 + s * 48)), y = floor - 3 - Math.sin(clamp(q * 1.25, 0, 1) * Math.PI) * (9 + s * 17); leaf(x, y, 1.6 + s, q * 9 + i * 2, i % 2 ? look.top : '#c98f3e'); }
     }
   },
-  hyena(f, q) {                                   // jagged laughter rippling outward
-    for (let n = 0; n < 3; n++) {
-      const r = 14 + easeOut(clamp(q * 1.3 - n * .15, 0, 1)) * 74;
-      ctx.strokeStyle = n % 2 ? '#d6ff5c' : '#b36bff'; ctx.lineWidth = 2.2 - n * .4; ctx.beginPath();
-      for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, z = r + (i % 2 ? 5 : -3); ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * z, Math.sin(a) * z * .66); }
-      ctx.stroke();
-    }
-    scatter(f, 6, (i, a, b) => { const t = i / 6 * TAU + a, r = 24 + q * 56; text(i % 2 ? 'HA' : 'HEH', Math.cos(t) * r, Math.sin(t) * r * .6 + Math.sin(q * 20 + i) * 3, 8 + b * 4, i % 2 ? '#eaff9a' : '#d9b3ff', 'center'); });
-  },
+  hyena(f, q) { hyenaLaughArt(f, q); },
   /* flyers on the ground */
   bird(f, q) { scatter(f, 8, (i, a, b) => featherShape((a - .5) * 46 * easeOut(q), -8 - b * 22 * easeOut(q) + q * q * 26, 5, a * 6 + q * 5, i % 2 ? '#4da6ff' : '#bfe3ff')); },
   hawk(f, q) { scatter(f, 8, (i, a, b) => featherShape((a - .5) * 56 * easeOut(q), -8 - b * 24 * easeOut(q) + q * q * 30, 7, a * 6 + q * 4, i % 2 ? '#c4561f' : '#ffd08a')); },

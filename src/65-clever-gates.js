@@ -85,9 +85,9 @@ twigs: (g, x, r) => { g.pit(x, 21); g.plat(x + 3, 3, 2, '%'); g.plat(x + 8, 8, 2
 /* which of them each animal's gates choose from: the clever ones first, then the best of the old */
 const pickOf = (o, ...names) => names.map(n => o[n]);
 const CLEVER_FOR = {
-  squirrel: [CLEVER.squirrel.bankA, CLEVER.thrown.wind, CLEVER.squirrel.well, CLEVER.thrown.drum, CLEVER.squirrel.bankD, CLEVER.thrown.rotten, CLEVER.squirrel.bankB, CLEVER.thrown.beat, CLEVER.squirrel.under, CLEVER.thrown.lid, CLEVER.squirrel.bankC],
+  squirrel: [CLEVER.thrown.drum, CLEVER.squirrel.bankA, CLEVER.squirrel.well, CLEVER.thrown.wind, CLEVER.thrown.lid, CLEVER.squirrel.bankD, CLEVER.thrown.rotten, CLEVER.squirrel.bankB, CLEVER.thrown.beat, CLEVER.squirrel.under, CLEVER.thrown.lid, CLEVER.squirrel.bankC],
   scorpion: [CLEVER.thrown.beat, CLEVER.thrown.lid, CLEVER.thrown.wind, CLEVER.thrown.rotten, CLEVER.thrown.drum],
-  camel: [CLEVER.camel.sands, CLEVER.thrown.drum, CLEVER.thrown.beat, CLEVER.camel.sands, CLEVER.thrown.wind, CLEVER.thrown.rotten],
+  camel: [CLEVER.camel.sands, CLEVER.thrown.lid],
   lynx: pickOf(CLEVER.leap, 'lift', 'rotten', 'beat'), rabbit: pickOf(CLEVER.leap, 'rotten', 'lift', 'beat'), giraffe: pickOf(CLEVER.giraffe, 'teeth', 'tier', 'stump'),
   cheetah: pickOf(CLEVER.cheetah, 'raft', 'rotten', 'drum', 'twigs'), elephant: pickOf(CLEVER.stomp, 'silo', 'cellar'), gorilla: pickOf(CLEVER.stomp, 'silo', 'cellar'), polarbear: pickOf(CLEVER.polarbear, 'thorns', 'steps', 'pair'),
   monkey: pickOf(CLEVER.monkey, 'perch', 'masts', 'rotten', 'lift'), hawk: pickOf(CLEVER.hawk, 'windows', 'raft', 'chimney'), penguin: pickOf(CLEVER.low, 'rotten', 'cellar', 'against'), snake: [CLEVER.snake.teeth, CLEVER.low.cellar, CLEVER.snake.fork, CLEVER.low.rotten]
@@ -102,7 +102,16 @@ CLEVER.monkey.perch.tip = 'Climb up, then throw a banana from the top.'; CLEVER.
 
 /* the first gate is the plain one, to learn on; after that the clever ones and the old ones take turns */
 const gateLists = {};
+/* a cliff nine high: only the lynx */
+const LYNX_WALLS = [
+  (g, x, r) => { const n = r.i(2, 5); mound(g, x, n, 9); return n; },
+  (g, x, r) => { const a = r.i(3, 4), n = r.i(3, 6); g.hill(x, a, 3); mound(g, x + a, n, 12); return a + n; },
+  (g, x, r) => { const n = r.i(8, 11); g.run(x, 1, n, '^'); g.plat(x - 1, 9, n + 2); g.coins(x, 11, n - 1); return n; },
+  (g, x, r) => { const t = r.i(3, 4), a = r.i(2, 3); g.hill(x, a, 9); g.run(x + a, 1, t, '^'); g.hill(x + a + t, a, 8); g.coins(x + a, 11, t); return a * 2 + t; },
+  (g, x, r) => { const n = r.i(9, 13); g.hill(x, n, 9); g.run(x + (n >> 1) - 1, 10, 2, '^'); g.hill(x + n, 3, 5); g.coins(x + (n >> 1) - 1, 12, 2); return n + 3; }
+];
 function coresFor(type, animal) {
-  const id = type + animal; if (gateLists[id]) return gateLists[id]; const own = CLEVER_FOR[animal] || [], old = GATE_CORES[type], out = []; if (type === 'swim' || !own.length) return (gateLists[id] = old);
+  const id = type + animal; if (gateLists[id]) return gateLists[id]; if (type === 'switch' && CLEVER_FOR[animal]) return (gateLists[id] = CLEVER_FOR[animal]);      // every crystal asks something of its own
+  const own = CLEVER_FOR[animal] || [], old = type === 'wall' && animal === 'lynx' ? LYNX_WALLS : GATE_CORES[type], out = []; if (type === 'swim' || !own.length) return (gateLists[id] = old);
   out.push(old[0]); for (let i = 0; i < Math.max(own.length, old.length - 1); i++) { if (own[i]) out.push(own[i]); if (old[i + 1]) out.push(old[i + 1]); } return (gateLists[id] = out);
 }

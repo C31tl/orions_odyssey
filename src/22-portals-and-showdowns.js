@@ -125,7 +125,7 @@ function drawPlay__gateway(previous) {
   if (c && G.boss) {                               // swing the view over to the boss and back, for this frame only
     const home = [G.cam.x, G.cam.y, camZoom], q = clamp(Math.min(c.t / .6, (c.dur - c.t) / .4), 0, 1), k = q * q * (3 - 2 * q), close = (G.boss.king ? 1.75 : 2) + clamp(c.t / c.dur, 0, 1) * .14;
     camZoom = lerp(home[2], close, k); const vw = VW / camZoom, vh = VH / camZoom; G.cam.x = lerp(home[0], clamp(G.boss.x + G.boss.w / 2 - vw / 2, 0, Math.max(0, G.level.w * T - vw)), k); G.cam.y = lerp(home[1], G.boss.y + G.boss.h * .55 - vh * .5, k);
-    try { previous(); } finally { [G.cam.x, G.cam.y, camZoom] = home; }
+    hushed = true; try { previous(); } finally { hushed = false; [G.cam.x, G.cam.y, camZoom] = home; }
   } else previous();
   const w = G.warp || (G.finishTimer > 0 && G.finishTimer < .55 ? { phase: 'done' } : null);
   if (!w || !G.player) return;
@@ -182,7 +182,7 @@ function updatePlay__showdown(previous, dt) {
   if (S.down !== null) S.down += dt;
   if (boss.umbra || boss.gone || G.cine) return;
 
-  if (!S.seen && boss.hp > 0 && boss.state !== 'dazed' && p.onGround && p.x > arenaStart() - 40) {
+  if (!S.seen && boss.hp > 0 && boss.state !== 'dazed' && p.onGround && p.x > arenaStart() - 40 && mid(p) >= ((G.level.lines || {}).door || 0)) {      // never before the scene that introduces it
     S.seen = true;
     S.card = G.level.justMet ? null : { t: 0, dur: metBosses.has(bossKey()) ? 1.7 : 2.7 };      // the film has just introduced it: straight to the fight
     boss.state = 'idle'; boss.timer = Math.max(boss.timer, 1); boss.vx = 0;
@@ -319,7 +319,7 @@ function drawEffects__showdown(previous) {
   previous();
   const boss = G.boss;
   if (!boss || !SD || SD.boss !== boss || boss.gone) return;
-  if (!boss.umbra && boss.state !== 'dazed' && !SD.free) drawTelegraphs(boss);
+  if (!boss.umbra && boss.state !== 'dazed' && !SD.free && SD.seen && !SD.card) drawTelegraphs(boss);
   const cx = boss.x + boss.w / 2, mid = boss.y + boss.h / 2;
   if (SD.ring < .7) {
     ctx.strokeStyle = 'rgba(255,92,116,' + (1 - SD.ring / .7) + ')'; ctx.lineWidth = 4;
@@ -359,7 +359,7 @@ function drawBossBar(boss) {
   ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x, by + 13, w * fill, 2);
   ctx.fillStyle = 'rgba(14,6,28,.9)';
   for (let i = 1; i < boss.maxHp; i++) ctx.fillRect(x + w * i / boss.maxHp - .5, by + 13, 1, 8);
-  const say = !S.card && !G.cine && bossSays(boss); if (!say) return;
+  const say = S.seen && !S.card && !G.cine && bossSays(boss); if (!say) return;
   const a = wide(say[0], 9), c = wide(say[1], 8), tw = a + c + 22, tx = Math.round(W / 2 - tw / 2), hit = say[0] === 'TIRED' || say[0] === 'DIZZY';
   ctx.fillStyle = hit ? 'rgba(20,70,34,.92)' : 'rgba(70,18,24,.92)'; ctx.fillRect(tx, by + 30, tw, 15); ctx.fillStyle = say[2]; ctx.fillRect(tx, by + 44, tw, 1.5);
   text(say[0], tx + 7, by + 32, 9, say[2]); text(say[1], tx + 14 + a, by + 33, 8, '#fff');

@@ -603,7 +603,7 @@ function firmColumn(tx) {
 function sceneLine(key, x) {
   const L = G.level, had = L.lines || (L.lines = {}); if (had[key] !== undefined) return had[key];
   const at = Math.floor(x / T), good = tx => { const y = [0, 1, 2].map(d => firmColumn(tx + d)); return y.every(v => v) && Math.max(...y) - Math.min(...y) < 2; };
-  let best = at; for (let d = 0; d < 24; d++) { if (good(at + d)) { best = at + d; break; } if (at - d > 4 && good(at - d)) { best = at - d; break; } }
+  let best = at; for (let d = 0; d < 24; d++) { if ((key !== 'door' || d < 2) && good(at + d)) { best = at + d; break; } if (at - d > 4 && good(at - d)) { best = at - d; break; } }
   return (had[key] = best * T + T);
 }
 function filmAtLine(key, x, play) {

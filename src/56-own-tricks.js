@@ -230,11 +230,7 @@ function thirdSwipe(p, swipe) {
 
 /* ---------- hyena: catching ---------- */
 function laughOut(p, roar) { roar(); p.laughing = true; }
-function laughTick(e, dt) {
-  const l = e.laugh; l.t += dt; if (Math.random() < dt * 7) floatText(e.x + e.w / 2 + rand(-8, 8), e.y - 10, 'Ha!', '#ffe08a');
-  if (l.t < .32) return; e.laugh = null; if (l.n >= 5) return;
-  for (const o of G.enemies) if (o.hittable() && Math.hypot(o.x - e.x, o.y - e.y) < 96) { o.takeHit('song', Math.sign(o.x - e.x) || 1); if (o.state === 'dazed') { o.laugh = { t: 0, n: l.n + 1 }; Sound.cry('hyena', .35, 1.2); } }
-}
+function laughTick(e, dt) { const l = e.laugh; l.t += dt; if (l.t < .3) return; e.laugh = null; laughSpreads(e, l.n); }
 
 /* ---------- hedgehog: leaves them something to remember it by ---------- */
 function looseQuills(p) { const cx = p.x + p.w / 2, cy = p.y + 4; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.08 + i / 7 * .98); G.shots.push(new Shot('quill', cx, cy, Math.cos(a) * 250, Math.sin(a) * 230, true)); } Sound.play('shoot'); burst(cx, cy, '#f1d9b5', 8, 90); }
@@ -250,7 +246,7 @@ function Player_update__own(previous, dt) {
   if (p.ball) ballMeetsBoss(p);
   previous.call(p, dt);
   const row2 = skimming(p); if (row2 && p.vy >= 0 && p.y + p.h > row2 - 2 && p.y + p.h < row2 + 11) { p.y = row2 - p.h - .02; p.vy = 0; p.onGround = true; p.sink = 0; p.sandHeld = 0; p.quicksandSinking = false; p.flaps = 0; p.dashReady = p.dashTime <= 0 || p.dashReady; if (Math.random() < dt * 40) burst(p.x + p.w / 2 - p.dir * 6, row2, tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor(row2 / T)) === 'q' ? '#f0d490' : '#eafcff', 2, 90); }
-  if (spun && p.dashTime <= 0 && p.form === 'hedgehog') looseQuills(p); if (listen) for (const e of listen) if (e.state === 'dazed') e.laugh = { t: 0, n: 0 };
+  if (spun && p.dashTime <= 0 && p.form === 'hedgehog') looseQuills(p); if (listen) for (const e of listen) if (e.state === 'dazed') { e.laugh = { t: 0, n: 0 }; e.giggle = 2.2; }
   if (struck) for (const e of struck) if (e.state === 'dazed' && !e.flung) {
     if (p.form === 'gorilla') { toss(e, p.dir, 300, 150); Sound.play('slam'); shake(6); burst(e.x + 7, e.y + 7, '#fff0c0', 14, 160); }      // a punched foe is a thing to throw at the next one
     else if (p.sliding) { p.attackTime = Math.max(p.attackTime, .9); p.vx = p.dir * Math.max(Math.abs(p.vx), 235); toss(e, p.dir, 120, 210, true); Sound.play('stomp'); burst(e.x + 7, e.y + 10, '#e8fbff', 12, 120); }      // every pin keeps the penguin rolling
@@ -267,6 +263,7 @@ function updatePlay__own(previous, dt) {
   previous(dt); if (G.screen !== 'play' || G.paused || G.cine) return;
   if (gusts.level !== G.level) { gusts = []; packs = []; snowballs = []; decoy = null; gusts.level = G.level; }
   for (const e of G.enemies) { if (e.bubble > 0) bubbleTick(e, dt); if (e.laugh) laughTick(e, dt); if (e.pride > 0) e.pride -= dt; }
+  hopTick(dt);
   for (const g of gusts) gustTick(g, dt); for (const w of packs) packTick(w, dt); for (const b of snowballs) snowTick(b, dt);
   const keep = gusts.level; gusts = gusts.filter(g => g.t < .5); gusts.level = keep; packs = packs.filter(w => w.t < .57); snowballs = snowballs.filter(b => !b.done);
   if (decoy) { const q = decoy; q.t += dt; for (const s of G.shots) if (!s.friendly && !s.dead && overlap(s, q)) { s.dead = true; q.hit = true; } if (!boxHitsSolid(q.x, q.y + 1, q.w, q.h)) { q.vy = Math.min(q.vy + GRAV * dt, 400); moveBody(q, dt, false); } if (q.hit || q.t > 3.4 || q.y > (SURFACE + 4) * T) popDecoy(!!q.hit); }
@@ -276,7 +273,7 @@ function drawEffects__own(previous) {
   previous(); for (const e of G.enemies) if (e.bubble > 0 && !e.dead) { const r = 16 + Math.sin(e.t * 5), x = e.x + e.w / 2, y = e.y + e.h / 2; disc(ctx, x, y, r, r, 'rgba(160,220,255,.26)'); ctx.strokeStyle = e.bubble < .8 && Math.floor(e.t * 12) % 2 ? '#ffffff' : '#cdefff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); disc(ctx, x - 6, y - 7, 3, 2, 'rgba(255,255,255,.85)'); }
   for (const e of G.enemies) if (e.sleepy && e.state === 'dazed' && !e.dead) { const k = G.time * .7 % 1; ctx.save(); ctx.globalAlpha *= 1 - k; text('z', e.x + e.w / 2 + 6 + k * 6, e.y - 14 - k * 12, 7 + k * 3, '#d9b8ff', 'center'); ctx.restore(); } else if (e.state !== 'dazed') e.sleepy = false;
   for (const e of G.enemies) if (e.pride > 0 && !e.dead) { softGlow(e.x + e.w / 2, e.y + e.h / 2, 24, '#ffcf4d', Math.min(.8, e.pride)); }
-  for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w);
+  for (const b of snowballs) drawSnowball(b); for (const g of gusts) drawGust(g); for (const w of packs) drawPackmate(w); drawHops(); if (G.player && !G.cine) drawFlapsLeft(G.player);
 }
 function Player_draw__own(previous) {
   if (this !== G.player || G.dying || this.oops) return previous.call(this);

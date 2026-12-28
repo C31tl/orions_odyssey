@@ -12,6 +12,7 @@ function drawArenaShot() {
   pixelText = pixelText ? [] : null; if (pixelText) pixelate();                // signs and prompts in the level are not part of the picture
   const c = introCard(); if (!c) { drawHUD__finale(() => {}); return; }
   const boss = G.boss, k = clamp(Math.min(c.t * 3.4, (c.dur - c.t) * 4), 0, 1), e = k * k * (3 - 2 * k), top = 26 * e, low = 46 * e, slide = 1 - easeOut(clamp((c.t - .3) * 2.4, 0, 1));
+  if (TW.kind === 'dark') { boss.lit = Math.max(boss.lit || 0, clamp(c.t / .7, 0, 1)); drawDarkness(.82); }      // the room lights up around it, and stays lit
   ctx.fillStyle = '#05020c'; ctx.fillRect(-OX, -OY, VW, OY + top); ctx.fillRect(-OX, H - low, VW, low + OY + 2);
   ctx.save(); ctx.globalAlpha = clamp((c.t - .3) * 3, 0, 1) * e; const y = H - low;
   text(boss.king ? 'THE KING AWAITS' : 'GUARDIAN OF ' + G.biome.levels[G.levelIndex].toUpperCase(), 24 - slide * 60, y + 6, 7, '#bfa8ea'); text(boss.name.toUpperCase(), 24 - slide * 60, y + 16, 17, '#ffcf4d');

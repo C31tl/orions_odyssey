@@ -246,7 +246,7 @@ const MECH = [
     g.coins(10, 3, 3); g.coins(20, 3, 3); g.put(33, 1, 'e');
   },
   update(s, dt, p) {
-    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; taskHit('worm' + o.tx); SIG.fuel = 150; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
+    for (const o of sigObjs('9')) if (!o.gone && touch(p, o.x - 8, o.y - 8, 16, 16)) { o.gone = true; taskHit('worm' + o.tx); SIG.fuel = 132; Sound.play('heart'); burst(o.x, o.y, '#d8ff8a', 14, 70); }
   },
   front(s, t) { for (const o of sigObjs('9')) if (!o.gone) { const y = o.y + Math.sin(t * 3 + o.x) * 2; drawGlowWorm(o.x, y, t + o.x); } } }
 ],
@@ -883,10 +883,10 @@ const SETS = [
     r.x += r.vx * dt; r.y += r.vy * dt;
     // a ledge ahead bounces it up and over, as a heavy round thing would
     const ahead = this.ground(r.x + r.r * .8, r.y - r.r * 2);
-    if (ahead < r.y + r.r - 6 && r.vy > -60) { r.vy = -Math.sqrt(1400 * (r.y + r.r - ahead + 8)); burst(r.x + r.r, ahead, '#d9b98a', 8, 70); Sound.play('break'); shake(3); }
+    if (ahead < r.y + r.r - 6 && r.vy > -60) { r.vy = -Math.sqrt(1400 * (r.y + r.r - ahead + 8)); burst(r.x + r.r, ahead, '#d9b98a', 8, 70); Sound.play('break'); shake(3, r.x); }
     const floor = this.ground(r.x, r.y);
     if (r.y + r.r >= floor && r.vy >= 0) {
-      if (r.vy > 130) { shake(4); burst(r.x, floor, '#d9b98a', 9, 80); r.vy = -r.vy * .28; } else r.vy = 0;
+      if (r.vy > 130) { shake(3, r.x); burst(r.x, floor, '#d9b98a', 9, 80); r.vy = -r.vy * .28; } else r.vy = 0;
       r.y = floor - r.r;
     }
     r.a += r.vx * dt / r.r;
@@ -1105,10 +1105,11 @@ function rideRound(b, l) { const key = RIDES[b][l]; return RIDES.slice(0, b).som
 /* tall-wall gates are kept to one stage a level; the other stages use a different kind of gate */
 const isCliff = type => type === 'wall' || type === 'climb';
 
+const LEG_GATES = { burrow: [0, 1, 4, 2, 6, 5, 7], sky: [0, 4, 5, 1, 6, 2, 7], sand: [0, 1, 2] };      // gates that are one leg of a relay
 function gateFor(biome, plan, l, s) {
   const [type] = biome.gates[plan];
   if (!isCliff(type) || s === l % 3) return biome.gates[plan];
-  return biome.gates.find(g => !isCliff(g[0])) || biome.gates[plan];
+  const b = BIOMES.indexOf(biome), first = s < 0 && gateFor(biome, gatePlan(b, l)[-1 - s][0], l, -1 - s)[1], all = biome.gates.filter(g => !isCliff(g[0]) && g[0] !== 'switch'), flat = all.length > 1 ? all.filter(g => g[1] !== first) : all; return flat.length ? flat[(l * 2 + plan + (s < 0 ? 1 : s)) % flat.length] : biome.gates.find(g => !isCliff(g[0])) || biome.gates[plan];      // crystals only where they were asked for
 }
 
 /* the hero can be drawn huge (spirit berry) or upside down (flipped gravity) */
@@ -1149,7 +1150,8 @@ function buildStage(b, l, s) {
   const hard = isHard() ? 2 : Save.settings.easy ? 0 : 1;
   const gates = gatePlan(b, l)[s];
   const gate = i => {
-    const [type, animal] = i ? gateFor(biome, gates[i], l, -1) : gateFor(biome, gates[i], l, s);
+    const [type, animal] = i ? gateFor(biome, gates[i], l, -1 - s) : gateFor(biome, gates[i], l, s);
+    if (LEG_GATES[type]) { const v = LEG_GATES[type]; addRelay(st, [[animal, type, v[shapeNumber(b, l, s, i) % 101 % v.length]]], hard, gateHint(type, animal)); return; }
     const c = gateChunk(type, shapeNumber(b, l, s, i), animal, hard);
     const from = st.w;
     appendChunk(st, c.rows, c.tip || gateHint(type, animal), c.ceiling, c.depth);
@@ -1237,12 +1239,12 @@ function startLevel__mechanics(previous, b, l) {
 }
 
 /* the glow level's light: it drains inside worm tunnels, settles back to normal outside them, and never jumps */
-const lampBase = () => Save.settings.easy ? 140 : isHard() ? 96 : 122;
+const lampBase = () => Save.settings.easy ? 122 : isHard() ? 84 : 107;
 
 function lampTick(dt) {
   if (SIG.fuel === undefined) SIG.fuel = SIG.lamp = lampBase();
   const inside = SIG.parts.some(s => s.m === SIG.m && sigNear(s));
-  SIG.fuel = inside ? Math.max(bonded('glow') ? 100 : 46, SIG.fuel - dt * 6) : approach(SIG.fuel, lampBase(), dt * 14);
+  SIG.fuel = inside ? Math.max(bonded('glow') ? 88 : 42, SIG.fuel - dt * 6) : approach(SIG.fuel, lampBase(), dt * 14);
   SIG.lamp = approach(SIG.lamp, SIG.fuel, dt * 110);
 }
 

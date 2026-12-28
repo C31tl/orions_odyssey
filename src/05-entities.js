@@ -128,7 +128,8 @@ function floatText(x, y, str, color) {
   G.floats.push({ x, y, str, color: color || '#fff', life: 1.1 });
 }
 
-function shake(amount) {
+function shake(amount, x) {                          // x: where it happened; a thump off the screen is heard, not felt
+  if (x !== undefined && G.cam && (x < G.cam.x - 12 || x > G.cam.x + VW / ZOOM + 12)) return;
   if (Save.settings.shake) G.shake = Math.max(G.shake, amount);
 }
 

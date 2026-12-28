@@ -13,7 +13,7 @@ const ANIMALS = {
   rabbit:    { name: 'Rabbit',     biome: 0, ai: 'hopper',  speed: 125, jump: 468, attack: 'kick',  ability: 'High hops. Hold Z for a short burrow under thin walls', z: 'Tap: back kick. Hold: burrow', lore: 'Messengers of the meadow. They know every burrow from here to the sea.' },
   bird:      { name: 'Songbird',   biome: 0, ai: 'flyer',   speed: 118, jump: 310, attack: 'dive',  flaps: 2, ability: '3 jumps: one hop, two flaps. Z in air: dive', z: 'Song (dazes foes)', lore: 'Their morning song is said to keep nightmares away.' },
   squirrel:  { name: 'Squirrel',   biome: 0, ai: 'shooter', speed: 128, jump: 345, attack: 'shot',  shot: 'acorn', ability: 'Its acorns bounce off walls and floors. Hold jump to float on its tail', z: 'Bouncing acorn', lore: 'Has hidden nine thousand acorns and remembers the location of four.' },
-  lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 470, attack: 'melee', ability: 'Very high jump. Stand still to vanish from sight, then ambush', z: 'Claw swipe, or ambush', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
+  lynx:      { name: 'Lynx',       biome: 0, ai: 'walker',  speed: 138, jump: 525, attack: 'melee', ability: 'The highest jump of all. Stand still to vanish from sight, then ambush', z: 'Claw swipe, or ambush', lore: 'A silent guardian who can clear a cottage roof in one leap.' },
   cheetah:   { name: 'Cheetah',    biome: 1, ai: 'charger', speed: 165, jump: 345, attack: 'dash',  ability: 'Its dash hits top speed: keep running to bowl foes over and cross water and quicksand', z: 'Blazing dash', lore: 'Races the sunset every evening. Current record: a tie.' },
   lion:      { name: 'Lion',       biome: 1, ai: 'walker',  speed: 140, jump: 370, attack: 'roar',  ability: 'Roar dazes everything nearby. Roar again and they charge the next foe for you', z: 'Roar', lore: 'Brave, proud, and extremely particular about his mane.' },
   elephant:  { name: 'Elephant',   biome: 1, ai: 'walker',  speed: 100, jump: 330, attack: 'melee', breaker: true, ability: 'Every landing is a ground pound: opens crates, cracks stone, flattens a tired boss', z: 'Trunk smash', lore: 'Keeper of the savanna\u2019s history. Forgets nothing, forgives most.' },
@@ -35,7 +35,7 @@ const ANIMALS = {
   fox:       { name: 'Fox',        biome: 0, night: true, ai: 'charger', speed: 170, jump: 350, attack: 'lunge', ability: 'Leaves a decoy behind: foes attack it, and it bursts in their faces', z: 'Trick pounce', lore: 'Night shift only. Claims the hens were like that when it arrived.' },
   hedgehog:  { name: 'Hedgehog',   biome: 0, night: true, ai: 'walker',  speed: 120, jump: 345, attack: 'dash',  small: true, ability: 'Rolls, then throws off a ring of quills. Fits narrow gaps', z: 'Quill roll', lore: 'Five thousand spines and not one of them sorry.' },
   bat:       { name: 'Bat',        biome: 2, night: true, ai: 'flyer',   speed: 135, jump: 305, attack: 'dive',  flaps: 4, glide: true, small: true, ability: 'Flap 4 times and glide. Z in air: sonic beam straight down (slow to recharge)', z: 'Echo (dazes foes)', lore: 'Navigates by shouting and listening. Surprisingly effective.' },
-  hyena:     { name: 'Hyena',      biome: 1, night: true, ai: 'walker',  speed: 150, jump: 380, attack: 'roar',  ability: 'Its laugh is catching: it spreads from foe to foe', z: 'Catching laugh', lore: 'Nobody has ever heard the joke. It must be very good.' }
+  hyena:     { name: 'Hyena',      biome: 1, night: true, ai: 'walker',  speed: 150, jump: 380, attack: 'roar',  ability: 'Its laugh is catching: it hops from foe to foe, up to six in a row', z: 'Catching laugh', lore: 'Nobody has ever heard the joke. It must be very good.' }
 };
 
 /* who guards a level: its story belongs to that animal, whoever else moves in */
@@ -47,7 +47,7 @@ const BIOMES = [
     sky: ['#6ec6ff', '#d9f3ff'], far: '#9fdc9a', mid: '#5fb865', near: '#3f9448',
     ground: '#8a5a33', groundDark: '#6b4224', top: '#58c04a', topDark: '#3c8f31',
     animals: ['rabbit', 'bird', 'squirrel', 'lynx'], particle: 'petal', map: [78, 188], color: '#58c04a',
-    gates: [['wall', 'lynx'], ['switch', 'squirrel'], ['wall', 'rabbit']],
+    gates: [['wall', 'lynx'], ['switch', 'squirrel'], ['wall', 'rabbit'], ['burrow', 'rabbit'], ['sky', 'bird']],
     levels: ['Meadow Awakening', 'Buttercup Run', 'Acorn Hollow', 'Whisker Ridge', 'Bramble Path', 'Windmill Heights', 'The Burrow Throne'] },
   { key: 'savanna', name: 'Savanna', music: 'savanna', king: 'lion', kingName: 'King Aurelion',
     sky: ['#ff9e5e', '#ffe3a3'], far: '#e5a85b', mid: '#c77f35', near: '#8f541d',
@@ -71,7 +71,7 @@ const BIOMES = [
     sky: ['#f06c4f', '#ffd29a'], far: '#e9a35f', mid: '#d88445', near: '#a95c2a',
     ground: '#d9a35b', groundDark: '#b07c3a', top: '#f4d28c', topDark: '#d3a858',
     animals: ['camel', 'scorpion', 'snake', 'armadillo'], guards: ['camel', 'scorpion', 'snake', 'camel', 'scorpion', 'armadillo'], particle: 'sand', map: [408, 180], color: '#e76f51',
-    gates: [['tunnel', 'snake'], ['switch', 'scorpion'], ['switch', 'camel']],
+    gates: [['tunnel', 'snake'], ['switch', 'scorpion'], ['sand', 'camel'], ['switch', 'camel']],
     levels: ['Shimmering Dunes', 'Mirage Road', 'Serpent Tunnels', 'Quicksand Basin', 'Stinger Ruins', 'The Long Thirst', 'Tomb of the Sting'] }
 ];
 
@@ -196,7 +196,7 @@ const GATES = {
     '##################################',
     '##################################',
     '##################################'] },
-  switch: { ceiling: true, hint: 'Hit the switch from afar with a projectile (Z).', rows: [
+  switch: { ceiling: true, hint: 'Hit the crystal from afar with a throw (Z).', rows: [
     '                        ##        ',
     '                        ##        ',
     '                        ##        ',

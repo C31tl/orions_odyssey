@@ -48,11 +48,11 @@ function heading(str, x, y, size) {
 
 /* ---------- the title scene: first light over the lands ---------- */
 const DAWN = {                                            // the same evening sky as the icon, over whichever land comes next
-  grass: { id: 91, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#6a5cb0', .07] },
-  savanna: { id: 92, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#b0608a', .1] },
-  forest: { id: 93, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#4a6aa0', .1] },
-  ice: { id: 94, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#7a6ac0', .08] },
-  desert: { id: 95, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#b0688a', .1] }
+  grass: { id: 91, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#6a5cb0', .07] },
+  savanna: { id: 92, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#b0608a', .1] },
+  forest: { id: 93, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#4a6aa0', .1] },
+  ice: { id: 94, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#7a6ac0', .08] },
+  desert: { id: 95, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#b0688a', .1] }
 };
 
 const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];

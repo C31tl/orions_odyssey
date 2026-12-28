@@ -40,7 +40,7 @@ const GRAV = 900;
 
 const canvas = document.getElementById('game');
 
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');                       // props are lent another page to draw on, see 76
 
 let SCALE = 2;
 
@@ -640,7 +640,8 @@ function wrapText(str, x, y, maxW, size, color, lineH, align) {
   return yy + lineH;
 }
 
-function panel(x, y, w, h, fill, border) { framedPanel(x, y, w, h, fill, border); }
+let hushed = false;                                        // while the camera is on a boss, no sign or prompt in the level is drawn: not its words, and not its empty board
+function panel(x, y, w, h, fill, border) { if (!hushed) framedPanel(x, y, w, h, fill, border); }
 
 /* ---------- immediate-mode UI with mouse + keyboard support ---------- */
 const UI = {

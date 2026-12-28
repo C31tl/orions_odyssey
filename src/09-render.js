@@ -114,8 +114,7 @@ function drawJuniper(x, y, scale, flip, t, mode, moving) {
   drawAnimal('lynx', x, y, scale, flip, t, mode, moving);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -scale : scale, scale);
   const cell = (c, r, color, w, h) => { ctx.fillStyle = color; ctx.fillRect(c - 8, r - 16, w || 1, h || 1); };
-  cell(9, 8, '#e0364f', 2); cell(11, 8.4, '#e0364f', 2); cell(12.5, 9, '#e0364f', 2); cell(9, 8.8, '#a81f38', 2, .4);
-  disc(ctx, 13.2 - 8, 10.6 - 16, 1.15, 1.15, '#ffd84a'); cell(12.9, 10.7, '#7a5200', .6, .6); cell(12.6, 9.8, '#fff6b0', .5, .5);
+  wornCollar(cell);
   ctx.restore();
 }
 
@@ -157,7 +156,7 @@ function drawTiles(t) {
               ctx.fillStyle = b.top;
               ctx.fillRect(x + 3 + sw, y - 3, 2, 3);
               ctx.fillRect(x + 10 + sw, y - 5, 2, 5);
-              if (r > 0.8) {
+              if (r > 0.8 && blooms(L, tx)) {
                 ctx.fillStyle = '#2f7a28';
                 ctx.fillRect(x + 7, y - 7, 1.5, 7);
                 const petal = r > 0.93 ? '#ff7d9c' : r > 0.86 ? '#ffe45c' : '#f6f2ff';      // petals round a heart, not a block
@@ -220,6 +219,16 @@ function drawTiles(t) {
   }
 }
 
+/* a flower needs a place of its own: not underground, not on a mushroom, a den, a lantern or anything else that stands there */
+function blooms(L, tx) {
+  if (!L.noBloom) {
+    const s = L.noBloom = new Set(), out = (x, r) => { for (let k = Math.floor((x - r) / T); k <= Math.floor((x + r) / T); k++) s.add(k); };
+    for (const q of G.shrines || []) out(q.x + 8, 24); for (const q of G.checkpoints || []) out(q.x, 14); if (G.portal) out(G.portal.x + 16, 26); for (const q of SIG.parts || []) for (const o of q.o) out(o.x, 16); for (const c of L.clues || []) out(c.x + 8, 22);
+    for (let x = 0; x < L.w; x++) for (let y = 0; y < ROWS; y++) if (L.grid[y][x] === 'j' || L.grid[y][x] === 'f' || L.grid[y][x] === 'S') out(x * T + 8, 12);
+  }
+  if (L.noBloom.has(tx) || G.biome.cave || TW.kind === 'dark') return false; const p = placeAt(tx * T + 8); return !(p && !PLACES[p.kind].sky);
+}
+
 function drawBuffalo(h, t) {
   ctx.fillStyle = '#3b2417';
   ctx.fillRect(h.x, h.y + 2, 22, 10);
@@ -251,8 +260,7 @@ function drawPlay() {
   ctx.save();
   let ox = -viewX, oy = -viewY;
   if (G.shake > 0 && !G.paused) {
-    ox += rand(-G.shake, G.shake) * 0.4;
-    oy += rand(-G.shake, G.shake) * 0.4;
+    const q = Math.min(G.shake, 12) * .36; ox += Math.round(Math.sin(G.time * 71) * q); oy += Math.round(Math.sin(G.time * 83 + 1) * q);
   }
   ctx.translate(ox, oy);
   drawTiles(t);
@@ -293,7 +301,7 @@ function drawPlay() {
 
   /* possess prompt */
   const p = G.player;
-  for (const e of G.enemies) {
+  if (!hushed) for (const e of G.enemies) {
     if (e.state === 'dazed' && Math.hypot(e.x + 7 - p.x - p.w / 2, e.y + 7 - p.y - p.h / 2) < 46) {
       panel(e.x - 1, e.y - 32, 17, 15, '#2b1b4a');
       if (DeviceInfo.mobile) drawStar(e.x + 7.5, e.y - 25, 5, 0, '#fff59a');
@@ -361,7 +369,7 @@ const Z_EFFECT = {
   gorilla: 'punches foes into each other', hawk: 'bursts forward, claws out', penguin: 'bowl foes over to keep sliding',
   seal: 'floats foes up, bounce on them', polarbear: 'grows as it rolls, scoops up foes', albatross: 'hurls foes away, lifts you in the air', armadillo: 'press again to uncurl', camel: 'three shots at once',
   scorpion: 'goes through a whole line of foes', snake: 'strikes through a row of foes', fox: 'leaps, and leaves a decoy',
-  hedgehog: 'rolls, then flings quills', bat: 'dazes foes ahead, rings switches', hyena: 'spreads from foe to foe'
+  hedgehog: 'rolls, then flings quills', bat: 'dazes foes ahead, breaks crystals', hyena: 'hops from foe to foe'
 };
 
 /* what an animal can do besides its Z, shown under it. Animals with nothing extra get no second line. */
@@ -970,7 +978,7 @@ function paintBackground(b, camX, camY, t, pad) {
       ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 270, a, a + .1 + (i % 3) * .07); ctx.closePath(); ctx.fill();
     }
   }
-  if (!veiled) {
+  if (!veiled && !(light && light.dusk)) {
     const halo = ctx.createRadialGradient(ox, oy, o.r * .8, ox, oy, o.r * 2.6); halo.addColorStop(0, 'rgba(' + o.glow + ',.75)'); halo.addColorStop(.35, 'rgba(' + o.glow + ',.24)'); halo.addColorStop(1, 'rgba(' + o.glow + ',0)'); ctx.fillStyle = halo; ctx.fillRect(ox - o.r * 3, oy - o.r * 3, o.r * 6, o.r * 6);
     if (o.eye) disc(ctx, ox, oy, o.r, o.r, o.color); else { const face = ctx.createRadialGradient(ox - o.r * .25, oy - o.r * .3, 0, ox, oy, o.r); const low = sunny && !day && !(light && light.moon) && key !== 'grass'; face.addColorStop(0, low ? '#ffeaa0' : '#ffffff'); face.addColorStop(.55, o.color); face.addColorStop(1, mixHex(o.color, (day || sunny) && !(light && light.moon) ? (low ? '#ff9a3c' : '#ffd98a') : '#b8d0ee', low ? .7 : .55)); disc(ctx, ox, oy, o.r, o.r, face); }
   }
@@ -978,7 +986,7 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.fillStyle = 'rgba(242,120,75,.55)';
     for (let i = 0; i < 6; i++) { const y = oy + 4 + i * 7; ctx.fillRect(ox - o.r, y, o.r * 2, 1 + i * .6); }
   }
-  if ((key === 'forest' || key === 'ice' || light && light.moon) && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
+  if ((key === 'forest' || key === 'ice' || light && light.moon) && !(light && light.dusk) && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
   if (o.eye) {
     const blink = Math.max(.08, Math.min(1, Math.abs(Math.sin(t * .35)) * 4));
     disc(ctx, ox, oy, 7, o.r * .8 * blink, '#2a0440');
@@ -1012,17 +1020,20 @@ function paintBackground(b, camX, camY, t, pad) {
   }
 
   const lite = Pace.cap <= 2;                              // a slow machine does without the last few veils of air
-  if (Scenery.cirrus && !lite) { ctx.globalAlpha = .9 * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14); ctx.globalAlpha = 1; }
+  if (Scenery.cirrus && !lite) { ctx.globalAlpha = (light && light.dusk ? .16 : nightly ? .36 : .9) * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14); ctx.globalAlpha = 1; }
   if (Scenery.clouds) {
-    const thick = veiled ? 11 : light && light.dusk ? 4 : 7;
+    const thick = veiled ? 11 : light && light.dusk ? 3 : 7;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
       const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
       const x = ((i * 211 + slide + t * (2 + near * 7) - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
-      ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .62) * (light && light.dusk ? .62 : 1);
+      ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .72) * (light && light.dusk ? .5 : nightly ? .7 : 1);
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
     }
     ctx.globalAlpha = 1;
+  }
+  if (light && light.dusk) {                                // on the title page the moon hangs in front of the clouds, clear and bright
+    softGlow(ox, oy, o.r * 6, '#cfd8ff', .55); disc(ctx, ox, oy, o.r, o.r, '#d5dcf6'); disc(ctx, ox - o.r * .07, oy - o.r * .07, o.r * .93, o.r * .93, '#fbfbff'); for (const [a, c, q] of [[-.3, -.25, .22], [.34, .12, .17], [-.08, .44, .13], [.24, -.46, .1]]) disc(ctx, ox + a * o.r, oy + c * o.r, q * o.r, q * o.r * .9, '#d9dff4');
   }
   if (light && light.balloons && dk < .5) drawBalloons(camX, t, light);
 
