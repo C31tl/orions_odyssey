@@ -59,3 +59,8 @@ function updatePlay__free(previous, dt) {
   previous(dt); const p = G.player; if (G.screen !== 'play' || !p || p.under || p.oops || p.hidden || G.cine || G.dying) { return; }
   p.walled = boxHitsSolid(p.x, p.y, p.w, p.h) ? (p.walled || 0) + 1 : 0; if (p.walled > 5 && outOfWalls(p, 40)) { p.walled = 0; p.vx = 0; }
 }
+/* a king freed for the first time opens the road: from then on you stand at the gate of the next land */
+function completeLevel__here(previous, ...args) {
+  const b = G.biomeIndex, first = G.levelIndex === 6 && !levelDone(b, 6), plain = !G.daily && !G.trial && !G.umbraFight && !G.tutorial, r = previous(...args);
+  if (plain && first && b < 4 && levelDone(b, 6)) standAt(b + 1, 0); return r;
+}

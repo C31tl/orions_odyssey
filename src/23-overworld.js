@@ -246,6 +246,7 @@ function drawGateFront(b, at, t) {
 function mapArrive(b) {
   const best = openCount(b) - 1;
   let s = mapAt[b];
+  if (s === undefined && Save.here && Save.here[0] === b) s = Save.here[1];
   if (s === undefined) { s = 0; for (let l = 0; l <= best; l++) { s = l; if (!levelDone(b, l)) break; } }
   map.s = clamp(s, 0, Math.max(0, best)); map.v = 0;
   if (map.sideWant && miniUnlocked(b) && mapAt.side === b) { map.s = SPUR_FROM; map.side = 1; }
@@ -254,8 +255,9 @@ function mapArrive(b) {
   if (map.reveal && map.reveal.b === b) { levelSel = map.reveal.seg; map.reveal.t = 0; }
   map.deco = mapDecor(b);
   map.cam = clamp(roadPoint(map.s)[0] - BASE_W / 2, 0, WORLD_W - BASE_W);
-  G.fade = .8;
+  G.fade = .8; standAt(b, clamp(Math.round(map.s), 0, 6));
 }
+function forgetSpots() { for (const k in mapAt) delete mapAt[k]; galleryBiome_seen = -1; }      // another save file, another traveller
 
 /* to another kingdom: Orion walks into the gateway, the old map slides away, and he steps out of the next one */
 let mapSnap = null;
@@ -294,7 +296,7 @@ function slideStep(tr) {
   mapSnap.width = canvas.width; mapSnap.height = canvas.height;
   mapSnap.getContext('2d').drawImage(canvas, 0, 0);
   const best = openCount(tr.to) - 1;
-  mapAt[tr.to] = tr.dir > 0 ? 0 : best;
+  mapAt[tr.to] = tr.dir > 0 ? 0 : best; standAt(tr.to, clamp(mapAt[tr.to], 0, 6));
   galleryBiome = galleryBiome_seen = tr.to;
   mapArrive(tr.to);
   map.s = tr.dir > 0 ? GATE_IN : best === 6 && tr.to < 4 ? GATE_OUT : best;
@@ -392,7 +394,7 @@ function mapStep(b, dt) {
   if (map.enter && (map.enter.t += dt) > .85) {
     const { l, mini } = map.enter;
     map.enter = null;
-    if (mini) startMini(b); else startLevel(b, l);
+    if (mini) startMini(b); else { standAt(b, l); startLevel(b, l); }
     return true;
   }
   return false;

@@ -67,7 +67,7 @@ function chooseSaveSlot(i, createFresh) {
   else Save = wholeSave(saveSlots[i]) || freshSave();
   writeSaveSlots();
   _writeSaveSingle();
-  galleryBiome = 0;
+  galleryBiome = 0; forgetSpots();
   go('title');
 }
 
@@ -83,7 +83,7 @@ function deleteSaveSlot(i) {
 /* a file arriving from outside, or back from the bin, never lands on top of a journey */
 function placeSave(d, words) {
   const at = saveSlots.findIndex(blankSave); if (at < 0) { Sound.play('deny'); showToast('All three slots are full. Delete one first.', '#ff9a9a'); return false; }
-  saveSlots[at] = d; activeSaveSlot = at; Save = wholeSave(d); writeSaveSlots(); _writeSaveSingle(); galleryBiome = 0; Sound.play('click'); showToast(words + (at + 1)); return true;
+  saveSlots[at] = d; activeSaveSlot = at; Save = wholeSave(d); writeSaveSlots(); _writeSaveSingle(); galleryBiome = 0; forgetSpots(); Sound.play('click'); showToast(words + (at + 1)); return true;
 }
 
 function exportSaveSlot(i) {

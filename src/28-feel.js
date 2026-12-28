@@ -61,7 +61,7 @@ function leapSpeed(jump, arc) {
 const GALLOP = { cheetah: .4, wolf: .22 };
 
 /* ---------- where a jump leaves the ground, and where it lands ---------- */
-const QUAKE = 70;
+const QUAKE = 42;                                          // how far to each side an elephant's landing is felt
 /* the stretch of ground under your feet: it ends at a ledge or a wall. Nothing at all while in the air */
 function landUnder(p, reach = QUAKE) {
   if (!p.onGround) return null;

@@ -528,6 +528,16 @@ function levelUnlocked(b, l) {
   return biomeUnlocked(b) && (l === 0 || levelDone(b, l - 1));
 }
 
+/* where the player last was: the kingdom and the level on its map. Old saves do not say, so there it is the furthest land reached */
+function standAt(b, l) {
+  const h = Save.here; if (!Save.tutorialDone) return; mapAt[b] = l; if (h && h[0] === b && h[1] === l) return;
+  Save.here = [b, l]; mapAt[b] = l; writeSave();
+}
+function placeNow() {
+  const h = Save.here; if (Array.isArray(h) && h[0] >= 0 && h[0] < 5 && biomeUnlocked(h[0])) return h[0];
+  return [4, 3, 2, 1, 0].find(i => biomeUnlocked(i));
+}
+
 function allKingsFreed() {
   return [0, 1, 2, 3, 4].every(b => levelDone(b, 6));
 }

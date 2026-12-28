@@ -39,7 +39,7 @@ function drawTitle() {
   UI.button(bx, 108, 160, 28, started ? 'Continue' : 'Start', () => {
     if (!Save.tutorialDone) go('tutorialAsk');
     else {
-      galleryBiome = titleBiomeIndex;                 // straight to the furthest land reached
+      galleryBiome = placeNow();                      // back to where you were
       go('gallery');
     }
   }, { size: 14, color: '#e0364f' });
@@ -66,7 +66,7 @@ function drawTutorialAsk() {
   UI.button(140, 176, 200, 28, 'Skip to the Grasslands', () => {
     Save.tutorialDone = true;
     writeSave();
-    galleryBiome = 0;
+    galleryBiome = 0; forgetSpots();
     jumpTo('gallery', ['title']);
   });
   backButton();
@@ -144,7 +144,7 @@ function drawMap() {
     }
   }
 
-  const here = [4, 3, 2, 1, 0].find(i => biomeUnlocked(i));
+  const here = placeNow();
   BIOMES.forEach((bi, i) => {
     const [x, y] = MAP_SPOTS[i], open = biomeUnlocked(i), freed = levelDone(i, 6), done = levelsDoneIn(i);
     const over = open && Math.abs(Mouse.x - x) < 50 && Math.abs(Mouse.y - y + 8) < 30;
@@ -157,7 +157,7 @@ function drawMap() {
     mapScenery(i, x, iy, t);
     drawAnimal(bi.king, x, iy + 9, 1.9, false, t + i, open ? (freed ? 'free' : 'evil') : 'shadow', open && (over || i === here));
     if (freed) drawCrown(x + 7, iy - 21, 1.3, t);
-    if (i === here && !freed) {                           // you are here
+    if (i === here) {                           // you are here
       drawSprite(orionSprites.idle, x - 19, iy + 14, 1.1, false);
       poly(ctx, [[x - 23, iy - 17 + Math.sin(t * 5) * 2], [x - 15, iy - 17 + Math.sin(t * 5) * 2], [x - 19, iy - 11 + Math.sin(t * 5) * 2]], '#fff59a');
     }
@@ -514,7 +514,7 @@ function drawComplete() {
   });
   if (king && b < 4) text('New biome unlocked: ' + BIOMES[b + 1].name, W / 2, 204, 8, '#9dff8a', 'center');
   if (king && allKingsFreed()) text('All Kings are free. Umbra awaits on the World Map!', W / 2, 204, 8, '#e58bff', 'center');
-  let label = 'Next Level', fn = () => startLevel(b, l + 1);
+  let label = 'Next Level', fn = () => { standAt(b, l + 1); startLevel(b, l + 1); };
   if (king && allKingsFreed()) {
     label = 'Face Umbra';
     fn = () => startUmbra();
@@ -632,7 +632,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.9.1';
+const GAME_VERSION = '3.9.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

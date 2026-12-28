@@ -20,9 +20,9 @@ function playTimeText(sec) {
 }
 
 /* ---------- the congratulations page, shown after the ending ---------- */
-let statsFromChecklist = false;                    // same page, looked at part-way through
-function showStats() { statsFromChecklist = false; jumpTo('stats', ['title']); }
-function viewStats() { statsFromChecklist = true; jumpTo('stats', ['title', 'gallery']); }
+let statsPage = 0, statsFromChecklist = false;                    // same page, looked at part-way through
+function showStats() { statsPage = 0; statsFromChecklist = false; jumpTo('stats', ['title']); }
+function viewStats() { statsPage = 0; statsFromChecklist = true; jumpTo('stats', ['title', 'gallery']); }
 function closeStats() { jumpTo('checklist', ['title', 'gallery']); }
 
 function drawStats() {
@@ -39,7 +39,10 @@ function drawStats() {
   const kinds = ANIMAL_ORDER.filter(k => Save.possessed[k]), freed = Save.freed.reduce((a, b) => a + b, 0);
   const relics = [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0);
   const all = kinds.length === ANIMAL_ORDER.length;
-  text(all ? 'You befriended every animal in the world.' : statsFromChecklist ? 'Every animal you free is counted here.' : 'Your odyssey is complete. Thank you for bringing them home.', W / 2, 34, 8, '#e8e0ff', 'center');
+  text(statsPage ? 'The numbers nobody asked for.' : all ? 'You befriended every animal in the world.' : statsFromChecklist ? 'Every animal you free is counted here.' : 'Your odyssey is complete. Thank you for bringing them home.', W / 2, 34, 8, '#e8e0ff', 'center');
+
+  const turnPage = () => UI.button(W - 128, 238, 116, 24, statsPage ? '\u2190 The Journey' : 'Fun Numbers \u2192', () => { statsPage = 1 - statsPage; G.screenTime = .01; Sound.play('click'); }, { size: 8, color: '#5d3d97' });
+  if (statsPage) { drawFunStats(t, up); text('Counted from version 3.9.2 on.', 12, H - 14, 6, '#a9a0c8'); statsButtons(); turnPage(); return; }
 
   [['Animals saved', String(Math.round(freed * up(.3, 1.4))), '#9dff8a'],
    ['Different kinds', Math.round(kinds.length * up(.5, 1.2)) + ' / ' + ANIMAL_ORDER.length, '#8fd6f5'],
@@ -77,6 +80,9 @@ function drawStats() {
   ctx.restore();
   const counted = Object.values(Save.tally || {}).reduce((a, b) => a + b, 0);
   if (counted < freed) text('Counts and play time start from version 3.0.', 10, H - 12, 6, '#a9a0c8');
+  statsButtons(); turnPage();
+}
+function statsButtons() {
   if (!statsFromChecklist) UI.button(W / 2 - 60, 238, 120, 24, 'Continue', () => jumpTo('credits', ['title']), { size: 10, color: '#397e55' });
   else {
     UI.button(W / 2 - 60, 238, 120, 24, '\u2190 Back', closeStats, { size: 10, color: '#3d3660' });

@@ -18,6 +18,28 @@ function drawTrophy(id, x, y, px, won, gleam) {
   if (won && gleam > 0 && gleam < 1) { t.light = t.light || newCanvas(w, h); const g = t.light.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.drawImage(t.won, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(255,255,255,.62)'; const at = Math.floor(-8 + gleam * (w + h * .35 + 16)), band = Math.round(w / 9); g.beginPath(); for (let r = 0; r < h; r++) { const s = at - Math.floor(r * .35); g.rect(s, r, band, 1); g.rect(s + band + 2, r, 1, 1); } g.fill(); ctx.drawImage(t.light, X, Y, w * px, h * px); }
   ctx.restore();
 }
+/* ---------- how a trophy that has been won is lit: a lamp from above, gold dust turning in it, and glints on the metal ---------- */
+let lampArt = null;
+function trophyLight(cx, top, base, t) {
+  if (!lampArt) {                                         // a cone with no edge to it: brightest along its middle, gone at its sides
+    const w = 160, h = 130, c = lampArt = newCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y / h, half = 15 + k * 52, u = Math.abs(x - w / 2) / half, a = Math.exp(-u * u * 2.3) * (.95 - k * .5) * Math.min(1, y / 10) * Math.min(1, (h - y) / 16), i = (y * w + x) * 4; d[i] = 255; d[i + 1] = 226; d[i + 2] = 160; d[i + 3] = Math.round(a * 255); }
+    g.putImageData(im, 0, 0);
+  }
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .8 + Math.sin(t * 1.1) * .08; ctx.drawImage(lampArt, cx - 80, top, 160, base - top + 8); ctx.restore();
+  softGlow(cx, base - 52, 72, '#ffdf9c', .5 + Math.sin(t * 1.1) * .05); ctx.save(); ctx.translate(cx, base); ctx.scale(1, .16); softGlow(0, 0, 56, '#ffe9b4', .7); ctx.restore();
+  for (let i = 0; i < 22; i++) { const life = 5 + hash2(i, 81) * 4, k = (t / life + hash2(i, 82)) % 1, y = base - 6 - k * (base - top - 14), x = cx + Math.sin(t * .5 + i * 2.1) * (10 + 34 * (1 - k)) * (.4 + hash2(i, 83) * .7), z = hash2(i, 84) > .7 ? 1.5 : 1; ctx.save(); ctx.globalAlpha *= Math.sin(k * Math.PI) * (.35 + .55 * Math.abs(Math.sin(t * 2 + i))); ctx.fillStyle = i % 4 ? '#ffe3a0' : '#ffffff'; ctx.fillRect(x, y, z, z); ctx.restore(); }
+}
+/* the brightest spots of the trophy itself catch the light, one after another */
+function shinySpots(t) {
+  if (t.spots) return t.spots; const d = t.won.getContext('2d').getImageData(0, 0, t.w, t.h).data, all = [];
+  for (let y = 1; y < t.h * .8; y++) for (let x = 1; x < t.w - 1; x++) { const i = (y * t.w + x) * 4; if (d[i + 3] > 200) all.push([d[i] + d[i + 1] + d[i + 2] * .6 + hash2(x, y) * 8, x, y]); }
+  all.sort((a, b) => b[0] - a[0]); const out = []; for (const [, x, y] of all) { if (out.every(q => Math.hypot(q[0] - x, q[1] - y) > t.w * .24)) out.push([x, y]); if (out.length > 3) break; } return (t.spots = out);
+}
+function trophyGlints(id, x, y, px, now) {
+  const t = trophyCut(id, px > 1); if (!t) return; const X = Math.round(x - t.w * px / 2), Y = Math.round(y - t.h * px + px), spots = shinySpots(t), n = spots.length; if (!n) return;
+  spots.forEach(([a, b], i) => { const k = (now * .62 + i / n) % 1 * n; if (k > 1) return; const s = Math.sin(k * Math.PI), gx = X + (a + .5) * px, gy = Y + (b + .5) * px, r = (px > 1 ? 7 : 4) * s; softGlow(gx, gy, r * 1.5, '#fff6d8', .75 * s); ctx.save(); ctx.fillStyle = '#ffffff'; ctx.globalAlpha *= s; ctx.fillRect(gx - r, gy - .4, r * 2, .8); ctx.fillRect(gx - .4, gy - r, .8, r * 2); ctx.restore(); });
+}
 /* ---------- the cabinet itself ---------- */
 function drawShelf(x, y, w, lit) {                        // y: the top of the board
   const g = ctx.createLinearGradient(0, y - 42, 0, y); g.addColorStop(0, '#2b1712'); g.addColorStop(1, '#4e2c1c'); ctx.fillStyle = g; ctx.fillRect(x, y - 42, w, 42);
@@ -36,9 +58,9 @@ function drawDeeds() {
     drawTrophy(d.id, cx, y + 43, 1, done, ((G.time + i * .37) % 7) * 1.3); if (!done && d.count) { const [a, b] = d.count(), k = clamp(a / b, 0, 1); if (k > 0) { ctx.fillStyle = '#1c0f16'; ctx.fillRect(cx - 13, y + 45, 26, 2.4); ctx.fillStyle = '#8fd6f5'; ctx.fillRect(cx - 12.5, y + 45.4, 25 * k, 1.6); } }
   });
   const d = DEEDS[deedSel], x = 310, w = 160, cx = x + w / 2, done = deedDone(d.id); panel(x, 28, w, 206); ctx.save(); ctx.beginPath(); ctx.rect(x + 4, 32, w - 8, 198); ctx.clip();
-  if (done) { ctx.translate(cx, 94); for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate(i * TAU / 12 + G.time * .16); poly(ctx, [[-4, 0], [4, 0], [17, -130], [-17, -130]], 'rgba(255,214,120,.09)'); ctx.restore(); } ctx.translate(-cx, -94); softGlow(cx, 96, 74, '#ffd98a', .42); } ctx.restore();
+  if (done) trophyLight(cx, 32, 154, G.time); ctx.restore();
   disc(ctx, cx, 154, 42, 5, 'rgba(8,4,20,.6)'); drawTrophy(d.id, cx, 155, 2, done, (G.time % 3.4) / 1.5);
-  if (done) for (let i = 0; i < 5; i++) { const k = (G.time * .5 + i / 5) % 1; fourPoint(cx + (hash2(i, 3) - .5) * 100, 50 + hash2(i, 4) * 82, Math.sin(k * Math.PI) * 4.4, '#fffbe0'); }
+  if (done) trophyGlints(d.id, cx, 155, 2, G.time);
   text(d.name, cx, 162, 12, '#ffcf4d', 'center'); let y = wrapText(d.how, cx, 179, w - 18, 7.5, '#fff', 10, 'center') + 3;
   if (done) text('Won!', cx, y, 8, '#9dff8a', 'center'); else if (d.count) { const [a, b] = d.count(); text(a + ' / ' + b, cx, y, 8, '#8fd6f5', 'center'); }
   drawCoin(cx - 14, 221, G.time); text((done ? '+' : '') + d.coins, cx - 4, 216, 8, done ? '#9dff8a' : '#ffe9a8'); backButton();
@@ -47,6 +69,6 @@ function drawDeeds() {
 function drawDeedNews() {
   const q = deedNews[0]; if (!q || !q.t || !deedShown()) return; const id = q.d.id, name = q.many ? q.many + (q.many > 1 ? ' trophies' : ' trophy') + ' already won' : q.d.name, wideW = Math.max(wide(name, 9), id ? wide('Trophy won!', 7) : 0), w = Math.max(wideW + (id ? 62 : 52), 118), k = easeOut(clamp(Math.min(q.t * 3, (4 - q.t) * 3), 0, 1)), mid = DeviceInfo.mobile && G.screen === 'play', x = mid ? W / 2 - w / 2 : W + OX - k * (w + 6), y = mid ? H + 4 - k * 42 : G.screen === 'complete' ? 100 : H - 42;
   panel(x, y, w, 36, 'rgba(24,18,46,.95)', '#ffd23f');
-  if (id && TROPHY_ORDER.includes(id)) { const up = easeOut(clamp((q.t - .25) * 2.4, 0, 1)); softGlow(x + 25, y + 8, 34, '#ffd98a', .55 * up); drawTrophy(id, x + 25, y + 33 + Math.round((1 - up) * 14), 1, true, clamp((q.t - .9) / 1.1, 0, 1)); text('Trophy won!', x + 50, y + 4, 7, '#8fd6f5'); text(name, x + 50, y + 13, 9, '#ffcf4d'); drawCoin(x + 55, y + 28, G.time); text('+' + (q.coins || q.d.coins), x + 63, y + 24, 8, '#fff'); if (up >= 1 && q.t < 1.8) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, r = 18 + (q.t - .65) * 16; fourPoint(x + 25 + Math.cos(a) * r, y + 8 + Math.sin(a) * r, 4 * clamp(1.8 - q.t, 0, 1), '#fff7c4'); } return; }
+  if (id && TROPHY_ORDER.includes(id)) { const up = easeOut(clamp((q.t - .25) * 2.4, 0, 1)); softGlow(x + 25, y + 8, 34, '#ffd98a', .55 * up); drawTrophy(id, x + 25, y + 33 + Math.round((1 - up) * 14), 1, true, clamp((q.t - .9) / 1.1, 0, 1)); text('Trophy won!', x + 50, y + 4, 7, '#8fd6f5'); text(name, x + 50, y + 13, 9, '#ffcf4d'); drawCoin(x + 55, y + 28, G.time); text('+' + (q.coins || q.d.coins), x + 63, y + 24, 8, '#fff'); if (up >= 1) { trophyGlints(id, x + 25, y + 33, 1, q.t); for (let i = 0; i < 16; i++) { const u = clamp((q.t - .62) / (1.1 + hash2(i, 71) * .7), 0, 1); if (u <= 0 || u >= 1) continue; const a = -Math.PI * hash2(i, 72), d = easeOut(u) * (14 + hash2(i, 73) * 20), z = hash2(i, 74) > .6 ? 1.6 : 1; ctx.save(); ctx.globalAlpha *= 1 - u; ctx.fillStyle = i % 3 ? '#ffe9a6' : '#ffffff'; ctx.fillRect(x + 25 + Math.cos(a) * d, y + 14 + Math.sin(a) * d + u * u * 16, z, z); ctx.restore(); } } return; }
   disc(ctx, x + 19, y + 28, 11, 2.4, 'rgba(0,0,0,.4)'); drawAnimal(q.d.icon, x + 19, y + 29, q.d.icon === 'owl' ? 1 : 1.3, false, G.time, 'free', true); text(name, x + 37, y + 7, 9, '#ffcf4d'); if (q.d.note) text(q.d.note, x + 37, y + 20, 8, '#fff'); else { drawCoin(x + 42, y + 24, G.time); text('+' + (q.coins || q.d.coins), x + 50, y + 20, 8, '#fff'); }
 }

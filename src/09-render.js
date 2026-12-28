@@ -583,7 +583,9 @@ function drawConfirmLeave() {
 const sceneryKept = new Map();                             // the last few skies, so going back to a page or a level is instant
 const Scenery = { key: null, art: null, base: null, layers: [], clouds: null };
 
-const BG_P = 960, BG_TOP = 130, BG_H = BG_TOP + 290, BG_R = 2;
+const BG_P = 960, BG_TOP = 130, BG_H = BG_TOP + 290;
+let warming = false, BG_R = 2;                                              // dots to the unit: the title page is painted finer, see fineTitle
+const fineTitle = () => !DeviceInfo.mobile && !Pace.lite && (G.screen === 'title' || warming) ? navigator.deviceMemory && navigator.deviceMemory < 8 ? 3 : 4 : 2;
 
 const TAU = Math.PI * 2;
 
@@ -891,12 +893,15 @@ const PAINTERS = {
    and the same share of the camera's climb moves it up and down */
 const DEPTH = [.05, .12, .25];
 function prepareScenery(key, light, id) {
-  const want = key + (light ? id : '');
+  const R = fineTitle(), want = key + (light ? id : '') + (R > 2 ? 'x' + R : '');
   if (Scenery.key === want) return;
   if (Scenery.key && Scenery.layers.length) sceneryKept.set(Scenery.key, Object.assign({}, Scenery)); const kept = sceneryKept.get(want); if (kept) { sceneryKept.delete(want); Object.assign(Scenery, kept); return; }
   while (sceneryKept.size > (DeviceInfo.mobile ? 1 : 3)) sceneryKept.delete(sceneryKept.keys().next().value);
   const art = PAINTERS[key] || PAINTERS.grass;
-  if (Scenery.art !== key) { Scenery.art = key; Scenery.base = art.layers.map(([, paint]) => bgLayer(paint)); }
+  BG_R = R; try { paintScenery(key, light, want, art); } finally { BG_R = 2; if (R > 2) { Scenery.art = ''; Scenery.base = []; } }
+}
+function paintScenery(key, light, want, art) {
+  if (Scenery.art !== key + BG_R) { Scenery.art = key + BG_R; Scenery.base = art.layers.map(([, paint]) => bgLayer(paint)); }
   Scenery.key = want;
   const far = light ? light.sky[2] : null;
   Scenery.layers = art.layers.map((_, i) => {
@@ -905,7 +910,7 @@ function prepareScenery(key, light, id) {
     const c = document.createElement('canvas'), base = Scenery.base[i]; c.width = base.width; c.height = base.height;
     const g = c.getContext('2d'); g.drawImage(base, 0, 0); g.globalCompositeOperation = 'source-atop';
     if (light.wash) { g.fillStyle = hexA(light.wash[0], light.wash[1] * [1.2, 1, .7][i]); g.fillRect(0, 0, c.width, c.height); }
-    g.fillStyle = hexA(far, [.34, .15, .04][i]); g.fillRect(0, 0, c.width, c.height);      // farther means paler
+    g.fillStyle = hexA(far, [.34, .15, .04][i] * (light.crisp || 1)); g.fillRect(0, 0, c.width, c.height);      // farther means paler
     return { speed, img: c };
   });
   const day = light && light.day, tone = light ? light.sky : null;
@@ -950,10 +955,10 @@ function paintBackground(b, camX, camY, t, pad) {
   glow.addColorStop(0, 'rgba(' + o.glow + ',.6)'); glow.addColorStop(.3, 'rgba(' + o.glow + ',.18)'); glow.addColorStop(1, 'rgba(' + o.glow + ',0)');
   ctx.fillStyle = glow; ctx.fillRect(0, -pad, W, H + pad);
   if (o.rays) {
-    const beam = ctx.createRadialGradient(ox, oy, o.r, ox, oy, 270); beam.addColorStop(0, 'rgba(255,246,206,.15)'); beam.addColorStop(1, 'rgba(255,246,206,0)'); ctx.fillStyle = beam;
+    const beam = ctx.createRadialGradient(ox, oy, o.r, ox, oy, 270); beam.addColorStop(0, 'rgba(255,246,206,.042)'); beam.addColorStop(1, 'rgba(255,246,206,0)'); ctx.fillStyle = beam;
     for (let i = 0; i < 9; i++) {
       const a = t * .035 + i * TAU / 9;
-      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 270, a, a + .1 + (i % 3) * .07); ctx.closePath(); ctx.fill();
+      const wide = .1 + (i % 3) * .07; for (let e = 0; e < 5; e++) { const in_ = wide * e * .11; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 270, a - wide * .2 + in_, a + wide * 1.2 - in_); ctx.closePath(); ctx.fill(); }      // laid one inside the other, so that a ray has no edge
     }
   }
   if (!veiled && !(light && light.dusk)) {
@@ -997,7 +1002,7 @@ function paintBackground(b, camX, camY, t, pad) {
   }
 
   const lite = Pace.lite;                              // a slow machine does without the last few veils of air
-  if (Scenery.cirrus && !lite) { ctx.globalAlpha = (light && light.dusk ? .16 : nightly ? .36 : .9) * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14); ctx.globalAlpha = 1; }
+  if (Scenery.cirrus && !lite) { ctx.globalAlpha = (light && light.dusk ? .16 : nightly ? .36 : .9) * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14, BG_P, 150); ctx.globalAlpha = 1; }
   if (Scenery.clouds) {
     const thick = veiled ? 11 : light && light.dusk ? 3 : 7;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
@@ -1020,11 +1025,11 @@ function paintBackground(b, camX, camY, t, pad) {
   vista('bank', drawLayer, camX, camY, t, dk);
   if (Scenery.far) { ctx.globalAlpha = 1 - dk * .25; drawLayer({ speed: .025, img: Scenery.far }); ctx.globalAlpha = 1; }
   drawLayer(Scenery.layers[0]);
-  if (air) hazeBand(air, 128, 205, .42 * (1 - dk * .8));
+  const mild = light && light.crisp || 1; if (air) hazeBand(air, 128, 205, .42 * mild * (1 - dk * .8));
   vista('vale', drawLayer, camX, camY, t, dk);
   drawBirds(key, camX, t);
   drawLayer(Scenery.layers[1]);
-  if (air) hazeBand(air, 160, 232, .30 * (1 - dk * .8));
+  if (air) hazeBand(air, 160, 232, .30 * mild * (1 - dk * .8));
   vista('shade', drawLayer, camX, camY, t, dk);
   if (key === 'grass' && !(FILMING && !FILMING.mill)) drawWindmill(((520 - slide - camX * DEPTH[1]) % 760 + 760) % 760 - 80, 178 + sceneLift(camY) * DEPTH[1], t);
   if (key === 'forest') {

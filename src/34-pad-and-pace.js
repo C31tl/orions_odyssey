@@ -61,7 +61,7 @@ function watchPace(now) {
    a canvas of its own at a sensible size and laid down once; behind menus thirty times a second is plenty. */
 const mainCtx = ctx, Paint = { c: null, g: null, id: '', at: -1 };
 function drawBackground__painted(previous, b, camX, camY, t) {
-  const q = Pace.lite ? 2 : Math.min(4, SCALE), calm = G.screen !== 'play' && G.screen !== 'mini' && !G.cine;
+  const q = Pace.lite ? 2 : Math.min(G.screen === 'title' ? 6 : 4, SCALE), calm = G.screen !== 'play' && G.screen !== 'mini' && !G.cine;
   if (ctx !== mainCtx || ctx.globalAlpha !== 1 || q === SCALE && !calm) { ctx.save(); ctx.imageSmoothingEnabled = true; previous(b, camX, camY, t); ctx.restore(); return; }
   const w = Math.round(VW * q), h = Math.round(VH * q); if (!Paint.c || Paint.c.width !== w || Paint.c.height !== h) { Paint.c = newCanvas(w, h); Paint.g = Paint.c.getContext('2d'); Paint.id = ''; }
   const m = ctx.getTransform(), k = q / SCALE, id = [G.screen, b.key, b.light ? b.light.id : 0, camY, m.a, m.b, m.e, m.f, m.d].join(), gone = t - Paint.at;

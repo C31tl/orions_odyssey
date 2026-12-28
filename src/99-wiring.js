@@ -378,3 +378,28 @@ drawTiles = layered(drawTiles,
   drawTiles__herd);
 updatePlay = layered(updatePlay,
   updatePlay__free);
+completeLevel = layered(completeLevel,
+  completeLevel__here);
+Player.prototype.draw = layered(Player.prototype.draw,
+  Player_draw__sag);
+Enemy.prototype.update = layered(Enemy.prototype.update,
+  Enemy_update__roam,
+  Enemy_update__tally);
+Enemy.prototype.draw = layered(Enemy.prototype.draw,
+  Enemy_draw__roam);
+Enemy.prototype.takeHit = layered(Enemy.prototype.takeHit,
+  Enemy_takeHit__tally);
+Boss.prototype.update = layered(Boss.prototype.update,
+  Boss_update__tally);
+Umbra.prototype.update = layered(Umbra.prototype.update,
+  Boss_update__tally);
+Shot.prototype.update = layered(Shot.prototype.update,
+  Shot_update__tally);
+Player.prototype.hurt = layered(Player.prototype.hurt,
+  Player_hurt__tally);
+updatePlay = layered(updatePlay,
+  updatePlay__tally);
+frameUpdate = layered(frameUpdate,
+  frameUpdate__tally);
+updatePlay = layered(updatePlay,
+  updatePlay__bodies);

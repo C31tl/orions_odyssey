@@ -48,11 +48,11 @@ function heading(str, x, y, size) {
 
 /* ---------- the title scene: first light over the lands ---------- */
 const MORNING = {                                         // by day: first light over whichever land comes next
-  grass:   { id: 91, sky: ['#5b9bd6', '#93c5e6', '#d9e6dc', '#ffe6bf'], orb: [.76, 74, 17], day: 1 },
-  savanna: { id: 92, sky: ['#5f93c4', '#a9c3cf', '#f3d3a2', '#ffc681'], orb: [.76, 84, 20], day: 1 },
-  forest:  { id: 93, sky: ['#4d8f9a', '#8dbfae', '#d5e4b4', '#fff0c4'], orb: [.76, 70, 16], day: 1, wash: ['#7fae8c', .18] },
-  ice:     { id: 94, sky: ['#4f86c6', '#8fbbe2', '#cfe2ee', '#fdeedd'], orb: [.76, 78, 15], day: 1 },
-  desert:  { id: 95, sky: ['#4f93c0', '#9cc6cc', '#f4dcae', '#ffcd8c'], orb: [.76, 80, 19], day: 1 }
+  grass:   { id: 91, sky: ['#5b9bd6', '#93c5e6', '#d9e6dc', '#ffe6bf'], orb: [.76, 74, 17], day: 1, crisp: .45 },
+  savanna: { id: 92, sky: ['#5f93c4', '#a9c3cf', '#f3d3a2', '#ffc681'], orb: [.76, 84, 20], day: 1, crisp: .45 },
+  forest:  { id: 93, sky: ['#4d8f9a', '#8dbfae', '#d5e4b4', '#fff0c4'], orb: [.76, 70, 16], day: 1, crisp: .45, wash: ['#7fae8c', .18] },
+  ice:     { id: 94, sky: ['#4f86c6', '#8fbbe2', '#cfe2ee', '#fdeedd'], orb: [.76, 78, 15], day: 1, crisp: .45 },
+  desert:  { id: 95, sky: ['#4f93c0', '#9cc6cc', '#f4dcae', '#ffcd8c'], orb: [.76, 80, 19], day: 1, crisp: .45 }
 };
 
 const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];
@@ -100,6 +100,13 @@ function drawHomeMeadow(t) {
     ctx.fillStyle = '#4c8a3c'; ctx.fillRect(x - .3, y - r, .7, r * 2.6); ctx.fillStyle = col; ctx.fillRect(x + sw - r * 1.5, y - r * 1.5, r * 3, r); ctx.fillRect(x + sw - r * .5, y - r * 2.5, r, r * 3); ctx.fillStyle = drift % 6 === 1 ? '#e8923a' : '#ffcf4d'; ctx.fillRect(x + sw - r * .5, y - r * 1.5, r, r);
   }
 }
+
+/* the title's distance is painted while the studio's name is still up, so that nothing halts on the way in */
+function warmTitle() {
+  if (G.screen !== 'logo') return; let i = 0; while (i < 4 && biomeUnlocked(i + 1)) i++; const b = BIOMES[i], light = MORNING[b.key] || MORNING.grass;
+  warming = true; try { prepareScenery(b.key, light, light.id); } catch (e) { /* it will be painted when it is needed */ } warming = false;
+}
+setTimeout(warmTitle, 1700);
 
 function drawTitleScene(b, t) {
   const light = MORNING[b.key] || MORNING.grass, scene = Object.assign({}, b, { light });

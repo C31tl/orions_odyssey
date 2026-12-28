@@ -67,7 +67,7 @@ const VERGE = {
 const BANK = { grass: ['#6fae58', '#3f7a48'], savanna: ['#d0a052', '#9c6c38'], forest: ['#4a8a64', '#24523e'], ice: ['#eef8ff', '#a8cce6'], desert: ['#e4b678', '#b9824c'] };
 /* a bank of small far clouds sitting on the horizon */
 function paintBank(lit, shade) {
-  const c = newCanvas(BG_P * 1.5, 90 * 1.5), g = c.getContext('2d'); g.scale(1.5, 1.5);
+  const k = Math.max(1.5, BG_R - .5), c = newCanvas(BG_P * k, 90 * k), g = c.getContext('2d'); g.scale(k, k);
   for (let r = 0; r < 2; r++) for (let i = 0; i < 13; i++) { const x = i / 13 * BG_P + hash2(i, 401 + r) * 50, s = .5 + hash2(i, 402 + r) * .8 + r * .25, y = 52 + r * 15; for (const o of [-BG_P, 0, BG_P]) { for (const [dx, dy, q] of [[-20, 2, 9], [-8, -5, 13], [7, -9, 15], [21, -2, 11], [34, 3, 7]]) disc(g, x + o + dx * s, y + dy * s, q * s * 1.2, q * s, hexA(shade, .9)); for (const [dx, dy, q] of [[-21, 0, 8], [-9, -8, 11.4], [6, -12, 13], [20, -5, 9.6], [33, 1, 6]]) disc(g, x + o + dx * s, y + dy * s, q * s * 1.1, q * s * .9, lit); } }
   g.globalCompositeOperation = 'destination-out'; const f = g.createLinearGradient(0, 44, 0, 84); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = f; g.fillRect(0, 44, BG_P, 50); return c;
 }

@@ -52,7 +52,7 @@ function paintCloud(seed, flat, lit, shade) {
 [3, 10, 17, 24, 31].forEach((seed, i) => setTimeout(() => cloudForm(seed, false), 300 + i * 160)); setTimeout(() => brushwork(), 1200);
 /* high, thin ice-clouds, combed out by the wind */
 function paintCirrus(color) {
-  const c = newCanvas(BG_P, 150), g = c.getContext('2d'); g.lineCap = 'round';
+  const k = BG_R > 2 ? BG_R : 1, c = newCanvas(BG_P * k, 150 * k), g = c.getContext('2d'); g.scale(k, k); g.lineCap = 'round';
   for (let i = 0; i < 9; i++) { const x0 = i / 9 * BG_P + hash2(i, 61) * 60, y0 = 24 + hash2(i, 62) * 92, n = 16 + Math.floor(hash2(i, 63) * 16); for (let k = 0; k < n; k++) { const l = 40 + hash2(k, i + 64) * 120, x = x0 + (hash2(i, k + 65) - .5) * 120, y = y0 + (hash2(k, i + 66) - .5) * 22; g.strokeStyle = hexA(color, .05 + hash2(k, i) * .09); g.lineWidth = .8 + hash2(k + 9, i) * 3.4; for (const o of [-BG_P, 0, BG_P]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + l * .5, y - 7 - hash2(i, k) * 7, x + o + l, y - 3 - hash2(i, 67) * 13); g.stroke(); } } }
   return c;
 }
@@ -67,18 +67,18 @@ const FAR_RANGE = {
 };
 
 /* ---------- the finishing coat: brush marks, patches of sun, a lit edge and a shaded one ---------- */
-let brushMarks = null;
+const brushMarks = {};
 function brushwork() {
-  if (brushMarks) return brushMarks; const w = BG_P, h = BG_H, c = newCanvas(w, h), g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  if (brushMarks[BG_R]) return brushMarks[BG_R]; const w = BG_P, h = BG_H, k = BG_R > 2 ? BG_R : 1, c = newCanvas(w * k, h * k), g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 26; i++) { const x = hash2(i, 121) * w, y = hash2(i, 122) * h, r = 50 + hash2(i, 123) * 90, up = i % 5 < 3; for (const o of [-w, 0, w]) { const q = g.createRadialGradient(x + o, y, 0, x + o, y, r); q.addColorStop(0, up ? 'rgba(255,248,214,.30)' : 'rgba(26,18,70,.24)'); q.addColorStop(1, up ? 'rgba(255,248,214,0)' : 'rgba(26,18,70,0)'); g.save(); g.translate(0, y); g.scale(1, .42); g.translate(0, -y); g.fillStyle = q; g.fillRect(x + o - r, y - r, r * 2, r * 2); g.restore(); } }
   for (let i = 0; i < 5200; i++) { const x = hash2(i, 124) * w, y = hash2(i, 125) * h, l = 2.5 + hash2(i, 126) * 9, a = (hash2(i, 127) - .5) * 1.1, up = hash2(i, 128) > .5; disc(g, x, y, l, .7 + hash2(i, 129) * 1.5, up ? 'rgba(255,255,255,.115)' : 'rgba(10,6,40,.105)', a); if (x < 14) disc(g, x + w, y, l, 1.2, 'rgba(255,255,255,.08)', a); }
-  return (brushMarks = c);
+  return (brushMarks[BG_R] = c);
 }
 function finishCoat(c, edge, amount = 1, glow = '#fff6d8') {
-  const w = c.width, h = c.height, g = c.getContext('2d'), t = newCanvas(w, h), q = t.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const w = c.width, h = c.height, k = BG_R / 2, g = c.getContext('2d'), t = newCanvas(w, h), q = t.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   q.drawImage(brushwork(), 0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(c, 0, 0); g.globalCompositeOperation = 'overlay'; g.globalAlpha = amount; g.drawImage(t, 0, 0);
   g.globalCompositeOperation = 'source-over';
-  for (const [dx, dy, col, a] of [[2.4, 3.4, glow, edge], [-3, 2, '#1a1040', edge * .32]]) { q.globalCompositeOperation = 'copy'; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'destination-out'; for (const o of w > 1500 ? [-w, 0, w] : [0]) q.drawImage(c, dx + o, dy); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h); g.globalAlpha = a; g.drawImage(t, 0, 0); }
+  for (const [dx, dy, col, a] of [[2.4, 3.4, glow, edge], [-3, 2, '#1a1040', edge * .32]]) { q.globalCompositeOperation = 'copy'; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'destination-out'; for (const o of w > 1500 ? [-w, 0, w] : [0]) q.drawImage(c, dx * k + o, dy * k); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h); g.globalAlpha = a; g.drawImage(t, 0, 0); }
   g.restore(); return c;
 }
 
