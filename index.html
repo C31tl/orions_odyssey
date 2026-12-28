@@ -7555,7 +7555,7 @@ function drawCrest(cx, cy, s, glow, t) {
 
 function drawLogo() {
   const t = G.screenTime;
-  nightVista(G.time);
+  nightVista(G.time, { deep: true });
   // the hill where Orion's story begins
   ctx.fillStyle = '#0a0520';
   ctx.beginPath(); ctx.moveTo(-OX, H + OY);
@@ -21444,7 +21444,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '233c4bfddb6e';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = 'f3856554fe38';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -22233,16 +22233,17 @@ function drawVerge(b, camX, camY) {
 
 /* ---------- a night sky worth looking up at ---------- */
 let nightArt = null;
-function nightCanvas(w, h) {
-  const id = Math.round(w) + 'x' + Math.round(h); if (nightArt && nightArt.id === id) return nightArt.c; const c = newCanvas(w * 3, h * 3), g = c.getContext('2d'); g.scale(3, 3);
-  const s = g.createLinearGradient(0, 0, 0, h); duskStops(s); g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+const DEEP_NIGHT = [[0, '#03010c'], [.3, '#0b0624'], [.6, '#160c3c'], [.82, '#301a54'], [1, '#4a2568']];      // the studio's own page: the middle of the night
+function nightCanvas(w, h, deep) {
+  const id = Math.round(w) + 'x' + Math.round(h) + (deep ? 'deep' : ''); if (nightArt && nightArt.id === id) return nightArt.c; const c = newCanvas(w * 3, h * 3), g = c.getContext('2d'); g.scale(3, 3);
+  const s = g.createLinearGradient(0, 0, 0, h); duskStops(s, null, 0, deep ? DEEP_NIGHT : DUSK); g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
   g.globalAlpha = 1;
-  g.globalCompositeOperation = 'source-over'; starField(g, w, h, { n: 9000, u: .36, band: x => .66 - x * .52 + Math.sin(x * 5) * .05, wide: .19, low: .9, seed: 500, big: 9, cloud: .1 });
-  for (const [base, amp, col, lit, n, a] of [[.86, .13, '#2c1c58', '#4a3180', 9, 1], [.95, .1, '#180e3a', '#2a1a58', 8, 3]]) for (let i = 0; i < n; i++) { const x = (i + .2 + hash2(i, 440 + a) * .6) / n * w; g.globalAlpha = 1; peak(g, x, h * base + h * .12, w * (.1 + hash2(i, 441 + a) * .05), h * (amp + hash2(i, 442 + a) * .14), lit, col, a === 1 ? '#8d7cc8' : null); }
+  g.globalCompositeOperation = 'source-over'; starField(g, w, h, { n: 9000, u: .36, band: x => .66 - x * .52 + Math.sin(x * 5) * .05, wide: .19, low: .9, seed: 500, big: 9, cloud: deep ? .06 : .1 });
+  for (const [base, amp, col, lit, n, a] of deep ? [[.86, .13, '#1a0f3c', '#2c1a58', 9, 1], [.95, .1, '#0e0728', '#190f3a', 8, 3]] : [[.86, .13, '#2c1c58', '#4a3180', 9, 1], [.95, .1, '#180e3a', '#2a1a58', 8, 3]]) for (let i = 0; i < n; i++) { const x = (i + .2 + hash2(i, 440 + a) * .6) / n * w; g.globalAlpha = 1; peak(g, x, h * base + h * .12, w * (.1 + hash2(i, 441 + a) * .05), h * (amp + hash2(i, 442 + a) * .14), lit, col, a === 1 ? deep ? '#574690' : '#8d7cc8' : null); }
   nightArt = { id, c }; return c;
 }
 function nightVista(t, more = {}) {
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(nightCanvas(VW, VH), -OX, -OY, VW, VH); ctx.restore(); ctx.save(); ctx.translate(-OX, 0); shimmer(ctx, 26, VW, VH, t, 0, -OY); ctx.restore(); ctx.globalAlpha = 1;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(nightCanvas(VW, VH, more.deep), -OX, -OY, VW, VH); ctx.restore(); ctx.save(); ctx.translate(-OX, 0); shimmer(ctx, 26, VW, VH, t, 0, -OY); ctx.restore(); ctx.globalAlpha = 1;
   const u = (t % 9) / .9, k = Math.floor(t / 9); if (u < 1 && t > 3) { const x = -OX + (.25 + hash2(k, 461) * .6) * VW - u * 120, y = -OY + 16 + hash2(k, 462) * 50 + u * 46; ctx.globalAlpha = Math.sin(u * Math.PI); wishTail(x, y, 46, -18, 60, 2.6, t); wishStar(x, y, 4.5, t); ctx.globalAlpha = 1; }
   if (more.moon) { const [x, y, r] = more.moon; softGlow(x, y, r * 4.4, '#b8c8ff', .4); disc(ctx, x, y, r, r, '#c8d2f0'); disc(ctx, x - r * .08, y - r * .1, r * .9, r * .9, '#f6f8ff'); for (const [a, b, s] of [[-.3, -.2, .22], [.34, .1, .16], [-.05, .42, .13], [.2, -.45, .1]]) { disc(ctx, x + a * r, y + b * r, s * r, s * r * .86, '#cdd6f0'); disc(ctx, x + a * r + .5, y + b * r + .6, s * r * .8, s * r * .66, '#dde4f8'); } }
 }

@@ -407,7 +407,7 @@ function drawCrest(cx, cy, s, glow, t) {
 
 function drawLogo() {
   const t = G.screenTime;
-  nightVista(G.time);
+  nightVista(G.time, { deep: true });
   // the hill where Orion's story begins
   ctx.fillStyle = '#0a0520';
   ctx.beginPath(); ctx.moveTo(-OX, H + OY);
