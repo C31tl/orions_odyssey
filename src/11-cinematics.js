@@ -430,10 +430,12 @@ function drawLogo() {
   // the hill where Orion's story begins
   ctx.fillStyle = '#0a0520';
   ctx.beginPath(); ctx.moveTo(-OX, H + OY);
-  for (let x = -OX; x <= W + OX + 8; x += 8) ctx.lineTo(x, 246 - Math.exp(-Math.pow((x - 74) / 80, 2)) * 34 + Math.sin(x * .03) * 4);
+  const brow = x => { const q = Math.exp(-Math.pow(Math.max(0, Math.abs(x - 84) - 36) / 70, 2)); return 246 - q * 33 + Math.sin(x * .03) * 4 * (1 - q); };      // level on top, where the two of them stand
+  for (let x = -OX; x <= W + OX + 4; x += 4) ctx.lineTo(x, brow(x));
   ctx.lineTo(W + OX, H + OY); ctx.fill();
   drawSprite(orionSprites.idle, 72, 214, 1.4, false);
-  drawJuniper(98, 217, 1.2, true, G.time, 'free', false);
+  drawJuniper(98, 214, 1.2, true, G.time, 'free', false);
+  ctx.fillStyle = '#0a0520'; for (let i = 0; i < 46; i++) { const x = 26 + i * 2.6 + hash2(i, 91) * 2, h = 1.5 + hash2(i, 92) * 2.6, y = brow(x) + 1; ctx.beginPath(); ctx.moveTo(x - .8, y); ctx.lineTo(x + (hash2(i, 93) - .5) * 2.4, y - h); ctx.lineTo(x + .8, y); ctx.fill(); }      // grass about their feet
 
   if (!G.logoStarted) {
     drawCrest(W / 2, 108, 1, .5 + .2 * Math.sin(G.time * 2), G.time);

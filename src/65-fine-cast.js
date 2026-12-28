@@ -101,5 +101,5 @@ function faceNow(c, a) {
 /* every animal: the same art the Kings are drawn with, without the regalia */
 function drawFineAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy) {
   if (!isBeast(kind) || !['free', 'evil', 'orion', undefined].includes(mode)) { if (kind === 'bat') { const f = moving ? Math.floor(t * 12) % 4 : Math.floor(t * 2) % 2; drawFine(batSprite(f, mode || 'free'), x, y, s * .68, flip, sx, sy); return; } drawAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy); return; }
-  drawBeast(kind, x, y, flip, t, mode || 'free', moving, false, sx || 1, (sy || 1) / (sx || 1), { k: s > 3.7 ? 4 : 3, size: s });
+  drawBeast(kind, x, y, flip, t, mode || 'free', moving, false, sx || 1, (sy || 1) / (sx || 1), { k: s > 5 ? 6 : s > 3.7 ? 4 : 3, size: s });
 }

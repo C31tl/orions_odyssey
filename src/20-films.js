@@ -173,7 +173,7 @@ function drawActor(c, a) {
     else if (a.kind === 'lyra') { const step = Math.floor((a.trod || 0) / (a.s * 6)) % 4, up = a.moving && step % 2 ? a.s * .5 : 0; drawFine(lyraSprites[a.moving ? ['walk0', 'idle', 'walk1', 'idle'][step] : a.pose] || lyraSprites.idle, a.x + dx, a.y - up, a.s, flip, sx, sy, faceNow(c, a)); }
     else if (person) drawFolk(a, T, flip);
     else if (ANIMALS[a.kind]) {
-      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y + drop, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.crown ? a.s / 4 * sx : sx, sy / sx, a.crown ? undefined : { k: 3, size: a.s, armed: true }));
+      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y + drop, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, sx, sy / sx, { k: a.s <= 3.7 ? 3 : a.crown ? 6 : 4, size: a.s, armed: true }));
       else inTurn(q, () => drawFineAnimal(a.kind, a.x + dx, a.y + drop, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap' || a.fight > .3, sx, sy));
       if (a.collar && a.kind === 'lynx') filmCollar(a, flip, T);
       if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
