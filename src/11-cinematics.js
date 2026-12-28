@@ -435,7 +435,6 @@ function drawLogo() {
   ctx.lineTo(W + OX, H + OY); ctx.fill();
   drawSprite(orionSprites.idle, 72, 214, 1.4, false);
   drawJuniper(98, 214, 1.2, true, G.time, 'free', false);
-  ctx.fillStyle = '#0a0520'; for (let i = 0; i < 46; i++) { const x = 26 + i * 2.6 + hash2(i, 91) * 2, h = 1.5 + hash2(i, 92) * 2.6, y = brow(x) + 1; ctx.beginPath(); ctx.moveTo(x - .8, y); ctx.lineTo(x + (hash2(i, 93) - .5) * 2.4, y - h); ctx.lineTo(x + .8, y); ctx.fill(); }      // grass about their feet
 
   if (!G.logoStarted) {
     drawCrest(W / 2, 108, 1, .5 + .2 * Math.sin(G.time * 2), G.time);
