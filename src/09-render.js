@@ -951,15 +951,7 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.fillRect(0, -pad, W, H + pad);
   }
   if (starry || dk > 0.3) {
-    ctx.fillStyle = starry || '#ffffff';
-    const count = key === 'desert' ? 36 : 75;
-    for (let i = 0; i < count; i++) {
-      const x = ((hash2(i, 71) * 700 - camX * .012) % 700 + 700) % 700;
-      const y = -pad + hash2(i, 72) * (100 + pad);
-      ctx.globalAlpha = (starry ? 1 : dk) * (.25 + .65 * Math.abs(Math.sin(t * (.6 + hash2(i, 73)) + i)));
-      const s = i % 11 === 0 ? 2 : 1;
-      ctx.fillRect(x, y, s, s);
-    }
+    ctx.globalAlpha = starry ? 1 : dk; skyStars(ctx, key === 'desert' ? 70 : 120, 700, 112 + pad, t, camX * .012, -pad, starry || null);
     ctx.globalAlpha = 1;
   }
 

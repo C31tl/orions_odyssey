@@ -14,14 +14,7 @@ function sceneSky(top, bottom, ground, grass) {
   ctx.fillRect(-OX, 185, VW, 6);
 }
 
-function sceneStars(t, color) {
-  ctx.fillStyle = color || '#fff';
-  for (let i = 0; i < 70; i++) {
-    ctx.globalAlpha = 0.25 + 0.7 * Math.abs(Math.sin(t * 1.4 + i));
-    ctx.fillRect(hash2(i, 11) * W, hash2(i, 12) * 170, 1.6, 1.6);
-  }
-  ctx.globalAlpha = 1;
-}
+function sceneStars(t, color) { ctx.save(); ctx.translate(-OX, 0); skyStars(ctx, 110, VW, 178 + OY, t, 0, -OY, color); ctx.restore(); }
 
 function sceneUmbra(x, y, s, t) {
   for (let i = 0; i < 6; i++) {
@@ -101,7 +94,7 @@ const STORY = [
         ctx.moveTo(x + 90 * (1 - p) + 30, y - 70);
         ctx.lineTo(x, y);
         ctx.stroke();
-        drawStar(x, y, 16, t * 3);
+        wishStar(x, y, 18, t);
       } else {
         const g = clamp(t - 2.2, 0, 1.6);
         ctx.fillStyle = 'rgba(255,240,150,' + (0.55 - g * 0.22) + ')';
@@ -456,10 +449,7 @@ function drawLogo() {
   // the falling star
   if (t > 1.8 && t < 2.6) {
     const k = easeInOut((t - 1.8) / .8), x = lerp(W + 40, W / 2, k), y = lerp(-40, 100, k);
-    const trail = ctx.createLinearGradient(x, y, x + 110, y - 66);
-    trail.addColorStop(0, 'rgba(255,240,180,.95)'); trail.addColorStop(1, 'rgba(255,240,180,0)');
-    ctx.strokeStyle = trail; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 110, y - 66); ctx.stroke();
-    fourPoint(x, y, 12, '#fff');
+    wishTail(x, y, 110, -66, 150, 9, G.time); wishStar(x, y, 15, G.time);
   }
   if (t > 2.6) {
     const k = easeOut(clamp((t - 2.6) / .7, 0, 1));

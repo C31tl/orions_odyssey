@@ -181,17 +181,14 @@ function drawShade(x, y, s, T, thin, eyes) {                // it stands on the 
 
 /* ---------- a falling star: a hot head, a long tail that thins to nothing, sparks left behind ---------- */
 function drawComet(a, T) {
-  const f = a.from || [a.x + 200, a.y - 150], to = a.to || a.last || [a.x, a.y]; if (a.to) a.last = a.to; const an = Math.atan2(to[1] - f[1], to[0] - f[0]), len = 150 * (a.s / 3), n = 34; ctx.save(); ctx.translate(a.x, a.y); ctx.globalCompositeOperation = 'lighter';
-  softGlow(0, 0, 74, '#ffe9a0', .5); ctx.save(); ctx.rotate(an + Math.PI);
-  for (const [w, col, l] of [[15, 'rgba(120,150,255,.16)', 1], [9, 'rgba(255,214,130,.34)', .8], [4.4, 'rgba(255,246,214,.9)', .52]]) { const g = ctx.createLinearGradient(0, 0, len * l, 0); g.addColorStop(0, col); g.addColorStop(1, 'rgba(120,140,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -w); ctx.quadraticCurveTo(len * l * .3, -w * .55 + Math.sin(T * 14) * 1.2, len * l, 0); ctx.quadraticCurveTo(len * l * .3, w * .55 + Math.sin(T * 14 + 1) * 1.2, 0, w); ctx.arc(0, 0, w, Math.PI / 2, -Math.PI / 2); ctx.fill(); }
-  for (let i = 0; i < n; i++) { const k = (T * (1.1 + hash2(i, 3)) + hash2(i, 4)) % 1, r = (1 - k) * 1.8; ctx.fillStyle = i % 3 ? 'rgba(255,224,150,' + (1 - k) + ')' : 'rgba(190,210,255,' + (1 - k) + ')'; ctx.fillRect(k * len * 1.1, (hash2(i, 5) - .5) * (10 + k * 34) + k * k * 9, r, r); }
-  ctx.restore(); disc(ctx, 0, 0, 5.4, 5.4, '#fffdf0'); starFlare(0, 0, 21 + Math.sin(T * 17) * 2, T * .4, .9); ctx.restore();
+  const f = a.from || [a.x + 200, a.y - 150], to = a.to || a.last || [a.x, a.y]; if (a.to) a.last = a.to;
+  wishTail(a.x, a.y, f[0] - to[0], f[1] - to[1], 165 * (a.s / 3), 10 * (a.s / 3), T); wishStar(a.x, a.y, 17 * (a.s / 3), T);
 }
 function starFlare(x, y, r, turn, al) { ctx.save(); ctx.translate(x, y); ctx.globalAlpha *= al; for (const [k, q, w] of [[0, 1, 1.5], [1, 1, 1.5], [.5, .5, 1], [1.5, .5, 1]]) { ctx.save(); ctx.rotate(k * Math.PI / 2 + Math.sin(turn) * .06); const g = ctx.createLinearGradient(-r * q, 0, r * q, 0); g.addColorStop(0, 'rgba(255,240,190,0)'); g.addColorStop(.5, '#ffffff'); g.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-r * q, 0); ctx.quadraticCurveTo(0, -w, r * q, 0); ctx.quadraticCurveTo(0, w, -r * q, 0); ctx.fill(); ctx.restore(); } ctx.restore(); }
 /* the star at rest, in the bowl it has dug, or cupped in somebody's hands */
 function drawEmber(x, y, s, T, bowl) {
   ctx.save(); if (bowl) { disc(ctx, x, y + 1, 26 * s, 5.4 * s, '#1a1214'); disc(ctx, x, y + 2, 21 * s, 3.8 * s, '#5a3320'); disc(ctx, x, y + 2.4, 13 * s, 2.4 * s, '#ffb24a'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .2, r = (25 + hash2(i, 3) * 9) * s; disc(ctx, x + Math.cos(a) * r, y + 1 + Math.sin(a) * r * .24, (2 + hash2(i, 4) * 2.4) * s, (1.6 + hash2(i, 5) * 1.6) * s, i % 2 ? '#3a2a22' : '#57402f'); } }
-  ctx.globalCompositeOperation = 'lighter'; const p = .85 + Math.sin(T * 3.1) * .15; softGlow(x, y - 4 * s, 58 * s * p, '#ffd98a', .55); softGlow(x, y - 4 * s, 22 * s, '#ffffff', .8); disc(ctx, x, y - 4 * s, 4.6 * s, 4.6 * s, '#fffdf0'); starFlare(x, y - 4 * s, 24 * s * p, T, .9);
+  ctx.globalCompositeOperation = 'lighter'; const p = .85 + Math.sin(T * 3.1) * .15; softGlow(x, y - 9 * s, 58 * s * p, '#ffd98a', .42); ctx.globalCompositeOperation = 'source-over'; wishStar(x, y - 9 * s, 14 * s, T); ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 10; i++) { const k = (T * .4 + hash2(i, 8)) % 1; ctx.fillStyle = 'rgba(255,232,160,' + Math.sin(k * Math.PI) * .9 + ')'; ctx.fillRect(x + (hash2(i, 9) - .5) * 30 * s + Math.sin(T * 2 + i) * 3, y - 6 * s - k * 40 * s, 1.6, 1.6); } ctx.restore();
 }
 
