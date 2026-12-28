@@ -166,6 +166,14 @@ const MECH = [
     }
     return out;
   },
+  start() { for (const o of sigObjs('5')) addPlat({ x: o.x - 14, y: GY - 21, w: 57, h: 21 }); },
+  plat(m, dt, p) {                                     // the log itself: stand on it, or be stopped by it
+    if (p.riding === m || p.y + p.h <= m.y + 4 || p.y >= GY || p.x + p.w <= m.x || p.x >= m.x + m.w) return;
+    const left = p.x + p.w / 2 < m.x + m.w / 2, to = left ? m.x - p.w - .01 : m.x + m.w + .01;
+    if (boxHitsSolid(to, p.y, p.w, p.h)) { p.y = m.y - p.h - .01; p.vy = Math.min(p.vy, 0); return; }      // no room beside it: up on top instead
+    p.x = to; if (left ? p.vx > 0 : p.vx < 0) p.vx = 0;
+  },
+  look() {},
   update(s, dt, p) { for (const o of sigObjs('5')) for (const r of this.rocks(o)) if (touch(p, r.x - 6, r.y - 6, 12, 14)) { if (bonded('acorns')) { o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Save.coins += 2; G.coinsEarned += 2; Sound.play('coin'); floatText(r.x, r.y - 14, '+2', '#ffd23f'); } else p.hurt(r.x + 8); } },
   draw() {
     for (const o of sigObjs('5')) {

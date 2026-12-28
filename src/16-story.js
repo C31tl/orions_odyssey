@@ -4,44 +4,36 @@ function isHard() { return difficulty() === 'hard'; }
 function drawLyra(x, feet, scale, flip, view = 0, pose = 'idle') { drawSprite(lyraSprites[pose], x, feet, scale, flip); }      // drawn in 64-stagecraft.js
 
 /* ---------- what people did: clues in the levels, and the whole story ---------- */
-const CLUE_LINES = ['Tree stumps. Someone cut these down.', 'An old hunting net. Who set it?', 'A fence across the animals\u2019 paths...', 'An empty cage, its door bent open.', 'Harpoons, left in the ice. The ships were here.', 'Diggings. They were looking for gold.'];
 
-function levelClues() {                          // the further Orion goes, the more he finds
+function levelClues() {                          // at most one a stage, never the same thing twice in a level, and well away from the start
   const L = G.level;
   if (L.clues) return L.clues;
   L.clues = [];
-  const l = G.levelIndex;
+  const l = G.levelIndex, stage = G.stageIndex || 0;
   if (G.tutorial || G.umbraFight || G.boss && G.boss.king || l < 2) return L.clues;
-  const kinds = CLUES_OF[clamp(G.biomeIndex, 0, 4)].slice(0, clamp(l - 1, 1, 4)), busy = (G.shrines || []).map(q => q.x).concat((G.checkpoints || []).map(q => q.x), (SIG.parts || []).flatMap(q => q.o.map(o => o.x)), G.portal ? [G.portal.x + 16] : [], (G.enemies || []).filter(e => e && !e.dead).map(e => e.x));
-  let last = -99, n = 0;
-  for (let x = 22; x < L.w - 14; x++) {
-    if (x - last < 34) continue;
+  const kinds = [...new Set(CLUES_OF[clamp(G.biomeIndex, 0, 4)].slice(0, clamp(l - 1, 1, 4)))], busy = (G.shrines || []).map(q => q.x).concat((G.checkpoints || []).map(q => q.x), (SIG.parts || []).flatMap(q => q.o.map(o => o.x)), G.portal ? [G.portal.x + 16] : [], (G.enemies || []).filter(e => e && !e.dead).map(e => e.x));
+  if (stage >= kinds.length) return L.clues; const good = [];
+  for (let x = Math.floor(L.w * .3); x < L.w - 14; x++) {
     if (busy.some(q => Math.abs(q - x * T - 14) < 58)) continue;            // never on top of an animal, a lantern or anything that works
     let flat = true;
     for (let d = -1; d <= 2; d++) if (!isSolidTile(L.grid[SURFACE][x + d]) || L.grid[SURFACE - 1][x + d] !== ' ' || L.grid[SURFACE - 2][x + d] !== ' ') flat = false;
-    if (!flat) continue;
-    let kind = kinds[n++ % kinds.length]; const p = placeAt(x * T + 8); if (p && !PLACES[p.kind].sky && (kind === 0 || kind === 2 || kind === 4)) kind = kinds.includes(1) ? 1 : 3;      // nobody fells trees in a cellar
-    L.clues.push({ x: x * T + 8, kind }); last = x;
+    if (flat) good.push(x);
   }
-  return L.clues;
+  if (!good.length) return L.clues; const x = good[Math.floor(hash2(l * 7 + stage, 881 + G.biomeIndex) * good.length)], p = placeAt(x * T + 8), kind = kinds[stage];
+  if (p && !PLACES[p.kind].sky && (kind === 0 || kind === 2 || kind === 4)) return L.clues;      // nobody fells trees in a cellar
+  L.clues.push({ x: x * T + 8, kind }); return L.clues;
+}
+/* small, half in shade and grown over: there for anyone who looks */
+function drawClue(c, y) {
+  const b = G.biome; ctx.save(); ctx.translate(c.x + 8, y); ctx.scale(.7, .7); ctx.translate(-c.x - 8, -y);
+  if (c.kind === 0) drawStump(c.x + 8, y); else if (c.kind === 1) drawNet(c.x - 6, y, 32, 12); else if (c.kind === 2) drawFence(c.x - 4, y, 3); else if (c.kind === 4) drawHarpoons(c.x, y); else if (c.kind === 5) drawDiggings(c.x, y); else drawCage(c.x + 6, y); ctx.restore();
+  for (let i = 0; i < 9; i++) { const x = c.x - 6 + i * 3.6, h = 3 + hash2(i, c.x | 0) * 6, lean = (hash2(i, 9) - .5) * 4; poly(ctx, [[x - 1.1, y + 1], [x + lean, y - h], [x + 1.1, y + 1]], i % 2 ? shadeHex(b.top, -28) : b.top); }
 }
 
 function drawCheckpoints__clues(previous, t) {
   for (const c of levelClues()) {
     const y = SURFACE * T;
-    if (c.kind === 0) { drawStump(c.x, y); drawStump(c.x + 20, y); }
-    else if (c.kind === 1) drawNet(c.x - 6, y, 32, 12);
-    else if (c.kind === 2) drawFence(c.x - 4, y, 5);
-    else if (c.kind === 4) drawHarpoons(c.x, y);
-    else if (c.kind === 5) drawDiggings(c.x, y);
-    else drawCage(c.x + 6, y);
-    Save.clues = Save.clues || {};
-    if (!Save.clues[c.kind] && Math.abs(G.player.x - c.x) < 40 && G.banner <= 0) {
-      Save.clues[c.kind] = true;
-      writeSave();
-      floatText(c.x + 6, y - 46, CLUE_LINES[c.kind], '#f4e3bd');
-      G.floats[G.floats.length - 1].life = 3;
-    }
+    drawClue(c, y);
   }
   previous(t);
 }

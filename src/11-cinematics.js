@@ -395,7 +395,6 @@ function drawCrest(cx, cy, s, glow, t) {
   night.addColorStop(0, '#120a34'); night.addColorStop(1, '#3b2070');
   disc(ctx, 0, 0, 41, 41, night);
   ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 41, 0, TAU); ctx.clip();
-  for (let i = 0; i < 16; i++) fourPoint(hash2(i, 61) * 80 - 40, hash2(i, 62) * 50 - 40, 1 + hash2(i, 63), 'rgba(255,255,255,.7)');
   poly(ctx, [[-44, 26], [-20, 14], [4, 25], [22, 17], [44, 28], [44, 44], [-44, 44]], '#251256');
   poly(ctx, [[-44, 36], [-8, 25], [20, 35], [44, 33], [44, 44], [-44, 44]], '#0c0524');
   ctx.restore();
@@ -403,7 +402,6 @@ function drawCrest(cx, cy, s, glow, t) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineWidth = 4; ctx.strokeStyle = '#12062c'; ctx.strokeText('TL', 0, -4);
   ctx.fillStyle = gold; ctx.fillText('TL', 0, -4);
-  fourPoint(31, -33, 11 + Math.sin(t * 4) * 1.5, '#ffffff');
   ctx.restore();
 }
 
