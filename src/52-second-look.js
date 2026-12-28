@@ -24,12 +24,13 @@ function drawSerpentDart(d) {
 
 /* ---------- a dust devil: a real funnel, with a skirt of sand and things caught up in it ---------- */
 function drawDustDevil(x, gy, t, seed) {
-  const H0 = 66, at = k => x + Math.sin(t * 3.2 + k * 3 + seed) * (2 + k * 7), rad = k => 4 + Math.pow(k, 1.35) * 19;
-  for (let i = 0; i < 7; i++) { const u = (t * .9 + i / 7) % 1, s = i % 2 ? 1 : -1; disc(ctx, x + s * (4 + u * 18), gy - 1 - u * 3, 5 - u * 2, 2.6 - u, 'rgba(214,170,106,' + (1 - u) * .5 + ')'); }
-  const L = [], R = []; for (let i = 0; i <= 12; i++) { const k = i / 12; L.push([at(k) - rad(k), gy - 2 - k * H0]); R.push([at(k) + rad(k), gy - 2 - k * H0]); }
-  const g = ctx.createLinearGradient(x - 24, 0, x + 24, 0); g.addColorStop(0, 'rgba(168,118,62,.5)'); g.addColorStop(.35, 'rgba(238,200,140,.62)'); g.addColorStop(1, 'rgba(140,92,46,.55)'); ctx.fillStyle = g; ctx.beginPath(); [...L, ...R.reverse()].forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.fill();
-  for (let i = 0; i < 13; i++) { const k = ((i / 13) + t * .16) % 1, r = rad(k), a = t * (11 - k * 4) + i * 2.1; ctx.lineWidth = 1.4 + k * 1.4; ctx.strokeStyle = i % 3 ? 'rgba(255,232,184,' + (.75 - k * .35) + ')' : 'rgba(126,80,38,' + (.7 - k * .3) + ')'; ctx.beginPath(); ctx.ellipse(at(k), gy - 2 - k * H0, r, 2 + k * 3, 0, a, a + 2.2); ctx.stroke(); }
-  for (let i = 0; i < 6; i++) { const k = (i / 6 + t * .22) % 1, a = t * 8 + i * 2, px = at(k) + Math.cos(a) * (rad(k) + 3), py = gy - 4 - k * H0 + Math.sin(a) * 3; if (i % 2) leaf(px, py, 3, a, 'rgba(150,120,52,.95)'); else inkBox(px, py, 2, 2, '#8a5a2e'); }
+  const H0 = 70, at = k => x + Math.sin(t * 3.2 + k * 3 + seed) * (2 + k * 8), rad = k => 4 + Math.pow(k, 1.3) * 21, Y = k => gy - 1 - k * H0;
+  disc(ctx, x, gy, 24, 4, 'rgba(70,36,10,.3)'); for (let i = 0; i < 8; i++) { const u = (t * .9 + i / 8) % 1, s = i % 2 ? 1 : -1; disc(ctx, x + s * (5 + u * 22), gy - 2 - u * 4, 7 - u * 3.4, 4 - u * 1.8, 'rgba(120,72,30,' + (1 - u) * .6 + ')'); disc(ctx, x + s * (5 + u * 22), gy - 3 - u * 4, 5.6 - u * 3, 3 - u * 1.4, 'rgba(244,212,154,' + (1 - u) * .85 + ')'); }
+  const shape = grow => { const L = [], R = []; for (let i = 0; i <= 14; i++) { const k = i / 14; L.push([at(k) - rad(k) - grow, Y(k)]); R.push([at(k) + rad(k) + grow, Y(k)]); } return [...L, ...R.reverse()]; };
+  poly(ctx, shape(1.6), 'rgba(104,60,24,.72)'); const g = ctx.createLinearGradient(x - 26, 0, x + 26, 0); g.addColorStop(0, '#b97e40'); g.addColorStop(.32, '#f7d99c'); g.addColorStop(.6, '#dba35a'); g.addColorStop(1, '#94592a'); ctx.save(); ctx.globalAlpha *= .86; poly(ctx, shape(0), g); ctx.restore();
+  for (let i = 0; i < 12; i++) { const k = ((i / 12) + t * .2) % 1, r = rad(k), a = t * (12 - k * 4) + i * 2.1, fade = Math.min(1, (1 - k) * 5); ctx.lineCap = 'round'; for (const [c, w, o] of [['rgba(94,50,18,' + .75 * fade + ')', 3, 1.3], [i % 3 ? 'rgba(255,240,204,' + .95 * fade + ')' : 'rgba(168,106,48,' + .9 * fade + ')', 1.8, 0]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(at(k), Y(k) + o, r + 1.6, 2.4 + k * 3.4, 0, a, a + 2.5); ctx.stroke(); } }
+  disc(ctx, at(1), Y(1), rad(1) + 1, 5.6, '#8a5226'); disc(ctx, at(1), Y(1) - .4, rad(1) - 2.6, 3.8, '#5c3416'); ctx.strokeStyle = '#ffeec4'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(at(1), Y(1), rad(1), 5, 0, t * 9, t * 9 + 3.6); ctx.stroke();
+  for (let i = 0; i < 8; i++) { const k = (i / 8 + t * .24) % 1, a = t * 8 + i * 2, px = at(k) + Math.cos(a) * (rad(k) + 6), py = Y(k) + Math.sin(a) * 4; if (i % 2) leaf(px, py, 3.6, a, i % 4 === 1 ? '#7f9a3a' : '#c4782c'); else { inkBox(px - .6, py - .6, 3.6, 3.6, '#4a2a12'); inkBox(px, py, 2.4, 2.4, '#b07a44'); } }
 }
 
 /* ---------- a bone balanced on a cairn that stands on the ground ---------- */

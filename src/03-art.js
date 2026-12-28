@@ -649,7 +649,7 @@ function pickSkin(slot, item) {
 }
 
 function drawWardrobe() {
-  pageBackdrop(4, .5);
+  drawDressingRoom();
   text('Wardrobe', 12, 7, 18, '#ffcf4d');
   drawCoin(W - 70, 16, G.time);
   text(String(Save.coins), W - 60, 10, 11, '#ffd23f');

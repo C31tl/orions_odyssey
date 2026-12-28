@@ -27,8 +27,7 @@ function closeStats() { jumpTo('checklist', ['title', 'gallery']); }
 
 function drawStats() {
   const t = G.screenTime, up = (delay, dur) => easeOut(clamp((t - delay) / (dur || .6), 0, 1));
-  sceneSky('#070b26', '#35206a', '#1b2a22', '#2c5a3a');
-  sceneStars(t);
+  nightVista(t);
   for (let i = 0; i < 26; i++) {                         // drifting confetti
     const x = (i * 71.3 + Math.sin(t * .8 + i) * 9) % W, y = (i * 53.7 + t * (9 + i % 5 * 4)) % H;
     ctx.fillStyle = ['#ffcf4d', '#9dff8a', '#8fd6f5', '#ff9ac4'][i % 4];

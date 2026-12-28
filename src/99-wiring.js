@@ -333,3 +333,15 @@ drawEffects = layered(drawEffects,
   drawEffects__royal);
 completeLevel = layered(completeLevel,
   completeLevel__opensDaily);
+updateEffects = layered(updateEffects,
+  updateEffects__feel);
+loadStage = layered(loadStage,
+  loadStage__feel);
+drawEffects = layered(drawEffects,
+  drawEffects__feel);
+updatePlay = layered(updatePlay,
+  updatePlay__feel);
+dressScenery = layered(dressScenery,
+  dressScenery__vistas);
+drawLand = layered(drawLand,
+  drawLand__vistas);

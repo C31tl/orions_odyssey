@@ -192,7 +192,7 @@ function drawEffects() {
   for (const p of G.parts) {
     ctx.globalAlpha = clamp(p.life * 2.5, 0, 1);
     ctx.fillStyle = p.color;
-    ctx.fillRect(p.x, p.y, p.size, p.size);
+    const s = p.size * clamp(.35 + p.life * 1.5, .35, 1); ctx.fillRect(p.x, p.y, s, s);
   }
   ctx.globalAlpha = 1;
   for (const f of G.floats) {

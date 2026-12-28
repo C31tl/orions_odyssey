@@ -198,9 +198,7 @@ const CREDITS = [
 
 function drawCredits() {
   const t = G.screenTime;
-  ctx.fillStyle = '#070b26';
-  fillScreen();
-  sceneStars(t);
+  nightVista(t, { moon: [W - 62, 50, 17] });
   let total = 0;
   for (const c of CREDITS) total += c[1] + 7;
   let y = H - Math.min(t * 30, total + H * 0.55);
@@ -418,15 +416,7 @@ function drawCrest(cx, cy, s, glow, t) {
 
 function drawLogo() {
   const t = G.screenTime;
-  const sky = ctx.createLinearGradient(0, -OY, 0, H + OY);
-  sky.addColorStop(0, '#03010c'); sky.addColorStop(.6, '#160c3c'); sky.addColorStop(1, '#4a2568');
-  ctx.fillStyle = sky; fillScreen();
-  for (let i = 0; i < 120; i++) {
-    ctx.globalAlpha = .2 + .7 * Math.abs(Math.sin(G.time * (.5 + hash2(i, 65)) + i));
-    ctx.fillStyle = i % 9 ? '#fff' : '#ffdf9a';
-    ctx.fillRect(hash2(i, 66) * VW - OX, hash2(i, 67) * 215 - OY, i % 13 ? 1 : 2, i % 13 ? 1 : 2);
-  }
-  ctx.globalAlpha = 1;
+  nightVista(G.time);
   // the hill where Orion's story begins
   ctx.fillStyle = '#0a0520';
   ctx.beginPath(); ctx.moveTo(-OX, H + OY);

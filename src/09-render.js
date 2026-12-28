@@ -183,11 +183,7 @@ function drawTiles(t) {
           break;
         }
         case 'm': {
-          const s = G.tileState[tileKey(tx, ty)];
-          let al = 0.55 + Math.sin(t * 3 + tx) * 0.2;
-          if (s) al = s.t < 0.9 ? al * (1 - s.t) : 0.07;
-          ctx.fillStyle = 'rgba(255,240,190,' + al + ')';
-          ctx.fillRect(x, y + Math.sin(t * 4 + tx) * 0.8, T, 6);
+          drawMirageTile(x, y, tx, ty, t);
           break;
         }
         case '^':
@@ -216,19 +212,7 @@ function drawTiles(t) {
           drawBouncer(b.key, x, y, t, tx);
           break;
         case 'f': {
-          softGlow(x + 8, y + 6, 48, '#ff9a32', .3 + Math.sin(t * 6 + tx) * .06);
-          for (let j = 0; j < 4; j++) disc(ctx, x + 1 + j * 4.6, y + 15, 2.8, 2, j % 2 ? '#6d6a72' : '#8b8790');
-          ctx.fillStyle = '#5b3416';
-          ctx.fillRect(x, y + 12, 16, 4);
-          for (let j = 0; j < 3; j++) {
-            const hh = 9 + Math.sin(t * 9 + j * 2) * 3;
-            ctx.fillStyle = ['#ff5a1f', '#ffb300', '#fff06a'][j];
-            ctx.beginPath();
-            ctx.moveTo(x + 2 + j * 2, y + 13);
-            ctx.lineTo(x + 8, y + 13 - hh + j * 2);
-            ctx.lineTo(x + 14 - j * 2, y + 13);
-            ctx.fill();
-          }
+          drawCampfire(x + 8, y + 16, t, tx);
           break;
         }
       }
@@ -1051,15 +1035,19 @@ function paintBackground(b, camX, camY, t, pad) {
 
   const drawLayer = layer => {
     let off = -(((camX * layer.speed + slide) % BG_P + BG_P) % BG_P);
-    for (; off < W; off += BG_P) ctx.drawImage(layer.img, off, -BG_TOP + sceneLift(camY) * layer.speed, BG_P + .5, BG_H);
+    const cut = layer.cut || 0, k = layer.img.height / BG_H;                                  // rows known to be empty are not drawn
+    for (; off < W; off += BG_P) ctx.drawImage(layer.img, 0, cut * k, layer.img.width, layer.img.height - cut * k, off, cut - BG_TOP + sceneLift(camY) * layer.speed, BG_P + .5, BG_H - cut);
   };
   const air = light ? mixHex(light.sky[3], light.sky[2], .3) : key === 'void' ? null : art.sky[art.sky.length - 1][1];
+  vista('bank', drawLayer, camX, camY, t, dk);
   if (Scenery.far) { ctx.globalAlpha = 1 - dk * .25; drawLayer({ speed: .025, img: Scenery.far }); ctx.globalAlpha = 1; }
   drawLayer(Scenery.layers[0]);
   if (air) hazeBand(air, 128, 205, .42 * (1 - dk * .8));
+  vista('vale', drawLayer, camX, camY, t, dk);
   drawBirds(key, camX, t);
   drawLayer(Scenery.layers[1]);
   if (air) hazeBand(air, 160, 232, .30 * (1 - dk * .8));
+  vista('shade', drawLayer, camX, camY, t, dk);
   if (key === 'grass' && !(FILMING && !FILMING.mill)) drawWindmill(((520 - slide - camX * DEPTH[1]) % 760 + 760) % 760 - 80, 178 + sceneLift(camY) * DEPTH[1], t);
   if (key === 'forest') {
     ctx.globalCompositeOperation = 'lighter';

@@ -56,16 +56,16 @@ const DAWN = {
 };
 
 const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];
-const HERO_CAPE = [
-  ['...rrdrrrrdrr...', '...rrdrrrrdrrr..', '...rrdrrrrrdrr..', '...rrrdrrrrdrrr.', '....rrdrrrrdrr..', '...ppprrrr......', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....'],
-  ['...rrdrrrrdrrr..', '...rrdrrrrrdrrr.', '...rrrdrrrrdrrrr', '....rrdrrrrrdrr.', '....rrrdrrrr....', '...ppp..ppp.....', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....']
+const HERO_CAPE = [                                       // whatever the cape does, there are hips and two whole legs behind it
+  ['...rrdrrrrdrr...', '...rrdrrrrdrrr..', '...rrdrrrrrdrr..', '...prrdrrrrdrr..', '...pprrdrrrdr...', '...ppprrppp.....', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....'],
+  ['...rrdrrrrdrrr..', '...rrdrrrrrdrrr.', '...prrdrrrrrdrrr', '...pprrdrrrrrdr.', '...pppppppprr...', '...ppp..ppp.....', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....']
 ];
 const LYNX_BACK = ['..d......d....', '..da....ad....', '..aa....aa....', '..aaaaaaaa....', '..abaaaaba....', '..aaaaaaaa....', '...aaaaaa.....', '...rrrrrr.....', '..rraaaarr....', '..aabaabaa....', '.aaaaaaaaaa...', '.abaabaabaa...', '.aaaaaaaaaa.dd', '.aabaaaabaa.aa', '.aaaaaaaaaaaa.', '..ccc..ccc....'];
 const sceneCache = {};
 
 function heroBack(frame) {
   const o = OUTFITS.find(q => q.id === Save.outfit) || OUTFITS[0], key = 'hero' + o.id + frame;
-  if (!sceneCache[key]) { const c = Object.assign({}, ORION_COLORS, o.colors); sceneCache[key] = rasterize(HERO_BACK.concat(HERO_CAPE[frame]), Object.assign(c, { d: shadeHex(c.r, -30) })); }
+  if (!sceneCache[key]) { const c = Object.assign({}, ORION_COLORS, o.colors); sceneCache[key] = rasterize(HERO_BACK.concat(HERO_CAPE[frame]), Object.assign(c, { d: shadeHex(c.r, -30), p: shadeHex(c.p, 16) })); }
   return sceneCache[key];
 }
 

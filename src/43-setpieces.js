@@ -91,11 +91,12 @@ function drawToadstool(x, y, q) {
 }
 
 /* steps of the northern lights: panes of ice with the light still caught in them */
-function drawLightPane(x, y, tx, ty, ch, on, t) {
-  const c = ch === '1' ? ['#e070c4', '#ffc4ee'] : ['#36c4c0', '#c0fff2'], L = tileAt(tx - 1, ty) !== ch, R = tileAt(tx + 1, ty) !== ch, k = hash2(tx, 5);
-  ctx.globalAlpha = on ? 1 : .22; ctx.fillStyle = '#5b8fd0'; ctx.fillRect(x + (L ? 1 : 0), y, 16 - (L ? 1 : 0) - (R ? 1 : 0), 7); poly(ctx, [[x + 2, y + 7], [x + 14, y + 7], [x + 9 + k * 3, y + 10 + k * 5], [x + 6, y + 9]], '#6fa6e0');
-  ctx.fillStyle = c[0]; ctx.globalAlpha *= .72 + Math.sin(t * 2 + tx * .8) * .18; ctx.fillRect(x + (L ? 2 : 0), y + 2, 16 - (L ? 2 : 0) - (R ? 2 : 0), 4); ctx.globalAlpha = on ? 1 : .3; ctx.fillStyle = '#f2fcff'; ctx.fillRect(x + (L ? 1 : 0), y, 16 - (L ? 1 : 0) - (R ? 1 : 0), 1.6); ctx.fillStyle = c[1]; ctx.fillRect(x + 3 + k * 7, y + 2.6, 4, 1.2);
-  ctx.globalAlpha = 1; if (on && tx % 2) softGlow(x + 8, y + 4, 20, c[0], .24);
+function drawLightPane(x, y, tx, ty, ch, on, t) {          // a step of frozen light: whole while its turn lasts, only an outline when it does not
+  const c = ch === '1' ? ['#8a2f86', '#f07ad4', '#ffd6f4'] : ['#176f80', '#3fd8cc', '#d4fff6'], L = tileAt(tx - 1, ty) !== ch, R = tileAt(tx + 1, ty) !== ch, k = hash2(tx, 5), a = x + (L ? 1 : 0), w = 16 - (L ? 1 : 0) - (R ? 1 : 0);
+  if (!on) { ctx.save(); ctx.globalAlpha *= .5 + Math.sin(t * 2.4 + tx) * .12; ctx.fillStyle = c[1]; ctx.fillRect(a, y, w, 1.2); if (tx % 2) ctx.fillRect(a + 2, y + 6.4, w - 5, 1); if (L) ctx.fillRect(a, y, 1.2, 6); if (R) ctx.fillRect(a + w - 1.2, y, 1.2, 6); ctx.globalAlpha *= .5; ctx.fillRect(a, y + 1.2, w, 5.4); ctx.restore(); return; }
+  const h = 26 + Math.sin(t * 1.6 + tx * .9) * 7, g = ctx.createLinearGradient(0, y + 6, 0, y + 6 + h); g.addColorStop(0, ch === '1' ? 'rgba(240,122,212,.55)' : 'rgba(63,216,204,.55)'); g.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = g; for (let i = 0; i < w; i += 2) ctx.fillRect(a + i, y + 6, 2.05, h * (.55 + .45 * Math.sin((x + i) * .19 + t * 1.9)));      // a curtain of aurora hangs under it
+  if (tx % 2) softGlow(x + 8, y + 3, 24, c[1], .34); ctx.fillStyle = c[0]; ctx.fillRect(a, y - .6, w, 8.6); poly(ctx, [[x + 2, y + 7.6], [x + 14, y + 7.6], [x + 9 + k * 3, y + 11 + k * 5], [x + 6, y + 10]], c[0]); ctx.fillStyle = c[1]; ctx.fillRect(a + (L ? 1 : 0), y, w - (L ? 1 : 0) - (R ? 1 : 0), 6.8); poly(ctx, [[x + 1 + k * 4, y + 6.8], [x + 5 + k * 5, y], [x + 9 + k * 5, y], [x + 5 + k * 4, y + 6.8]], c[2]); ctx.fillStyle = '#ffffff'; ctx.fillRect(a, y - .4, w, 1.9);
+  const u = (t * .8 + k) % 1; if (tx % 2) disc(ctx, x + 3 + k * 10, y - u * 16, 1.1, 1.1, 'rgba(255,255,255,' + (1 - u) + ')');
 }
 
 /* ground that will not hold for long: cracked stone, loose underneath */

@@ -126,15 +126,7 @@ function mapCloud(x, y, s, a) {
 
 function drawMap() {
   const t = G.time;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#12305e'); g.addColorStop(.55, '#1f5c93'); g.addColorStop(1, '#2f8fb0');
-  ctx.fillStyle = g;
-  fillScreen();
-  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(200,235,255,.28)';
-  for (let i = 0; i < 46; i++) {                          // little rolling waves
-    const x = (hash2(i, 3) * (W + 40) + t * (3 + i % 3)) % (W + 40) - 20, y = 34 + hash2(i, 4) * (H - 40) + Math.sin(t * 1.4 + i) * 1.5;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 3, y - 3, x + 6, y); ctx.quadraticCurveTo(x + 9, y - 3, x + 12, y); ctx.stroke();
-  }
+  drawOpenSea(MAP_SPOTS, t);
   const bx = (t * 9) % (W + 60) - 30, by = 252 + Math.sin(t * 2) * 1.5;      // a sailing boat
   poly(ctx, [[bx - 9, by], [bx + 9, by], [bx + 5, by + 5], [bx - 5, by + 5]], '#7a4a2a');
   poly(ctx, [[bx, by - 14], [bx + 9, by - 2], [bx, by - 2]], '#fff4dc');
@@ -317,7 +309,7 @@ function drawShop() {
   if (G.time - bramble.seen > .5 || G.time < bramble.seen) brambleSay(SHOP_TALK.hello[shopBiome]);   // you just walked in
   bramble.seen = G.time;
   const bi = BIOMES[shopBiome];
-  pageBackdrop(shopBiome, .42);
+  drawTradingPost(shopBiome);
   text(bi.name + ' Trading Post', W / 2, 7, 17, '#ffcf4d', 'center');
   drawStar(W - 76, 16, 7, G.time);
   text(relicsLeft() + ' relics', W - 65, 10, 11, '#ffe45c');
@@ -638,7 +630,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.7';
+const GAME_VERSION = '3.8';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

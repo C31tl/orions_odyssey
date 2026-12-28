@@ -26,7 +26,7 @@ function drawShelf(x, y, w, lit) {                        // y: the top of the b
   ctx.fillStyle = '#c58a4e'; ctx.fillRect(x - 3, y, w + 6, 2); ctx.fillStyle = '#8f5a30'; ctx.fillRect(x - 3, y + 2, w + 6, 3.4); ctx.fillStyle = '#4a2a18'; ctx.fillRect(x - 3, y + 5.4, w + 6, 1.4);
 }
 function drawDeeds() {
-  pageBackdrop(0, .5); deedCatchUp(); const n = DEEDS.filter(d => deedDone(d.id)).length, X = 14, W1 = 286, cw = W1 / 7;
+  drawTrophyHall(); deedCatchUp(); const n = DEEDS.filter(d => deedDone(d.id)).length, X = 14, W1 = 286, cw = W1 / 7;
   text('Trophies', 12, 7, 17, '#ffcf4d'); text(n + ' / ' + DEEDS.length + ' won', W - 12, 13, 8, '#fff', 'right');
   const at = i => [X + (i % 7) * cw, 33 + Math.floor(i / 7) * 49.5]; DEEDS.forEach((d, i) => { const [x, y] = at(i); UI.button(x, y, cw, 46, '', () => { deedSel = i; }, { color: '#3a2116' }); });
   ctx.fillStyle = '#5a341e'; ctx.fillRect(X - 6, 28, W1 + 12, 206); ctx.fillStyle = '#a56c3a'; ctx.fillRect(X - 6, 28, W1 + 12, 2); ctx.fillRect(X - 6, 28, 2, 206); ctx.fillStyle = '#2e1810'; ctx.fillRect(X - 6, 232, W1 + 12, 2); ctx.fillRect(X + W1 + 4, 28, 2, 206);
@@ -45,7 +45,7 @@ function drawDeeds() {
 }
 /* a trophy won: it rises out of its card, and the light goes across it */
 function drawDeedNews() {
-  const q = deedNews[0]; if (!q || !q.t || !deedShown()) return; const id = q.d.id, name = q.many ? q.many + ' trophies already won' : q.d.name, wideW = Math.max(wide(name, 9), id ? wide('Trophy won!', 7) : 0), w = Math.max(wideW + (id ? 62 : 52), 118), k = easeOut(clamp(Math.min(q.t * 3, (4 - q.t) * 3), 0, 1)), mid = DeviceInfo.mobile && G.screen === 'play', x = mid ? W / 2 - w / 2 : W + OX - k * (w + 6), y = mid ? H + 4 - k * 42 : G.screen === 'complete' ? 100 : H - 42;
+  const q = deedNews[0]; if (!q || !q.t || !deedShown()) return; const id = q.d.id, name = q.many ? q.many + (q.many > 1 ? ' trophies' : ' trophy') + ' already won' : q.d.name, wideW = Math.max(wide(name, 9), id ? wide('Trophy won!', 7) : 0), w = Math.max(wideW + (id ? 62 : 52), 118), k = easeOut(clamp(Math.min(q.t * 3, (4 - q.t) * 3), 0, 1)), mid = DeviceInfo.mobile && G.screen === 'play', x = mid ? W / 2 - w / 2 : W + OX - k * (w + 6), y = mid ? H + 4 - k * 42 : G.screen === 'complete' ? 100 : H - 42;
   panel(x, y, w, 36, 'rgba(24,18,46,.95)', '#ffd23f');
   if (id && TROPHY_ORDER.includes(id)) { const up = easeOut(clamp((q.t - .25) * 2.4, 0, 1)); softGlow(x + 25, y + 8, 34, '#ffd98a', .55 * up); drawTrophy(id, x + 25, y + 33 + Math.round((1 - up) * 14), 1, true, clamp((q.t - .9) / 1.1, 0, 1)); text('Trophy won!', x + 50, y + 4, 7, '#8fd6f5'); text(name, x + 50, y + 13, 9, '#ffcf4d'); drawCoin(x + 55, y + 28, G.time); text('+' + (q.coins || q.d.coins), x + 63, y + 24, 8, '#fff'); if (up >= 1 && q.t < 1.8) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, r = 18 + (q.t - .65) * 16; fourPoint(x + 25 + Math.cos(a) * r, y + 8 + Math.sin(a) * r, 4 * clamp(1.8 - q.t, 0, 1), '#fff7c4'); } return; }
   disc(ctx, x + 19, y + 28, 11, 2.4, 'rgba(0,0,0,.4)'); drawAnimal(q.d.icon, x + 19, y + 29, q.d.icon === 'owl' ? 1 : 1.3, false, G.time, 'free', true); text(name, x + 37, y + 7, 9, '#ffcf4d'); if (q.d.note) text(q.d.note, x + 37, y + 20, 8, '#fff'); else { drawCoin(x + 42, y + 24, G.time); text('+' + (q.coins || q.d.coins), x + 50, y + 20, 8, '#fff'); }

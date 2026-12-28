@@ -65,22 +65,6 @@ function trunk(g, x, y, w, h, c, lean) {                 // flared at the foot, 
   for (let i = 0; i < 4; i++) { const yy = y - h * (.2 + i * .19); g.beginPath(); g.moveTo(x - w * .3 + lean * .5, yy); g.lineTo(x - w * .18 + lean * .5, yy - h * .1); g.stroke(); }
 }
 
-/* a mountain with facets, gullies and a ragged cap of snow */
-function peak(g, x, base, w, h, lit, shade, snow) {
-  const q = Math.round(Math.abs(x + w * 7)), n = i => hash2(q, i) - .5;
-  const L = [[-1, 0], [-.74, .26 + n(1) * .08], [-.6, .3], [-.42, .62 + n(2) * .08], [-.3, .64], [-.14, .87], [0, 1]], R = [[.12, .84], [.26, .72 + n(3) * .08], [.36, .68], [.56, .4 + n(4) * .1], [.72, .33], [1, 0]];
-  const at = ([a, b]) => [x + a * w, base - b * h];
-  poly(g, L.concat(R).map(at), lit);
-  poly(g, [[0, 1], ...R, [.24, 0], [.3, .2], [.12, .38], [.17, .55], [.03, .72]].map(at), shade);
-  g.globalAlpha = .45;
-  poly(g, [[-.42, .62], [-.3, .64], [-.34, .4], [-.5, .12], [-.56, 0], [-.7, 0], [-.52, .3]].map(at), shade);
-  poly(g, [[-.16, .6], [-.08, .42], [-.18, .16], [-.12, 0], [-.3, 0], [-.27, .3]].map(at), shade);
-  g.globalAlpha = 1;
-  if (!snow) return;
-  poly(g, [[-.33, .635], [-.14, .87], [0, 1], [.12, .84], [.26, .72 + n(3) * .08], [.2, .62], [.15, .7], [.08, .56], [.02, .69], [-.07, .5], [-.12, .66], [-.2, .53], [-.25, .66]].map(at), snow);
-  g.globalAlpha = .5; poly(g, [[0, 1], [.12, .84], [.26, .72 + n(3) * .08], [.2, .62], [.15, .7], [.08, .56], [.03, .72]].map(at), shade); g.globalAlpha = 1;
-}
-
 function leafTree(g, x, y, s, bark, dark, mid, light) {
   trunk(g, x, y + 2 * s, 3.2 * s, 20 * s, [bark, shadeHex(bark, 26)]);
   foliage(g, x, y - 25 * s, 19 * s, 16 * s, [shadeHex(dark, -14), dark, mid, light], Math.round(Math.abs(x) % 97));

@@ -335,6 +335,7 @@ function drawBackground__scenery(previous, b, camX, camY, t) {
   if (b.cave) { drawCave(b, camX, t); return; }
   previous(b, camX, camY, t);
   if (b.landmark) drawLandmarks(b, camX, camY, t);
+  drawVerge(b, camX, camY);
 }
 
 function drawDesertCycle__scenery(previous) { if (!G.biome || !G.biome.cave) previous(); }

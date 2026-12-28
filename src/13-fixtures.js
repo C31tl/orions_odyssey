@@ -137,8 +137,7 @@ function drawMechanisms(t) {
     // nothing hangs in thin air: draw the shelf it grows from
     const tx = Math.floor(c.x / T), ty = Math.floor((c.home - 2) / T);
     if (!isSolidTile(tileAt(tx, ty))) { ctx.fillStyle = ice ? '#9fd0ee' : '#8a7660'; ctx.fillRect(c.x - 11, c.home - 6, 22, 6); ctx.fillStyle = ice ? '#eaf8ff' : '#b9a58c'; ctx.fillRect(c.x - 11, c.home - 7, 22, 2); }
-    poly(ctx, [[x - 6, c.y], [x + 6, c.y], [x, c.y + 16]], ice ? '#bfeaff' : '#b9a58c');
-    poly(ctx, [[x + 1, c.y], [x + 6, c.y], [x, c.y + 16]], ice ? '#6fb4dc' : '#7d6a58');
+    drawIcicle(c, x, ice);
   }
 }
 
@@ -224,13 +223,7 @@ function drawBouncer(key, x, y, t, seed) {   // a springy mushroom
 function drawCurrent(d, x, y, tx, t) {
   const key = G.biome.key, hz = hazardLook(key);
   if (key === 'ice' || key === 'desert') {   // a running stream of slush or sand
-    ctx.fillStyle = key === 'ice' ? '#4f93c4' : '#c28a4e'; ctx.fillRect(x, y, T, T);
-    ctx.fillStyle = key === 'ice' ? '#d9f4ff' : '#f3cf8c';
-    for (let i = 0; i < 4; i++) {
-      const k = (((t * 34 * d + hash2(tx, i) * T) % T) + T) % T;
-      ctx.fillRect(x + k, y + 1 + i * 4, Math.min(5 - i, T - k), 1.5);
-    }
-    ctx.fillRect(x, y, T, 1);
+    drawStream(d, x, y, tx, t);
   } else {                                   // rolling logs
     ctx.fillStyle = hz.soil; ctx.fillRect(x, y, T, T);
     for (const cx of [x + 4, x + 12]) {
