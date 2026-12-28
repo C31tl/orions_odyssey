@@ -99,11 +99,10 @@ function drawSunMoonPlate(x, y, moon) {
 
 /* quicksand: ripples sliding on top, darker and slower the deeper it goes */
 function drawQuicksand(tx, ty, x, y, t) {
-  let deep = 0; while (deep < 7 && tileAt(tx, ty - deep - 1) === 'q') deep++;
-  const r = hash2(tx, ty), pal = ['#dcae62', '#cd9c50', '#bd8a42', '#ab7936', '#99692c', '#885b24', '#784e1d', '#6a4419'];
-  ctx.fillStyle = pal[deep]; ctx.fillRect(x, y, T, T);
-  ctx.fillStyle = pal[Math.min(7, deep + 1)]; for (let i = 0; i < 2; i++) { const u = (t * (7 - deep * .7) + r * 60 + i * 21 + tx * T) % 32; if (u < T) ctx.fillRect(x + u, y + 4 + i * 7 + Math.sin(tx * .8 + i) * 2, Math.min(7, T - u), 1.4); }
-  ctx.fillStyle = pal[Math.max(0, deep - 1)]; const v = (t * 5 + r * 90) % 40; if (v < 13) ctx.fillRect(x + v, y + 9 - r * 5, 3, 1.3);
+  let top = ty; while (top > 0 && (tileAt(tx, top - 1) === 'q' || isBottomlessSandShaft(tx, top - 1))) top--; const deep = ty - top, r = hash2(tx, ty), dy = deep * T;
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = mixHex('#dcae62', '#4e3115', clamp((dy + i * 4) / 190, 0, 1)); ctx.fillRect(x, y + i * 4, T, 4); }      // it darkens evenly, all the way down
+  const flow = t * Math.max(1.5, 7 - deep * .6); for (let i = 0; i < 2; i++) { const u = ((flow + hash2(ty, i) * 60 + tx * T) % 46 + 46) % 46; ctx.fillStyle = 'rgba(70,40,14,' + .3 / (1 + deep * .12) + ')'; if (u < T) ctx.fillRect(x + u, y + 3 + i * 8 + Math.round(Math.sin((x + u) * .06 + i) * 2), Math.min(9, T - u), 1); }
+  ctx.fillStyle = 'rgba(255,226,164,' + .42 / (1 + deep * .4) + ')'; const v = (t * 5 + r * 90) % 40; if (v < 13) ctx.fillRect(x + v, y + 9 - r * 5, 3, 1);
   if (deep) { if (r > .9) { const k = (t * .35 + r * 9) % 1; ctx.fillStyle = 'rgba(255,232,180,.35)'; ctx.fillRect(x + 6, y + T - k * T, 2, 2); } return; }
   for (let i = 0; i < T; i += 2) { const h = Math.sin((x + i) * .16 + t * 1.6) * 1.3 + Math.sin((x + i) * .05 - t) * 1; ctx.fillStyle = '#f6d99a'; ctx.fillRect(x + i, y + h + 1, 2, 2); ctx.fillStyle = '#c4934a'; ctx.fillRect(x + i, y + h + 3, 2, 1.2); }
   if (tx % 6 === 2) { const k = (t * .5 + r * 5) % 1; ctx.strokeStyle = 'rgba(128,84,32,' + (1 - k) * .8 + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x + 8, y + 7, 2 + k * 10, .8 + k * 3, 0, 0, TAU); ctx.stroke(); }

@@ -122,6 +122,7 @@ function drawTiles(t) {
   const home = G.biome, L = G.level;
   const c0 = Math.max(0, Math.floor(G.cam.x / T) - 1);
   const c1 = Math.min(L.w - 1, c0 + Math.ceil(W / T) + 3);
+  drawEarth();
   for (let tx = c0; tx <= c1; tx++) {
     const b = L.places && L.places.length ? groundLook(tx) : home;
     for (let ty = 0; ty < ROWS; ty++) {
@@ -136,26 +137,10 @@ function drawTiles(t) {
       switch (ch) {
         case '#': {
           if (isCrate(tx, ty)) break;                      // a wooden crate, not a lump of turf
-          ctx.fillStyle = b.ground;
-          ctx.fillRect(x, y, T, T);
-          ctx.fillStyle = b.groundDark;
-          ctx.fillRect(x + r * 10, y + 8 + r * 4, 4, 3);
-          ctx.fillRect(x + (1 - r) * 11, y + 3 + r * 3, 3, 2);
-          shadeGround(L, tx, ty, x, y, r, b);
-          if (ty > 0 && L.grid[ty - 1][tx] === '^') {      // nothing grows where thorns do
-            ctx.fillStyle = b.topDark; ctx.fillRect(x, y, T, 3); ctx.fillStyle = b.groundDark; ctx.fillRect(x, y + 3, T, 2);
-          } else if (ty > 0 && !isSolidTile(L.grid[ty - 1][tx])) {
-            ctx.fillStyle = b.top;
-            ctx.fillRect(x, y, T, 5);
-            ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x, y, T, 1.5);          // light catches the edge you stand on
-            ctx.fillStyle = b.topDark;
-            ctx.fillRect(x, y + 5, T, 2);
-            ctx.fillRect(x + r * 12, y + 7, 3, 3);
+          if (ty > 0 && L.grid[ty - 1][tx] !== '^' && !isSolidTile(L.grid[ty - 1][tx])) {      // the land itself is in 80-earth.js; this is what sways on it
             if (!b.bare && (b.key === 'grass' || b.key === 'forest')) {
-              const sw = Math.sin(t * 2 + tx) * 1.2;
-              ctx.fillStyle = b.top;
-              ctx.fillRect(x + 3 + sw, y - 3, 2, 3);
-              ctx.fillRect(x + 10 + sw, y - 5, 2, 5);
+              const sw = Math.sin(t * 2 + tx) * 1.2; ctx.fillStyle = b.top;
+              if (r > .3) { ctx.fillRect(x + 3 + sw, y - 4, 1.6, 4); ctx.fillRect(x + 10 + sw, y - 6, 1.6, 6); } ctx.fillStyle = b.topDark; ctx.fillRect(x + 6 + sw * .7, y - 3, 1.4, 3);
               if (r > 0.8 && blooms(L, tx)) {
                 ctx.fillStyle = '#2f7a28';
                 ctx.fillRect(x + 7, y - 7, 1.5, 7);

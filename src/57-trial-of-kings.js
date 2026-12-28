@@ -34,10 +34,10 @@ function drawTrial() {
   const t = G.time, S = Trial.show, best = Save.trialBest; pageBackdrop(1, .42, 4);
   text(S ? S.won ? 'All Five Kings!' : BIOMES[S.i].kingName + ' wins this time' : 'Trial of Kings', W / 2, 16, 21, '#ffcf4d', 'center');
   text(S ? S.won ? S.record ? 'A new best time!' : 'Best time: ' + clockOf(best) : 'You made it to round ' + (S.i + 1) + ' of 5.' : 'Five Kings in a row. One life. Beating one gives you a heart back.', W / 2, 46, 9, '#fff', 'center');
-  softGlow(W / 2, 138, 130, '#ffb84a', .3); disc(ctx, W / 2, 158, 196, 15, '#2a1236'); disc(ctx, W / 2, 154, 192, 13, '#7a4a2a'); disc(ctx, W / 2, 152, 188, 11, '#c98b4e');
+  softGlow(W / 2, 138, 130, '#ffb84a', .3);
   BIOMES.forEach((b, i) => {
-    const x = W / 2 + (i - 2) * 74, y = 154 - (2 - Math.abs(i - 2)) * -1.5, beaten = S && (S.won || i < S.i), hop = beaten && S.won ? Math.abs(Math.sin(t * 4 + i)) * 7 : 0;
-    disc(ctx, x, y, 21, 3, 'rgba(20,6,16,.4)'); drawAnimal(b.king, x, y - hop, 2.5, i > 2, t + i, 'free', !!hop); drawCrown(x + (i > 2 ? -9 : 9), y - 39 - hop, 1.5, t); text(b.name, x, 172, 8, beaten ? '#9dff8a' : '#ffe9c8', 'center');
+    const x = W / 2 + (i - 2) * 74, y = 146 - (2 - Math.abs(i - 2)) * 9, beaten = S && (S.won || i < S.i), hop = beaten && S.won ? Math.abs(Math.sin(t * 4 + i)) * 7 : 0;
+    drawPodium(b, x, y, 58, 168 - y, beaten); disc(ctx, x, y, 21, 3, 'rgba(20,6,16,.4)'); drawAnimal(b.king, x, y - hop, 2.5, i > 2, t + i, 'free', !!hop); { const [hx, hy] = crownSpot(b.king, 2.5, i > 2); drawCrown(x + hx, y + hy + 1 - hop, 1.5, t); } text(b.name, x, 173, 8, beaten ? '#9dff8a' : '#ffe9c8', 'center');
   });
   if (S && S.won) { const m = trialMedal(S.t); text(clockOf(S.t), W / 2 - 14, 189, 17, '#fff', 'right'); drawStar(W / 2 + 6, 198, 10, 0, TRIAL_COLS[m]); text(TRIAL_NAMES[m], W / 2 + 22, 191, 13, TRIAL_COLS[m]); if (S.first) text('You earned a new outfit: Kings\u2019 Champion', W / 2, 215, 8, '#9dff8a', 'center'); }
   else {

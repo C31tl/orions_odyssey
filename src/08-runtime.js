@@ -565,9 +565,11 @@ function updatePlay(dt) {
   /* camera */
   /* it looks ahead only as far as you are really moving, and eases into it, so turning round never swings the view */
   G.cam.lead = lerp(G.cam.lead || 0, clamp(p.vx * .42, -110, 110), 1 - Math.pow(.06, dt));
-  const tx = p.x + p.w / 2 - vw / 2 + G.cam.lead;
+  let tx = p.x + p.w / 2 - vw / 2 + G.cam.lead;
+  const foe = G.boss && !G.boss.gone && G.boss.x !== undefined ? G.boss.x + (G.boss.w || 0) / 2 - p.x - p.w / 2 : 9999; if (Math.abs(foe) < 460) tx = p.x + p.w / 2 - vw / 2 + clamp(foe * .5, -vw * .3, vw * .3);      // in a fight, both of you are in the picture
   let ty = p.y + p.h / 2 - vh * 0.58;
   if (!p.onGround && !p.climbing && !p.inWater && p.y + p.h < (SURFACE + 1) * T) ty = clamp(G.cam.y, ty - 26, ty + 58);      // an ordinary hop leaves the view level
+  if (Math.abs(foe) < 460) ty = Math.min((SURFACE + 4) * T - vh, p.y - 30);      // in a boss fight the whole floor stays in sight
   G.cam.x = lerp(G.cam.x, tx, 1 - Math.pow(0.012, dt));
   G.cam.y = lerp(G.cam.y, ty, 1 - Math.pow(0.016, dt));
   G.cam.x = clamp(G.cam.x, 0, Math.max(0, G.level.w * T - vw));

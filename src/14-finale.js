@@ -59,16 +59,6 @@ function drawBackground__finale(previous, b, camX, camY, t) {
   const ph = G.boss.round.art, pure = G.boss.state === 'dazed' || G.ending;
   ctx.save();
   softGlow(W / 2, H * .42, W * .6, pure ? '#ffd86b' : UMBRA_TINT[ph], .35);
-  /* a colossal shadow watching from behind */
-  if (!pure) {
-    const blink = Math.sin(t * .7) > .97 ? .15 : 1, dx = Math.sin(t * .3) * 8 - camX * .05;
-    for (const d of [-1, 1]) {
-      softGlow(W / 2 + d * 70 + dx, 74, 40, UMBRA_TINT[ph], .5);
-      ctx.globalAlpha = .35;
-      poly(ctx, [[W / 2 + d * 46 + dx, 74 + 6 * blink], [W / 2 + d * 70 + dx, 74 - 7 * blink], [W / 2 + d * 100 + dx, 74 - 11 * blink], [W / 2 + d * 74 + dx, 74 + 8 * blink]], '#fff');
-      ctx.globalAlpha = 1;
-    }
-  }
   if (ph === 1 && !pure && (t % 3.7) < .16) {
     ctx.fillStyle = 'rgba(170,200,255,.22)'; fillScreen();
     let x = hash2(Math.floor(t / 3.7), 4) * W, y = 0;

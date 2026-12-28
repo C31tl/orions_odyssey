@@ -88,38 +88,6 @@ function mapIsland(x, y, rx, ry, seed, color, grow) {     // an uneven coastline
   ctx.fill();
 }
 
-function mapScenery(i, x, y, t) {
-  if (i === 0) {                                          // meadow: blossom trees and a windmill
-    for (const [dx, dy, c] of [[-34, -6, '#ff9ec4'], [-23, -13, '#3f9a47']]) { ctx.fillStyle = '#6b4226'; ctx.fillRect(x + dx - 1, y + dy - 6, 3, 9); disc(ctx, x + dx, y + dy - 11, 8, 8, c); }
-    poly(ctx, [[x + 24, y - 2], [x + 28, y - 24], [x + 34, y - 24], [x + 38, y - 2]], '#ead9b4');
-    poly(ctx, [[x + 26, y - 23], [x + 31, y - 31], [x + 36, y - 23]], '#b4534a');
-    ctx.strokeStyle = '#fff7e6'; ctx.lineWidth = 2;
-    for (let k = 0; k < 4; k++) { const a = t * .9 + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x + 31, y - 23); ctx.lineTo(x + 31 + Math.cos(a) * 12, y - 23 + Math.sin(a) * 12); ctx.stroke(); }
-  } else if (i === 1) {                                   // savanna: flat-topped acacias
-    for (const [dx, dy, s] of [[-30, -2, 1], [31, -7, .75]]) {
-      ctx.fillStyle = '#6b4226'; ctx.fillRect(x + dx - 1, y + dy - 19 * s, 3, 21 * s);
-      disc(ctx, x + dx, y + dy - 21 * s, 15 * s, 5 * s, '#6f8f2c'); disc(ctx, x + dx + 6 * s, y + dy - 25 * s, 9 * s, 4 * s, '#85a536');
-    }
-  } else if (i === 2) {                                   // forest: a stand of pines
-    for (const [dx, dy, s] of [[-36, 0, .8], [-25, -9, 1.1], [26, -10, 1], [36, -1, .75], [-12, -13, .7], [13, -13, .8]]) {
-      ctx.fillStyle = '#4a2f1c'; ctx.fillRect(x + dx - 1, y + dy - 4, 2, 6);
-      for (let k = 0; k < 3; k++) poly(ctx, [[x + dx - (9 - k * 2) * s, y + dy - (3 + k * 7) * s], [x + dx, y + dy - (15 + k * 7) * s], [x + dx + (9 - k * 2) * s, y + dy - (3 + k * 7) * s]], k % 2 ? '#2f7a45' : '#245f37');
-    }
-  } else if (i === 3) {                                   // ice: peaks and an igloo
-    for (const [dx, h, w] of [[-22, 36, 20], [4, 27, 17], [27, 33, 18]]) {
-      poly(ctx, [[x + dx - w, y - 3], [x + dx, y - h], [x + dx + w, y - 3]], '#8fbfe0');
-      poly(ctx, [[x + dx - w * .42, y - h * .6], [x + dx, y - h], [x + dx + w * .42, y - h * .6], [x + dx + 2, y - h * .68]], '#ffffff');
-    }
-    disc(ctx, x + 32, y + 1, 10, 8, '#eef8ff'); ctx.fillStyle = '#3d5a78'; ctx.fillRect(x + 29, y + 2, 6, 6);
-  } else {                                                // desert: pyramids and cactus
-    for (const [dx, h] of [[24, 30], [-30, 19]]) {
-      poly(ctx, [[x + dx - h * .75, y - 2], [x + dx, y - h], [x + dx + h * .2, y + 2]], '#e2b35c');
-      poly(ctx, [[x + dx + h * .2, y + 2], [x + dx, y - h], [x + dx + h * .72, y - 4]], '#b9843c');
-    }
-    ctx.fillStyle = '#3f8a4d'; ctx.fillRect(x - 16, y - 18, 4, 18); ctx.fillRect(x - 21, y - 13, 5, 3); ctx.fillRect(x - 21, y - 17, 3, 6); ctx.fillRect(x - 12, y - 10, 5, 3); ctx.fillRect(x - 10, y - 14, 3, 6);
-  }
-}
-
 function mapCloud(x, y, s, a) {
   ctx.globalAlpha = a;
   for (const [dx, dy, r] of [[-12, 2, 8], [0, -2, 11], [12, 2, 9]]) disc(ctx, x + dx * s, y + dy * s, r * s, r * s * .7, '#c9d4ee');
@@ -149,12 +117,7 @@ function drawMap() {
     const [x, y] = MAP_SPOTS[i], open = biomeUnlocked(i), freed = levelDone(i, 6), done = levelsDoneIn(i);
     const over = open && Math.abs(Mouse.x - x) < 50 && Math.abs(Mouse.y - y + 8) < 30;
     const lift = over ? 2 : 0, iy = y - lift;
-    mapIsland(x, y + 7, 48, 22, i + 5, 'rgba(6,20,45,.35)', 6);
-    ctx.globalAlpha = .45 + Math.sin(t * 2 + i) * .2; mapIsland(x, iy + 5, 48, 22, i + 5, '#dff6ff', 5); ctx.globalAlpha = 1;   // surf
-    mapIsland(x, iy + 5, 48, 22, i + 5, bi.groundDark || bi.ground, 1);
-    mapIsland(x, iy + 1, 48, 22, i + 5, bi.ground, 0);
-    mapIsland(x, iy - 1, 43, 18, i + 5, bi.top, 0);
-    mapScenery(i, x, iy, t);
+    drawIsle(i, x, iy, t, open);
     drawAnimal(bi.king, x, iy + 9, 1.9, false, t + i, open ? (freed ? 'free' : 'evil') : 'shadow', open && (over || i === here));
     if (freed) drawCrown(x + 7, iy - 21, 1.3, t);
     if (i === here) {                           // you are here
@@ -162,7 +125,6 @@ function drawMap() {
       poly(ctx, [[x - 23, iy - 17 + Math.sin(t * 5) * 2], [x - 15, iy - 17 + Math.sin(t * 5) * 2], [x - 19, iy - 11 + Math.sin(t * 5) * 2]], '#fff59a');
     }
     if (!open) {
-      mapIsland(x, iy - 4, 50, 28, i + 5, 'rgba(18,30,66,.68)', 2);
       mapCloud(x - 24 + Math.sin(t * .6 + i) * 5, iy - 6, 1, .75); mapCloud(x + 23 - Math.sin(t * .5 + i) * 5, iy + 6, .9, .7);
       drawLock(x, iy - 12);
     }
@@ -632,7 +594,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.9.2';
+const GAME_VERSION = '4.0';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

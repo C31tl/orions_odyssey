@@ -384,7 +384,8 @@ Player.prototype.draw = layered(Player.prototype.draw,
   Player_draw__sag);
 Enemy.prototype.update = layered(Enemy.prototype.update,
   Enemy_update__roam,
-  Enemy_update__tally);
+  Enemy_update__tally,
+  Enemy_update__outOfRock);
 Enemy.prototype.draw = layered(Enemy.prototype.draw,
   Enemy_draw__roam);
 Enemy.prototype.takeHit = layered(Enemy.prototype.takeHit,
@@ -403,3 +404,6 @@ frameUpdate = layered(frameUpdate,
   frameUpdate__tally);
 updatePlay = layered(updatePlay,
   updatePlay__bodies);
+
+drawStilt = layered(drawStilt, drawStilt__void);
+drawDeck = layered(drawDeck, drawDeck__void);

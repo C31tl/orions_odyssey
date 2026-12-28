@@ -10,12 +10,6 @@ function cap(x, y, label, o = {}) {                         // a key (or a round
   text(label, x + w / 2, y + 2.5, 8, o.round ? '#fff' : '#2a1d48', 'center', o.round ? undefined : false); return x + w + 3;
 }
 function capRow(x, y, caps, label, round) { let q = x; for (const c of caps) q = cap(q, y, c, round ? { round: Array.isArray(round) ? round[0] : round } : {}); text(label, q + 3, y + 3.5, 8, '#fff'); }
-function view(x, y, w, h, b, paint, ground = 14) {          // a little window onto the world
-  const B = BIOMES[b], gy = y + h - ground; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  const g = ctx.createLinearGradient(0, y, 0, gy); g.addColorStop(0, B.sky[0]); g.addColorStop(1, B.sky[1]); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-  disc(ctx, x + w * .22, gy + 6, w * .34, 21, B.far); disc(ctx, x + w * .8, gy + 8, w * .4, 26, B.mid); ctx.fillStyle = B.ground; ctx.fillRect(x, gy, w, ground); ctx.fillStyle = B.groundDark; for (let i = 0; i < w / 14; i++) ctx.fillRect(x + i * 14 + hash2(i, 3) * 8, gy + 6 + hash2(i, 5) * 4, 4, 2); ctx.fillStyle = B.top; ctx.fillRect(x, gy, w, 3);
-  paint(x, gy, B); ctx.restore(); ctx.strokeStyle = '#a3713f'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
-}
 function orion(x, y, s, flip, jump) { drawSprite(jump ? orionSprites.jump : orionSprites.idle, x, y, s, !!flip); }
 function under(x, y, w, lines, size = 8) { lines.forEach((s, i) => text(s, x + w / 2, y + i * 11, size, '#fff', 'center')); }
 function arrowTo(x, y) { poly(ctx, [[x, y - 5], [x + 7, y], [x, y + 5]], '#ffcf4d'); }

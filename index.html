@@ -5325,9 +5325,11 @@ function updatePlay(dt) {
   /* camera */
   /* it looks ahead only as far as you are really moving, and eases into it, so turning round never swings the view */
   G.cam.lead = lerp(G.cam.lead || 0, clamp(p.vx * .42, -110, 110), 1 - Math.pow(.06, dt));
-  const tx = p.x + p.w / 2 - vw / 2 + G.cam.lead;
+  let tx = p.x + p.w / 2 - vw / 2 + G.cam.lead;
+  const foe = G.boss && !G.boss.gone && G.boss.x !== undefined ? G.boss.x + (G.boss.w || 0) / 2 - p.x - p.w / 2 : 9999; if (Math.abs(foe) < 460) tx = p.x + p.w / 2 - vw / 2 + clamp(foe * .5, -vw * .3, vw * .3);      // in a fight, both of you are in the picture
   let ty = p.y + p.h / 2 - vh * 0.58;
   if (!p.onGround && !p.climbing && !p.inWater && p.y + p.h < (SURFACE + 1) * T) ty = clamp(G.cam.y, ty - 26, ty + 58);      // an ordinary hop leaves the view level
+  if (Math.abs(foe) < 460) ty = Math.min((SURFACE + 4) * T - vh, p.y - 30);      // in a boss fight the whole floor stays in sight
   G.cam.x = lerp(G.cam.x, tx, 1 - Math.pow(0.012, dt));
   G.cam.y = lerp(G.cam.y, ty, 1 - Math.pow(0.016, dt));
   G.cam.x = clamp(G.cam.x, 0, Math.max(0, G.level.w * T - vw));
@@ -5480,6 +5482,7 @@ function drawTiles(t) {
   const home = G.biome, L = G.level;
   const c0 = Math.max(0, Math.floor(G.cam.x / T) - 1);
   const c1 = Math.min(L.w - 1, c0 + Math.ceil(W / T) + 3);
+  drawEarth();
   for (let tx = c0; tx <= c1; tx++) {
     const b = L.places && L.places.length ? groundLook(tx) : home;
     for (let ty = 0; ty < ROWS; ty++) {
@@ -5494,26 +5497,10 @@ function drawTiles(t) {
       switch (ch) {
         case '#': {
           if (isCrate(tx, ty)) break;                      // a wooden crate, not a lump of turf
-          ctx.fillStyle = b.ground;
-          ctx.fillRect(x, y, T, T);
-          ctx.fillStyle = b.groundDark;
-          ctx.fillRect(x + r * 10, y + 8 + r * 4, 4, 3);
-          ctx.fillRect(x + (1 - r) * 11, y + 3 + r * 3, 3, 2);
-          shadeGround(L, tx, ty, x, y, r, b);
-          if (ty > 0 && L.grid[ty - 1][tx] === '^') {      // nothing grows where thorns do
-            ctx.fillStyle = b.topDark; ctx.fillRect(x, y, T, 3); ctx.fillStyle = b.groundDark; ctx.fillRect(x, y + 3, T, 2);
-          } else if (ty > 0 && !isSolidTile(L.grid[ty - 1][tx])) {
-            ctx.fillStyle = b.top;
-            ctx.fillRect(x, y, T, 5);
-            ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x, y, T, 1.5);          // light catches the edge you stand on
-            ctx.fillStyle = b.topDark;
-            ctx.fillRect(x, y + 5, T, 2);
-            ctx.fillRect(x + r * 12, y + 7, 3, 3);
+          if (ty > 0 && L.grid[ty - 1][tx] !== '^' && !isSolidTile(L.grid[ty - 1][tx])) {      // the land itself is in 80-earth.js; this is what sways on it
             if (!b.bare && (b.key === 'grass' || b.key === 'forest')) {
-              const sw = Math.sin(t * 2 + tx) * 1.2;
-              ctx.fillStyle = b.top;
-              ctx.fillRect(x + 3 + sw, y - 3, 2, 3);
-              ctx.fillRect(x + 10 + sw, y - 5, 2, 5);
+              const sw = Math.sin(t * 2 + tx) * 1.2; ctx.fillStyle = b.top;
+              if (r > .3) { ctx.fillRect(x + 3 + sw, y - 4, 1.6, 4); ctx.fillRect(x + 10 + sw, y - 6, 1.6, 6); } ctx.fillStyle = b.topDark; ctx.fillRect(x + 6 + sw * .7, y - 3, 1.4, 3);
               if (r > 0.8 && blooms(L, tx)) {
                 ctx.fillStyle = '#2f7a28';
                 ctx.fillRect(x + 7, y - 7, 1.5, 7);
@@ -6543,38 +6530,6 @@ function mapIsland(x, y, rx, ry, seed, color, grow) {     // an uneven coastline
   ctx.fill();
 }
 
-function mapScenery(i, x, y, t) {
-  if (i === 0) {                                          // meadow: blossom trees and a windmill
-    for (const [dx, dy, c] of [[-34, -6, '#ff9ec4'], [-23, -13, '#3f9a47']]) { ctx.fillStyle = '#6b4226'; ctx.fillRect(x + dx - 1, y + dy - 6, 3, 9); disc(ctx, x + dx, y + dy - 11, 8, 8, c); }
-    poly(ctx, [[x + 24, y - 2], [x + 28, y - 24], [x + 34, y - 24], [x + 38, y - 2]], '#ead9b4');
-    poly(ctx, [[x + 26, y - 23], [x + 31, y - 31], [x + 36, y - 23]], '#b4534a');
-    ctx.strokeStyle = '#fff7e6'; ctx.lineWidth = 2;
-    for (let k = 0; k < 4; k++) { const a = t * .9 + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x + 31, y - 23); ctx.lineTo(x + 31 + Math.cos(a) * 12, y - 23 + Math.sin(a) * 12); ctx.stroke(); }
-  } else if (i === 1) {                                   // savanna: flat-topped acacias
-    for (const [dx, dy, s] of [[-30, -2, 1], [31, -7, .75]]) {
-      ctx.fillStyle = '#6b4226'; ctx.fillRect(x + dx - 1, y + dy - 19 * s, 3, 21 * s);
-      disc(ctx, x + dx, y + dy - 21 * s, 15 * s, 5 * s, '#6f8f2c'); disc(ctx, x + dx + 6 * s, y + dy - 25 * s, 9 * s, 4 * s, '#85a536');
-    }
-  } else if (i === 2) {                                   // forest: a stand of pines
-    for (const [dx, dy, s] of [[-36, 0, .8], [-25, -9, 1.1], [26, -10, 1], [36, -1, .75], [-12, -13, .7], [13, -13, .8]]) {
-      ctx.fillStyle = '#4a2f1c'; ctx.fillRect(x + dx - 1, y + dy - 4, 2, 6);
-      for (let k = 0; k < 3; k++) poly(ctx, [[x + dx - (9 - k * 2) * s, y + dy - (3 + k * 7) * s], [x + dx, y + dy - (15 + k * 7) * s], [x + dx + (9 - k * 2) * s, y + dy - (3 + k * 7) * s]], k % 2 ? '#2f7a45' : '#245f37');
-    }
-  } else if (i === 3) {                                   // ice: peaks and an igloo
-    for (const [dx, h, w] of [[-22, 36, 20], [4, 27, 17], [27, 33, 18]]) {
-      poly(ctx, [[x + dx - w, y - 3], [x + dx, y - h], [x + dx + w, y - 3]], '#8fbfe0');
-      poly(ctx, [[x + dx - w * .42, y - h * .6], [x + dx, y - h], [x + dx + w * .42, y - h * .6], [x + dx + 2, y - h * .68]], '#ffffff');
-    }
-    disc(ctx, x + 32, y + 1, 10, 8, '#eef8ff'); ctx.fillStyle = '#3d5a78'; ctx.fillRect(x + 29, y + 2, 6, 6);
-  } else {                                                // desert: pyramids and cactus
-    for (const [dx, h] of [[24, 30], [-30, 19]]) {
-      poly(ctx, [[x + dx - h * .75, y - 2], [x + dx, y - h], [x + dx + h * .2, y + 2]], '#e2b35c');
-      poly(ctx, [[x + dx + h * .2, y + 2], [x + dx, y - h], [x + dx + h * .72, y - 4]], '#b9843c');
-    }
-    ctx.fillStyle = '#3f8a4d'; ctx.fillRect(x - 16, y - 18, 4, 18); ctx.fillRect(x - 21, y - 13, 5, 3); ctx.fillRect(x - 21, y - 17, 3, 6); ctx.fillRect(x - 12, y - 10, 5, 3); ctx.fillRect(x - 10, y - 14, 3, 6);
-  }
-}
-
 function mapCloud(x, y, s, a) {
   ctx.globalAlpha = a;
   for (const [dx, dy, r] of [[-12, 2, 8], [0, -2, 11], [12, 2, 9]]) disc(ctx, x + dx * s, y + dy * s, r * s, r * s * .7, '#c9d4ee');
@@ -6604,12 +6559,7 @@ function drawMap() {
     const [x, y] = MAP_SPOTS[i], open = biomeUnlocked(i), freed = levelDone(i, 6), done = levelsDoneIn(i);
     const over = open && Math.abs(Mouse.x - x) < 50 && Math.abs(Mouse.y - y + 8) < 30;
     const lift = over ? 2 : 0, iy = y - lift;
-    mapIsland(x, y + 7, 48, 22, i + 5, 'rgba(6,20,45,.35)', 6);
-    ctx.globalAlpha = .45 + Math.sin(t * 2 + i) * .2; mapIsland(x, iy + 5, 48, 22, i + 5, '#dff6ff', 5); ctx.globalAlpha = 1;   // surf
-    mapIsland(x, iy + 5, 48, 22, i + 5, bi.groundDark || bi.ground, 1);
-    mapIsland(x, iy + 1, 48, 22, i + 5, bi.ground, 0);
-    mapIsland(x, iy - 1, 43, 18, i + 5, bi.top, 0);
-    mapScenery(i, x, iy, t);
+    drawIsle(i, x, iy, t, open);
     drawAnimal(bi.king, x, iy + 9, 1.9, false, t + i, open ? (freed ? 'free' : 'evil') : 'shadow', open && (over || i === here));
     if (freed) drawCrown(x + 7, iy - 21, 1.3, t);
     if (i === here) {                           // you are here
@@ -6617,7 +6567,6 @@ function drawMap() {
       poly(ctx, [[x - 23, iy - 17 + Math.sin(t * 5) * 2], [x - 15, iy - 17 + Math.sin(t * 5) * 2], [x - 19, iy - 11 + Math.sin(t * 5) * 2]], '#fff59a');
     }
     if (!open) {
-      mapIsland(x, iy - 4, 50, 28, i + 5, 'rgba(18,30,66,.68)', 2);
       mapCloud(x - 24 + Math.sin(t * .6 + i) * 5, iy - 6, 1, .75); mapCloud(x + 23 - Math.sin(t * .5 + i) * 5, iy + 6, .9, .7);
       drawLock(x, iy - 12);
     }
@@ -7087,7 +7036,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.9.2';
+const GAME_VERSION = '4.0';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -8662,16 +8611,6 @@ function drawBackground__finale(previous, b, camX, camY, t) {
   const ph = G.boss.round.art, pure = G.boss.state === 'dazed' || G.ending;
   ctx.save();
   softGlow(W / 2, H * .42, W * .6, pure ? '#ffd86b' : UMBRA_TINT[ph], .35);
-  /* a colossal shadow watching from behind */
-  if (!pure) {
-    const blink = Math.sin(t * .7) > .97 ? .15 : 1, dx = Math.sin(t * .3) * 8 - camX * .05;
-    for (const d of [-1, 1]) {
-      softGlow(W / 2 + d * 70 + dx, 74, 40, UMBRA_TINT[ph], .5);
-      ctx.globalAlpha = .35;
-      poly(ctx, [[W / 2 + d * 46 + dx, 74 + 6 * blink], [W / 2 + d * 70 + dx, 74 - 7 * blink], [W / 2 + d * 100 + dx, 74 - 11 * blink], [W / 2 + d * 74 + dx, 74 + 8 * blink]], '#fff');
-      ctx.globalAlpha = 1;
-    }
-  }
   if (ph === 1 && !pure && (t % 3.7) < .16) {
     ctx.fillStyle = 'rgba(170,200,255,.22)'; fillScreen();
     let x = hash2(Math.floor(t / 3.7), 4) * W, y = 0;
@@ -13512,29 +13451,6 @@ function drawHero(kind, p, camX, t, moving, sy) {
 }
 
 /* ---------- ground and ledges in the level's tile style ---------- */
-function miniGround(b, camX, y, w, bottom, gaps) {
-  const first = Math.floor(camX / T), last = first + Math.ceil(w / T) + 1;
-  for (let tx = first; tx <= last; tx++) {
-    if (gaps && gaps.some(g => tx * T + T > g.x && tx * T < g.x + g.w)) continue;
-    const x = tx * T - camX, r = hash2(tx, 21);
-    for (let ty = 0; y + ty * T < bottom; ty++) {
-      const yy = y + ty * T, q = hash2(tx, ty + 3);
-      ctx.fillStyle = b.ground; ctx.fillRect(x, yy, T + .5, T + .5);
-      ctx.fillStyle = b.groundDark; ctx.fillRect(x + q * 10, yy + 8 + q * 4, 4, 3); ctx.fillRect(x + (1 - q) * 11, yy + 3 + q * 3, 3, 2);
-      if (ty > 1) { ctx.fillStyle = 'rgba(10,6,20,' + Math.min(.45, (ty - 1) * .15) + ')'; ctx.fillRect(x, yy, T + .5, T + .5); }
-    }
-    ctx.fillStyle = b.top; ctx.fillRect(x, y, T + .5, 5);
-    ctx.fillStyle = b.topDark; ctx.fillRect(x, y + 5, T + .5, 2); ctx.fillRect(x + r * 12, y + 7, 3, 3);
-    if (b.key === 'grass' || b.key === 'forest') {
-      const sw = Math.sin(G.time * 2 + tx) * 1.2;
-      ctx.fillStyle = b.top; ctx.fillRect(x + 3 + sw, y - 3, 2, 3); ctx.fillRect(x + 10 + sw, y - 5, 2, 5);
-      if (r > .86) { ctx.fillStyle = '#2f7a28'; ctx.fillRect(x + 7, y - 7, 1.5, 7); ctx.fillStyle = r > .93 ? '#ff6f91' : '#ffe45c'; ctx.fillRect(x + 5 + sw, y - 11, 6, 5); }
-    }
-  }
-}
-function miniLedge(b, x, y, w) {
-  for (let i = 0; i < w; i += T) { ctx.fillStyle = '#6e4a22'; ctx.fillRect(x + i, y, T, 6); ctx.fillStyle = b.top; ctx.fillRect(x + i, y, T, 3); ctx.fillStyle = '#4b3015'; ctx.fillRect(x + i + 7, y + 6, 2, 3); }
-}
 function darken(color, v) { ctx.fillStyle = color; ctx.fillRect(-4, -4, v.w + 8, v.h + 8); }
 function outlineCircle(x, y, r, fill, line) { disc(ctx, x, y, r + 1, r + 1, line || '#2b1b30'); disc(ctx, x, y, r, r, fill); }
 
@@ -13802,7 +13718,7 @@ function drawSkyThing(o, camX, t, v) {
 GAMES[0] = {
   name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [20, 60, 120], unit: 'points', pad: ['left', 'right', 'jump', 'attack'],
   how: 'Flap through the rings and chain them to multiply your score. Blue rings give a speed boost that smashes through anything. Z dives at crows and balloons to pop them.',
-  tips: ["Fly through rings. Chain them to multiply points.", "Blue ring: boost through anything. Z dives to pop crows.", "In the storm, red marks where lightning is about to strike. Slow down or speed up, and go over or under the ones that cross."],
+  tips: ["Fly through rings. Chain them to multiply points.", "Blue ring: boost through anything. Z dives to pop crows.", "Storm: a red mark shows where lightning strikes next. Fly around it."],
   keys: 'Space flaps (hold to glide), Left and Right move, Z dives', touch: 'Tap Jump to flap (hold to glide), arrows move, Dive pops things',
   start(v) { return { camX: 0, p: miniBody(90, v.gy - 90), dive: 0, boost: 0, rings: [], foes: [], next: 1, stage: -1 }; },
   meter: g => g.boost > 0 ? { label: 'BOOST!', value: g.boost / 2.6, color: '#5ce8ff', full: true } : { label: 'Chain ' + MINI.combo + '   x' + Math.min(4, 1 + Math.floor(MINI.combo / 4)), value: (MINI.combo % 4) / 4 + (MINI.combo >= 12 ? 1 : 0), color: '#ffd23f' },
@@ -13870,7 +13786,6 @@ GAMES[0] = {
     const b = BIOMES[0], st = Math.max(0, g.stage), c = g.camX;
     if (st === 1) darken('rgba(255,150,90,.18)', v);
     if (st === 2) { darken('rgba(20,20,60,.46)', v); if (Math.sin(t * 3.1) * Math.sin(t * 7.7) > .72) darken('rgba(220,225,255,.25)', v); ctx.fillStyle = 'rgba(190,210,255,.4)'; for (let i = 0; i < 50; i++) ctx.fillRect(((hash2(i, 1) * v.w - t * 80) % v.w + v.w) % v.w, (hash2(i, 2) * v.h + t * 260) % v.h, 1, 6); }
-    for (let i = Math.floor((c * .5) / 170); i < (c * .5 + v.w) / 170 + 1; i++) { const x = i * 170 - c * .5 + hash2(i, 4) * 60, y = 26 + hash2(i, 5) * 60; disc(ctx, x, y, 22, 8, 'rgba(255,255,255,.75)'); disc(ctx, x + 12, y - 5, 13, 9, 'rgba(255,255,255,.75)'); }
     miniGround(b, c, v.gy + 8, v.w, v.h);
     const ring = (r, front) => {
       const gold = r.type === 'gold', col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : gold ? '#ffd23f' : r.type === 'boost' ? '#4ce4ff' : '#ff5c8a';
@@ -13953,13 +13868,8 @@ GAMES[1] = {
   draw(g, t, v) {
     const b = BIOMES[1], st = Math.max(0, g.stage), c = g.camX, gy = v.gy;
     if (st === 2) darken('rgba(150,40,90,.24)', v);
-    for (let i = Math.floor(c * .7 / 210); i < (c * .7 + v.w) / 210 + 1; i++) {                   // far acacias
-      const x = i * 210 - c * .7 + hash2(i, 8) * 90;
-      ctx.fillStyle = 'rgba(92,58,32,.75)'; ctx.fillRect(x, gy - 46, 5, 54); disc(ctx, x + 2, gy - 50, 32, 9, 'rgba(120,128,48,.8)'); disc(ctx, x - 8, gy - 56, 17, 7, 'rgba(140,146,56,.8)');
-    }
-    for (const q of g.gaps) { ctx.fillStyle = '#2a140e'; ctx.fillRect(q.x - c, gy, q.w, v.h - gy); }
+    standing('acacias', c, .62, 300, gy + 2, v.w, .62, '#ffe2b0');
     miniGround(b, c, gy, v.w, v.h, g.gaps);
-    for (const q of g.gaps) { ctx.fillStyle = '#2a140e'; ctx.fillRect(q.x - c, gy, q.w, v.h - gy); ctx.fillStyle = b.groundDark; ctx.fillRect(q.x - c - 3, gy, 3, v.h - gy); ctx.fillRect(q.x - c + q.w, gy, 3, v.h - gy); }
     for (const q of g.paws) { const x = q.x - c, y = q.y + Math.sin(t * 5 + q.x) * 1.2; outlineCircle(x, y + 1, 3, '#ffd23f'); for (let k = -1; k <= 1; k++) disc(ctx, x + k * 3.6, y - 3.6 + Math.abs(k), 1.6, 1.6, '#fff0a0'); }
     for (const o of g.things) {
       const x = o.x - c;
@@ -14133,20 +14043,14 @@ GAMES[2] = {
   draw(g, t, v) {
     const b = BIOMES[2], st = Math.max(0, g.stage), night = st === 2, gy = v.gy, water = gy + 14, p = g.p;
     if (night) darken('rgba(8,12,50,.45)', v);
-    for (let i = -1; i < v.w / 46 + 1; i++) { const x = i * 46 + hash2(i, 3) * 20, h = 40 + hash2(i, 4) * 36; ctx.fillStyle = '#3a2a22'; ctx.fillRect(x - 3, gy - 14, 6, 18); for (let k = 0; k < 3; k++) poly(ctx, [[x - 20 + k * 4, gy - 8 - k * h / 5], [x, gy - 8 - k * h / 5 - h / 2.4], [x + 20 - k * 4, gy - 8 - k * h / 5]], night ? '#16342e' : '#2f6a44'); }
-    ctx.fillStyle = night ? '#163a62' : '#2f86ac'; ctx.fillRect(-4, gy + 2, v.w + 8, v.h - gy);
+    standing('pines', 0, 0, 84, gy + 6, v.w, .56, night ? '#5a78a8' : '#a8dcc0'); river(-4, v.w + 4, gy + 8, v.h, t, night, 26 + st * 22);
     const flood = g.flood;                                          // 5..2 is the warning, 2..0 is under water
     riverLand(v).forEach((l, i) => {
       const sink = i === 1 && this.sunk(g) ? 22 : 0, shake = i === 1 && flood > 2 ? Math.sin(t * 40) * 1.2 : 0, x = l.x + shake, y = gy + sink;
-      ctx.fillStyle = '#2b1b30'; ctx.fillRect(x - 4, y, l.w + 8, v.h - y);
-      ctx.fillStyle = b.ground; ctx.fillRect(x - 3, y, l.w + 6, v.h - y);
-      ctx.fillStyle = b.groundDark; for (let k = 0; k < l.w / 9; k++) ctx.fillRect(x + hash2(k, i) * (l.w - 4), y + 9 + hash2(i, k) * 26, 4, 3);
-      ctx.fillStyle = b.top; ctx.fillRect(x - 4, y, l.w + 8, 5); ctx.fillStyle = b.topDark; ctx.fillRect(x - 4, y + 5, l.w + 8, 2);
-      for (let k = 5; k < l.w - 4; k += 13) { ctx.fillStyle = b.top; ctx.fillRect(x + k + Math.sin(t * 2 + k) * 1.2, y - 4, 2, 4); }
+      layBand(b, i * 330 - x, x - 4, x + l.w + 4, y, v.h); ctx.fillStyle = 'rgba(18,8,28,.5)'; ctx.fillRect(x + l.w + 2, y + 4, 2, v.h); ctx.fillStyle = 'rgba(255,240,200,.16)'; ctx.fillRect(x - 4, y + 4, 2, v.h);
+      for (let k = 5; k < l.w - 4; k += 13) { ctx.fillStyle = b.top; ctx.fillRect(x + k + Math.sin(t * 2 + k) * 1.2, y - 6, 1.6, 6); }
     });
-    ctx.fillStyle = night ? 'rgba(40,90,140,.66)' : 'rgba(96,196,216,.62)'; ctx.fillRect(-4, water + (flood > 0 && flood <= 2 ? -4 : 0), v.w + 8, v.h - water + 4);
-    ctx.fillStyle = night ? '#8ab8e8' : '#e0fafc';
-    for (let i = 0; i < 30; i++) ctx.fillRect(((hash2(i, 1) * v.w + t * (26 + st * 22)) % (v.w + 20)) - 10, water + 2 + (i % 5) * 6, 5 + hash2(i, 2) * 9, 1.5);
+    { const y = water + (flood > 0 && flood <= 2 ? -4 : 0); ctx.save(); ctx.globalAlpha *= .8; river(-4, v.w + 4, y, v.h + 4, t, night, 34 + st * 22); ctx.restore(); for (const l of riverLand(v)) for (const x of [l.x - 5, l.x + l.w + 1]) for (let k = 0; k < 3; k++) { ctx.fillStyle = 'rgba(240,253,255,.85)'; ctx.fillRect(x + Math.sin(t * 6 + k * 2 + x) * 2, y - 1 + k * 1.6, 5 - k, 1.4); } }
     if (flood > 2 && Math.floor(t * 7) % 2) text('!', v.w / 2, gy - 22, 13, '#ff5a2a', 'center');
     const cubX = this.cubAt(g, v);                                  // the cub waits for the catch
     drawAnimal('bear', cubX, gy - (g.load.length ? Math.abs(Math.sin(t * 7)) * 3 : 0), 1, cubX > v.w / 2, t, 'free', false);
@@ -14245,17 +14149,14 @@ GAMES[3] = {
     g.things = g.things.filter(o => !o.gone && o.x > g.camX - 60); g.gaps = g.gaps.filter(q => q.x + q.w > g.camX - 20); g.fish = g.fish.filter(f => !f.got && f.x > g.camX - 10);
   },
   draw(g, t, v) {
-    const st = Math.max(0, g.stage), c = g.camX, p = g.p, gy = v.gy;
+    const st = Math.max(0, g.stage), c = Math.round(g.camX), p = g.p, gy = v.gy, b = BIOMES[3];
     if (st === 1) darken('rgba(10,30,80,.55)', v);
     if (st === 2) { darken('rgba(120,50,130,.22)', v); ctx.fillStyle = 'rgba(120,255,190,.18)'; for (let i = 0; i < 3; i++) for (let x = 0; x < v.w; x += 8) ctx.fillRect(x, 24 + i * 15 + Math.sin(x * .025 + t + i) * 11, 8, 12); }
-    for (const q of g.gaps) { ctx.fillStyle = '#12406a'; ctx.fillRect(q.x - c, chuteY(q.x, gy) + 14, q.w, v.h); }
+    for (const q of g.gaps) ravine(b, q.x - c, q.x + q.w - c, chuteY(q.x, gy) + 8, v.h + 4);
     for (let x = -(c % 4); x < v.w + 4; x += 4) {                              // the slope itself
       const wx = x + c;
       if (g.gaps.some(q => wx + 4 > q.x && wx < q.x + q.w)) continue;
-      const y = chuteY(wx + 2, gy), seam = Math.floor(wx / 4) % 9 === 0;
-      ctx.fillStyle = st === 1 ? '#3a6aa8' : '#bfe4fa'; ctx.fillRect(x, y, 4.5, v.h - y);
-      ctx.fillStyle = st === 1 ? '#7ab8e8' : '#ffffff'; ctx.fillRect(x, y, 4.5, 5);
-      ctx.fillStyle = st === 1 ? '#284a80' : '#8fc4e8'; ctx.fillRect(x, y + 14 + Math.sin(wx / 30) * 4, 4.5, 3); if (seam) ctx.fillRect(x, y + 6, 1.5, v.h);
+      const y = chuteY(wx + 2, gy); layBand(b, c, x, x + 4, Math.round(y), v.h + 4); if (st === 1) { ctx.fillStyle = 'rgba(20,50,130,.34)'; ctx.fillRect(x, y - 2, 4, v.h - y + 4); }
     }
     for (const o of g.things) {
       const x = o.x - c, y = chuteY(o.x, gy);
@@ -14372,7 +14273,7 @@ GAMES[4] = {
   draw(g, t, v) {
     const b = BIOMES[4], st = Math.max(0, g.stage), p = g.p, gy = v.gy;
     if (st === 2) darken('rgba(90,30,80,.24)', v);
-    for (let i = 0; i < 6; i++) { const x = i * v.w / 5 + hash2(i, 3) * 40; ctx.fillStyle = 'rgba(70,116,60,.8)'; ctx.fillRect(x, gy - 34 - hash2(i, 4) * 18, 6, 56); ctx.fillRect(x - 7, gy - 24, 7, 4); ctx.fillRect(x - 7, gy - 32, 4, 9); ctx.fillRect(x + 6, gy - 16, 7, 4); ctx.fillRect(x + 9, gy - 25, 4, 10); }
+    standing('oases', 60, .5, 330, gy + 2, v.w, .5, '#ffe8c0', .9);
     miniGround(b, 0, gy, v.w, v.h);
     for (const l of duneLedges(v)) miniLedge(b, l.x, l.y, l.w);
     if (g.worm) {
@@ -15885,13 +15786,10 @@ function branchSprite(key) {                              // leaves leaning in a
 }
 
 function drawCrag(b, x, y, t) {                           // the lookout where Orion and Juniper wait for morning
-  const soil = shadeHex(b.groundDark, -8), face = b.ground, rim = b.top, L = -OX - 4;
-  poly(ctx, [[L, H + OY], [L, y], [x + 34, y], [x + 46, y + 5], [x + 38, y + 14], [x + 42, y + 26], [x + 28, y + 40], [x + 30, y + 60], [x + 14, H + OY]], soil);
-  poly(ctx, [[L, H + OY], [L, y], [x + 26, y], [x + 30, y + 8], [x + 20, y + 20], [x + 22, y + 34], [x + 8, y + 50], [x + 4, H + OY]], face);
-  for (let i = 0; i < 9; i++) disc(ctx, L + 12 + hash2(i, 3) * (x - L), y + 14 + hash2(i, 4) * 44, 4 + hash2(i, 5) * 5, 2.4, i % 2 ? hexA('#ffffff', .14) : 'rgba(20,8,24,.16)');
-  ctx.fillStyle = b.topDark; ctx.beginPath(); ctx.moveTo(L, y + 7); for (let q = L; q <= x + 42; q += 5) ctx.lineTo(q, y + 5 + Math.abs(Math.sin(q * .5)) * 4); ctx.lineTo(x + 45, y - 1); ctx.lineTo(L, y - 1); ctx.fill();
-  ctx.fillStyle = rim; ctx.fillRect(L, y - 2, x + 46 - L, 5); ctx.fillStyle = 'rgba(255,250,215,.55)'; ctx.fillRect(L, y - 2, x + 46 - L, 1.2);
-  for (let q = L + 3; q < x + 42; q += 6) { const s = Math.sin(t * 1.8 + q) * 1.4, h = 4 + hash2(Math.round(q + 900), 2) * 5; poly(ctx, [[q - 1.3, y], [q + s, y - h], [q + 1.3, y]], rim); }
+  const L = -OX - 4, side = [[x + 46, y - 1], [x + 47, y + 7], [x + 39, y + 15], [x + 42, y + 27], [x + 30, y + 41], [x + 32, y + 60], [x + 18, H + OY + 2]];
+  ctx.save(); ctx.beginPath(); ctx.moveTo(L, H + OY + 2); ctx.lineTo(L, y - BAND_UP); ctx.lineTo(x + 46, y - BAND_UP); for (const [a, c] of side) ctx.lineTo(a, c); ctx.closePath(); ctx.clip(); layBand(b, 300 - L, L, x + 50, y, H + OY + 2);
+  for (const [w, a] of [[26, .16], [14, .2], [6, .24]]) { ctx.strokeStyle = 'rgba(24,8,30,' + a + ')'; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); side.forEach(([p, q], i) => ctx[i ? 'lineTo' : 'moveTo'](p, q + (i ? 0 : 8))); ctx.stroke(); } ctx.restore();
+  for (let q = L + 3; q < x + 42; q += 6) { const s = Math.sin(t * 1.8 + q) * 1.4, h = 4 + hash2(Math.round(q + 900), 2) * 5; poly(ctx, [[q - 1.3, y], [q + s, y - h], [q + 1.3, y]], b.top); }
 }
 
 /* the meadow below the hills: a cottage with its fire lit, orchard trees, and wildflowers in drifts; all of it slides by with the land */
@@ -15918,11 +15816,7 @@ function drawTitleScene(b, t) {
   drawBackground(scene, t * 10, 0, t);
   if (b.key === 'grass') drawHomeMeadow(t);
   /* the road home, with everyone on it */
-  const gy = 244, soil = ctx.createLinearGradient(0, gy, 0, H + OY); soil.addColorStop(0, b.ground); soil.addColorStop(1, b.groundDark);
-  ctx.fillStyle = soil; ctx.fillRect(-OX, gy, VW, H + OY - gy);
-  for (let i = 0; i < 34; i++) { const x = -OX + hash2(i, 11) * VW, y = gy + 11 + hash2(i, 12) * (H + OY - gy - 12); disc(ctx, x, y, 2 + hash2(i, 13) * 3, 1.5, i % 2 ? 'rgba(255,240,210,.18)' : 'rgba(30,12,20,.2)'); }
-  ctx.fillStyle = b.topDark; for (let x = -OX; x < W + OX; x += 7) ctx.fillRect(x, gy + 4, 7, 2 + (Math.abs(Math.round(x)) * 7 % 4));
-  ctx.fillStyle = b.top; ctx.fillRect(-OX, gy, VW, 5); ctx.fillStyle = 'rgba(255,250,215,.5)'; ctx.fillRect(-OX, gy, VW, 1.2);
+  const gy = 244; layBand(b, t * 34, -OX, W + OX + 1, gy, H + OY);
   const tufts = front => { for (let i = 0; i < 64; i++) { if (i % 2 === (front ? 0 : 1)) continue; const x = -OX + (i + hash2(i, 21)) / 64 * VW, h = (front ? 7 : 5) + hash2(i, 22) * 6, s = Math.sin(t * 1.7 + x * .05) * 1.6, y = front ? gy + 5 : gy + 1; for (const d of [-2, 0, 2]) poly(ctx, [[x + d - 1, y], [x + d * 1.6 + s, y - h + Math.abs(d)], [x + d + 1, y]], front ? b.topDark : b.top); if (!front && i % 7 === 1 && b.key !== 'ice' && b.key !== 'desert') { ctx.fillStyle = b.topDark; ctx.fillRect(x + s * .6, y - h - 2, 1, h); for (let k = 0; k < 5; k++) disc(ctx, x + s + Math.cos(k * 1.257) * 2, y - h - 3 + Math.sin(k * 1.257) * 2, 1.5, 1.5, ['#ff8fb4', '#ffe45c', '#fff'][i % 3]); disc(ctx, x + s, y - h - 3, 1.2, 1.2, '#ffb52e'); } } };
   tufts(false);
   ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'].forEach((k, i) => {
@@ -16783,11 +16677,10 @@ function drawSunMoonPlate(x, y, moon) {
 
 /* quicksand: ripples sliding on top, darker and slower the deeper it goes */
 function drawQuicksand(tx, ty, x, y, t) {
-  let deep = 0; while (deep < 7 && tileAt(tx, ty - deep - 1) === 'q') deep++;
-  const r = hash2(tx, ty), pal = ['#dcae62', '#cd9c50', '#bd8a42', '#ab7936', '#99692c', '#885b24', '#784e1d', '#6a4419'];
-  ctx.fillStyle = pal[deep]; ctx.fillRect(x, y, T, T);
-  ctx.fillStyle = pal[Math.min(7, deep + 1)]; for (let i = 0; i < 2; i++) { const u = (t * (7 - deep * .7) + r * 60 + i * 21 + tx * T) % 32; if (u < T) ctx.fillRect(x + u, y + 4 + i * 7 + Math.sin(tx * .8 + i) * 2, Math.min(7, T - u), 1.4); }
-  ctx.fillStyle = pal[Math.max(0, deep - 1)]; const v = (t * 5 + r * 90) % 40; if (v < 13) ctx.fillRect(x + v, y + 9 - r * 5, 3, 1.3);
+  let top = ty; while (top > 0 && (tileAt(tx, top - 1) === 'q' || isBottomlessSandShaft(tx, top - 1))) top--; const deep = ty - top, r = hash2(tx, ty), dy = deep * T;
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = mixHex('#dcae62', '#4e3115', clamp((dy + i * 4) / 190, 0, 1)); ctx.fillRect(x, y + i * 4, T, 4); }      // it darkens evenly, all the way down
+  const flow = t * Math.max(1.5, 7 - deep * .6); for (let i = 0; i < 2; i++) { const u = ((flow + hash2(ty, i) * 60 + tx * T) % 46 + 46) % 46; ctx.fillStyle = 'rgba(70,40,14,' + .3 / (1 + deep * .12) + ')'; if (u < T) ctx.fillRect(x + u, y + 3 + i * 8 + Math.round(Math.sin((x + u) * .06 + i) * 2), Math.min(9, T - u), 1); }
+  ctx.fillStyle = 'rgba(255,226,164,' + .42 / (1 + deep * .4) + ')'; const v = (t * 5 + r * 90) % 40; if (v < 13) ctx.fillRect(x + v, y + 9 - r * 5, 3, 1);
   if (deep) { if (r > .9) { const k = (t * .35 + r * 9) % 1; ctx.fillStyle = 'rgba(255,232,180,.35)'; ctx.fillRect(x + 6, y + T - k * T, 2, 2); } return; }
   for (let i = 0; i < T; i += 2) { const h = Math.sin((x + i) * .16 + t * 1.6) * 1.3 + Math.sin((x + i) * .05 - t) * 1; ctx.fillStyle = '#f6d99a'; ctx.fillRect(x + i, y + h + 1, 2, 2); ctx.fillStyle = '#c4934a'; ctx.fillRect(x + i, y + h + 3, 2, 1.2); }
   if (tx % 6 === 2) { const k = (t * .5 + r * 5) % 1; ctx.strokeStyle = 'rgba(128,84,32,' + (1 - k) * .8 + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x + 8, y + 7, 2 + k * 10, .8 + k * 3, 0, 0, TAU); ctx.stroke(); }
@@ -18142,8 +18035,7 @@ function drawDeck(x, y, tx, ty, b) {
 /* ---------- ice you can stand on ---------- */
 function drawIceBlock(x, y, tx, ty) {
   const same = (a, c) => { const q = tileAt(a, c); return q === 'i' || q === '#'; }, up = !same(tx, ty - 1), L = !same(tx - 1, ty), R = !same(tx + 1, ty), D = !same(tx, ty + 1), r = hash2(tx, ty);
-  let deep = 0; while (deep < 4 && tileAt(tx, ty - 1 - deep) === 'i') deep++;
-  inkBox(x, y, T, T, ['#a9dcf4', '#93cdec', '#7fbce0', '#70add5', '#66a3cd'][deep]);
+  for (let i = 0; i < 4; i++) inkBox(x, y + i * 4, T, 4.2, mixHex('#b4e3f8', '#5b9ac8', clamp((ty * T + i * 4 - (SURFACE - 7) * T) / (9 * T), 0, 1)));      // one body of ice, darker toward its foot
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, T, T); ctx.clip();                                    // long gleams run through the whole block, not tile by tile
   for (const [o, w, a] of [[0, 9, .22], [17, 3, .3], [41, 14, .12]]) { const s = (((x + y + o) % 58) + 58) % 58; for (const q of [-s, 58 - s]) poly(ctx, [[x + q + T, y], [x + q + w + T, y], [x + q + w, y + T], [x + q, y + T]], 'rgba(255,255,255,' + a + ')'); }
   ctx.restore();
@@ -18719,11 +18611,12 @@ function drawHowlWaves(s, t) {
 
 /* ---------- a humpback leaping clear of the sea a long way off ---------- */
 function drawFarWhale(i) {
-  const SEA = -40, u = (G.time * .075 + i * .41) % 1, k = u / .42, s = .62;
-  ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let q = 0; q < 5; q++) ctx.fillRect(-90 + q * 40 + Math.sin(G.time + q) * 6, SEA + 4 + (q % 2) * 5, 22, 1.2);
+  const SEA = -40, u = (G.time * .075 + i * .41) % 1, k = u / .42, s = .5;
+  disc(ctx, 0, SEA + 4, 124, 13, '#eaf8ff'); disc(ctx, 0, SEA + 6, 118, 11, '#8fc4e2'); disc(ctx, 0, SEA + 7, 115, 9.4, '#1f5688'); disc(ctx, -10, SEA + 9, 92, 5.6, '#2f76ac');      // open water, with ice all round it
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; for (let q = 0; q < 5; q++) ctx.fillRect(-84 + q * 36 + Math.sin(G.time + q) * 6, SEA + 5 + (q % 2) * 5, 20, 1.2);
   if (k < 1) {
     const x = -70 + k * 140, y = SEA + 26 - Math.sin(k * Math.PI) * 92, a = lerp(-1.05, 1.05, k), f = Math.sin(G.time * 2) * 4;
-    ctx.save(); ctx.beginPath(); ctx.rect(-300, -400, 600, 400 + SEA + 2); ctx.clip(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+    ctx.save(); ctx.beginPath(); ctx.rect(-300, -400, 600, 400 + SEA + 7); ctx.clip(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
     poly(ctx, [[-78, f * .4], [-108, f - 18], [-97, f], [-106, f + 15]], '#23436e'); const body = () => { ctx.beginPath(); ctx.moveTo(66, 4); ctx.bezierCurveTo(60, -24, 10, -32, -30, -14); ctx.quadraticCurveTo(-58, -4, -84, f * .4); ctx.quadraticCurveTo(-56, 10, -30, 14); ctx.bezierCurveTo(10, 30, 62, 26, 66, 4); ctx.closePath(); };
     body(); ctx.fillStyle = '#2f5688'; ctx.fill(); ctx.save(); ctx.clip(); disc(ctx, 30, 26, 62, 20, '#b9d5ea'); ctx.strokeStyle = 'rgba(60,100,150,.45)'; ctx.lineWidth = 1.4; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.moveTo(64, 10 + q * 3); ctx.quadraticCurveTo(26, 13 + q * 4, -12, 10 + q * 4); ctx.stroke(); } disc(ctx, 0, -24, 56, 9, 'rgba(160,205,240,.4)'); ctx.restore();
     poly(ctx, [[16, 12], [-10, 40 + f], [-18, 36 + f], [2, 10]], '#23436e'); poly(ctx, [[-22, -15], [-34, -25], [-38, -11]], '#23436e'); disc(ctx, 46, 1, 2.8, 2.8, '#0d1c33'); ctx.restore();
@@ -19696,10 +19589,10 @@ function drawTrial() {
   const t = G.time, S = Trial.show, best = Save.trialBest; pageBackdrop(1, .42, 4);
   text(S ? S.won ? 'All Five Kings!' : BIOMES[S.i].kingName + ' wins this time' : 'Trial of Kings', W / 2, 16, 21, '#ffcf4d', 'center');
   text(S ? S.won ? S.record ? 'A new best time!' : 'Best time: ' + clockOf(best) : 'You made it to round ' + (S.i + 1) + ' of 5.' : 'Five Kings in a row. One life. Beating one gives you a heart back.', W / 2, 46, 9, '#fff', 'center');
-  softGlow(W / 2, 138, 130, '#ffb84a', .3); disc(ctx, W / 2, 158, 196, 15, '#2a1236'); disc(ctx, W / 2, 154, 192, 13, '#7a4a2a'); disc(ctx, W / 2, 152, 188, 11, '#c98b4e');
+  softGlow(W / 2, 138, 130, '#ffb84a', .3);
   BIOMES.forEach((b, i) => {
-    const x = W / 2 + (i - 2) * 74, y = 154 - (2 - Math.abs(i - 2)) * -1.5, beaten = S && (S.won || i < S.i), hop = beaten && S.won ? Math.abs(Math.sin(t * 4 + i)) * 7 : 0;
-    disc(ctx, x, y, 21, 3, 'rgba(20,6,16,.4)'); drawAnimal(b.king, x, y - hop, 2.5, i > 2, t + i, 'free', !!hop); drawCrown(x + (i > 2 ? -9 : 9), y - 39 - hop, 1.5, t); text(b.name, x, 172, 8, beaten ? '#9dff8a' : '#ffe9c8', 'center');
+    const x = W / 2 + (i - 2) * 74, y = 146 - (2 - Math.abs(i - 2)) * 9, beaten = S && (S.won || i < S.i), hop = beaten && S.won ? Math.abs(Math.sin(t * 4 + i)) * 7 : 0;
+    drawPodium(b, x, y, 58, 168 - y, beaten); disc(ctx, x, y, 21, 3, 'rgba(20,6,16,.4)'); drawAnimal(b.king, x, y - hop, 2.5, i > 2, t + i, 'free', !!hop); { const [hx, hy] = crownSpot(b.king, 2.5, i > 2); drawCrown(x + hx, y + hy + 1 - hop, 1.5, t); } text(b.name, x, 173, 8, beaten ? '#9dff8a' : '#ffe9c8', 'center');
   });
   if (S && S.won) { const m = trialMedal(S.t); text(clockOf(S.t), W / 2 - 14, 189, 17, '#fff', 'right'); drawStar(W / 2 + 6, 198, 10, 0, TRIAL_COLS[m]); text(TRIAL_NAMES[m], W / 2 + 22, 191, 13, TRIAL_COLS[m]); if (S.first) text('You earned a new outfit: Kings\u2019 Champion', W / 2, 215, 8, '#9dff8a', 'center'); }
   else {
@@ -19936,12 +19829,6 @@ function cap(x, y, label, o = {}) {                         // a key (or a round
   text(label, x + w / 2, y + 2.5, 8, o.round ? '#fff' : '#2a1d48', 'center', o.round ? undefined : false); return x + w + 3;
 }
 function capRow(x, y, caps, label, round) { let q = x; for (const c of caps) q = cap(q, y, c, round ? { round: Array.isArray(round) ? round[0] : round } : {}); text(label, q + 3, y + 3.5, 8, '#fff'); }
-function view(x, y, w, h, b, paint, ground = 14) {          // a little window onto the world
-  const B = BIOMES[b], gy = y + h - ground; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  const g = ctx.createLinearGradient(0, y, 0, gy); g.addColorStop(0, B.sky[0]); g.addColorStop(1, B.sky[1]); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-  disc(ctx, x + w * .22, gy + 6, w * .34, 21, B.far); disc(ctx, x + w * .8, gy + 8, w * .4, 26, B.mid); ctx.fillStyle = B.ground; ctx.fillRect(x, gy, w, ground); ctx.fillStyle = B.groundDark; for (let i = 0; i < w / 14; i++) ctx.fillRect(x + i * 14 + hash2(i, 3) * 8, gy + 6 + hash2(i, 5) * 4, 4, 2); ctx.fillStyle = B.top; ctx.fillRect(x, gy, w, 3);
-  paint(x, gy, B); ctx.restore(); ctx.strokeStyle = '#a3713f'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
-}
 function orion(x, y, s, flip, jump) { drawSprite(jump ? orionSprites.jump : orionSprites.idle, x, y, s, !!flip); }
 function under(x, y, w, lines, size = 8) { lines.forEach((s, i) => text(s, x + w / 2, y + i * 11, size, '#fff', 'center')); }
 function arrowTo(x, y) { poly(ctx, [[x, y - 5], [x + 7, y], [x, y + 5]], '#ffcf4d'); }
@@ -20053,8 +19940,8 @@ function completeLevel__daily(previous) {
 function drawDaily() {
   const d = daily(), B = BIOMES[d.b], tw = TWISTS[d.twist], t = G.time, kind = guardKind(d.b, d.l), who = tw.icon(d.b); pageBackdrop(d.b, .16); panel(60, 10, 360, 224);
   text('Daily Challenge', W / 2, 20, 18, '#ffcf4d', 'center'); text('Replay one of your levels with a twist, and win coins. New every day.', W / 2, 43, 8, '#fff', 'center');
-  view(76, 60, 160, 88, d.b, (x, g) => { if (tw.id === 'night') { ctx.fillStyle = 'rgba(12,10,50,.6)'; ctx.fillRect(x, g - 90, 160, 120); disc(ctx, x + 132, g - 58, 8, 8, '#fdf6d8'); } if (tw.id === 'golden' || tw.id === 'rare') softGlow(x + 112, g - 14, 44, '#ffd23f', .55); if (!OLD_TWISTS.includes(tw.id)) { twistPicture(tw.id, x, g, t, who); return; } orion(x + 34, g, 1.6); drawAnimal(who === 'owl' ? 'owl' : who, x + 112, g - (tw.id === 'fast' ? Math.abs(Math.sin(t * 9)) * 5 : 0), who === 'owl' ? 1.6 : 2.4, true, t, 'free', tw.id === 'fast'); if (tw.id === 'coins') for (let i = 0; i < 7; i++) drawCoin(x + 60 + i * 13, g - 44 - Math.sin(i * .5) * 14, t + i * .3); if (tw.id === 'heart') drawHeart(x + 30, g - 56 + Math.sin(t * 4) * 2, true); });
-  const tag = (s, y) => text(s, 248, y, 7, '#8fd6f5'); tag('TODAY\u2019S LEVEL', 60); text(B.name + ' ' + (d.l + 1) + ': ' + B.levels[d.l], 248, 70, 9, '#fff'); tag('TODAY\u2019S TWIST, ONE OF ' + TWISTS.length, 88); if (SecretAccess.unlocked) UI.button(392, 14, 70, 16, 'Next Twist', () => { d.twist = (d.twist + 1) % TWISTS.length; delete d.goal; writeSave(); }, { size: 7, color: '#3d3660' }); text(tw.name, 248, 98, 10, '#ffcf4d'); wrapText(tw.say, 248, 112, 162, 7.5, '#fff', 10);
+  windowNight = tw.id === 'night'; view(76, 60, 160, 88, d.b, (x, g) => { if (tw.id === 'golden' || tw.id === 'rare') softGlow(x + 112, g - 14, 44, '#ffd23f', .55); if (!OLD_TWISTS.includes(tw.id)) { twistPicture(tw.id, x, g, t, who); return; } orion(x + 34, g, 1.6); drawAnimal(who === 'owl' ? 'owl' : who, x + 112, g - (tw.id === 'fast' ? Math.abs(Math.sin(t * 9)) * 5 : 0), who === 'owl' ? 1.6 : 2.4, true, t, 'free', tw.id === 'fast'); if (tw.id === 'coins') for (let i = 0; i < 7; i++) drawCoin(x + 60 + i * 13, g - 44 - Math.sin(i * .5) * 14, t + i * .3); if (tw.id === 'heart') drawHeart(x + 30, g - 56 + Math.sin(t * 4) * 2, true); });
+  windowNight = false; const tag = (s, y) => text(s, 248, y, 7, '#8fd6f5'); tag('TODAY\u2019S LEVEL', 60); text(B.name + ' ' + (d.l + 1) + ': ' + B.levels[d.l], 248, 70, 9, '#fff'); tag('TODAY\u2019S TWIST, ONE OF ' + TWISTS.length, 88); if (SecretAccess.unlocked) UI.button(392, 14, 70, 16, 'Next Twist', () => { d.twist = (d.twist + 1) % TWISTS.length; delete d.goal; writeSave(); }, { size: 7, color: '#3d3660' }); text(tw.name, 248, 98, 10, '#ffcf4d'); wrapText(tw.say, 248, 112, 162, 7.5, '#fff', 10);
   if (d.done) text('Done! A new one comes tomorrow.', 248, 134, 8, '#9dff8a'); else { text('Prize:', 248, 134, 8, '#8fd6f5'); drawCoin(281, 139, t); text(dailyPay() + ' coins', 290, 134, 8, '#ffe9a8'); }
   const goal = clockOf(dailyGoal()); text(d.beat ? 'Time goal ' + goal + ' beaten! Best: ' + clockOf(d.time) : 'Finish in ' + goal + ' for ' + GOAL_PAY + ' more' + (d.time ? '. Best: ' + clockOf(d.time) : ' coins'), 248, 146, 8, d.beat ? '#9dff8a' : '#ffcf4d');
   const w = d.walked, n = dailyStreak(); text(n > 1 ? n + ' days in a row! ' + (n < 6 ? 'The prize grows each day you keep it up.' : 'That is the biggest prize.') : 'Play on days in a row and the prize grows.', W / 2, 160, 8, '#fff', 'center');
@@ -21511,7 +21398,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '90628ba5e18e';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = 'fda436bbfdb3';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -22639,7 +22526,8 @@ function herdStep(h, dt) {
   let a = tx, b = tx; if (!firm(tx) || !firm(tx - 1) || !firm(tx + 1)) { while (a > tx - 12 && (!firm(a) || !firm(a - 1))) a--; while (b < tx + 12 && (!firm(b) || !firm(b + 1))) b++; const x0 = a * T, x1 = (b + 1) * T, k = clamp((cx - x0) / (x1 - x0), 0, 1); lift = Math.sin(k * Math.PI) * Math.min(34, 10 + (x1 - x0) * .2); }
   h.lift = lift; h.y = h.floor - h.h - lift;
 }
-function drawBuffalo(h) {
+function drawBuffalo(h0, t0) {
+  const h = h0.w ? h0 : Object.assign({ w: 26, h: 17, coat: 1, size: 1, lift: 0, beat: (t0 || 0) * 15 }, h0);
   if (!buffaloArt) buffaloArt = COATS.map(c => rasterize(BUFFALO, Object.assign({ h: '#efe4c8', H: '#b9a884', e: '#ff4fd8', n: '#120b0b', t: '#24140e' }, c)));
   const c = COATS[h.coat || 0], s = h.size || 1, air = h.lift > 3, q = h.beat || 0, rise = air ? 0 : Math.abs(Math.sin(q * .5)) * 2.2, fx = h.x + h.w / 2, fy = h.y + h.h;
   ctx.save(); ctx.translate(fx, fy - rise * s); ctx.scale(s * 1.12, s * 1.12); ctx.rotate(air ? .05 : Math.sin(q * .5 + .6) * .045); ctx.imageSmoothingEnabled = false;
@@ -22717,11 +22605,12 @@ function Enemy_update__roam(previous, dt) {
     if (this.onGround || r.t > 2.4) { this.roam = null; this.rest = r.stomp ? .7 : .35; this.vx = 0; if (r.stomp && this.onGround) stomped(this); }
     return;
   }
+  if (this.shrine && this.state === 'active' && this.onGround && !this.strike && !(this.alert > 0)) { const off = this.x - this.shrine.x; if (Math.abs(off) > 96 && Math.sign(this.dir) === Math.sign(off)) this.dir = -Math.sign(off); }      // a den is home: it never patrols far from it
   previous.call(this, dt); if (this.state !== 'active' || !this.onGround || this.strike || this.calm || this.rest > 0 || this.held || this.flung || this.shy > 0 || G.tutorial || G.tester || G.dying || G.cine || G.boss && !G.boss.gone && this.x > arenaStart()) return;
   const dx = p.x + p.w / 2 - this.x - this.w / 2, near = Math.abs(dx) < 105 && Math.abs(p.y + p.h - this.y - this.h) < 40; if (Math.abs(dx) > W) return;
   if (this.kind === 'elephant' || this.kind === 'rhino') {
     this.roamIn = (this.roamIn === undefined ? rand(1.5, 4) : this.roamIn) - dt * (near ? 1 : .4); if (this.roamIn > 0 || p.under) return; this.roamIn = rand(4, 7); if (near) this.dir = Math.sign(dx) || this.dir;
-    this.roam = { at: 'warn', t: 0, wait: near ? .5 : .25, vy: -285, vx: near ? clamp(dx * .9, -48, 48) : 0, stomp: true }; const land = landUnder(this), cx = this.x + this.w / 2 + this.roam.vx * .63; if (!land || cx < land.l + 10 || cx > land.r - 10) this.roam.vx = 0; return;
+    this.roam = { at: 'warn', t: 0, wait: near ? .5 : .25, vy: -285, vx: near ? clamp(dx * .9, -48, 48) : 0, stomp: true }; const land = landUnder(this), cx = this.x + this.w / 2 + this.roam.vx * .63; if (!land || cx < land.l + 10 || cx > land.r - 10 || this.shrine && Math.abs(cx - this.w / 2 - this.shrine.x) > Math.max(80, Math.abs(this.x - this.shrine.x))) this.roam.vx = 0;      // one that lives at a den stays by it return;
   }
   if (!SPRINGY.includes(this.kind) || inRelay(this.x)) return; this.roamIn = (this.roamIn === undefined ? rand(2, 9) : this.roamIn) - dt; if (this.roamIn > 0) return; this.roamIn = rand(6, 13);
   if (Math.abs(dx) < 70 && Math.abs(p.y - this.y) < 60) { this.roamIn = 1.5; return; }                 // busy with you just now
@@ -22730,6 +22619,13 @@ function Enemy_update__roam(previous, dt) {
 function Enemy_draw__roam(previous, ...args) {
   const r = this.roam; if (!r || r.at !== 'warn') return previous.apply(this, args); const k = Math.min(1, r.t / r.wait), cx = this.x + this.w / 2, by = this.y + this.h;
   ctx.save(); ctx.translate(cx, by); ctx.scale(1 + k * .1, 1 - k * .14); ctx.translate(-cx, -by); previous.apply(this, args); ctx.restore(); if (r.stomp && Math.abs(G.player.x - this.x) < 150) exclaim(cx, this.y - 13);      // it gathers itself first
+}
+
+/* whatever knocks an animal about, it never ends up inside the rock */
+function Enemy_update__outOfRock(previous, dt) {
+  const x = this.x, y = this.y, free = !boxHitsSolid(x, y, this.w, this.h); previous.call(this, dt);
+  if (this.dead || !boxHitsSolid(this.x, this.y, this.w, this.h)) return; if (!free) { if (!outOfWalls(this)) { this.x = this.hx; this.y = this.hy; this.vx = this.vy = 0; } return; }
+  if (!boxHitsSolid(x, this.y, this.w, this.h)) { this.x = x; this.vx = 0; } else if (!boxHitsSolid(this.x, y, this.w, this.h)) { this.y = y; this.vy = 0; } else { this.x = x; this.y = y; this.vx = this.vy = 0; }
 }
 
 /* ---------- things with a body: a tumbleweed or a balancing bone holds you up only from above.  From below it stops your
@@ -22805,6 +22701,290 @@ function drawFunStats(t, up) {
     const k = up(.6 + i * .1, .4), x = 12 + (i % 4) * 116, y = 118 + Math.floor(i / 4) * 58 + (1 - k) * 10; if (!k) return; ctx.save(); ctx.globalAlpha *= k; panel(x, y, 108, 52, 'rgba(20,16,40,.9)', color);
     text(typeof value === 'number' ? String(Math.round(value * up(.7 + i * .1, .9))) : value, x + 54, y + 5, 14, color, 'center'); text(label, x + 54, y + 22, 7.5, '#fff', 'center'); wrapText(quip, x + 54, y + 34, 100, 6.5, '#bdb3d6', 8, 'center'); ctx.restore();
   });
+}
+
+/* ################ src/80-earth.js ################ */
+/* =====================================================================
+   THE EARTH  -  what everyone walks on, painted a dot at a time.
+   The land knows how far each dot lies from the open air: light and crumbly near the surface, dark and close-packed
+   deep down, so a hill grows out of the ground without a seam.  Every kingdom is built of its own stuff: clods and roots,
+   sun-cracked clay, root-bound forest floor, packed ice, layered sandstone; and indoors of planks, bricks or flags.
+   It is painted in pieces sixteen tiles wide, kept, and painted again only where the land has changed.
+   ===================================================================== */
+const PIECE = 16, BRINK = 44;
+const STUFF = {
+  grass:   { sx: 15, sy: 12, groove: .15, round: .13, roots: 1, stone: .06, stoneCol: '#94836c', lip: 5, drip: 3.4, blade: 4 },
+  savanna: { sx: 21, sy: 12, groove: .14, round: .09, strata: .13, stone: .055, stoneCol: '#c08550', lip: 3, drip: 2.2, blade: 2.4 },
+  forest:  { sx: 13, sy: 11, groove: .16, round: .15, roots: 2, stone: .06, stoneCol: '#6f776c', lip: 5, drip: 5, blade: 4.4 },
+  ice:     { sx: 25, sy: 17, groove: -.1, round: .05, facet: .11, stone: .04, stoneCol: '#cfeeff', lip: 6, drip: 3.4, blade: 1.3 },
+  desert:  { sx: 38, sy: 10, groove: .1, round: .07, strata: .19, stone: 0, stoneCol: '#dcb880', lip: 3, drip: 1.6, blade: 0 },
+  void:    { sx: 18, sy: 15, groove: .24, round: .16, facet: .1, stone: .08, stoneCol: '#c98aff', lip: 4, drip: 4, blade: 2 },
+  bricks:  { bw: 24, bh: 12, groove: .17, lip: 3, drip: 0, blade: 0 },
+  planks:  { bw: 52, bh: 9, groove: .17, grain: 1, lip: 2.4, drip: 0, blade: 0 },
+  flags:   { sx: 27, sy: 18, groove: .19, round: .08, stone: 0, lip: 3, drip: 0, blade: 0 }
+};
+const INDOORS = { barn: 'planks', wreck: 'planks', paint: 'flags', hall: 'bricks', tomb: 'bricks' };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - .47);
+const rgbOf = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const ramps = {};
+function earthLook(tx) {                                   // the colours and the stuff of one column of land
+  const L = G.level, look = L.places && L.places.length ? groundLook(tx) : G.biome, p = L.places && L.places.find(q => tx >= q.a && tx < q.b), kind = p && INDOORS[p.kind] || (STUFF[look.key] ? look.key : 'grass'), id = kind + look.ground + look.groundDark + look.top; if (ramps[id]) return ramps[id];
+  const g = look.ground, d = look.groundDark, cold = kind === 'ice' ? '#0c1c46' : '#170a24';
+  return (ramps[id] = { id, s: STUFF[kind], kind, ramp: [mixHex(d, cold, .66), mixHex(d, cold, .42), mixHex(d, cold, .18), mixHex(d, g, .3), mixHex(d, g, .72), g, mixHex(g, '#fff0cc', .17), mixHex(g, '#fff4d8', .36)].map(rgbOf), stone: [.62, .36, .1].map(k => mixHex(STUFF[kind].stoneCol || g, d, k)).concat(mixHex(STUFF[kind].stoneCol || g, '#ffffff', .22)).map(rgbOf),
+    top: [mixHex(look.top, '#ffffff', .42), look.top, mixHex(look.top, look.topDark, .55), look.topDark, mixHex(look.topDark, cold, .4)].map(rgbOf) });
+}
+const softNoise = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash2(i, j * 57 + s), hash2(i + 1, j * 57 + s), a), lerp(hash2(i, (j + 1) * 57 + s), hash2(i + 1, (j + 1) * 57 + s), a), b); };
+const landAt = (tx, ty) => { if (ty >= ROWS) return '#'; if (ty < 0) return ' '; const L = G.level, c = tx < 0 ? L.grid[ty][0] : tx >= L.w ? L.grid[ty][L.w - 1] : L.grid[ty][tx]; return c === '#' && tx >= 0 && tx < L.w && isCrate(tx, ty) ? ' ' : c; };
+const packed = c => c === '#' || c === 'i' || c === 'q' || c === 'B';      // what leaves no gap beside the land
+
+const earthSalt = () => G.level && G.level.sig ? (G.biomeIndex * 21 + G.levelIndex * 3 + G.stageIndex) * 197 : 0;      // no two stages have the same stones in them
+function* paintEarth(n) {                                    // gives way every few rows, so that it can be spread over many pictures
+  const w = PIECE * T, h = ROWS * T, X0 = n * w, W2 = w + BRINK * 2, c = newCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), out = im.data, far = new Float32Array(W2 * h), up = new Int16Array(W2 * h), tx0 = Math.floor((X0 - BRINK) / T), cols = Math.ceil(W2 / T) + 2, tiles = [], salt = earthSalt(); let any = false;
+  for (let i = 0; i < cols; i++) { tiles.push([]); for (let j = 0; j < ROWS; j++) { const q = landAt(tx0 + i, j); tiles[i].push(q); if (q === '#' && i > 1) any = true; } }
+  if (!any) return { c, empty: true };
+  const tile = (x, y) => tiles[Math.floor((x + X0 - BRINK) / T) - tx0][Math.floor(y / T)];
+  for (let x = 0; x < W2; x++) { let u = 0; for (let y = 0; y < h; y++) { const solid = packed(tile(x, y)); u = solid ? u + 1 : 0; up[y * W2 + x] = u || 0; far[y * W2 + x] = solid ? 999 : 0; } }
+  for (let y = 0; y < h; y++) for (let x = 0; x < W2; x++) { const i = y * W2 + x; if (!far[i]) continue; let v = far[i]; if (x) v = Math.min(v, far[i - 1] + 1); if (y) { v = Math.min(v, far[i - W2] + 1); if (x) v = Math.min(v, far[i - W2 - 1] + 1.41); if (x < W2 - 1) v = Math.min(v, far[i - W2 + 1] + 1.41); } far[i] = v; }
+  for (let y = h - 1; y >= 0; y--) for (let x = W2 - 1; x >= 0; x--) { const i = y * W2 + x; if (!far[i]) continue; let v = far[i]; if (x < W2 - 1) v = Math.min(v, far[i + 1] + 1); if (y < h - 1) { v = Math.min(v, far[i + W2] + 1); if (x) v = Math.min(v, far[i + W2 - 1] + 1.41); if (x < W2 - 1) v = Math.min(v, far[i + W2 + 1] + 1.41); } far[i] = v; }
+  const looks = []; for (let x = 0; x < w; x++) looks.push(null); const seeds = new Map(), seed = (i, j) => { const k = i * 4096 + j; let q = seeds.get(k); if (!q) { const s = i + salt; seeds.set(k, q = [i + .16 + hash2(s, j * 3 + 701) * .68, j + .16 + hash2(s * 3 + 7, j + 702) * .68, hash2(s + 11, j * 5 + 703), hash2(s * 7 + 5, j + 704)]); } return q; };
+  const put = (o, q) => { out[o] = q[0]; out[o + 1] = q[1]; out[o + 2] = q[2]; out[o + 3] = 255; };
+  yield; for (let y = 0; y < h; y++) { if (y % 6 === 5) yield; for (let x = 0; x < w; x++) {
+    const xe = x + BRINK; if (tile(xe, y) !== '#') continue; const wx = X0 + x, i = y * W2 + xe, d = far[i], u = up[i], o = (y * w + x) * 4, K = looks[x] && y % 16 ? looks[x] : (looks[x] = earthLook(clamp(Math.floor((wx + (hash2(wx >> 2, y >> 4) - .5) * 10) / T), 0, G.level.w - 1))), S = K.s;
+    const roof = y - u + 1, above = roof > 0 && u === y - roof + 1 ? tile(xe, roof - 1) : ' ', bare = above === '^', open = up[i] < 40;
+    /* the turf, the snow, the crust: a lip over the edge, hanging lower here and there */
+    const hang = S.lip + (S.drip ? S.drip * (Math.abs(((wx * .137 + softNoise(wx * .06, 3, 41) * 3) % 1) * 2 - 1) * .7 + hash2(wx >> 1, 7) * .5) : 0);
+    if (open && !bare && u <= hang) { const t = K.top, k = u <= 1 ? 0 : u > hang - 1 ? 4 : u > hang - 2.4 ? 3 : u > hang * .55 && hash2(wx, y) > .35 || hash2(wx >> 1, y) > .86 ? 2 : 1; put(o, t[k]); continue; }
+    if (open && bare && u <= 3) { put(o, u < 2 ? K.top[3] : K.top[4]); continue; }
+    const deep = clamp((d - 3) / 66, 0, 1); let v = 5.35 - Math.pow(deep, .72) * 3.5 + (softNoise(wx * .03, y * .03, 5) - .5) * 1.6 + (softNoise(wx * .11, y * .11, 9) - .5) * .5, rock = null;
+    if (S.bw) {                                            // laid by somebody: courses, each shifted against the last
+      const row = Math.floor(y / S.bh), sh = (row % 2) * S.bw / 2 + (S.grain ? hash2(row, 12) * S.bw : 0), col = Math.floor((wx + sh) / S.bw), fx = (wx + sh) - col * S.bw, fy = y - row * S.bh; v += (hash2(col, row + 91) - .5) * 1.3; if (fx < 1 || fy < 1) v -= S.groove * 9; else if (fy < 2 || fx < 2) v += .8; else if (fy > S.bh - 2) v -= .6; if (S.grain && hash2(wx >> 3, y * 3 + col) > .82) v -= .7; else if (!S.grain && hash2(wx, y) > .965) v -= .9;
+    } else {
+      if (S.strata) { const wob = y + softNoise(wx * .02, y * .02, 21) * 16 + softNoise(wx * .09, 0, 22) * 3, band = Math.floor(wob / 7); v += (hash2(band, 31) - .5) * S.strata * 11; if (wob / 7 - band < .16) v -= S.strata * 3; }
+      const gx = wx / S.sx, gy = y / S.sy, ci = Math.floor(gx), cj = Math.floor(gy); let f1 = 9, f2 = 9, q1 = null; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = seed(ci + a, cj + b), dx = gx - q[0], dy = gy - q[1], e = dx * dx + dy * dy; if (e < f1) { f2 = f1; f1 = e; q1 = q; } else if (e < f2) f2 = e; }
+      f1 = Math.sqrt(f1); f2 = Math.sqrt(f2); const gap = f2 - f1, ease = 1 - deep * .55; v += (q1[2] - .5) * (S.facet ? S.facet * 13 : 1.1) * ease; if (S.round) v += (-(gx - q1[0]) * .5 - (gy - q1[1])) * S.round * 7 * ease;
+      if (gap < .085) v -= S.groove * 9 * ease; else if (S.facet && gap < .17) v += .8 * ease;
+      if (q1[3] < S.stone && f1 < .4 && d > 9) rock = clamp(Math.floor(2.1 - (gy - q1[1]) * 4 - (gx - q1[0]) * 1.6 + BAYER[(wx & 3) + (y & 3) * 4] * .8), 0, 3);
+    }
+    if (open && !bare && u < hang + 3.2) v -= 2.1; else if (d < 2.6 && u > 4) { const left = far[i - 1] < d, right = far[i + 1] < d, foot = y < h - 1 && far[i + W2] < d; v += foot ? -2.4 : left && !right ? 1.5 : right ? -1.9 : 0; }
+    if (rock !== null && v > 1.2) { put(o, K.stone[rock]); continue; }
+    put(o, K.ramp[clamp(Math.round(v + BAYER[(wx & 3) + (y & 3) * 4] * .72), 0, 7)]);
+  } }
+  yield; g.putImageData(im, 0, 0); dressEarth(g, n, tiles, tx0, w, X0); return { c };
+}
+/* what is in the land and on it: roots, old shells, and a ragged edge of grass, snow or dry straw along the top */
+function dressEarth(g, n, tiles, tx0, w, X0) {
+  const at = (tx, ty) => (tiles[tx - tx0] || [])[ty], dot = (x, y, c, a = 1, b = 1) => { g.fillStyle = c; g.fillRect(Math.round(x - X0), Math.round(y), a, b); }, css = q => 'rgb(' + q.join() + ')';
+  for (let tx = n * PIECE; tx < (n + 1) * PIECE && tx < G.level.w; tx++) for (let ty = 1; ty < ROWS; ty++) {
+    if (at(tx, ty) !== '#') continue; const K = earthLook(tx), S = K.s, r = hash2(tx * 3 + 1 + earthSalt() * 5, ty), x = tx * T, y = ty * T, open = !packed(at(tx, ty - 1));
+    if (open && at(tx, ty - 1) === ' ' && S.blade) for (let i = 0; i < T; i++) { const q = hash2(x + i, 77), b = Math.floor(S.blade * (.25 + .75 * softNoise((x + i) * .16, 2, 61)) * (K.kind === 'ice' ? 1 : q > .55 ? 1 : .35)); if (b > 0) { dot(x + i, y - b, css(K.top[K.kind === 'ice' ? 0 : 1]), 1, b); if (b > 2) dot(x + i, y - b, css(K.top[0])); } }
+    if (open && S.roots && r < .3 * S.roots) { let rx = x + 2 + r * 30, ry = y + S.lip + 2; const long = 10 + hash2(tx, 78) * 20 * S.roots, lean = hash2(tx, 79) - .5, wood = css(K.ramp[1]), lit = css(K.ramp[6]); for (let k = 0; k < long; k++) { if (at(Math.floor(rx / T), Math.floor((ry + 1) / T)) !== '#') break; dot(rx, ry, wood, k < long * .4 ? 2 : 1, 1); if (k < long * .5 && k % 3) dot(rx - 1, ry, lit); ry++; if (hash2(k, tx) > .5) rx += Math.sign(lean + (hash2(tx, k + 9) - .5) * 1.2); if (k === Math.floor(long * .4)) { let sx = rx, sy = ry; for (let z = 0; z < 7; z++) { sx += lean > 0 ? -1 : 1; if (z % 2) sy++; if (at(Math.floor(sx / T), Math.floor(sy / T)) !== '#') break; dot(sx, sy, wood); } } } }
+    if (!open && ty > 2 && !S.bw && [[0, 1], [0, -1], [1, 0], [-1, 0]].every(([a, b]) => at(tx + a, ty + b) === '#' || at(tx + a, ty + b) === undefined)) buriedThing(dot, css, K, x, y, r, tx);
+  }
+}
+function buriedThing(dot, css, K, x, y, r, tx) {
+  const dark = css(K.ramp[0]), mid = css(K.ramp[3]), lit = css(K.ramp[7]), stone = css(K.ramp[6]);
+  if (r > .9975) { const s = [[4, 2, 6], [3, 3, 8], [2, 4, 10], [2, 5, 11], [2, 6, 11], [2, 7, 11], [3, 8, 9], [4, 9, 7]]; for (const [a, b, l] of s) dot(x + a, y + b, stone, l); for (const [a, b] of [[5, 3], [6, 3], [7, 3], [8, 4], [9, 5], [9, 6], [8, 7], [7, 7], [6, 7], [5, 6], [5, 5], [6, 5], [7, 5]]) dot(x + a, y + b, dark); dot(x + 4, y + 2, lit, 4); }      // a shell, wound like a horn
+  else if (r > .993) { dot(x + 2, y + 6, stone, 11, 2); for (const [a, b] of [[1, 5], [1, 7], [12, 5], [12, 7]]) dot(x + a, y + b, stone, 2, 2); dot(x + 3, y + 6, lit, 8); }      // a bone
+  else if (r > .95) { for (let k = 0; k < 9; k++) dot(x + 3 + k, y + 8 + Math.round(Math.sin(k * .9 + tx) * 1.4), k % 4 === 3 ? mid : dark); }
+}
+/* drawn before anything else that belongs to the land */
+const earthKept = { level: null, pieces: new Map(), work: null };
+function earthSign(n, soft) { const L = G.level; let s = ''; for (let j = 0; j < ROWS; j++) { const row = L.grid[j]; for (let i = Math.max(0, n * PIECE - 3), e = Math.min(L.w, (n + 1) * PIECE + 3); i < e; i++) { const c = row[i]; s += c === '#' || soft && (c === 'i' || c === 'q' || c === 'B' || c === '^') ? c : ' '; } } return s; }
+function earthNow(n) { const it = paintEarth(n); let q; do q = it.next(); while (!q.done); return q.value; }
+function earthLater(n, sign, soft) { if (!earthKept.work) earthKept.work = { n, sign, soft, it: paintEarth(n) }; }
+function drawEarth() {
+  const K = earthKept; if (K.level !== G.level) { K.level = G.level; K.pieces.clear(); K.work = null; }
+  const wide = PIECE * T, many = Math.ceil(G.level.w / PIECE), a = Math.max(0, Math.floor(G.cam.x / wide)), b = Math.min(many - 1, Math.floor((G.cam.x + W + 40) / wide)), was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  for (let n = a; n <= b; n++) {
+    let q = K.pieces.get(n); const sign = earthSign(n);
+    if (!q || q.sign !== sign) { if (K.work && K.work.n === n && K.work.sign === sign) { let z; do z = K.work.it.next(); while (!z.done); q = z.value; q.soft = K.work.soft; } else { q = earthNow(n); q.soft = earthSign(n, true); } if (K.work && K.work.n === n) K.work = null; q.sign = sign; K.pieces.set(n, q); }
+    else { const soft = earthSign(n, true); if (q.soft !== soft) earthLater(n, sign, soft); }      // something beside the land changed: its edges are mended in passing
+    if (!q.empty) ctx.drawImage(q.c, n * wide, 0);
+  }
+  ctx.imageSmoothingEnabled = was;
+  if (!K.work) for (const n of [b + 1, a - 1, b + 2]) if (n >= 0 && n < many && !K.pieces.has(n)) { earthLater(n, earthSign(n), earthSign(n, true)); break; }
+  if (K.work) { const end = performance.now() + 2.5; let z; do z = K.work.it.next(); while (!z.done && performance.now() < end); if (z.done) { z.value.sign = K.work.sign; z.value.soft = K.work.soft; K.pieces.set(K.work.n, z.value); K.work = null; } }
+}
+
+/* ################ src/81-rafts.js ################ */
+/* =====================================================================
+   RAFTS  -  what carries you through the air, and who carries it.
+   ===================================================================== */
+function flyerUnder(x, y, t, body, wing, spot, glow) {      // a small stout insect, working hard
+  const f = Math.sin(t * 34) > 0, bx = Math.round(x), by = Math.round(y + Math.sin(t * 7 + x) * .8); if (glow) softGlow(bx, by + 2, 11, glow, .5); ctx.fillStyle = wing;
+  if (f) { ctx.fillRect(bx - 7, by - 3, 5, 2); ctx.fillRect(bx - 8, by - 4, 3, 1); ctx.fillRect(bx + 2, by - 3, 5, 2); ctx.fillRect(bx + 5, by - 4, 3, 1); } else { ctx.fillRect(bx - 7, by + 1, 5, 2); ctx.fillRect(bx - 7, by + 3, 3, 1); ctx.fillRect(bx + 2, by + 1, 5, 2); ctx.fillRect(bx + 4, by + 3, 3, 1); }
+  ctx.fillStyle = '#1c1220'; ctx.fillRect(bx - 3, by - 2, 6, 5); ctx.fillRect(bx - 2, by - 3, 4, 7); ctx.fillStyle = body; ctx.fillRect(bx - 2, by - 1, 4, 3); ctx.fillRect(bx - 1, by - 2, 2, 5); ctx.fillStyle = spot; ctx.fillRect(bx - 1, by - 1, 1, 1); ctx.fillRect(bx + 1, by + 1, 1, 1); ctx.fillStyle = '#1c1220'; ctx.fillRect(bx - 2, by - 5, 1, 2); ctx.fillRect(bx + 1, by - 5, 1, 2);
+}
+const CREW = { grass: ['#e8483c', 'rgba(255,255,255,.8)', '#2a1420'], savanna: ['#f0a030', 'rgba(255,240,200,.85)', '#4a2810'], forest: ['#cfe8b0', 'rgba(210,255,230,.8)', '#5a7a58', '#7dffc8'], ice: ['#e8f6ff', 'rgba(190,226,255,.9)', '#6fa8d8', '#bfe8ff'], void: ['#b46cff', 'rgba(220,170,255,.8)', '#2a1040', '#a24bff'] };
+Mover.prototype.draw = function () {
+  const b = this.key ? G.biome : groundLook(clamp(Math.floor((this.x + this.w / 2) / T), 0, G.level.w - 1)), x = Math.round(this.x), y = Math.round(this.y), w = this.w, t = this.t, k = b.key, px = (dx, dy, a, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, a, h); };
+  if (k === 'desert') {                                    // a carpet: it ripples, and nobody asks how
+    const wave = i => Math.round(Math.sin(t * 5 + i * .16) * 1.5 * Math.min(1, Math.abs(i - w / 2) / 9));
+    for (let i = -3; i < w + 3; i++) { const v = wave(i), edge = i < 1 || i > w - 2, band = i % 10; if (i < 0 || i >= w) { if (i % 2 === 0) { px(i, v + 1, 1, 5, '#ffd977'); } continue; } px(i, v - 1, 1, 7, '#3a1220'); px(i, v, 1, 5, edge ? '#ffcf5a' : '#c23a4a'); px(i, v, 1, 1, edge ? '#fff0b8' : '#ec6a68'); px(i, v + 4, 1, 1, '#e0a63a'); if (band > 3 && band < 7) px(i, v + 2 - (band === 5 ? 1 : 0), 1, band === 5 ? 3 : 1, '#ffd977'); }
+    softGlow(x + w / 2, y + 12, 22, '#ffe09a', .22); for (let i = 0; i < 5; i++) { const q = (t * .7 + i / 5) % 1; ctx.globalAlpha = 1 - q; px(5 + i * (w - 10) / 4, 8 + q * 12, 1.4, 1.4, '#fff0b8'); ctx.globalAlpha = 1; } return;
+  }
+  const c = CREW[k] || CREW.grass; for (const s of [.2, .8]) flyerUnder(x + w * s, y + 13, t + s, c[0], c[1], c[2], c[3]);
+  if (k === 'forest') {                                    // the cap of a toadstool, gills below
+    for (let i = 0; i < w; i++) { const u = Math.abs(i - w / 2 + .5) / (w / 2), rise = Math.round(Math.pow(u, 5) * 3); px(i, rise, 1, 6 - Math.min(2, rise), '#241a30'); px(i, rise, 1, 4 - Math.min(2, rise), u > .92 ? '#5a3b72' : '#8a5cb0'); px(i, rise, 1, 1, '#c79ae4'); if (rise < 2) px(i, 5, 1, 2, i % 3 ? '#e6d6c0' : '#a08e88'); } for (const [i, r] of [[.17, 3], [.45, 4], [.76, 3]]) px(Math.round(w * i), 1, r, 2, '#f4e6ff');
+  } else if (k === 'ice') {                                // a raft of packed snow
+    px(0, 0, w, 8, '#3f719c'); px(1, 1, w - 2, 6, '#a9d8f2'); px(1, 5, w - 2, 2, '#7ab6dc'); px(0, -1, w, 3, '#ffffff'); for (let i = 2; i < w - 2; i++) { const h = Math.round(hash2(i, 5) * 2 + (i % 7 === 3 ? 2 : 0)); if (h > 0) px(i, 2, 1, h, '#ffffff'); } for (const i of [.24, .62]) px(Math.round(w * i), 8, 2, 3, '#bfe8fb');
+  } else if (k === 'savanna') {                            // reeds, tied across
+    px(0, 0, w, 8, '#4a2a14'); for (let j = 0; j < 3; j++) { px(1, 1 + j * 2, w - 2, 2, ['#e8c878', '#cfa050', '#b08038'][j]); } px(1, 1, w - 2, 1, '#fbe6a8'); for (const i of [.12, .5, .84]) { px(Math.round(w * i), 0, 3, 8, '#8a4a28'); px(Math.round(w * i), 1, 1, 6, '#c0703c'); } for (let i = 3; i < w - 3; i += 5) px(i, 8, 1, 1 + Math.floor(hash2(i, 3) * 3), '#cfa050');
+  } else if (k === 'void') { px(0, 0, w, 8, '#1a0c2c'); px(1, 1, w - 2, 6, '#54307c'); px(1, 1, w - 2, 1, '#c79aff'); for (let i = 4; i < w - 4; i += 9) px(i, 3, 4, 2, '#8a4bd0');
+  } else {                                                 // one great leaf
+    for (let i = 0; i < w; i++) { const u = (i - w / 2 + .5) / (w / 2), a = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 3))), h = Math.round(2 + a * 5); px(i, 0, 1, h + 1, '#1f4a22'); px(i, 0, 1, h, '#4fa03e'); px(i, 0, 1, 1, '#a6e070'); px(i, Math.max(1, h - 2), 1, 1, '#3c8432'); if (i % 6 === 2 && h > 4) { px(i, 2, 1, 2, '#7cc858'); px(i + 1, 4, 1, 1, '#7cc858'); } } px(2, 2, w - 4, 1, '#86d05e'); px(w, 1, 4, 2, '#3c8432');
+  }
+};
+
+/* ################ src/82-side-stage.js ################ */
+/* =====================================================================
+   THE SIDE STAGE  -  the same land as in the levels, for every place that has no level under it: the side games and the
+   title page.  A strip of earth is painted once for each land and laid end to end without a join.
+   ===================================================================== */
+const BAND_W = 1024, BAND_UP = 10, BAND_H = 112, bands = {};
+function earthBand(b) {
+  const id = b.key + b.ground + b.top; if (bands[id]) return bands[id]; const keep = [G.level, G.biome, SIG.parts], over = 48, cols = Math.ceil((BAND_W + over) / T) + PIECE, top = 12, strip = newCanvas(BAND_W + over, BAND_H), g = strip.getContext('2d');
+  try {
+    G.level = { w: cols, grid: Array.from({ length: ROWS }, (_, y) => Array(cols).fill(y >= top ? '#' : ' ')), places: null }; G.biome = b; SIG.parts = [];
+    for (let n = 0; n * PIECE * T < BAND_W + over; n++) { const q = earthNow(n); if (q.c) g.drawImage(q.c, 0, top * T - BAND_UP, PIECE * T, BAND_H, n * PIECE * T, 0, PIECE * T, BAND_H); }
+  } finally { [G.level, G.biome, SIG.parts] = keep; }
+  const c = newCanvas(BAND_W, BAND_H), q = c.getContext('2d'); q.drawImage(strip, 0, 0); const A = q.getImageData(0, 0, over, BAND_H), B = g.getImageData(BAND_W, 0, over, BAND_H);      // the end runs on into the beginning
+  for (let y = 0; y < BAND_H; y++) for (let x = 0; x < over; x++) if (x / over < BAYER[(x & 3) + (y & 3) * 4] + .5) { const i = (y * over + x) * 4; for (let k = 0; k < 4; k++) A.data[i + k] = B.data[i + k]; }
+  q.putImageData(A, 0, 0); return (bands[id] = c);
+}
+function layBand(b, camX, x0, x1, y, bottom) {              // from x0 to x1 on the screen, its surface at y
+  const c = earthBand(b), was = ctx.imageSmoothingEnabled, h = Math.min(BAND_H, Math.ceil(bottom - y) + BAND_UP); ctx.imageSmoothingEnabled = false; if (x1 <= x0) return;
+  for (let x = x0; x < x1;) { const s = (((x + camX) % BAND_W) + BAND_W) % BAND_W, n = Math.min(BAND_W - s, x1 - x); ctx.drawImage(c, s, 0, n, h, x, y - BAND_UP, n, h); x += n; }
+  if (bottom > y + BAND_H - BAND_UP) { ctx.fillStyle = mixHex(b.groundDark, '#170a24', .5); ctx.fillRect(x0, y + BAND_H - BAND_UP - 1, x1 - x0, bottom - y - BAND_H + BAND_UP + 1); } ctx.imageSmoothingEnabled = was;
+}
+function miniGround(b, camX, y, w, bottom, gaps) {
+  let at = -4; const cuts = (gaps || []).map(q => [q.x - camX, q.x + q.w - camX]).filter(q => q[1] > -4 && q[0] < w + 4).sort((p, q) => p[0] - q[0]);
+  for (const [a, z] of cuts) { layBand(b, camX, at, a, y, bottom); ravine(b, a, z, y, bottom); at = z; } layBand(b, camX, at, w + 4, y, bottom);
+  if (b.key === 'grass' || b.key === 'forest') for (let tx = Math.floor(camX / T); tx < (camX + w) / T + 1; tx++) { const x = tx * T - camX, r = hash2(tx, 21), sw = Math.sin(G.time * 2 + tx) * 1.2; if (cuts.some(q => x + 14 > q[0] && x < q[1])) continue; ctx.fillStyle = b.top; ctx.fillRect(x + 3 + sw, y - 4, 1.6, 4); ctx.fillRect(x + 10 + sw, y - 6, 1.6, 6); if (r > .84) smallFlower(x + 7, y, sw, r); }
+}
+function smallFlower(x, y, sw, r) { ctx.fillStyle = '#2f7a28'; ctx.fillRect(x, y - 7, 1.5, 7); ctx.fillStyle = r > .95 ? '#ff7d9c' : r > .9 ? '#ffe45c' : '#f6f2ff'; ctx.fillRect(x - 3 + sw, y - 11, 8, 3); ctx.fillRect(x - .5 + sw, y - 13.5, 3, 8); ctx.fillStyle = '#ffb43a'; ctx.fillRect(x - .5 + sw, y - 11, 3, 3); }
+function ravine(b, a, z, y, bottom) {                       // steep walls going down into the dark, stakes at the foot
+  const w = z - a, g = ctx.createLinearGradient(0, y, 0, y + 46); g.addColorStop(0, mixHex(b.groundDark, '#1a0a22', .5)); g.addColorStop(1, '#0d0614'); ctx.fillStyle = g; ctx.fillRect(a, y, w, bottom - y);
+  for (let i = 0; y + i * 5 < bottom; i++) { const k = i * 5, l = 3 + hash2(i, Math.floor(a)) * 3 + k * .1, r = 3 + hash2(Math.floor(a), i) * 3 + k * .1; ctx.fillStyle = mixHex(b.groundDark, '#1a0a22', Math.min(.8, .1 + k * .016)); ctx.fillRect(a, y + k, l, 5); ctx.fillRect(z - r, y + k, r, 5); ctx.fillStyle = mixHex(b.ground, '#1a0a22', Math.min(.85, .12 + k * .018)); ctx.fillRect(z - r, y + k, 1, 4); }
+}
+/* a ledge stands on something: two pillars down to the ground */
+function miniLedge(b, x, y, w) {
+  const gy = miniView().gy, px = (dx, dy, a, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + dx), Math.round(y + dy), a, h); };
+  for (const dx of [9, w - 17]) { for (let k = 8, i = 0; y + k < gy; k += 8, i++) { const s = hash2(i, dx + Math.round(x)) > .5 ? 1 : 0; px(dx + s, k, 8, 8, '#7a4f26'); px(dx + s, k, 7, 7, '#b98246'); px(dx + s, k, 2, 7, '#dcae6c'); } px(dx - 2, 6, 12, 3, '#8d6030'); px(dx - 2, gy - y - 3, 12, 3, '#8d6030'); }
+  px(-1, -1, w + 2, 9, '#5e3a18'); px(0, 0, w, 7, '#c9965a'); px(0, 0, w, 2, '#f4dca0'); px(0, 5, w, 2, '#9c6c38'); for (let i = 5; i < w - 6; i += 12) { px(i, 2, 5, 1, '#a87840'); px(i + 2, 3, 1, 2, '#a87840'); } for (let i = 3; i < w; i += 7) px(i, 8, 3, 2, i % 2 ? '#d8543e' : '#e8a53a');
+}
+/* the big shapes of a land, standing a little way back */
+function standing(name, camX, share, gap, gy, w, s, tint, a = 1) {
+  const off = camX * share; for (let i = Math.floor(off / gap) - 1; i < (off + w) / gap + 1; i++) { const c = markSprite(name, gap, Math.abs(i), tint || '#ffffff'), W1 = c.width / 3 * s, H1 = c.height / 3 * s; ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, i * gap - off + hash2(i, 8) * gap * .3 - W1 / 2, gy - H1 + 14 * s, W1, H1); ctx.restore(); }
+}
+/* running water: a lit surface, darker below, with the light broken up on it */
+function river(x0, x1, y, bottom, t, night, pace) {
+  const g = ctx.createLinearGradient(0, y, 0, bottom); g.addColorStop(0, night ? '#3f78b8' : '#5cc4dc'); g.addColorStop(.45, night ? '#1f4a86' : '#2f8fb4'); g.addColorStop(1, night ? '#0d2550' : '#15587e'); ctx.save(); ctx.globalAlpha *= .86; ctx.fillStyle = g; ctx.fillRect(x0, y, x1 - x0, bottom - y); ctx.restore();
+  for (let x = Math.floor(x0 / 3) * 3; x < x1; x += 3) { const h = Math.round(Math.sin(x * .07 - t * 3) * 1.3 + Math.sin(x * .19 - t * 5) * .8); ctx.fillStyle = night ? '#bcdcff' : '#f0fdff'; ctx.fillRect(x, y + h - 1, 3, 1.6); ctx.fillStyle = night ? 'rgba(130,180,240,.6)' : 'rgba(170,236,246,.75)'; ctx.fillRect(x, y + h + .6, 3, 2); }
+  for (let i = 0; i < 34; i++) { const z = hash2(i, 91), l = 4 + z * 13, x = ((hash2(i, 92) * (x1 - x0) + t * pace * (.6 + z)) % (x1 - x0 + 24)) - 12 + x0, d = 5 + (i % 6) * 5; ctx.fillStyle = 'rgba(' + (night ? '170,205,255,' : '226,250,252,') + (.55 - d * .012) + ')'; ctx.fillRect(x, y + d, l, 1); if (i % 3 === 0) ctx.fillRect(x + 3, y + d + 1, l * .4, 1); }
+}
+
+/* ################ src/83-second-pass.js ################ */
+/* =====================================================================
+   THE SECOND PASS  -  Umbra's hollow, the islands on the world map, the little picture windows and the Kings' stage
+   ===================================================================== */
+
+/* ---------- Umbra's hollow: broken towers, dead trees, and nothing that hangs in the air ---------- */
+function deadTree(g, x, y, len, w, lean, col, lit, seed) {
+  const grow = (x0, y0, a, l, wd, d) => {
+    const bend = (hash2(seed + d, Math.round(x0 * 3 + y0)) - .5) * .7, x1 = x0 + Math.cos(a) * l, y1 = y0 + Math.sin(a) * l, cx = x0 + Math.cos(a + bend) * l * .55, cy = y0 + Math.sin(a + bend) * l * .55;
+    for (const [c, k, o] of [[col, 1, 0], [lit, .3, -wd * .28]]) { if (o && wd < 2) continue; g.fillStyle = c; g.beginPath(); for (let i = 0; i <= 8; i++) { const u = i / 8, X = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * cx + u * u * x1, Y = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * cy + u * u * y1; g[i ? 'lineTo' : 'moveTo'](X - wd * k * (1 - u * .42) / 2 + o, Y); } for (let i = 8; i >= 0; i--) { const u = i / 8, X = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * cx + u * u * x1, Y = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * cy + u * u * y1; g.lineTo(X + wd * k * (1 - u * .42) / 2 + o, Y); } g.closePath(); g.fill(); }
+    if (d < 5 && wd > .9) for (const s of d ? [-1, 1] : [-1, .15, 1]) { const r = hash2(seed + d * 7, Math.round(s * 9 + x1)); if (d > 1 && r < .16) continue; grow(x1, y1, a + s * (.34 + r * .42), l * (.6 + r * .2), wd * .58, d + 1); }
+  };
+  poly(g, [[x - w * 1.5, y + 4], [x - w * .5, y - len * .3], [x + w * .5, y - len * .3], [x + w * 1.7, y + 4]], col); grow(x, y, -Math.PI / 2 + lean, len, w, 0);
+}
+function ruin(g, x, y, s, seed, col, lit) {                 // what is left of a tower or an archway
+  const px = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * s, y + b * s, w * s, h * s); };
+  if (seed % 2) { px(-9, -64, 18, 70, col); px(-9, -64, 2, 70, lit); px(-12, -60, 24, 5, col); for (const [a, h] of [[-12, 9], [-4, 5], [5, 11]]) px(a, -60 - h, 6, h + 1, col); px(-12, -69, 1.4, 9, lit); px(5, -71, 1.4, 11, lit); px(-2, -44, 4, 9, '#d07aff'); px(-2, -25, 4, 8, '#a24bd8'); }
+  else { px(-26, -50, 9, 56, col); px(16, -36, 9, 42, col); px(-26, -50, 1.6, 56, lit); px(16, -36, 1.6, 42, lit); g.strokeStyle = col; g.lineWidth = 8 * s; g.beginPath(); g.arc(x - 1 * s, y - 40 * s, 21 * s, Math.PI, Math.PI * 1.72); g.stroke(); px(-30, -54, 17, 5, col); }
+}
+PAINTERS.void.layers = [
+  [.05, g => {
+    const h = x => 196 + Math.sin(x * TAU / BG_P * 2) * 10; for (let i = 0; i < 26; i++) wrapped(i * 38 + 10, x => { const t = 40 + hash2(i, 51) * 74, w = 15 + hash2(i, 52) * 20, y = h(x); poly(g, [[x - w, y + 20], [x - w * .34, y - t * .5], [x - w * .1, y - t], [x + w * .16, y - t * .68], [x + w * .42, y - t * .42], [x + w, y + 20]], '#4a1c66'); poly(g, [[x - w, y + 20], [x - w * .34, y - t * .5], [x - w * .1, y - t], [x - w * .16, y - t * .4]], '#6b2f8c'); });
+    for (let i = 0; i < 5; i++) wrapped(i * BG_P / 5 + 70, x => ruin(g, x, h(x) - 2, .9 + hash2(i, 54) * .4, i, '#3b1455', '#8a45b0')); ridge(g, h, '#451a5e', '#230a38', 190);
+    const fog = g.createLinearGradient(0, 150, 0, 226); fog.addColorStop(0, 'rgba(196,90,220,0)'); fog.addColorStop(1, 'rgba(196,90,220,.42)'); g.fillStyle = fog; g.fillRect(0, 150, BG_P, 140);
+  }],
+  [.15, g => {
+    const h = x => wave(x, 216, [[8, 4], [4, 13]]); ridge(g, h, '#2f0f47', '#14041f', 208); for (let i = 0; i < 5; i++) wrapped(i * BG_P / 5 + 40, x => deadTree(g, x, h(x) + 6, 46 + hash2(i, 55) * 26, 13 + hash2(i, 56) * 6, (hash2(i, 57) - .5) * .34, '#270b3c', '#5d2a80', i * 13 + 3));
+  }],
+  [.34, g => {
+    const h = x => wave(x, 243, [[6, 5], [2, 17]]); ridge(g, h, '#1b072b', '#08010f', 236);
+    for (let i = 0; i < 40; i++) wrapped(i * BG_P / 40 + 9, x => { const y = h(x) + 6, k = hash2(i, 53), dir = hash2(i, 58) > .5 ? 1 : -1; if (i % 5 === 2) { for (const [o, t] of [[-6, 11], [0, 19], [6, 9]]) { poly(g, [[x + o - 3.4, y], [x + o - 2, y - t], [x + o + .6, y - t - 4], [x + o + 3.4, y]], '#7a35b4'); poly(g, [[x + o - 3.4, y], [x + o - 2, y - t], [x + o + .6, y - t - 4], [x + o - .4, y]], '#c98aff'); } } else { g.strokeStyle = '#1b072b'; g.lineCap = 'round'; for (let b = 0; b < 3; b++) { g.lineWidth = 3 - b * .7; const r = 13 + k * 20 + b * 7; g.beginPath(); g.moveTo(x + b * 3, y); g.quadraticCurveTo(x + dir * r * .1, y - r * 1.5, x + dir * (r + b * 4), y - r * .7); g.stroke(); for (let q = 1; q < 5; q++) { const u = q / 5, X = lerp(x, x + dir * r, u * u), Y = y - Math.sin(u * 2.1) * r * .98; poly(g, [[X - 1.4, Y], [X + dir * 1.5, Y - 5], [X + 1.6, Y]], '#1b072b'); } } } });
+  }]
+];
+PROP_WOOD.void = ['#2a1440', '#6d3f96'];
+function drawStilt__void(previous, key, x, y0, y1, seed) {
+  if (key !== 'void') return previous(key, x, y0, y1, seed); const h = y1 - y0; if (h < 3) return;
+  for (let y = y1; y > y0; y -= 9) { const q = Math.min(9, y - y0), o = (hash2(seed, y >> 3) - .5) * 1.6; inkBox(x - 3.6 + o, y - q, 7.2, q, '#2a1440'); inkBox(x - 3.6 + o, y - q, 1.6, q - 1.2, '#6d3f96'); inkBox(x - 2 + o, y - q, 5, 1, '#432262'); } inkBox(x - 6, y1 - 3.5, 12, 3.5, '#3a1d56'); inkBox(x - 6, y1 - 3.5, 12, 1, '#7d4cab'); inkBox(x - 5.6, y0, 11, 3, '#3a1d56');
+}
+function drawDeck__void(previous, x, y, tx, ty, b) {
+  if (b.key !== 'void') return previous(x, y, tx, ty, b); const L = tileAt(tx - 1, ty) !== '=', R = tileAt(tx + 1, ty) !== '=', r = hash2(tx, ty + 3);
+  inkBox(x, y, T, 8, '#4a2a6e'); inkBox(x, y, T, 1.8, '#b98ae6'); inkBox(x, y + 1.8, T, 1, '#6d44a0'); inkBox(x, y + 6.4, T, 1.6, '#25113a'); inkBox(x + (tx % 2 ? 5 : 11), y + 2.6, 1, 4, '#25113a'); if (r > .6) inkBox(x + r * 9, y + 4, 3, 1, '#7d4cab'); for (let i = 0; i < 3; i++) if (hash2(tx * 3 + i, ty) > .45) inkBox(x + 2 + i * 5, y + 8, 2, 1 + hash2(i, tx) * 5, '#5a2384');
+  if (L) inkBox(x - 1, y - .5, 3, 9, '#7d4cab'); if (R) inkBox(x + T - 2, y - .5, 3, 9, '#331a50');
+}
+
+/* ---------- the islands of the world map: cliffs of the land's own earth, and small copies of its real trees ---------- */
+const isleArt = {};
+const ISLE_PLANTS = [
+  [['blossoms', -31, -3, .2, 1], ['oaks', -18, -10, .2, 0], ['oaks', 40, -2, .15, 2], ['blossoms', 4, -13, .16, 3]],
+  [['acacias', -30, -3, .23, 0], ['baobabs', 30, -6, .2, 1], ['acacias', 6, -13, .16, 2], ['boulders', 42, 3, .12, 1]],
+  [['pines', -38, 0, .2, 0], ['pines', -27, -8, .25, 1], ['pines', -12, -12, .22, 2], ['pines', 16, -13, .22, 3], ['pines', 28, -9, .26, 4], ['pines', 39, -1, .2, 5]],
+  [['peaks', -20, -6, .26, 1], ['peaks', 24, -7, .3, 2], ['snowpines', -38, 1, .17, 0], ['snowpines', 41, 1, .17, 2]],
+  [['pyramids', 24, -6, .26, 0], ['pyramids', -4, -12, .17, 1], ['oases', -32, -1, .2, 0]]
+];
+function isleOf(i, open) {
+  const id = i + (open ? 'o' : 's'); if (isleArt[id]) return isleArt[id]; const R = 4, w = 150, h = 120, c = newCanvas(w * R, h * R), g = c.getContext('2d'), b = BIOMES[i], seed = i + 5, X = 75, Y = 72, edge = (rx, ry) => { g.beginPath(); for (let k = 0; k <= 56; k++) { const a = k / 56 * TAU, q = 1 + Math.sin(a * 3 + seed) * .05 + Math.sin(a * 5 + seed * 2) * .04 + Math.sin(a * 9 + seed) * .015; g[k ? 'lineTo' : 'moveTo'](X + Math.cos(a) * rx * q, Y + Math.sin(a) * ry * q); } g.closePath(); }, up = (dy, f) => { g.save(); g.translate(0, dy); f(); g.restore(); };
+  g.scale(R, R); const sand = ['#e8d49a', '#e6c27c', '#b8a878', '#dff2fb', '#f0d79c'][i];
+  up(9, () => { edge(55, 25); g.fillStyle = shadeHex(sand, -26); g.fill(); }); up(7.4, () => { edge(55, 25); g.fillStyle = sand; g.fill(); });      // the beach
+  for (let k = 7; k >= 0; k--) up(k, () => { edge(49, 21.5); g.fillStyle = k > 5 ? b.groundDark : k > 2 ? mixHex(b.ground, b.groundDark, (k - 2) / 4) : b.ground; g.fill(); });                     // the cliff, darker as it goes down
+  g.save(); g.beginPath(); g.rect(0, Y, w, 40); g.clip(); up(7, () => { edge(49, 21.5); g.clip(); }); for (let k = 0; k < 90; k++) { const x = X - 50 + hash2(k, 31 + i) * 100, y = Y + 4 + hash2(k, 32) * 28; g.fillStyle = hexA(k % 2 ? mixHex(b.ground, '#fff0d0', .35) : '#1c0a1c', .3); g.fillRect(x, y, 2 + hash2(k, 33) * 4, 1); } g.restore();
+  edge(49, 21.5); g.fillStyle = b.topDark; g.fill(); up(-1.4, () => { edge(48.4, 21); g.fillStyle = b.top; g.fill(); g.clip(); const L = mixHex(b.top, '#ffffff', .24), D = b.topDark;
+    for (let k = 0; k < 14; k++) disc(g, X - 46 + hash2(k, 41 + i) * 92, Y - 18 + hash2(k, 42) * 36, 9 + hash2(k, 43) * 11, 3 + hash2(k, 44) * 3, hexA(k % 2 ? L : D, .3)); for (let k = 0; k < 170; k++) { const x = X - 48 + hash2(k, 45 + i) * 96, y = Y - 20 + hash2(k, 46) * 40, q = hash2(k, 47); g.fillStyle = hexA(q > .5 ? L : D, .8); if (i === 3 || i === 4) g.fillRect(x, y, 3 + q * 4, .8); else { g.fillRect(x, y - 2, .8, 2); g.fillRect(x + 1.4, y - 1.4, .8, 1.4); } } });
+  for (const [n, dx, dy, s, k] of ISLE_PLANTS[i]) { const m = markSprite(n, 230, k, '#ffffff'), W1 = m.width / 3 * s, H1 = m.height / 3 * s; disc(g, X + dx, Y + dy + .6, 34 * s, 5 * s + 1, 'rgba(12,14,40,.26)'); g.drawImage(m, X + dx - W1 / 2, Y + dy - H1 + 14 * s, W1, H1); }
+  if (i === 0) { poly(g, [[X + 18, Y - 3], [X + 21, Y - 22], [X + 28, Y - 22], [X + 31, Y - 3]], '#ead9b4'); poly(g, [[X + 26, Y - 22], [X + 28, Y - 22], [X + 31, Y - 3], [X + 27, Y - 3]], '#c9b086'); poly(g, [[X + 19, Y - 21], [X + 24.5, Y - 30], [X + 30, Y - 21]], '#b4534a'); g.fillStyle = '#6b4226'; g.fillRect(X + 23, Y - 9, 3.4, 6); }
+  if (i === 3) { disc(g, X + 2, Y - 4, 9, 7.4, '#8fbfe0'); disc(g, X + 1.4, Y - 4.8, 8.4, 6.8, '#f4fbff'); g.fillStyle = '#f4fbff'; g.fillRect(X - 7, Y - 4, 17, 2); g.fillStyle = '#3d5a78'; g.fillRect(X - .6, Y - 6, 5, 5); }
+  if (!open) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(22,40,88,.72)'; g.fillRect(0, 0, c.width, c.height); g.restore(); }
+  return (isleArt[id] = c);
+}
+function drawIsle(i, x, y, t, open) {
+  ctx.globalAlpha = .4 + Math.sin(t * 2 + i) * .16; ctx.strokeStyle = '#eafcff'; ctx.lineWidth = 1.4; for (const o of [0, 1]) { const k = 1 + ((t * .22 + i * .3 + o * .5) % 1) * .1; ctx.globalAlpha = .55 * (1 - (k - 1) * 10); ctx.beginPath(); for (let q = 0; q <= 40; q++) { const a = q / 40 * TAU, s = i + 5, w = 1 + Math.sin(a * 3 + s) * .05 + Math.sin(a * 5 + s * 2) * .04; ctx[q ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 55 * w * k, y + 9 + Math.sin(a) * 25 * w * k); } ctx.stroke(); } ctx.globalAlpha = 1;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(isleOf(i, open), x - 75, y - 72, 150, 120); ctx.restore();
+  if (i === 0) { ctx.strokeStyle = '#fff7e6'; ctx.lineWidth = 1.6; for (let k = 0; k < 4; k++) { const a = t * .9 + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x + 24.5, y - 21); ctx.lineTo(x + 24.5 + Math.cos(a) * 11, y - 21 + Math.sin(a) * 11); ctx.stroke(); } disc(ctx, x + 24.5, y - 21, 1.6, 1.6, '#7a4a2a'); }
+}
+
+/* ---------- the picture windows of the tutorial and the daily challenge show the real country ---------- */
+const WINDOW_LAND = ['oaks', 'acacias', 'pines', 'peaks', 'pyramids'], windowArt = {};
+function windowScene(b, w, h, ground, night) {
+  const id = [b, w, h, ground, night ? 1 : 0].join('.'); if (windowArt[id]) return windowArt[id]; const R = 4, c = newCanvas(w * R, h * R), g = c.getContext('2d'), B = BIOMES[b], sky = night ? ['#0a1034', '#1c2a62', '#4a5a98'] : [['#4a9ae8', '#9fd2fa', '#eaf8ff'], ['#7a4a86', '#f08a5a', '#ffd88a'], ['#12404c', '#2f7868', '#a8dca8'], ['#22408c', '#6a9ad8', '#dff4ff'], ['#6a4a9a', '#ea8a96', '#ffd8a8']][b], gy = h - ground;
+  g.scale(R, R); const s = g.createLinearGradient(0, 0, 0, gy); sky.forEach((q, i) => s.addColorStop(i / 2, q)); g.fillStyle = s; g.fillRect(0, 0, w, h);
+  if (night) { for (let i = 0; i < 46; i++) { g.fillStyle = 'rgba(240,244,255,' + (.35 + hash2(i, 3) * .6) + ')'; const q = hash2(i, 4) > .85 ? 1 : .6; g.fillRect(hash2(i, 1) * w, hash2(i, 2) * gy * .8, q, q); } const q = g.createRadialGradient(w * .82, h * .22, 4, w * .82, h * .22, 26); q.addColorStop(0, 'rgba(220,230,255,.5)'); q.addColorStop(1, 'rgba(220,230,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); disc(g, w * .82, h * .22, 7.4, 7.4, '#f4f6ff'); disc(g, w * .82 - 2.4, h * .22 - 1, 1.6, 1.3, '#d0d8ee'); disc(g, w * .82 + 2, h * .22 + 2, 1.9, 1.5, '#d0d8ee'); }
+  else for (let i = 0; i < 4; i++) { const x = hash2(i, 5 + b) * w, y = h * (.14 + hash2(i, 6) * .26), k = .6 + hash2(i, 7) * .5; for (const [dx, dy, r] of [[-9, 1.4, 5], [0, -1, 7], [9, 1.6, 5]]) disc(g, x + dx * k, y + dy * k, r * 1.5 * k, r * .8 * k, 'rgba(255,255,255,' + (b === 2 ? .16 : .62) + ')'); }
+  const tint = q => night ? mixHex(q, '#16224e', .72) : q, far = night ? '#2a3a70' : mixHex(sky[1], sky[2], .4), mid = night ? '#1c2c58' : mixHex(B.top, sky[1], .5);
+  g.fillStyle = far; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 2) g.lineTo(x, gy - h * .26 - Math.abs(Math.sin(x * .045 + b)) * h * .15 - Math.sin(x * .13) * 2); g.lineTo(w, h); g.fill(); g.fillStyle = mid; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 2) g.lineTo(x, gy - h * .1 - Math.sin(x * .035 + 2 + b) * h * .06); g.lineTo(w, h); g.fill();
+  for (let i = 0; i < Math.ceil(w / 46); i++) { const m = markSprite(WINDOW_LAND[b], 230, i + 1, night ? '#5a6cb0' : '#ffffff'), k = h / 270 * (.62 + hash2(i, 8 + b) * .22), W1 = m.width / 3 * k, H1 = m.height / 3 * k; g.globalAlpha = .82; g.drawImage(m, 14 + i * 46 + hash2(i, 9) * 18 - W1 / 2, gy - H1 + 14 * k + 1, W1, H1); } g.globalAlpha = 1;
+  g.imageSmoothingEnabled = false; g.drawImage(earthBand(B), 40, 0, w * 1.5, (ground + 7) * 1.5, 0, gy - 6.6, w, ground + 7); if (night) { g.fillStyle = 'rgba(14,20,70,.5)'; g.fillRect(0, gy - 3, w, ground + 4); }
+  return (windowArt[id] = c);
+}
+let windowNight = false;
+function view(x, y, w, h, b, paint, ground = 14) {
+  const gy = y + h - ground; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.imageSmoothingEnabled = true; ctx.drawImage(windowScene(b, w, h, ground, windowNight), x, y, w, h); paint(x, gy, BIOMES[b]); ctx.restore();
+  for (const [o, c, l] of [[0, '#5c3a1c', 3.4], [0, '#b9824a', 1.8], [-.6, '#e2b478', .6]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.strokeRect(x + o, y + o, w - o * 2, h - o * 2); }
+}
+
+/* ---------- the Kings' stage: five carved steps, each cut from that King's own country ---------- */
+function drawPodium(b, x, y, w, h, lit) {
+  const top = b.key === 'ice' ? '#f4fbff' : b.top; ctx.fillStyle = 'rgba(16,6,20,.45)'; ctx.fillRect(x - w / 2 - 2, y + 2, w + 4, h); const c = earthBand(b); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 60 + b.name.length * 40, 12, w, h, x - w / 2, y + 2, w, h); ctx.restore();
+  ctx.fillStyle = 'rgba(255,240,210,.22)'; ctx.fillRect(x - w / 2, y + 4, 1.4, h - 2); ctx.fillStyle = 'rgba(16,4,24,.36)'; ctx.fillRect(x + w / 2 - 3, y + 4, 3, h - 2); ctx.fillStyle = '#5c3a1c'; ctx.fillRect(x - w / 2 - 3, y - 1, w + 6, 6); ctx.fillStyle = lit ? '#ffd75a' : '#d8a24e'; ctx.fillRect(x - w / 2 - 2, y, w + 4, 4); ctx.fillStyle = '#fff0b8'; ctx.fillRect(x - w / 2 - 2, y, w + 4, 1); ctx.fillStyle = top; ctx.fillRect(x - w / 2 + 1, y - 1.4, w - 2, 1.8);
+}
+function crownSpot(kind, s, flip) {                             // where the top of the head is, from the drawing itself
+  if (kind === 'scorpion') return [(flip ? -1 : 1) * 5 * s, -5.4 * s];      // its tail stands higher than its head
+  const q = ART[kind].body, first = q.findIndex(r => /[^. ]/.test(r)); let lo = 99, hi = 0; for (let k = first; k < first + 3; k++) for (let i = 0; i < q[k].length; i++) if (!'. '.includes(q[k][i])) { lo = Math.min(lo, i); hi = Math.max(hi, i); }
+  return [((lo + hi + 1) / 2 - q[0].length / 2) * s * (flip ? -1 : 1), -(q.length - first) * s];
 }
 
 /* ################ src/99-wiring.js ################ */
@@ -23194,7 +23374,8 @@ Player.prototype.draw = layered(Player.prototype.draw,
   Player_draw__sag);
 Enemy.prototype.update = layered(Enemy.prototype.update,
   Enemy_update__roam,
-  Enemy_update__tally);
+  Enemy_update__tally,
+  Enemy_update__outOfRock);
 Enemy.prototype.draw = layered(Enemy.prototype.draw,
   Enemy_draw__roam);
 Enemy.prototype.takeHit = layered(Enemy.prototype.takeHit,
@@ -23213,6 +23394,9 @@ frameUpdate = layered(frameUpdate,
   frameUpdate__tally);
 updatePlay = layered(updatePlay,
   updatePlay__bodies);
+
+drawStilt = layered(drawStilt, drawStilt__void);
+drawDeck = layered(drawDeck, drawDeck__void);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);

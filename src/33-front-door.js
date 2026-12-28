@@ -80,13 +80,10 @@ function branchSprite(key) {                              // leaves leaning in a
 }
 
 function drawCrag(b, x, y, t) {                           // the lookout where Orion and Juniper wait for morning
-  const soil = shadeHex(b.groundDark, -8), face = b.ground, rim = b.top, L = -OX - 4;
-  poly(ctx, [[L, H + OY], [L, y], [x + 34, y], [x + 46, y + 5], [x + 38, y + 14], [x + 42, y + 26], [x + 28, y + 40], [x + 30, y + 60], [x + 14, H + OY]], soil);
-  poly(ctx, [[L, H + OY], [L, y], [x + 26, y], [x + 30, y + 8], [x + 20, y + 20], [x + 22, y + 34], [x + 8, y + 50], [x + 4, H + OY]], face);
-  for (let i = 0; i < 9; i++) disc(ctx, L + 12 + hash2(i, 3) * (x - L), y + 14 + hash2(i, 4) * 44, 4 + hash2(i, 5) * 5, 2.4, i % 2 ? hexA('#ffffff', .14) : 'rgba(20,8,24,.16)');
-  ctx.fillStyle = b.topDark; ctx.beginPath(); ctx.moveTo(L, y + 7); for (let q = L; q <= x + 42; q += 5) ctx.lineTo(q, y + 5 + Math.abs(Math.sin(q * .5)) * 4); ctx.lineTo(x + 45, y - 1); ctx.lineTo(L, y - 1); ctx.fill();
-  ctx.fillStyle = rim; ctx.fillRect(L, y - 2, x + 46 - L, 5); ctx.fillStyle = 'rgba(255,250,215,.55)'; ctx.fillRect(L, y - 2, x + 46 - L, 1.2);
-  for (let q = L + 3; q < x + 42; q += 6) { const s = Math.sin(t * 1.8 + q) * 1.4, h = 4 + hash2(Math.round(q + 900), 2) * 5; poly(ctx, [[q - 1.3, y], [q + s, y - h], [q + 1.3, y]], rim); }
+  const L = -OX - 4, side = [[x + 46, y - 1], [x + 47, y + 7], [x + 39, y + 15], [x + 42, y + 27], [x + 30, y + 41], [x + 32, y + 60], [x + 18, H + OY + 2]];
+  ctx.save(); ctx.beginPath(); ctx.moveTo(L, H + OY + 2); ctx.lineTo(L, y - BAND_UP); ctx.lineTo(x + 46, y - BAND_UP); for (const [a, c] of side) ctx.lineTo(a, c); ctx.closePath(); ctx.clip(); layBand(b, 300 - L, L, x + 50, y, H + OY + 2);
+  for (const [w, a] of [[26, .16], [14, .2], [6, .24]]) { ctx.strokeStyle = 'rgba(24,8,30,' + a + ')'; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); side.forEach(([p, q], i) => ctx[i ? 'lineTo' : 'moveTo'](p, q + (i ? 0 : 8))); ctx.stroke(); } ctx.restore();
+  for (let q = L + 3; q < x + 42; q += 6) { const s = Math.sin(t * 1.8 + q) * 1.4, h = 4 + hash2(Math.round(q + 900), 2) * 5; poly(ctx, [[q - 1.3, y], [q + s, y - h], [q + 1.3, y]], b.top); }
 }
 
 /* the meadow below the hills: a cottage with its fire lit, orchard trees, and wildflowers in drifts; all of it slides by with the land */
@@ -113,11 +110,7 @@ function drawTitleScene(b, t) {
   drawBackground(scene, t * 10, 0, t);
   if (b.key === 'grass') drawHomeMeadow(t);
   /* the road home, with everyone on it */
-  const gy = 244, soil = ctx.createLinearGradient(0, gy, 0, H + OY); soil.addColorStop(0, b.ground); soil.addColorStop(1, b.groundDark);
-  ctx.fillStyle = soil; ctx.fillRect(-OX, gy, VW, H + OY - gy);
-  for (let i = 0; i < 34; i++) { const x = -OX + hash2(i, 11) * VW, y = gy + 11 + hash2(i, 12) * (H + OY - gy - 12); disc(ctx, x, y, 2 + hash2(i, 13) * 3, 1.5, i % 2 ? 'rgba(255,240,210,.18)' : 'rgba(30,12,20,.2)'); }
-  ctx.fillStyle = b.topDark; for (let x = -OX; x < W + OX; x += 7) ctx.fillRect(x, gy + 4, 7, 2 + (Math.abs(Math.round(x)) * 7 % 4));
-  ctx.fillStyle = b.top; ctx.fillRect(-OX, gy, VW, 5); ctx.fillStyle = 'rgba(255,250,215,.5)'; ctx.fillRect(-OX, gy, VW, 1.2);
+  const gy = 244; layBand(b, t * 34, -OX, W + OX + 1, gy, H + OY);
   const tufts = front => { for (let i = 0; i < 64; i++) { if (i % 2 === (front ? 0 : 1)) continue; const x = -OX + (i + hash2(i, 21)) / 64 * VW, h = (front ? 7 : 5) + hash2(i, 22) * 6, s = Math.sin(t * 1.7 + x * .05) * 1.6, y = front ? gy + 5 : gy + 1; for (const d of [-2, 0, 2]) poly(ctx, [[x + d - 1, y], [x + d * 1.6 + s, y - h + Math.abs(d)], [x + d + 1, y]], front ? b.topDark : b.top); if (!front && i % 7 === 1 && b.key !== 'ice' && b.key !== 'desert') { ctx.fillStyle = b.topDark; ctx.fillRect(x + s * .6, y - h - 2, 1, h); for (let k = 0; k < 5; k++) disc(ctx, x + s + Math.cos(k * 1.257) * 2, y - h - 3 + Math.sin(k * 1.257) * 2, 1.5, 1.5, ['#ff8fb4', '#ffe45c', '#fff'][i % 3]); disc(ctx, x + s, y - h - 3, 1.2, 1.2, '#ffb52e'); } } };
   tufts(false);
   ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'].forEach((k, i) => {

@@ -86,28 +86,5 @@ function drawHero(kind, p, camX, t, moving, sy) {
 }
 
 /* ---------- ground and ledges in the level's tile style ---------- */
-function miniGround(b, camX, y, w, bottom, gaps) {
-  const first = Math.floor(camX / T), last = first + Math.ceil(w / T) + 1;
-  for (let tx = first; tx <= last; tx++) {
-    if (gaps && gaps.some(g => tx * T + T > g.x && tx * T < g.x + g.w)) continue;
-    const x = tx * T - camX, r = hash2(tx, 21);
-    for (let ty = 0; y + ty * T < bottom; ty++) {
-      const yy = y + ty * T, q = hash2(tx, ty + 3);
-      ctx.fillStyle = b.ground; ctx.fillRect(x, yy, T + .5, T + .5);
-      ctx.fillStyle = b.groundDark; ctx.fillRect(x + q * 10, yy + 8 + q * 4, 4, 3); ctx.fillRect(x + (1 - q) * 11, yy + 3 + q * 3, 3, 2);
-      if (ty > 1) { ctx.fillStyle = 'rgba(10,6,20,' + Math.min(.45, (ty - 1) * .15) + ')'; ctx.fillRect(x, yy, T + .5, T + .5); }
-    }
-    ctx.fillStyle = b.top; ctx.fillRect(x, y, T + .5, 5);
-    ctx.fillStyle = b.topDark; ctx.fillRect(x, y + 5, T + .5, 2); ctx.fillRect(x + r * 12, y + 7, 3, 3);
-    if (b.key === 'grass' || b.key === 'forest') {
-      const sw = Math.sin(G.time * 2 + tx) * 1.2;
-      ctx.fillStyle = b.top; ctx.fillRect(x + 3 + sw, y - 3, 2, 3); ctx.fillRect(x + 10 + sw, y - 5, 2, 5);
-      if (r > .86) { ctx.fillStyle = '#2f7a28'; ctx.fillRect(x + 7, y - 7, 1.5, 7); ctx.fillStyle = r > .93 ? '#ff6f91' : '#ffe45c'; ctx.fillRect(x + 5 + sw, y - 11, 6, 5); }
-    }
-  }
-}
-function miniLedge(b, x, y, w) {
-  for (let i = 0; i < w; i += T) { ctx.fillStyle = '#6e4a22'; ctx.fillRect(x + i, y, T, 6); ctx.fillStyle = b.top; ctx.fillRect(x + i, y, T, 3); ctx.fillStyle = '#4b3015'; ctx.fillRect(x + i + 7, y + 6, 2, 3); }
-}
 function darken(color, v) { ctx.fillStyle = color; ctx.fillRect(-4, -4, v.w + 8, v.h + 8); }
 function outlineCircle(x, y, r, fill, line) { disc(ctx, x, y, r + 1, r + 1, line || '#2b1b30'); disc(ctx, x, y, r, r, fill); }

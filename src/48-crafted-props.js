@@ -76,8 +76,7 @@ function drawDeck(x, y, tx, ty, b) {
 /* ---------- ice you can stand on ---------- */
 function drawIceBlock(x, y, tx, ty) {
   const same = (a, c) => { const q = tileAt(a, c); return q === 'i' || q === '#'; }, up = !same(tx, ty - 1), L = !same(tx - 1, ty), R = !same(tx + 1, ty), D = !same(tx, ty + 1), r = hash2(tx, ty);
-  let deep = 0; while (deep < 4 && tileAt(tx, ty - 1 - deep) === 'i') deep++;
-  inkBox(x, y, T, T, ['#a9dcf4', '#93cdec', '#7fbce0', '#70add5', '#66a3cd'][deep]);
+  for (let i = 0; i < 4; i++) inkBox(x, y + i * 4, T, 4.2, mixHex('#b4e3f8', '#5b9ac8', clamp((ty * T + i * 4 - (SURFACE - 7) * T) / (9 * T), 0, 1)));      // one body of ice, darker toward its foot
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, T, T); ctx.clip();                                    // long gleams run through the whole block, not tile by tile
   for (const [o, w, a] of [[0, 9, .22], [17, 3, .3], [41, 14, .12]]) { const s = (((x + y + o) % 58) + 58) % 58; for (const q of [-s, 58 - s]) poly(ctx, [[x + q + T, y], [x + q + w + T, y], [x + q + w, y + T], [x + q, y + T]], 'rgba(255,255,255,' + a + ')'); }
   ctx.restore();

@@ -70,11 +70,12 @@ function drawHowlWaves(s, t) {
 
 /* ---------- a humpback leaping clear of the sea a long way off ---------- */
 function drawFarWhale(i) {
-  const SEA = -40, u = (G.time * .075 + i * .41) % 1, k = u / .42, s = .62;
-  ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let q = 0; q < 5; q++) ctx.fillRect(-90 + q * 40 + Math.sin(G.time + q) * 6, SEA + 4 + (q % 2) * 5, 22, 1.2);
+  const SEA = -40, u = (G.time * .075 + i * .41) % 1, k = u / .42, s = .5;
+  disc(ctx, 0, SEA + 4, 124, 13, '#eaf8ff'); disc(ctx, 0, SEA + 6, 118, 11, '#8fc4e2'); disc(ctx, 0, SEA + 7, 115, 9.4, '#1f5688'); disc(ctx, -10, SEA + 9, 92, 5.6, '#2f76ac');      // open water, with ice all round it
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; for (let q = 0; q < 5; q++) ctx.fillRect(-84 + q * 36 + Math.sin(G.time + q) * 6, SEA + 5 + (q % 2) * 5, 20, 1.2);
   if (k < 1) {
     const x = -70 + k * 140, y = SEA + 26 - Math.sin(k * Math.PI) * 92, a = lerp(-1.05, 1.05, k), f = Math.sin(G.time * 2) * 4;
-    ctx.save(); ctx.beginPath(); ctx.rect(-300, -400, 600, 400 + SEA + 2); ctx.clip(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+    ctx.save(); ctx.beginPath(); ctx.rect(-300, -400, 600, 400 + SEA + 7); ctx.clip(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
     poly(ctx, [[-78, f * .4], [-108, f - 18], [-97, f], [-106, f + 15]], '#23436e'); const body = () => { ctx.beginPath(); ctx.moveTo(66, 4); ctx.bezierCurveTo(60, -24, 10, -32, -30, -14); ctx.quadraticCurveTo(-58, -4, -84, f * .4); ctx.quadraticCurveTo(-56, 10, -30, 14); ctx.bezierCurveTo(10, 30, 62, 26, 66, 4); ctx.closePath(); };
     body(); ctx.fillStyle = '#2f5688'; ctx.fill(); ctx.save(); ctx.clip(); disc(ctx, 30, 26, 62, 20, '#b9d5ea'); ctx.strokeStyle = 'rgba(60,100,150,.45)'; ctx.lineWidth = 1.4; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.moveTo(64, 10 + q * 3); ctx.quadraticCurveTo(26, 13 + q * 4, -12, 10 + q * 4); ctx.stroke(); } disc(ctx, 0, -24, 56, 9, 'rgba(160,205,240,.4)'); ctx.restore();
     poly(ctx, [[16, 12], [-10, 40 + f], [-18, 36 + f], [2, 10]], '#23436e'); poly(ctx, [[-22, -15], [-34, -25], [-38, -11]], '#23436e'); disc(ctx, 46, 1, 2.8, 2.8, '#0d1c33'); ctx.restore();

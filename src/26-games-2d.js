@@ -67,7 +67,7 @@ function drawSkyThing(o, camX, t, v) {
 GAMES[0] = {
   name: 'Sky Rings', animal: 'bird', skin: 'skylark', time: 60, goals: [20, 60, 120], unit: 'points', pad: ['left', 'right', 'jump', 'attack'],
   how: 'Flap through the rings and chain them to multiply your score. Blue rings give a speed boost that smashes through anything. Z dives at crows and balloons to pop them.',
-  tips: ["Fly through rings. Chain them to multiply points.", "Blue ring: boost through anything. Z dives to pop crows.", "In the storm, red marks where lightning is about to strike. Slow down or speed up, and go over or under the ones that cross."],
+  tips: ["Fly through rings. Chain them to multiply points.", "Blue ring: boost through anything. Z dives to pop crows.", "Storm: a red mark shows where lightning strikes next. Fly around it."],
   keys: 'Space flaps (hold to glide), Left and Right move, Z dives', touch: 'Tap Jump to flap (hold to glide), arrows move, Dive pops things',
   start(v) { return { camX: 0, p: miniBody(90, v.gy - 90), dive: 0, boost: 0, rings: [], foes: [], next: 1, stage: -1 }; },
   meter: g => g.boost > 0 ? { label: 'BOOST!', value: g.boost / 2.6, color: '#5ce8ff', full: true } : { label: 'Chain ' + MINI.combo + '   x' + Math.min(4, 1 + Math.floor(MINI.combo / 4)), value: (MINI.combo % 4) / 4 + (MINI.combo >= 12 ? 1 : 0), color: '#ffd23f' },
@@ -135,7 +135,6 @@ GAMES[0] = {
     const b = BIOMES[0], st = Math.max(0, g.stage), c = g.camX;
     if (st === 1) darken('rgba(255,150,90,.18)', v);
     if (st === 2) { darken('rgba(20,20,60,.46)', v); if (Math.sin(t * 3.1) * Math.sin(t * 7.7) > .72) darken('rgba(220,225,255,.25)', v); ctx.fillStyle = 'rgba(190,210,255,.4)'; for (let i = 0; i < 50; i++) ctx.fillRect(((hash2(i, 1) * v.w - t * 80) % v.w + v.w) % v.w, (hash2(i, 2) * v.h + t * 260) % v.h, 1, 6); }
-    for (let i = Math.floor((c * .5) / 170); i < (c * .5 + v.w) / 170 + 1; i++) { const x = i * 170 - c * .5 + hash2(i, 4) * 60, y = 26 + hash2(i, 5) * 60; disc(ctx, x, y, 22, 8, 'rgba(255,255,255,.75)'); disc(ctx, x + 12, y - 5, 13, 9, 'rgba(255,255,255,.75)'); }
     miniGround(b, c, v.gy + 8, v.w, v.h);
     const ring = (r, front) => {
       const gold = r.type === 'gold', col = r.done > 0 ? '#9dff8a' : r.done < 0 ? '#9aa4b8' : gold ? '#ffd23f' : r.type === 'boost' ? '#4ce4ff' : '#ff5c8a';
@@ -218,13 +217,8 @@ GAMES[1] = {
   draw(g, t, v) {
     const b = BIOMES[1], st = Math.max(0, g.stage), c = g.camX, gy = v.gy;
     if (st === 2) darken('rgba(150,40,90,.24)', v);
-    for (let i = Math.floor(c * .7 / 210); i < (c * .7 + v.w) / 210 + 1; i++) {                   // far acacias
-      const x = i * 210 - c * .7 + hash2(i, 8) * 90;
-      ctx.fillStyle = 'rgba(92,58,32,.75)'; ctx.fillRect(x, gy - 46, 5, 54); disc(ctx, x + 2, gy - 50, 32, 9, 'rgba(120,128,48,.8)'); disc(ctx, x - 8, gy - 56, 17, 7, 'rgba(140,146,56,.8)');
-    }
-    for (const q of g.gaps) { ctx.fillStyle = '#2a140e'; ctx.fillRect(q.x - c, gy, q.w, v.h - gy); }
+    standing('acacias', c, .62, 300, gy + 2, v.w, .62, '#ffe2b0');
     miniGround(b, c, gy, v.w, v.h, g.gaps);
-    for (const q of g.gaps) { ctx.fillStyle = '#2a140e'; ctx.fillRect(q.x - c, gy, q.w, v.h - gy); ctx.fillStyle = b.groundDark; ctx.fillRect(q.x - c - 3, gy, 3, v.h - gy); ctx.fillRect(q.x - c + q.w, gy, 3, v.h - gy); }
     for (const q of g.paws) { const x = q.x - c, y = q.y + Math.sin(t * 5 + q.x) * 1.2; outlineCircle(x, y + 1, 3, '#ffd23f'); for (let k = -1; k <= 1; k++) disc(ctx, x + k * 3.6, y - 3.6 + Math.abs(k), 1.6, 1.6, '#fff0a0'); }
     for (const o of g.things) {
       const x = o.x - c;
@@ -398,20 +392,14 @@ GAMES[2] = {
   draw(g, t, v) {
     const b = BIOMES[2], st = Math.max(0, g.stage), night = st === 2, gy = v.gy, water = gy + 14, p = g.p;
     if (night) darken('rgba(8,12,50,.45)', v);
-    for (let i = -1; i < v.w / 46 + 1; i++) { const x = i * 46 + hash2(i, 3) * 20, h = 40 + hash2(i, 4) * 36; ctx.fillStyle = '#3a2a22'; ctx.fillRect(x - 3, gy - 14, 6, 18); for (let k = 0; k < 3; k++) poly(ctx, [[x - 20 + k * 4, gy - 8 - k * h / 5], [x, gy - 8 - k * h / 5 - h / 2.4], [x + 20 - k * 4, gy - 8 - k * h / 5]], night ? '#16342e' : '#2f6a44'); }
-    ctx.fillStyle = night ? '#163a62' : '#2f86ac'; ctx.fillRect(-4, gy + 2, v.w + 8, v.h - gy);
+    standing('pines', 0, 0, 84, gy + 6, v.w, .56, night ? '#5a78a8' : '#a8dcc0'); river(-4, v.w + 4, gy + 8, v.h, t, night, 26 + st * 22);
     const flood = g.flood;                                          // 5..2 is the warning, 2..0 is under water
     riverLand(v).forEach((l, i) => {
       const sink = i === 1 && this.sunk(g) ? 22 : 0, shake = i === 1 && flood > 2 ? Math.sin(t * 40) * 1.2 : 0, x = l.x + shake, y = gy + sink;
-      ctx.fillStyle = '#2b1b30'; ctx.fillRect(x - 4, y, l.w + 8, v.h - y);
-      ctx.fillStyle = b.ground; ctx.fillRect(x - 3, y, l.w + 6, v.h - y);
-      ctx.fillStyle = b.groundDark; for (let k = 0; k < l.w / 9; k++) ctx.fillRect(x + hash2(k, i) * (l.w - 4), y + 9 + hash2(i, k) * 26, 4, 3);
-      ctx.fillStyle = b.top; ctx.fillRect(x - 4, y, l.w + 8, 5); ctx.fillStyle = b.topDark; ctx.fillRect(x - 4, y + 5, l.w + 8, 2);
-      for (let k = 5; k < l.w - 4; k += 13) { ctx.fillStyle = b.top; ctx.fillRect(x + k + Math.sin(t * 2 + k) * 1.2, y - 4, 2, 4); }
+      layBand(b, i * 330 - x, x - 4, x + l.w + 4, y, v.h); ctx.fillStyle = 'rgba(18,8,28,.5)'; ctx.fillRect(x + l.w + 2, y + 4, 2, v.h); ctx.fillStyle = 'rgba(255,240,200,.16)'; ctx.fillRect(x - 4, y + 4, 2, v.h);
+      for (let k = 5; k < l.w - 4; k += 13) { ctx.fillStyle = b.top; ctx.fillRect(x + k + Math.sin(t * 2 + k) * 1.2, y - 6, 1.6, 6); }
     });
-    ctx.fillStyle = night ? 'rgba(40,90,140,.66)' : 'rgba(96,196,216,.62)'; ctx.fillRect(-4, water + (flood > 0 && flood <= 2 ? -4 : 0), v.w + 8, v.h - water + 4);
-    ctx.fillStyle = night ? '#8ab8e8' : '#e0fafc';
-    for (let i = 0; i < 30; i++) ctx.fillRect(((hash2(i, 1) * v.w + t * (26 + st * 22)) % (v.w + 20)) - 10, water + 2 + (i % 5) * 6, 5 + hash2(i, 2) * 9, 1.5);
+    { const y = water + (flood > 0 && flood <= 2 ? -4 : 0); ctx.save(); ctx.globalAlpha *= .8; river(-4, v.w + 4, y, v.h + 4, t, night, 34 + st * 22); ctx.restore(); for (const l of riverLand(v)) for (const x of [l.x - 5, l.x + l.w + 1]) for (let k = 0; k < 3; k++) { ctx.fillStyle = 'rgba(240,253,255,.85)'; ctx.fillRect(x + Math.sin(t * 6 + k * 2 + x) * 2, y - 1 + k * 1.6, 5 - k, 1.4); } }
     if (flood > 2 && Math.floor(t * 7) % 2) text('!', v.w / 2, gy - 22, 13, '#ff5a2a', 'center');
     const cubX = this.cubAt(g, v);                                  // the cub waits for the catch
     drawAnimal('bear', cubX, gy - (g.load.length ? Math.abs(Math.sin(t * 7)) * 3 : 0), 1, cubX > v.w / 2, t, 'free', false);
@@ -510,17 +498,14 @@ GAMES[3] = {
     g.things = g.things.filter(o => !o.gone && o.x > g.camX - 60); g.gaps = g.gaps.filter(q => q.x + q.w > g.camX - 20); g.fish = g.fish.filter(f => !f.got && f.x > g.camX - 10);
   },
   draw(g, t, v) {
-    const st = Math.max(0, g.stage), c = g.camX, p = g.p, gy = v.gy;
+    const st = Math.max(0, g.stage), c = Math.round(g.camX), p = g.p, gy = v.gy, b = BIOMES[3];
     if (st === 1) darken('rgba(10,30,80,.55)', v);
     if (st === 2) { darken('rgba(120,50,130,.22)', v); ctx.fillStyle = 'rgba(120,255,190,.18)'; for (let i = 0; i < 3; i++) for (let x = 0; x < v.w; x += 8) ctx.fillRect(x, 24 + i * 15 + Math.sin(x * .025 + t + i) * 11, 8, 12); }
-    for (const q of g.gaps) { ctx.fillStyle = '#12406a'; ctx.fillRect(q.x - c, chuteY(q.x, gy) + 14, q.w, v.h); }
+    for (const q of g.gaps) ravine(b, q.x - c, q.x + q.w - c, chuteY(q.x, gy) + 8, v.h + 4);
     for (let x = -(c % 4); x < v.w + 4; x += 4) {                              // the slope itself
       const wx = x + c;
       if (g.gaps.some(q => wx + 4 > q.x && wx < q.x + q.w)) continue;
-      const y = chuteY(wx + 2, gy), seam = Math.floor(wx / 4) % 9 === 0;
-      ctx.fillStyle = st === 1 ? '#3a6aa8' : '#bfe4fa'; ctx.fillRect(x, y, 4.5, v.h - y);
-      ctx.fillStyle = st === 1 ? '#7ab8e8' : '#ffffff'; ctx.fillRect(x, y, 4.5, 5);
-      ctx.fillStyle = st === 1 ? '#284a80' : '#8fc4e8'; ctx.fillRect(x, y + 14 + Math.sin(wx / 30) * 4, 4.5, 3); if (seam) ctx.fillRect(x, y + 6, 1.5, v.h);
+      const y = chuteY(wx + 2, gy); layBand(b, c, x, x + 4, Math.round(y), v.h + 4); if (st === 1) { ctx.fillStyle = 'rgba(20,50,130,.34)'; ctx.fillRect(x, y - 2, 4, v.h - y + 4); }
     }
     for (const o of g.things) {
       const x = o.x - c, y = chuteY(o.x, gy);
@@ -637,7 +622,7 @@ GAMES[4] = {
   draw(g, t, v) {
     const b = BIOMES[4], st = Math.max(0, g.stage), p = g.p, gy = v.gy;
     if (st === 2) darken('rgba(90,30,80,.24)', v);
-    for (let i = 0; i < 6; i++) { const x = i * v.w / 5 + hash2(i, 3) * 40; ctx.fillStyle = 'rgba(70,116,60,.8)'; ctx.fillRect(x, gy - 34 - hash2(i, 4) * 18, 6, 56); ctx.fillRect(x - 7, gy - 24, 7, 4); ctx.fillRect(x - 7, gy - 32, 4, 9); ctx.fillRect(x + 6, gy - 16, 7, 4); ctx.fillRect(x + 9, gy - 25, 4, 10); }
+    standing('oases', 60, .5, 330, gy + 2, v.w, .5, '#ffe8c0', .9);
     miniGround(b, 0, gy, v.w, v.h);
     for (const l of duneLedges(v)) miniLedge(b, l.x, l.y, l.w);
     if (g.worm) {

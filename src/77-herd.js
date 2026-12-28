@@ -30,7 +30,8 @@ function herdStep(h, dt) {
   let a = tx, b = tx; if (!firm(tx) || !firm(tx - 1) || !firm(tx + 1)) { while (a > tx - 12 && (!firm(a) || !firm(a - 1))) a--; while (b < tx + 12 && (!firm(b) || !firm(b + 1))) b++; const x0 = a * T, x1 = (b + 1) * T, k = clamp((cx - x0) / (x1 - x0), 0, 1); lift = Math.sin(k * Math.PI) * Math.min(34, 10 + (x1 - x0) * .2); }
   h.lift = lift; h.y = h.floor - h.h - lift;
 }
-function drawBuffalo(h) {
+function drawBuffalo(h0, t0) {
+  const h = h0.w ? h0 : Object.assign({ w: 26, h: 17, coat: 1, size: 1, lift: 0, beat: (t0 || 0) * 15 }, h0);
   if (!buffaloArt) buffaloArt = COATS.map(c => rasterize(BUFFALO, Object.assign({ h: '#efe4c8', H: '#b9a884', e: '#ff4fd8', n: '#120b0b', t: '#24140e' }, c)));
   const c = COATS[h.coat || 0], s = h.size || 1, air = h.lift > 3, q = h.beat || 0, rise = air ? 0 : Math.abs(Math.sin(q * .5)) * 2.2, fx = h.x + h.w / 2, fy = h.y + h.h;
   ctx.save(); ctx.translate(fx, fy - rise * s); ctx.scale(s * 1.12, s * 1.12); ctx.rotate(air ? .05 : Math.sin(q * .5 + .6) * .045); ctx.imageSmoothingEnabled = false;
