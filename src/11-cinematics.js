@@ -401,6 +401,7 @@ function drawCrest(cx, cy, s, glow, t) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineWidth = 4; ctx.strokeStyle = '#12062c'; ctx.strokeText('TL', 0, -4);
   ctx.fillStyle = gold; ctx.fillText('TL', 0, -4);
+  fourPoint(33, -35, 10.5 + Math.sin(G.time * 4) * 1.2, '#ffffff');      // the first star, on the rim and clear of the letters
   ctx.restore();
 }
 
