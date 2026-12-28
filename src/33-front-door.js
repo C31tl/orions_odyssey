@@ -47,12 +47,12 @@ function heading(str, x, y, size) {
 }
 
 /* ---------- the title scene: first light over the lands ---------- */
-const DAWN = {
-  grass:   { id: 91, sky: ['#5b9bd6', '#93c5e6', '#d9e6dc', '#ffe6bf'], orb: [.76, 74, 17], day: 1 },
-  savanna: { id: 92, sky: ['#5f93c4', '#a9c3cf', '#f3d3a2', '#ffc681'], orb: [.76, 84, 20], day: 1 },
-  forest:  { id: 93, sky: ['#4d8f9a', '#8dbfae', '#d5e4b4', '#fff0c4'], orb: [.76, 70, 16], day: 1, wash: ['#7fae8c', .18] },
-  ice:     { id: 94, sky: ['#4f86c6', '#8fbbe2', '#cfe2ee', '#fdeedd'], orb: [.76, 78, 15], day: 1 },
-  desert:  { id: 95, sky: ['#4f93c0', '#9cc6cc', '#f4dcae', '#ffcd8c'], orb: [.76, 80, 19], day: 1 }
+const DAWN = {                                            // the same evening sky as the icon, over whichever land comes next
+  grass: { id: 91, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#6a5cb0', .07] },
+  savanna: { id: 92, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#b0608a', .1] },
+  forest: { id: 93, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#4a6aa0', .1] },
+  ice: { id: 94, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#7a6ac0', .08] },
+  desert: { id: 95, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.895, 100, 10], wash: ['#b0688a', .1] }
 };
 
 const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];

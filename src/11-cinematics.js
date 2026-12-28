@@ -4,8 +4,7 @@
 /* ---------- shared scene helpers ---------- */
 function sceneSky(top, bottom, ground, grass) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, top);
-  g.addColorStop(1, bottom);
+  if (/^#[01]/.test(top)) duskStops(g, null, 0, NIGHTFALL); else { g.addColorStop(0, top); g.addColorStop(1, bottom); }
   ctx.fillStyle = g;
   fillScreen();
   ctx.fillStyle = ground;
@@ -467,7 +466,7 @@ function drawLogo() {
     }
     ctx.globalAlpha = clamp((t - 3.8) / .5, 0, 1);
     ctx.fillStyle = '#ffbe3d'; ctx.fillRect(W / 2 - 108, 184, 216, 1);
-    text('presents an Orion\u2019s Odyssey', W / 2, 192, 9, '#d8ccff', 'center');
+    text('presents an Orion\u2019s Odyssey', W / 2, 192, 9, '#fff4cf', 'center');
     ctx.globalAlpha = 1;
     if (t < 2.9) { ctx.fillStyle = 'rgba(255,250,230,' + (2.9 - t) * 2 + ')'; fillScreen(); }
   }

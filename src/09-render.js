@@ -939,7 +939,9 @@ function paintBackground(b, camX, camY, t, pad) {
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   const sky = ctx.createLinearGradient(0, -pad * .5, 0, 230);
-  if (light) light.sky.forEach((c, i) => sky.addColorStop([0, .42, .74, 1][i], c));
+  const nightly = light && (light.dusk || light.stars || light.moon || !light.day && (key === 'ice' || key === 'forest'));
+  if (nightly) duskStops(sky, light.sky, light.dusk ? 0 : light.aurora ? .62 : .45);
+  else if (light) light.sky.forEach((c, i) => sky.addColorStop([0, .42, .74, 1][i], c));
   else for (const [p, c] of art.sky) sky.addColorStop(p, c);
   ctx.fillStyle = sky;
   ctx.fillRect(0, -pad, W, H + pad);
@@ -947,8 +949,7 @@ function paintBackground(b, camX, camY, t, pad) {
   const dk = G.screen === 'play' ? nightAmount() : 0;
   const sunny = day || key === 'grass' || key === 'savanna' || key === 'desert', starry = light ? light.stars || !day && key !== 'savanna' && key !== 'grass' && art.stars : art.stars;
   if (dk > 0) {
-    ctx.fillStyle = 'rgba(8,10,46,' + (sunny ? 0.72 : 0.2) * dk + ')';
-    ctx.fillRect(0, -pad, W, H + pad);
+    const fall = ctx.createLinearGradient(0, -pad * .5, 0, 230); duskStops(fall, null, 0, NIGHTFALL); ctx.globalAlpha = (sunny ? .93 : .5) * dk; ctx.fillStyle = fall; ctx.fillRect(0, -pad, W, H + pad); ctx.globalAlpha = 1;
   }
   if (starry || dk > 0.3) {
     ctx.globalAlpha = starry ? 1 : dk; skyStars(ctx, key === 'desert' ? 70 : 120, 700, 112 + pad, t, camX * .012, -pad, starry || null);
@@ -1013,12 +1014,12 @@ function paintBackground(b, camX, camY, t, pad) {
   const lite = Pace.cap <= 2;                              // a slow machine does without the last few veils of air
   if (Scenery.cirrus && !lite) { ctx.globalAlpha = .9 * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14); ctx.globalAlpha = 1; }
   if (Scenery.clouds) {
-    const thick = veiled ? 11 : 7;
+    const thick = veiled ? 11 : light && light.dusk ? 4 : 7;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
       const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
       const x = ((i * 211 + slide + t * (2 + near * 7) - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
-      ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .62);
+      ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .62) * (light && light.dusk ? .62 : 1);
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
     }
     ctx.globalAlpha = 1;
