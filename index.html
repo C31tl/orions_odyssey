@@ -1782,11 +1782,11 @@ const ORION_TOP = [
   '.....yyyyyy.....',
   '....yyyyyyyy....',
   '...yyyyyyyyyy...',
-  '...yyssssssyy...',
-  '...ysswesswes...',
-  '...ysswesswes...',
-  '....ssssssssss..',
-  '....ssssmmsss...',
+  '...yyysssssyy...',
+  '...yyssesses....',
+  '...ysssesses....',
+  '....sbsssssb....',
+  '....ssssmmss....',
   '.....ssssss.....',
   '..rrrrrrrrrr....',
   '.rrrtttttttt....'
@@ -1816,7 +1816,7 @@ const ORION_POSES = {
 };
 
 const ORION_COLORS = {
-  y: '#ffcf4d', s: '#f3b995', e: '#2b1b4a', w: '#ffffff', m: '#b5574e', r: '#e0364f',
+  y: '#ffcf4d', s: '#f3b995', b: '#ef9d86', e: '#2b1b4a', w: '#ffffff', m: '#b5574e', r: '#e0364f',
   t: '#3a58c7', g: '#fff59a', o: '#6b3f1d', p: '#2c2f4a', k: '#7a4a21'
 };
 
@@ -1837,15 +1837,15 @@ const OUTFITS = [
   { id: 'safari', name: 'Safari Scout', price: 400, colors: { r: '#d9772b', t: '#b89a5a', g: '#fff4c8', p: '#6a5432', k: '#4a3218', 1: '#c9a96a', 2: '#6a4a26' },
     rows: { 0: '.....111111.....', 1: '....11111111....', 2: '....22222222....', 3: '.11111111111111.' } },
   { id: 'parka', name: 'Snow Parka', price: 600, colors: { r: '#2f86c9', t: '#e0364f', g: '#ffffff', p: '#2a3a66', k: '#e8f4ff', 1: '#c92c48', 2: '#f4fbff' },
-    rows: { 0: '....11111111....', 1: '...1111111111...', 2: '..111111111111..', 3: '..122222222221..', 4: '..12.........21.', 5: '..12.........21.', 6: '..12.........21.', 7: '..12.........21.', 8: '..12.........21.', 9: '..122222222221..' } },
+    rows: { 0: '....11111111....', 1: '...1111111111...', 2: '..111111111111..', 3: '..122222222221..', 4: '..12........21..', 5: '..12........21..', 6: '..12........21..', 7: '..12........21..', 8: '..12........21..', 9: '..122222222221..' } },
   { id: 'ninja', name: 'Night Ninja', price: 650, colors: { r: '#c4243c', t: '#23243a', g: '#c4243c', p: '#1a1b2c', k: '#11121f', o: '#c4243c', 1: '#23243a', 2: '#c4243c' },
-    rows: { 0: '................', 1: '.....111111.....', 2: '....11111111....', 3: '...2222222222...', 4: '.2211......11...', 5: '2..1............', 6: '...1............', 7: '....1111111111..', 8: '....111111111...', 9: '.....111111.....' } },
+    rows: { 0: '................', 1: '.....111111.....', 2: '....11111111....', 3: '...2222222222...', 4: '.2211......11...', 5: '2..1............', 6: '...1............', 7: '....11111111....', 8: '....11111111....', 9: '.....111111.....' } },
   { id: 'pirate', name: 'Sea Captain', price: 800, colors: { r: '#1c1c2e', t: '#a8243a', g: '#ffd23f', p: '#2b2438', k: '#17121c', o: '#ffd23f', 1: '#211a2a', 2: '#ffd23f', 3: '#f4f0fa' },
     rows: { 0: '....11111111....', 1: '...1111331111...', 2: '..111113311111..', 3: '.11222222222211.' } },
   { id: 'wizard', name: 'Star Wizard', price: 900, colors: { r: '#5b2fb0', t: '#3a2478', g: '#ffe45c', p: '#2a1a58', k: '#1d1240', o: '#ffe45c', 1: '#9a6cff', 2: '#6a3fc4', 3: '#ffe45c' },
     rows: { 0: '.......11.......', 1: '......1111......', 2: '.....113111.....', 3: '..222222222222..' } },
   { id: 'astro', name: 'Astronaut', price: 1100, colors: { r: '#ff8a2b', t: '#e9eef8', g: '#3fa6ff', p: '#c3ccdc', k: '#7d879c', o: '#ff8a2b', 1: '#dfe8f8', 3: '#8fd8ff' },
-    rows: { 0: '....11111111....', 1: '...11......11...', 2: '..113.......11..', 3: '..13.........1..', 4: '..1...........1.', 5: '..1...........1.', 6: '..1...........1.', 7: '..1...........1.', 8: '..1...........1.', 9: '..111111111111..' } }
+    rows: { 0: '....11111111....', 1: '...11......11...', 2: '..113.......11..', 3: '..13.........1..', 4: '..1..........1..', 5: '..1..........1..', 6: '..1..........1..', 7: '..1..........1..', 8: '..1..........1..', 9: '..111111111111..' } }
 ];
 
 /* prizes from the five side detours */
@@ -5449,7 +5449,6 @@ function drawGate(x, y, tx, ty, b) {                  // a door built by whoever
 
 /* Juniper is the one lynx with a collar and a little bell */
 function drawJuniper(x, y, scale, flip, t, mode, moving) {
-  if (scale >= 1.15) { drawFineAnimal('lynx', x, y, scale, flip, t, mode, moving, 1, 1); filmCollar({ x: Math.round(x), y: Math.round(y), s: scale, sy: 1 }, flip); return; }
   drawAnimal('lynx', x, y, scale, flip, t, mode, moving);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -scale : scale, scale);
   const cell = (c, r, color, w, h) => { ctx.fillStyle = color; ctx.fillRect(c - 8, r - 16, w || 1, h || 1); };
@@ -7103,7 +7102,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '3.6.1';
+const GAME_VERSION = '3.6.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -11710,6 +11709,8 @@ function drawProp(a, T) {
   }
 }
 
+const footGaps = {};
+function footGap(kind) { if (kind in footGaps) return footGaps[kind]; if (!isBeast(kind)) return (footGaps[kind] = 0); const s = animalSprite(kind, 0, 'free'), c = hexCells(s); let y = s.height - 1; while (y > 0 && !c.slice(y * s.width, (y + 1) * s.width).some(Boolean)) y--; return (footGaps[kind] = s.height - 1 - y); }
 function drawActor(c, a) {
   const T = c.T;
   if (a.a <= 0) return;
@@ -11730,14 +11731,15 @@ function drawActor(c, a) {
     else if (ANIMALS[a.kind] || a.kind === 'umbra') castFlat(a.kind, a.x, a.y, a.s * (a.kind === 'umbra' ? 2.6 : 1), a.flip, T, a.moving || !!a.hop || a.pose === 'flap', floor);
   }
   const gift = c.order.map(id => c.actors[id]).find(g => g.kind === 'gift' && g.on === a.id && g.a > 0 && g.grow > 0);
+  const drop = ANIMALS[a.kind] && !a.hop ? footGap(a.kind) * a.s * sy : 0;       // some are drawn a little above the bottom of their square
   const paint = () => leaning(a.x, a.y, lean, () => {
     ALOFT = a.pose === 'flap' || a.y < GROUND - 12 && !!BIRD_WINGS[a.kind];
     if (a.kind === 'orion') drawFine(orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.moving ? walkPose((a.trod || 0) / (a.s * 26) * 8) : a.pose, q), a.x + dx, a.y, a.s, flip, sx, sy, faceNow(c, a));
     else if (a.kind === 'lyra') { const step = Math.floor((a.trod || 0) / (a.s * 6)) % 4, up = a.moving && step % 2 ? a.s * .5 : 0; drawFine(lyraSprites[a.moving ? ['walk0', 'idle', 'walk1', 'idle'][step] : a.pose] || lyraSprites.idle, a.x + dx, a.y - up, a.s, flip, sx, sy, faceNow(c, a)); }
     else if (person) drawFolk(a, T, flip);
     else if (ANIMALS[a.kind]) {
-      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.crown ? a.s / 4 * sx : sx, sy / sx, a.crown ? undefined : { k: 3, size: a.s, armed: true }));
-      else inTurn(q, () => drawFineAnimal(a.kind, a.x + dx, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap' || a.fight > .3, sx, sy));
+      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y + drop, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.crown ? a.s / 4 * sx : sx, sy / sx, a.crown ? undefined : { k: 3, size: a.s, armed: true }));
+      else inTurn(q, () => drawFineAnimal(a.kind, a.x + dx, a.y + drop, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap' || a.fight > .3, sx, sy));
       if (a.collar && a.kind === 'lynx') filmCollar(a, flip, T);
       if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
     }
@@ -11912,33 +11914,7 @@ const VOID = { grade: '#b48ae0', gradeCast: 'rgba(60,16,110,.26)', look: Object.
 /* guardians and kings have a file of their own: 49-guardians.js */
 /* Juniper's trail has a file of its own: 66-juniper.js */
 /* ---------- warnings ---------- */
-function hazardFilm(type) {
-  const b = G.biomeIndex || 0, l = G.levelIndex || 0, set = levelSet(b, l);
-  const o = () => A('o', 'orion', 150);
-  if (type === 'stampede') return { set, cast: [A('p', 'ledge', 150, { y: 132, back: true }), o(), A('d', 'dust', 640, { y: GROUND }), A('e', 'elephant', 640, { s: 3.6, flip: true }), A('c', 'cheetah', 720, { flip: true }), A('g', 'giraffe', 780, { flip: true })], beats: [
-    { do: { o: { emote: '?' } }, shake: 3, sfx: 'thump', d: 1 },
-    { do: { o: { emote: '!', flip: false } }, shake: 6, sfx: 'thump', d: .9 },
-    { title: ['STAMPEDE!', 'Get to high ground'], cam: { x: 300, z: 1 }, shake: 8, sfx: 'slam', do: { d: { to: [-120, GROUND], in: 2.4, slide: true }, e: { to: [-140, GROUND], in: 2.4 }, c: { to: [-80, GROUND], in: 2.2 }, g: { to: [-20, GROUND], in: 2.6 }, o: { to: [150, 129], in: .9, hop: 36 } }, d: 2.8 },
-    { say: ['Orion', 'When the ground shakes, climb first and look second.'], cam: { x: 210, z: 1.3 } }] };
-  if (type === 'blizzard') return { set, cast: [A('f', 'fire', 330), o()], beats: [
-    { do: { o: { to: [190, GROUND], in: 1.2 } } },
-    { title: ['THE LONG COLD', 'Keep your warmth up'], sfx: 'whoosh', shake: 3, do: { o: { sy: .86, emote: '...' } }, d: 2 },
-    { say: ['Orion', 'My fingers are going numb. That fire looks very good.'], cam: { x: 265, z: 1.25 } },
-    { do: { o: { sy: 1, to: [300, GROUND], in: .8, emote: '\u2665' } }, sfx: 'heart', d: 1.4 },
-    { say: ['Orion', 'Fire to fire. No dawdling in between.'] }] };
-  if (type === 'quicksand') return { set, cast: [o(), A('r', 'rock', 290, { s: 3 })], beats: [
-    { do: { o: { to: [200, GROUND], in: .8 } } },
-    { cam: { x: 270, y: 160, z: 1.7 }, do: { r: { to: [290, GROUND + 30], in: 1.8, slide: true }, o: { emote: '!' } }, sfx: 'thump', d: 2 },
-    { title: ['HUNGRY SANDS', 'Jump before it takes you'], cam: { x: 240, z: 1 }, d: 2 },
-    { say: ['Orion', 'It swallows slowly at first. That\u2019s my chance to jump.'], do: { o: { to: [160, GROUND], in: .4, hop: 26, face: false } } }] };
-  if (type === 'night') return { set: levelSet(b, l, 'rgba(8,12,50,.55)'), cast: [o(), A('f', 'fox', 600, { flip: true }), A('h', 'hedgehog', 600, { flip: true }), A('w', 'owl', 390, { y: -40, flip: true, s: 3.4 }), A('b', 'bat', 620, { y: 120, flip: true })], beats: [
-    { do: { o: { to: [120, GROUND], in: .8 } } },
-    { title: ['NIGHTFALL', 'The night animals wake'], sfx: 'magic', d: 2.2 },
-    { do: { f: { to: [260, GROUND], in: 1 }, o: { emote: '!' } }, d: 1.1 },
-    { do: { h: { to: [320, GROUND], in: 1 }, b: { to: [345, 122], in: 1, slide: true }, w: { to: [420, GROUND - 40], in: 1, pose: 'flap', slide: true } }, sfx: 'flap', d: 1.2 },
-    { say: ['Orion', 'Foxes, hedgehogs, bats, owls. They only come out until dawn.'], do: { o: { emote: '\u2665' } } }] };
-  return null;
-}
+function hazardFilm(type) { const make = { stampede: warnStampede, blizzard: warnBlizzard, quicksand: warnQuicksand, night: warnNight }[type]; return make ? make(G.biomeIndex || 0, G.levelIndex || 0) : null; }      // 71-memories.js
 
 function parleyFilm() {
   const [l1, l2, l3, l4, l5] = PARLEY, ghosts = [['r', 'rabbit', 286, 4], ['b', 'bird', 420, -2], ['w', 'wolf', 440, 12]];
@@ -18294,7 +18270,7 @@ const guardOf = (b, l) => l === 6 ? THE_KINGS[BIOMES[b].king] : WHO_GUARDS[b][l]
 /* Orion comes on somebody he knows, standing where they always stood. They do not turn round until the shadow does it for them. */
 function guardianFilm(b, l) {
   const kind = guardKind(b, l), a = ANIMALS[kind], g = WHO_GUARDS[b][l], size = 4.2, flies = a.ai === 'flyer', perch = flies ? 46 : 0, still = levelSet(b, l), dark = levelSet(b, l, 'rgba(30,6,56,.36)');
-  dark.grade = '#b08ad8'; dark.gradeCast = 'rgba(56,16,96,.26)'; dark.motes = '#c48aff';
+  dark.grade = b === 3 ? '#8d95c8' : '#b08ad8'; dark.gradeCast = 'rgba(56,16,96,.26)'; dark.motes = '#c48aff';
   /* how it closes the distance is its own: it dives, it bounds, it charges, it slides, it stamps */
   const rush = { flyer: { to: [262, GROUND - 26], in: .5, slide: true, pose: 'flap' }, hopper: { to: [262, GROUND], in: .5, hop: 78 }, charger: { to: [252, GROUND], in: .42 }, slider: { to: [252, GROUND], in: .5, slide: true }, shooter: { to: [286, GROUND], in: .42, hop: 40 }, walker: { to: [262, GROUND], in: .75 } }[a.ai] || { to: [262, GROUND], in: .6 };
   const back = flies ? { to: [346, GROUND], in: .7, slide: true, face: false, flip: true } : { to: [346, GROUND], in: .6, hop: 16, face: false, flip: true };
@@ -18315,7 +18291,7 @@ function guardianFilm(b, l) {
 
 function kingFilm(kind) {
   const b = BIOMES.findIndex(x => x.king === kind), k = THE_KINGS[kind], hall = levelSet(b, 6, 'rgba(24,4,46,.44)'), size = 5.4;
-  hall.grade = '#b48ae0'; hall.gradeCast = 'rgba(50,12,90,.3)'; hall.motes = '#c48aff';
+  hall.grade = b === 3 ? '#9094cc' : '#b48ae0'; hall.gradeCast = 'rgba(50,12,90,.3)'; hall.motes = '#c48aff';
   return {
     set: hall, voice: { name: k.name, kind, id: 'g' },
     cast: [A('sm', 'smoke', 352, { s: 4, a: .9, back: true, y: GROUND - 1 }), A('g', kind, 352, { s: size, flip: false, a: 1, sy: .84, mode: 'evil', crown: true }), A('o', 'orion', -30)],
@@ -18347,10 +18323,12 @@ function pastBeat(b, g, kind, size, king, extra) {             // the memory: wh
     fire:  { g: { at: [250, GROUND], flip: true, cues: [[1.4, { flip: false }], [2.2, { flip: true, sy: .9 }]] }, q: { kind: 'fire', a: 1, s: 5, at: [px + 34, GROUND] }, q2: { kind: 'fire', a: 1, s: 6.4, at: [px + 84, GROUND + 6] }, q3: { kind: 'fire', a: 1, s: 5.4, at: [px + 140, GROUND - 1] }, x1: { kind: free, a: 1, s: 2.4, at: [px + 20, GROUND + 8], flip: true, to: [-60, GROUND + 8], in: 2.8, mode: 'free' } },
     crowd: { g: { at: [206, GROUND] }, v1: come(b === 3 ? 470 : 60, b === 3 ? 290 : 330, 3.4, { bare: b !== 3 }), v2: come(b === 3 ? 520 : 10, b === 3 ? 346 : 276, 3.8, { bare: b !== 3, at: [b === 3 ? 520 : 10, off], to: [b === 3 ? 346 : 376, off] }), v3: come(b === 3 ? 560 : -40, b === 3 ? 396 : 424, 4, { bare: true }) },
     alone: { g: { at: [214, GROUND], cues: [[2.6, { sy: .86 }]] }, x1: { kind, a: 1, s: small * .92, at: [282, GROUND], flip: false, to: [560, GROUND], in: 4.4, mode: 'free' }, x2: { kind, a: 1, s: small * .8, at: [330, GROUND + 7], flip: false, to: [600, GROUND + 7], in: 4.2, mode: 'free' } }
-  }[g.past], me = Object.assign({ a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', sy: 1, pose: 'idle', fight: 0 }, what.g); delete what.g; if (g.past === 'crowd' && b === 3) { me.at = [170, GROUND]; }
-  const look = paintedSet(DUSK[0], DUSK[1], DUSK[2], DUSK[3], { land: b, stars: b === 3 || g.past === 'alone', empty: true, grade: mixHex(DUSK[1], '#ffffff', .35), gradeCast: 'rgba(80,40,80,.16)', pieces });
+  }[g.past], own = king ? null : MEMORY[g.name], mine = own && !own.shared ? own.what || {} : what, me = Object.assign({ a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', sy: 1, pose: 'idle', fight: 0 }, own && !own.shared ? null : what.g, own && own.me); delete what.g; if (g.past === 'crowd' && b === 3 && !own) { me.at = [170, GROUND]; }
+  for (const id in (own && own.add) || {}) mine[id] = own.add[id]; for (const id in mine) if (!mine[id]) delete mine[id]; else mine[id] = Object.assign({}, mine[id], mine[id].cues ? { cues: mine[id].cues.slice() } : null); if (me.cues) me.cues = me.cues.slice();
+  const sky = (own && own.night) || DUSK, gather = own && own.at !== undefined ? own.at : me.at[0] - 78;
+  const look = paintedSet(sky[0], sky[1], DUSK[2], DUSK[3], { land: b, stars: b === 3 || g.past === 'alone', empty: true, grade: mixHex(sky[1], '#ffffff', .35), gradeCast: own && own.night ? 'rgba(24,26,80,.3)' : 'rgba(80,40,80,.16)', pieces: own && !own.shared ? own.pieces || [] : pieces });
   return Object.assign({ set: look, memory: 2, flash: true, cam: { x: 270, y: 155, z: 1.14 }, camIn: .01,
-    do: Object.assign({ o: { a: 0 }, g: me, sm: { a: 0, eyes: true, s: 1.6, at: [me.at[0] - 78, GROUND], tween: { a: [1, 1, 2.6], s: [tall ? 5 : 3.8, 2.6, 2.6] } } }, what) }, extra);
+    do: Object.assign({ o: { a: 0 }, g: me, sm: Object.assign({ a: 0, eyes: true, s: 1.6, at: [gather, GROUND], tween: own && own.at !== undefined && !own.shared ? { a: [1, .9, .3], s: [tall ? 5 : 4, 3.4, 1.2] } : { a: [1, 1, 2.6], s: [tall ? 5 : 3.8, 2.6, 2.6] } }, own && own.sm) }, mine) }, extra);
 }
 const PAST_CAST = ['q', 'q2', 'q3', 'v1', 'v2', 'v3', 'x1', 'x2', 'nt', 'cr'];
 const clearPast = Object.fromEntries(['sm', ...PAST_CAST].map(id => [id, { a: 0, tween: {} }]));
@@ -18359,7 +18337,7 @@ const pastCast = () => [...['q', 'q2', 'q3'].map(id => A(id, 'stump', 0, { a: 0 
 function freedFilm(b, l) {
   const king = l === 6, g = guardOf(b, l), kind = guardKind(b, l), size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
   const lifts = { do: { g: { mode: 'free', fight: 0, beast: false, to: [330, GROUND], in: .6, hop: king ? 14 : 26, face: false, tween: { sy: [1, .4] } }, sm: { tween: { a: [0, .9], s: [6, .9] } }, o: { emote: '!' } }, flash: true, sfx: 'heart', shake: 5, d: 1.5 };
-  const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free', sy: 1, fight: 0, pose: 'idle' }, o: { a: 1, at: [205, GROUND], flip: false, pose: 'idle' } }) });
+  const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free', sy: 1, fight: 0, tilt: 0, pose: 'idle' }, o: { a: 1, at: [205, GROUND], flip: false, pose: 'idle' } }) });
   const beats = [
     { cam: { x: 300, y: 158, z: 1.4 }, camIn: .01, do: { sm: { a: .9, at: [330, GROUND], s: 3.4 }, g: { fight: .5 }, o: { to: [205, GROUND], in: 1.1 } }, sfx: 'possess', d: 1.3 }, lifts,
     pastBeat(b, g, kind, size, king, { say: [g.name, king ? g.why[0] : g.why] })
@@ -20974,27 +20952,32 @@ function finePerson(spr, face) {
   const c = newCanvas(W0, H0), g = c.getContext('2d'); for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const v = col[y * W0 + x], near = !v && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => x + i >= 0 && y + j >= 0 && x + i < W0 && y + j < H0 && col[(y + j) * W0 + x + i]); if (v || near) { g.fillStyle = v || '#2a1a24'; g.fillRect(x, y, 1, 1); } }
   return (set[key] = c);
 }
-/* Orion is his own small drawing, the same everywhere; only his eyes are drawn finer than the rest of him */
-function heroEyes(src, w) {                               // each eye is a white cell beside a dark one: found, taken out, and drawn again
-  const at = [], W = '#ffffff', D = ORION_COLORS.e, skin = ORION_COLORS.s; for (let y = 4; y < 8; y++) for (let x = 1; x < w - 1; x++) { const a = src[y * w + x], b = src[y * w + x + 1]; if ((a === W && b === D || a === D && b === W) && src[(y + 1) * w + x] === a && src[(y + 1) * w + x + 1] === b) { at.push([x, y]); for (const j of [0, 1]) for (const i of [0, 1]) src[(y + j) * w + x + i] = skin; } } return at.slice(0, 2);
+/* Orion is his own small drawing, the same everywhere: two plain dark eyes set close together, no whites, a dab of colour on the cheeks.
+   Up close he is only given a glint in each eye, eyebrows when he feels something, and a mouth that moves. */
+const HERO_EYES = {
+  calm: ['.DD.', 'DhhD', 'DhDD', 'DDDD', 'DDDD', '.DD.'], soft: ['....', '.DD.', 'DhhD', 'DDDD', 'DDDD', '.DD.'], firm: ['....', 'DDDD', 'DhhD', 'DDDD', 'DDDD', '.DD.'], worry: ['....', '.DD.', 'DhhD', 'DhDD', 'DDDD', '.DD.'],
+  wide: ['.DD.', 'DhhD', 'DhhD', 'DDDD', 'DDDD', 'DDDD', '.DD.'], shut: ['....', '....', '....', 'DDDD', '....', '....']
+}, HERO_BROWS = { wide: [[0, 0, 0, 0], -4], firm: [[0, 0, 1, 1], -2], worry: [[1, 1, 0, 0], -3] };
+const HERO_MOUTHS = { calm: ['.ooo.'], soft: ['o...o', '.ooo.'], worry: ['.ooo.', 'o...o'], firm: ['.ooo.'], wide: ['.OOO.', 'OOOOO', 'OtttO', '.OOO.'], open: ['OOOOO', '.OtO.'], round: ['.OOO.', 'OOOOO', 'OtttO', '.OOO.'] };
+function heroEyes(src, w) {                               // each eye is two dark cells, one on the other, with his own skin beside them
+  const at = [], D = ORION_COLORS.e, skin = ORION_COLORS.s; for (let x = 1; x < w - 1; x++) for (let y = 4; y < 8; y++) { const n = y * w + x; if (src[n] === D && src[n + w] === D && src[n - w] !== D && src[n + w * 2] !== D && (src[n - 1] === skin || src[n + 1] === skin)) { at.push([x, y]); src[n] = src[n + w] = skin; } } return at.slice(0, 2);
 }
-function heroFace(put, eyes, face, brows) {                // put(x, y, colour), at three to a cell
-  const pal = { D: '#2b1b3a', h: '#ffffff', O: '#6a1f2a', t: '#f08a84' }, mood = face.mood || 'calm', art = face.blink ? EYE_ART.shut : EYE_ART[mood] || EYE_ART.calm, up = mood === 'wide' ? 1 : 0, B = brows && BROWS[mood];
-  eyes.forEach(([x, y], n) => { const X = x * FINE, Y = y * FINE - 1 - up; art.forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') put(X + i, Y + j, pal[q]); })); if (B) for (let i = 0; i < 6; i++) for (const k of [0, 1]) put(X + i, Y - 4 + B[n ? 5 - i : i] + k, '#9a6216'); });
-  if (face.open && eyes.length === 2) { const X = eyes[0][0] * FINE + 6, Y = eyes[0][1] * FINE + 8; (face.open > 1 ? ['.OOOO.', 'OOOOOO', 'OOttOO', '.OOOO.'] : ['OOOOOO', '.OttO.']).forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') put(X + i, Y + j, pal[q]); })); }
+function heroFace(put, eyes, face, mouth) {                // put(x, y, colour), at three to a cell
+  const pal = { D: ORION_COLORS.e, h: '#ffffff', o: '#a04a44', O: '#6a1f2a', t: '#f08a84' }, mood = face.mood || 'calm', art = face.blink ? HERO_EYES.shut : HERO_EYES[mood] || HERO_EYES.calm, B = HERO_BROWS[mood], draw = (rows, X, Y) => rows.forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') put(X + i, Y + j, pal[q]); }));
+  eyes.forEach(([x, y], n) => { const X = x * FINE - (n ? 0 : 1), Y = y * FINE - (mood === 'wide' ? 1 : 0); draw(art, X, Y); if (B) for (let i = 0; i < 4; i++) for (const k of [0, 1]) put(X + i, Y + B[1] + B[0][n ? 3 - i : i] + k, '#a86d1c'); });
+  if (mouth) { const M = HERO_MOUTHS[face.open > 1 ? 'round' : face.open ? 'open' : mood] || HERO_MOUTHS.calm; draw(M, Math.round(mouth[0] * FINE - 2.5), mouth[1] * FINE + (M.length > 2 ? -1 : 0)); }
 }
 /* in the story he gets the same light and outline as everybody else there */
 function fineHero(spr, face) {
   let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const key = [face.blink ? 1 : 0, face.open || 0, face.mood || ''].join(); if (set[key]) return set[key];
-  const src = hexCells(spr), W0 = spr.width, eyes = heroEyes(src, W0), skin = ORION_COLORS.s, cell = (x, y) => src[y * W0 + x]; let nose = null;
-  for (let y = 5; y < 9 && !nose; y++) for (const d of [1, -1]) for (let x = 1; x < W0 - 1 && !nose; x++) if (cell(x, y) === skin && cell(x - d, y) === skin && !cell(x + d, y) && !cell(x, y - 1) && !cell(x, y + 1)) { nose = [x, y, d]; src[y * W0 + x] = null; }
-  const body = finePlain(src, W0, spr.height); if (nose) { const [x, y, d] = nose, X = x * FINE + FPAD + (d < 0 ? 2 : 0), Y = y * FINE + FPAD; for (const [i, j, k] of [[0, 0, 8], [0, 1, 0], [0, 2, -16], [1, 1, 8], [1, 2, -16]]) body.col[(Y + j) * body.w + X + i * d] = shadeHex(skin, k); }      // a button nose
-  heroFace((x, y, c) => { body.col[(y + FPAD) * body.w + x + FPAD] = c; }, eyes, face, true); return (set[key] = inked(body.col, body.w, body.h));
+  const src = hexCells(spr), W0 = spr.width, eyes = heroEyes(src, W0), lips = [], blush = ORION_COLORS.b, cheeks = []; for (let y = 6; y < 10; y++) for (let x = 0; x < W0; x++) { const n = y * W0 + x; if (src[n] === ORION_COLORS.m) { lips.push([x, y]); src[n] = ORION_COLORS.s; } else if (src[n] === blush) { cheeks.push([x, y]); src[n] = ORION_COLORS.s; } }
+  const body = finePlain(src, W0, spr.height), put = (x, y, c) => { body.col[(y + FPAD) * body.w + x + FPAD] = c; };
+  for (const [x, y] of cheeks) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) put(x * FINE + i, y * FINE + j, mixHex(ORION_COLORS.s, blush, .8));
+  heroFace(put, eyes, face, lips.length === 2 && [(lips[0][0] + lips[1][0] + 1) / 2, lips[0][1]]); return (set[key] = inked(body.col, body.w, body.h));
 }
-/* and everywhere else he is plain, square and flat, as in the levels */
-function bigHero(spr, face) {
-  let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const key = 'big' + (face.blink ? 1 : 0) + face.mood; if (set[key]) return set[key];
-  const w = spr.width, src = hexCells(spr), eyes = heroEyes(src, w), q = 3, u = FINE * q, c = newCanvas(w * u, spr.height * u), g = c.getContext('2d'); src.forEach((v, i) => { if (v) { g.fillStyle = v; g.fillRect((i % w) * u, Math.floor(i / w) * u, u, u); } }); heroFace((x, y, v) => { g.fillStyle = v; g.fillRect(x * q, y * q, q, q); }, eyes, face, false); return (set[key] = c);
+/* and everywhere else he is the very drawing used in the levels, square by square. It is enlarged evenly first, so no square comes out wider than its neighbour */
+function bigHero(spr) {
+  let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); if (set.big) return set.big; const c = newCanvas(spr.width * 9, spr.height * 9), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(spr, 0, 0, c.width, c.height); return (set.big = c);
 }
 /* cloth, leather and hats: light above, shade below, a few folds */
 function finePlain(src, w, h) {
@@ -21004,9 +20987,9 @@ function finePlain(src, w, h) {
   return { col, w: W0, h: H0 };
 }
 function inked(col, W0, H0) { const c = newCanvas(W0, H0), g = c.getContext('2d'); for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const v = col[y * W0 + x], near = !v && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => x + i >= 0 && y + j >= 0 && x + i < W0 && y + j < H0 && col[(y + j) * W0 + x + i]); if (v || near) { g.fillStyle = v || '#2a1a24'; g.fillRect(x, y, 1, 1); } } return c; }
-/* wherever Orion is shown larger than in a level, he is drawn properly */
+/* wherever Orion is shown larger than in a level */
 function heroShown(spr, x, y, scale, flip, sx, sy) {
-  const T = G.time || 0, c = bigHero(spr, { blink: T % 4.1 < .13, mood: spr === orionSprites.ouch ? 'wide' : 'calm' }), w = spr.width * scale * (sx || 1), h = spr.height * scale * (sy || 1); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, -h, w, h); ctx.restore();
+  const c = bigHero(spr), w = spr.width * scale * (sx || 1), h = spr.height * scale * (sy || 1); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, -h, w, h); ctx.restore();
 }
 function drawFine(spr, x, y, scale, flip, sx, sy, face) {
   const c = finePerson(spr, face), u = scale / FINE, w = c.width * u * (sx || 1), h = c.height * u * (sy || 1), foot = u * (sy || 1);
@@ -21447,7 +21430,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = 'a8d33d7a6d17';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '80406a536662';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -21531,6 +21514,102 @@ function drawDeedNews() {
   if (id && TROPHY_ORDER.includes(id)) { const up = easeOut(clamp((q.t - .25) * 2.4, 0, 1)); softGlow(x + 25, y + 8, 34, '#ffd98a', .55 * up); drawTrophy(id, x + 25, y + 33 + Math.round((1 - up) * 14), 1, true, clamp((q.t - .9) / 1.1, 0, 1)); text('Trophy won!', x + 50, y + 4, 7, '#8fd6f5'); text(name, x + 50, y + 13, 9, '#ffcf4d'); drawCoin(x + 55, y + 28, G.time); text('+' + (q.coins || q.d.coins), x + 63, y + 24, 8, '#fff'); if (up >= 1 && q.t < 1.8) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, r = 18 + (q.t - .65) * 16; fourPoint(x + 25 + Math.cos(a) * r, y + 8 + Math.sin(a) * r, 4 * clamp(1.8 - q.t, 0, 1), '#fff7c4'); } return; }
   disc(ctx, x + 19, y + 28, 11, 2.4, 'rgba(0,0,0,.4)'); drawAnimal(q.d.icon, x + 19, y + 29, q.d.icon === 'owl' ? 1 : 1.3, false, G.time, 'free', true); text(name, x + 37, y + 7, 9, '#ffcf4d'); drawCoin(x + 42, y + 24, G.time); text('+' + (q.coins || q.d.coins), x + 50, y + 20, 8, '#fff');
 }
+
+/* ################ src/71-memories.js ################ */
+/* =====================================================================
+   71  WHAT THEY REMEMBER  -  a memory shows the very thing being told.
+   Anyone without a scene here uses one of the shared ones in 49-guardians.js.
+   ===================================================================== */
+const plank = (x, y, w, h, c) => { inkBox(x, y, w, h, shadeHex(c, -34)); inkBox(x + .8, y + .8, w - 1.6, h - 1.6, c); inkBox(x + .8, y + .8, w - 1.6, Math.min(1.4, h * .2), shadeHex(c, 26)); };
+Object.assign(TRAIL_PROPS, {
+  /* the warren gate; grow 0 shut, 1 open */
+  gate(a, T, x, y) { const g = clamp(a.grow || 0, 0, 1); for (const [px, w] of [[-92, 58], [36, 60]]) { for (const yy of [-34, -18]) plank(x + px, y + yy, w, 6, '#a57a4c'); for (let i = 0; i < 4; i++) { plank(x + px + 3 + i * 15, y - 44, 8, 44, '#8f6640'); poly(ctx, [[x + px + 3 + i * 15, y - 44], [x + px + 7 + i * 15, y - 50], [x + px + 11 + i * 15, y - 44]], '#a57a4c'); } } for (const px of [-36, 28]) { plank(x + px, y - 66, 10, 66, '#7a5232'); disc(ctx, x + px + 5, y - 68, 6, 5, '#d9b06a'); } const w = 54 * (1 - g * .78); for (let i = 0; i < 5; i++) plank(x - 26 + i * w / 5, y - 48, w / 5 - .6, 46, '#c08a52'); plank(x - 26, y - 40, w, 5, '#8f6640'); plank(x - 26, y - 14, w, 5, '#8f6640'); },
+  /* a nest shaken out of its tree, one egg safe */
+  nest(a, T, x, y) { for (let i = 0; i < 30; i++) { const q = i / 30 * TAU, r = 15 + hash2(i, 1) * 5; inkLine([[x + Math.cos(q) * r, y - 5 + Math.sin(q) * 4.4], [x + Math.cos(q + .9) * (r + 2), y - 5 + Math.sin(q + .9) * 5.4]], 1.8, ['#8a6238', '#b58c5a', '#5d3f26'][i % 3]); } for (const [d, h] of [[-5, 7], [4, 8], [18, 1]]) { disc(ctx, x + d, y - h, 4.4, 5.4, '#6fb7d8'); disc(ctx, x + d - 1, y - h - 1.4, 1.8, 2.2, '#c4ecff'); } for (let i = 0; i < 9; i++) { ctx.save(); ctx.translate(x - 26 + i * 6.6, y - 2 + hash2(i, 3) * 6); ctx.rotate(i); disc(ctx, 0, 0, 4, 1.8, i % 2 ? '#4f8a3a' : '#6cae48'); ctx.restore(); } },
+  /* a boulder big enough to hide behind */
+  boulder(a, T, x, y, s) { const k = s / 3; poly(ctx, [[x - 46 * k, y + 2], [x - 42 * k, y - 26 * k], [x - 20 * k, y - 44 * k], [x + 12 * k, y - 40 * k], [x + 36 * k, y - 22 * k], [x + 46 * k, y + 2]], '#4a2f22'); poly(ctx, [[x - 43 * k, y], [x - 39 * k, y - 25 * k], [x - 19 * k, y - 41 * k], [x + 11 * k, y - 37 * k], [x + 33 * k, y - 20 * k], [x + 43 * k, y]], '#a8704a'); poly(ctx, [[x - 39 * k, y - 25 * k], [x - 19 * k, y - 41 * k], [x + 11 * k, y - 37 * k], [x - 6 * k, y - 28 * k]], '#d9a06a'); poly(ctx, [[x + 11 * k, y - 37 * k], [x + 33 * k, y - 20 * k], [x + 43 * k, y], [x + 14 * k, y]], '#7d4f34'); for (let i = 0; i < 5; i++) inkLine([[x - 24 * k + i * 11 * k, y - 22 * k + i % 2 * 6], [x - 20 * k + i * 11 * k, y - 10 * k]], 1.3, 'rgba(60,30,20,.55)'); },
+  /* rain, and lightning every few moments */
+  thunder(a, T, x, y) { TRAIL_PROPS.rain(a, T, x, y); const k = (T % 1.9) / .34; if (k < 1) { ctx.save(); ctx.globalAlpha *= (1 - k) * .55; ctx.fillStyle = '#dfe8ff'; ctx.fillRect(-300, -200, 1100, 700); ctx.restore(); if (k < .8) zigzag(330 + Math.floor(T / 1.9) % 3 * 34, 20, 350 + Math.floor(T / 1.9) % 2 * 40, GROUND - 14, T); } },
+  /* the rookery's eggs, in his care */
+  eggs(a, T, x, y) { for (const [d, z, i] of [[-30, -4, 0], [0, -6, 1], [30, -4, 2], [-16, 5, 3], [15, 6, 4]]) { disc(ctx, x + d, y + z + 2, 11, 4, '#8f9bb8'); disc(ctx, x + d, y + z + 1, 10, 3.2, '#c9d3e6'); ctx.save(); ctx.translate(x + d, y + z); ctx.rotate(Math.sin(T * 2 + i * 1.7) * .05); disc(ctx, 0, -7, 6.6, 8.6, '#5d6a88'); disc(ctx, 0, -7, 5.8, 7.8, '#f4f0e4'); disc(ctx, -1.8, -10, 2, 3, '#ffffff'); disc(ctx, 2, -3, 3.4, 3, '#d6cfc0'); ctx.restore(); } },
+  /* open sea with one raft of ice on it; grow 1 is almost nothing left */
+  floe(a, T, x, y) { const g = clamp(a.grow || 0, 0, 1), sea = ctx.createLinearGradient(0, y - 12, 0, y + 90); sea.addColorStop(0, '#5a8fc0'); sea.addColorStop(1, '#173a68'); ctx.fillStyle = sea; ctx.fillRect(-300, y - 9, 1100, 140); for (let i = 0; i < 34; i++) { const px = (hash2(i, 1) * 560 + T * 6) % 560 - 40, py = y - 4 + hash2(i, 2) * 74; ctx.fillStyle = 'rgba(214,236,255,' + (.2 + hash2(i, 3) * .35) + ')'; ctx.fillRect(px, py + Math.sin(T * 1.4 + i) * 1.2, 12 + hash2(i, 4) * 26, 1.3); }
+    const w = 92 - g * 48, b = Math.sin(T * 1.5) * 1.2; poly(ctx, [[x - w, y - 2 + b], [x - w * .8, y - 8 + b], [x + w * .7, y - 8 + b], [x + w, y - 1 + b], [x + w * .74, y + 13 + b], [x - w * .7, y + 14 + b]], '#4a86b4'); poly(ctx, [[x - w, y - 2 + b], [x - w * .8, y - 8 + b], [x + w * .7, y - 8 + b], [x + w, y - 1 + b], [x + w * .6, y + 5 + b], [x - w * .6, y + 6 + b]], '#f4fbff'); poly(ctx, [[x - w * .6, y + 6 + b], [x + w * .6, y + 5 + b], [x + w * .74, y + 13 + b], [x - w * .7, y + 14 + b]], '#a9d6f2'); for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const u = g * (1 + i * .5); if (g < .05) continue; disc(ctx, x + d * (w + 10 + u * 26 + i * 8), y + 4 + i * 5 + b, 9 - i * 2, 3 - i * .5, '#e4f4ff'); } },
+  /* lines of a poem drawn in the sand */
+  verse(a, T, x, y) { ctx.save(); for (let r = 0; r < 4; r++) { const n = [9, 7, 8, 3][r]; for (let i = 0; i < n; i++) { const px = x + i * 9 + r * 5, py = y + 4 + r * 8; for (const [o, c] of [[.9, 'rgba(255,238,196,.7)'], [0, 'rgba(92,52,24,.8)']]) { ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py + o); ctx.quadraticCurveTo(px + 2 + hash2(i, r) * 2, py - 3.4 + o, px + 4, py + o); if (hash2(i, r + 5) > .4) ctx.lineTo(px + 6, py + 1.6 + o); ctx.stroke(); } } } ctx.restore(); },
+  /* a hole with a heap of earth beside it, and something glinting */
+  dig(a, T, x, y) { disc(ctx, x, y + 2, 34, 8, '#6e4524'); disc(ctx, x, y + 3, 29, 6, '#24130c'); poly(ctx, [[x + 28, y + 6], [x + 44, y - 13], [x + 58, y - 17], [x + 74, y - 7], [x + 86, y + 7]], '#6e4524'); poly(ctx, [[x + 31, y + 4], [x + 46, y - 11], [x + 58, y - 15], [x + 66, y - 6], [x + 70, y + 5]], '#b57f46'); for (let i = 0; i < 9; i++) disc(ctx, x + 38 + hash2(i, 1) * 40, y + 2 - hash2(i, 2) * 9, 2.4, 1.8, i % 2 ? '#8f5c30' : '#dba86c'); for (const [d, z] of [[52, -13], [61, -10], [45, -5]]) { disc(ctx, x + d, y + z, 3, 2.6, '#8a5a08'); disc(ctx, x + d, y + z - .5, 2.4, 2, '#ffd23f'); } if (Math.sin(T * 3) > .7) fourPoint(x + 54, y - 15, 6, '#fff7c4'); inkLine([[x - 40, y + 2], [x - 30, y - 34]], 3.4, '#4a2f1c'); inkLine([[x - 40, y + 2], [x - 30, y - 34]], 2, '#a57a4c'); poly(ctx, [[x - 46, y - 3], [x - 36, y - 1], [x - 39, y + 9], [x - 46, y + 7]], '#8d98b4'); },
+  /* sand turning in on itself */
+  sinkhole(a, T, x, y, s) { const k = s / 3; for (let i = 0; i < 7; i++) { const r = (62 - i * 8.4) * k; disc(ctx, x, y + i * 1.1, r, r * .24, ['#e6bd78', '#d3a45e', '#dcb06a', '#bd8a48', '#a87638', '#8a5c2a', '#5a3818'][i]); } ctx.lineWidth = 1.5; for (let j = 0; j < 4; j++) { ctx.strokeStyle = j % 2 ? 'rgba(255,236,190,.7)' : 'rgba(96,58,24,.5)'; ctx.beginPath(); for (let i = 0; i < 26; i++) { const u = i / 25, q = j * TAU / 4 + u * 4.2 - T * 1.5, r = 58 * k * (1 - u * .9), px = x + Math.cos(q) * r, py = y + u * 6 + Math.sin(q) * r * .24; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); } },
+  /* a stone well with its bucket */
+  well(a, T, x, y) { for (const d of [-27, 21]) plank(x + d, y - 74, 6, 56, '#7a5232'); poly(ctx, [[x - 42, y - 68], [x, y - 94], [x + 42, y - 68]], '#5a2c1a'); poly(ctx, [[x - 38, y - 69], [x, y - 91], [x + 38, y - 69]], '#c4683a'); poly(ctx, [[x - 38, y - 69], [x, y - 91], [x, y - 69]], '#dd8a52'); plank(x - 24, y - 60, 48, 5, '#8f6640'); inkLine([[x, y - 56], [x, y - 36]], 1.3, '#e8d2a0'); poly(ctx, [[x - 7, y - 37], [x + 7, y - 37], [x + 5, y - 25], [x - 5, y - 25]], '#4a2f1c'); poly(ctx, [[x - 5.6, y - 36], [x + 5.6, y - 36], [x + 4, y - 26], [x - 4, y - 26]], '#a57a4c'); inkBox(x - 34, y - 24, 68, 28, '#4a4456'); for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const px = x - 33 + i * 12 - (r % 2) * 5, w = Math.min(11, x + 33 - Math.max(px, x - 33)); if (w > 2) inkBox(Math.max(px, x - 33), y - 23 + r * 9, w, 8, shadeHex('#a39cb0', (hash2(i, r) - .5) * 34)); } disc(ctx, x, y - 24, 35, 6, '#cfc8da'); disc(ctx, x, y - 24, 28, 4.2, '#1c1a2c'); },
+  peel(a, T, x, y, s) { ctx.save(); ctx.translate(x, y); ctx.rotate(a.spin || 0); ctx.scale(s / 3, s / 3); poly(ctx, [[-9, 0], [-5, -7], [3, -9], [10, -5], [8, -2], [2, -4], [-4, -2], [-7, 3]], '#8a5a08'); poly(ctx, [[-7.6, 0], [-4.4, -5.8], [3, -7.8], [8.6, -4.8], [2, -5], [-4, -3.2], [-6.6, 1.4]], '#ffd84a'); ctx.restore(); }
+});
+
+/* me: the one remembering. at: where the shadow gathers. The rest are the actors of 49-guardians.js */
+const GO = (x0, x1, sec, kind, s, more) => Object.assign({ kind, a: 1, s, mode: 'free', at: [x0, GROUND], to: [x1, GROUND], in: sec, flip: x1 < x0, sy: 1, crown: false, fight: 0, pose: 'idle' }, more);
+const prop = (kind, x, y = GROUND, more) => Object.assign({ kind, a: 1, s: 3, at: [x, y] }, more);
+const MEMORY = {
+  Clover: { pieces: [['oak', 60, 4, .85]], me: { at: [214, GROUND], cues: [[1.5, { flip: false }], [4, { sy: .84 }]] }, at: 380, what: { q: prop('gate', 292, GROUND - 1, { back: true, grow: 0, tween: { grow: [1, .9, 1.7] } }) }, sm: { flip: true, to: [282, GROUND], in: 2.2, wait: 2.6, slide: true } },
+  Burdock: { me: { at: [206, GROUND], to: [276, GROUND], in: 1.5, hop: 16, cues: [[3.4, { fight: .6, sy: .86 }]] }, at: 352, what: { x1: GO(140, 118, 1.2, 'rabbit', 2.6, { flip: false }) } },
+  Fennel: { shared: true, add: { q3: prop('nest', 232, GROUND + 9) } },
+  Kito: { shared: true, add: { x1: GO(260, 640, 2.2, 'cheetah', 2.7), x2: GO(230, 640, 2.9, 'giraffe', 2.6) } },
+  Tau: { shared: true, me: { at: [176, GROUND], sy: .84, cues: [[.7, { fight: .35 }]] }, add: { q: prop('boulder', 216, GROUND + 8, { s: 2.9 }) } },
+  Kesi: { night: ['#1a1c3c', '#4a4470'], me: { at: [236, GROUND], cues: [[1.1, { sy: .76, fight: .5 }, 'slam'], [3.6, { fight: .2 }]] }, at: 150, what: { q: prop('thunder', 0, GROUND + 200) } },
+  Rune: { shared: true, add: { x1: GO(330, 650, 3, 'wolf', 2.6), x2: GO(376, 690, 3.2, 'wolf', 2.4) } },
+  Tamsin: { pieces: [['pine', 440, 2, .95], ['pine', 40, 3, .85]], me: { at: [196, GROUND], cues: [[.8, { pose: 'idle', emote: '!' }], [3.8, { sy: .86 }]] }, at: 300, what: { q: prop('peel', 206, GROUND - 22, { to: [292, GROUND - 6], in: .7, wait: .9, hop: 34, tween: { spin: [9, .7, .9] } }) } },
+  Sable: { shared: true, me: { at: [214, GROUND - 78], pose: 'flap', cues: [] }, add: { x1: GO(300, 300, .1, 'rabbit', 2.8, { flip: true, fight: .5 }), cr: { a: 1, on: 'x1', at: [300, GROUND], door: 1 } }, at: 214 },
+  Rowan: { night: ['#0c1024', '#26304a'], me: { at: [120, GROUND], to: [232, GROUND], in: 2.6, cues: [[3.4, { sy: .88, fight: .3 }]] }, at: 318, what: { q: prop('hollow', 334, GROUND - 2, { back: true }) } },
+  Pemberton: { me: { at: [214, GROUND], cues: [[2.6, { fight: .3 }]] }, at: 118, what: { q: prop('eggs', 282, GROUND + 4), x1: GO(330, 600, 4.2, 'penguin', 2.8), x2: GO(372, 640, 4.2, 'penguin', 2.6) } },
+  Berg: { me: { at: [262, GROUND], cues: [[2.2, { fight: .3 }]] }, at: 262, what: { q: prop('floe', 262, GROUND, { back: true, tween: { grow: [1, 4.5] } }) } },
+  Tuppence: { me: { at: [120, GROUND - 90], to: [226, GROUND], in: 1, slide: true, pose: 'flap', cues: [[1, { pose: 'idle', tilt: 1.1, sy: .8 }, 'slam'], [2.6, { tilt: 0, sy: .9 }]] }, at: 130, what: { x1: GO(330, 331, .5, 'penguin', 2.8, { flip: true, hop: 16, wait: 1.5 }), x2: GO(374, 375, .5, 'penguin', 2.6, { flip: true, hop: 20, wait: 1.7 }), v1: undefined } },
+  Hoarfrost: { me: { at: [170, GROUND], cues: [[2.4, { sy: .9 }]] }, at: 332, what: { x1: { kind: 'penguin', a: 1, s: 3.4, crown: true, at: [330, GROUND], flip: true, mode: 'free', sy: 1, fight: 0, cues: [[1.6, { fight: .8 }], [2.8, { mode: 'evil', fight: 0 }, 'possess']] } } },
+  Bashir: { shared: true, me: { at: [178, GROUND], cues: [[2.4, { sy: .9 }]] }, add: { v1: undefined, x1: GO(262, 640, 4.6, 'camel', 2.8), x2: GO(300, 690, 4.8, 'camel', 2.6) } },
+  Quill: { pieces: [['tent', 430, 0, .85]], me: { at: [206, GROUND], cues: [[2.5, { sy: .8, to: undefined }]] }, at: 126, what: { q: prop('verse', 226, GROUND), v1: { a: 1, bare: true, at: [440, GROUND], to: [306, GROUND], in: 1.7, flip: true, pose: 'idle', cues: [[2, { tilt: .16 }], [2.5, { tilt: -.1 }, 'thump']] } } },
+  Sella: { pieces: [['tent', 446, 0, .85]], me: { at: [200, GROUND], cues: [[2.2, { fight: .4 }]] }, at: 124, what: { q: prop('dig', 280, GROUND + 4), v1: { a: 1, bare: false, at: [382, GROUND], flip: true, pose: 'work' }, v2: { a: 1, bare: true, at: [430, GROUND + 9], flip: true, pose: 'idle', cues: [[1.6, { pose: 'point' }]] } } },
+  Amira: { me: { at: [196, GROUND], cues: [[1.2, { tilt: .1 }], [2.8, { tilt: .16, sy: .92 }]] }, at: 300, what: { q: prop('sinkhole', 300, GROUND + 4, { back: false, s: 3.2 }) } },
+  Wadi: { me: { at: [252, GROUND], flip: false, cues: [[2, { fight: .4 }]] }, at: 160, what: { q: prop('well', 200, GROUND - 1, { back: true }), x1: GO(470, 330, 1.8, 'rabbit', 2.8, { cues: [[2.6, { sy: .8 }]] }), x2: GO(520, 376, 2.1, 'fox', 2.7) } },
+  Razi: { shared: true }
+};
+
+/* ---------- a word of warning, the first time ---------- */
+function warnStampede(b, l) {
+  const herd = (list) => list.map(([id, k, s, x, y, sec]) => A(id, k, x, { s, y: GROUND + y, flip: true, mode: 'evil' })), HERD = [['e', 'elephant', 3.7, 620, 2, 2.5], ['g', 'giraffe', 3.2, 700, -1, 2.7], ['c', 'cheetah', 2.9, 640, 12, 1.9], ['e2', 'elephant', 3.3, 820, 8, 2.9], ['li', 'lion', 2.9, 760, 14, 2.3], ['c2', 'cheetah', 2.7, 880, 16, 2.4]];
+  const near = {}, run = {}; for (const [id, , , x, y, sec] of HERD) { near[id] = { to: [x - 130, GROUND + y], in: 1.9 }; run[id] = { to: [-190 - (x - 620) * .5, GROUND + y], in: sec + .5 }; }
+  return { set: levelSet(b, l), cast: [A('p', 'ledge', 128, { y: 138, back: true }), A('d2', 'dust', 760, { y: GROUND }), ...herd(HERD), A('d', 'dust', 700, { y: GROUND + 14 }), A('o', 'orion', 250)], beats: [
+    { cam: { x: 252, y: 172, z: 1.9 }, camIn: .01, do: { o: { pose: 'kneel', mood: 'worry' } }, shake: 2, sfx: 'thump', d: 1.5 },
+    { cam: { x: 256, y: 158, z: 1.7 }, camIn: .7, do: { o: { pose: 'idle', mood: 'wide' } }, shake: 5, sfx: 'thump', d: 1.1 },
+    { cam: { x: 420, y: 146, z: 1.12 }, camIn: .01, title: ['STAMPEDE!', 'Get to high ground'], do: Object.assign({}, near, { d: { to: [560, GROUND + 14], in: 1.9, slide: true }, d2: { to: [640, GROUND], in: 1.9, slide: true } }), shake: 7, sfx: 'slam', d: 1.9 },
+    { cam: { x: 206, y: 138, z: 1.15 }, camIn: .01, do: Object.assign({}, run, { d: { to: [-200, GROUND + 14], in: 3.4, slide: true }, d2: { to: [-240, GROUND], in: 3.6, slide: true }, o: { to: [128, 135], in: .8, hop: 44, face: false, mood: 'wide' } }), shake: 9, sfx: 'thump', d: 2.6 },
+    { say: ['Orion', 'When the ground shakes, climb first and look second.'], cam: { x: 150, y: 122, z: 1.8 }, camIn: .01, do: { o: { mood: 'calm' } } }] };
+}
+function warnBlizzard(b, l) {
+  const set = Object.assign(levelSet(b, l, 'rgba(40,58,104,.42)'), { grade: '#8ea2d2', gradeCast: 'rgba(30,50,110,.2)' });
+  return { set, cast: [A('f', 'fire', 330, { s: 3.4 }), A('w', 'snowblow', 0, { y: GROUND + 200, s: 1.1 }), A('o', 'orion', -30, { mood: 'worry' })], beats: [
+    { cam: { x: 200, y: 148, z: 1.12 }, camIn: .01, do: { o: { to: [150, GROUND], in: 3, tilt: .17 } }, sfx: 'whoosh', d: 2.6 },
+    { title: ['THE LONG COLD', 'Keep your warmth up'], cam: { x: 160, y: 162, z: 1.8 }, camIn: .01, do: { o: { pose: 'kneel', tilt: .06, sy: .95, fight: .35 } }, sfx: 'whoosh', d: 2.2 },
+    { say: ['Orion', 'My fingers are going numb. That fire looks very good.'], cam: { x: 262, y: 156, z: 1.35 }, camIn: .01, do: { o: { pose: 'idle', fight: 0, sy: 1, tilt: .1 } } },
+    { cam: { x: 300, y: 162, z: 1.8 }, camIn: 1.6, do: { o: { to: [286, GROUND], in: 1.5, cues: [[1.6, { pose: 'offer', tilt: 0, mood: 'soft' }]] }, w: { tween: { s: [.45, 2] } } }, sfx: 'heart', d: 2.6 },
+    { say: ['Orion', 'Fire to fire. No dawdling in between.'], cam: { x: 300, y: 160, z: 1.9 }, camIn: 1, do: { o: { mood: 'soft' } } }] };
+}
+function warnQuicksand(b, l) {
+  return { set: levelSet(b, l), cast: [A('s', 'sinkhole', 300, { s: 4, y: GROUND + 7, back: true }), A('r', 'boulder', 300, { s: 1.5, y: GROUND + 6 }), A('o', 'orion', -30)], beats: [
+    { cam: { x: 236, y: 152, z: 1.15 }, camIn: .01, do: { o: { to: [186, GROUND], in: 1.8 } }, d: 1.9 },
+    { cam: { x: 300, y: 172, z: 2.2 }, camIn: .01, do: { r: { tween: { sy: [.05, 2.2], a: [0, .5, 2] }, tilt: .1 } }, sfx: 'thump', d: 2.6 },
+    { cam: { x: 240, y: 154, z: 1.35 }, camIn: .01, title: ['HUNGRY SANDS', 'Jump before it takes you'], do: { o: { to: [272, GROUND + 5], in: .8, mood: 'wide', cues: [[.9, { mood: 'wide', fight: .5 }, 'warn']], tween: { sy: [.72, 1.1, .9] } } }, d: 2.1 },
+    { cam: { x: 222, y: 154, z: 1.35 }, camIn: .3, do: { o: { to: [172, GROUND], in: .6, hop: 48, face: false, fight: 0, sy: 1, mood: 'worry' } }, sfx: 'jump', d: 1.2 },
+    { say: ['Orion', 'It swallows slowly at first. That\u2019s my chance to jump.'], cam: { x: 204, y: 158, z: 1.75 }, camIn: .01, do: { o: { mood: 'calm' } } }] };
+}
+function warnNight(b, l) {
+  const set = Object.assign(levelSet(b, l, 'rgba(6,10,44,.62)'), { grade: '#5c70b4', gradeCast: 'rgba(16,26,92,.34)', motes: '#d9ff8a' });
+  return { set, cast: [A('w', 'owl', 392, { y: 20, flip: true, s: 3.2 }), A('b', 'bat', 640, { y: 96, flip: true, s: 3 }), A('f', 'fox', 620, { flip: true, s: 2.9 }), A('h', 'hedgehog', 600, { flip: true, s: 2.7, y: GROUND + 10 }), A('o', 'orion', -30)], beats: [
+    { cam: { x: 210, y: 140, z: 1.1 }, camIn: .01, do: { o: { to: [150, GROUND], in: 2 } }, d: 2 },
+    { title: ['NIGHTFALL', 'The night animals wake'], cam: { x: 176, y: 156, z: 1.6 }, camIn: .01, do: { o: { mood: 'worry', cues: [[.9, { flip: true }], [1.7, { flip: false }]] } }, sfx: 'magic', d: 2.4 },
+    { cam: { x: 356, y: 118, z: 1.6 }, camIn: .01, do: { w: { to: [360, 122], in: 1.3, pose: 'flap', slide: true }, b: { to: [420, 98], in: 1.3, slide: true } }, sfx: 'flap', d: 2 },
+    { cam: { x: 262, y: 148, z: 1.2 }, camIn: .01, do: { f: { to: [280, GROUND], in: 1.3 }, h: { to: [336, GROUND + 10], in: 1.7 }, o: { mood: 'wide' } }, sfx: 'step', d: 2 },
+    { say: ['Orion', 'Foxes, hedgehogs, bats, owls. They only come out until dawn.'], cam: { x: 226, y: 152, z: 1.4 }, camIn: 1.2, do: { o: { mood: 'soft' } } }] };
+}
+TRAIL_PROPS.snowblow = (a, T) => { ctx.save(); const s = a.s; ctx.fillStyle = 'rgba(214,228,250,' + .17 * s + ')'; ctx.fillRect(-300, -200, 1100, 700); for (let i = 0; i < 190; i++) { const d = .5 + hash2(i, 84), v = 220 + d * 260, px = ((hash2(i, 81) * 760 + T * v) % 760) - 140, py = ((hash2(i, 83) * 300 + T * 70 * d) % 300) - 30; ctx.fillStyle = 'rgba(255,255,255,' + clamp((.35 + d * .35) * s, 0, 1) + ')'; ctx.fillRect(px, py, d * 5 * (.5 + s), d * 1.9); } for (let i = 0; i < 7; i++) disc(ctx, ((hash2(i, 86) * 900 + T * 210) % 900) - 210, GROUND + 8 - hash2(i, 87) * 34, 90, 16, 'rgba(240,246,255,' + .15 * s + ')'); ctx.restore(); };
 
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================

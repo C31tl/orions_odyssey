@@ -111,7 +111,6 @@ function drawGate(x, y, tx, ty, b) {                  // a door built by whoever
 
 /* Juniper is the one lynx with a collar and a little bell */
 function drawJuniper(x, y, scale, flip, t, mode, moving) {
-  if (scale >= 1.15) { drawFineAnimal('lynx', x, y, scale, flip, t, mode, moving, 1, 1); filmCollar({ x: Math.round(x), y: Math.round(y), s: scale, sy: 1 }, flip); return; }
   drawAnimal('lynx', x, y, scale, flip, t, mode, moving);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -scale : scale, scale);
   const cell = (c, r, color, w, h) => { ctx.fillStyle = color; ctx.fillRect(c - 8, r - 16, w || 1, h || 1); };

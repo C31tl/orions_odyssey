@@ -144,6 +144,8 @@ function drawProp(a, T) {
   }
 }
 
+const footGaps = {};
+function footGap(kind) { if (kind in footGaps) return footGaps[kind]; if (!isBeast(kind)) return (footGaps[kind] = 0); const s = animalSprite(kind, 0, 'free'), c = hexCells(s); let y = s.height - 1; while (y > 0 && !c.slice(y * s.width, (y + 1) * s.width).some(Boolean)) y--; return (footGaps[kind] = s.height - 1 - y); }
 function drawActor(c, a) {
   const T = c.T;
   if (a.a <= 0) return;
@@ -164,14 +166,15 @@ function drawActor(c, a) {
     else if (ANIMALS[a.kind] || a.kind === 'umbra') castFlat(a.kind, a.x, a.y, a.s * (a.kind === 'umbra' ? 2.6 : 1), a.flip, T, a.moving || !!a.hop || a.pose === 'flap', floor);
   }
   const gift = c.order.map(id => c.actors[id]).find(g => g.kind === 'gift' && g.on === a.id && g.a > 0 && g.grow > 0);
+  const drop = ANIMALS[a.kind] && !a.hop ? footGap(a.kind) * a.s * sy : 0;       // some are drawn a little above the bottom of their square
   const paint = () => leaning(a.x, a.y, lean, () => {
     ALOFT = a.pose === 'flap' || a.y < GROUND - 12 && !!BIRD_WINGS[a.kind];
     if (a.kind === 'orion') drawFine(orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.moving ? walkPose((a.trod || 0) / (a.s * 26) * 8) : a.pose, q), a.x + dx, a.y, a.s, flip, sx, sy, faceNow(c, a));
     else if (a.kind === 'lyra') { const step = Math.floor((a.trod || 0) / (a.s * 6)) % 4, up = a.moving && step % 2 ? a.s * .5 : 0; drawFine(lyraSprites[a.moving ? ['walk0', 'idle', 'walk1', 'idle'][step] : a.pose] || lyraSprites.idle, a.x + dx, a.y - up, a.s, flip, sx, sy, faceNow(c, a)); }
     else if (person) drawFolk(a, T, flip);
     else if (ANIMALS[a.kind]) {
-      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.crown ? a.s / 4 * sx : sx, sy / sx, a.crown ? undefined : { k: 3, size: a.s, armed: true }));
-      else inTurn(q, () => drawFineAnimal(a.kind, a.x + dx, a.y, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap' || a.fight > .3, sx, sy));
+      if ((a.crown || a.beast) && isBeast(a.kind)) inTurn(q, () => drawBeast(a.kind, a.x + dx, a.y + drop, flip, T, a.mode === 'evil' ? 'evil' : 'free', a.moving || !!a.hop, !!a.crown, a.crown ? a.s / 4 * sx : sx, sy / sx, a.crown ? undefined : { k: 3, size: a.s, armed: true }));
+      else inTurn(q, () => drawFineAnimal(a.kind, a.x + dx, a.y + drop, a.s, flip, T, a.mode, a.moving || !!a.hop || a.pose === 'flap' || a.fight > .3, sx, sy));
       if (a.collar && a.kind === 'lynx') filmCollar(a, flip, T);
       if (a.crown && !isBeast(a.kind)) drawCrown(a.x + (a.flip ? -8 : 8), a.y - actorHeight(a) * sy - 4, 1.7, T);
     }
@@ -346,33 +349,7 @@ const VOID = { grade: '#b48ae0', gradeCast: 'rgba(60,16,110,.26)', look: Object.
 /* guardians and kings have a file of their own: 49-guardians.js */
 /* Juniper's trail has a file of its own: 66-juniper.js */
 /* ---------- warnings ---------- */
-function hazardFilm(type) {
-  const b = G.biomeIndex || 0, l = G.levelIndex || 0, set = levelSet(b, l);
-  const o = () => A('o', 'orion', 150);
-  if (type === 'stampede') return { set, cast: [A('p', 'ledge', 150, { y: 132, back: true }), o(), A('d', 'dust', 640, { y: GROUND }), A('e', 'elephant', 640, { s: 3.6, flip: true }), A('c', 'cheetah', 720, { flip: true }), A('g', 'giraffe', 780, { flip: true })], beats: [
-    { do: { o: { emote: '?' } }, shake: 3, sfx: 'thump', d: 1 },
-    { do: { o: { emote: '!', flip: false } }, shake: 6, sfx: 'thump', d: .9 },
-    { title: ['STAMPEDE!', 'Get to high ground'], cam: { x: 300, z: 1 }, shake: 8, sfx: 'slam', do: { d: { to: [-120, GROUND], in: 2.4, slide: true }, e: { to: [-140, GROUND], in: 2.4 }, c: { to: [-80, GROUND], in: 2.2 }, g: { to: [-20, GROUND], in: 2.6 }, o: { to: [150, 129], in: .9, hop: 36 } }, d: 2.8 },
-    { say: ['Orion', 'When the ground shakes, climb first and look second.'], cam: { x: 210, z: 1.3 } }] };
-  if (type === 'blizzard') return { set, cast: [A('f', 'fire', 330), o()], beats: [
-    { do: { o: { to: [190, GROUND], in: 1.2 } } },
-    { title: ['THE LONG COLD', 'Keep your warmth up'], sfx: 'whoosh', shake: 3, do: { o: { sy: .86, emote: '...' } }, d: 2 },
-    { say: ['Orion', 'My fingers are going numb. That fire looks very good.'], cam: { x: 265, z: 1.25 } },
-    { do: { o: { sy: 1, to: [300, GROUND], in: .8, emote: '\u2665' } }, sfx: 'heart', d: 1.4 },
-    { say: ['Orion', 'Fire to fire. No dawdling in between.'] }] };
-  if (type === 'quicksand') return { set, cast: [o(), A('r', 'rock', 290, { s: 3 })], beats: [
-    { do: { o: { to: [200, GROUND], in: .8 } } },
-    { cam: { x: 270, y: 160, z: 1.7 }, do: { r: { to: [290, GROUND + 30], in: 1.8, slide: true }, o: { emote: '!' } }, sfx: 'thump', d: 2 },
-    { title: ['HUNGRY SANDS', 'Jump before it takes you'], cam: { x: 240, z: 1 }, d: 2 },
-    { say: ['Orion', 'It swallows slowly at first. That\u2019s my chance to jump.'], do: { o: { to: [160, GROUND], in: .4, hop: 26, face: false } } }] };
-  if (type === 'night') return { set: levelSet(b, l, 'rgba(8,12,50,.55)'), cast: [o(), A('f', 'fox', 600, { flip: true }), A('h', 'hedgehog', 600, { flip: true }), A('w', 'owl', 390, { y: -40, flip: true, s: 3.4 }), A('b', 'bat', 620, { y: 120, flip: true })], beats: [
-    { do: { o: { to: [120, GROUND], in: .8 } } },
-    { title: ['NIGHTFALL', 'The night animals wake'], sfx: 'magic', d: 2.2 },
-    { do: { f: { to: [260, GROUND], in: 1 }, o: { emote: '!' } }, d: 1.1 },
-    { do: { h: { to: [320, GROUND], in: 1 }, b: { to: [345, 122], in: 1, slide: true }, w: { to: [420, GROUND - 40], in: 1, pose: 'flap', slide: true } }, sfx: 'flap', d: 1.2 },
-    { say: ['Orion', 'Foxes, hedgehogs, bats, owls. They only come out until dawn.'], do: { o: { emote: '\u2665' } } }] };
-  return null;
-}
+function hazardFilm(type) { const make = { stampede: warnStampede, blizzard: warnBlizzard, quicksand: warnQuicksand, night: warnNight }[type]; return make ? make(G.biomeIndex || 0, G.levelIndex || 0) : null; }      // 71-memories.js
 
 function parleyFilm() {
   const [l1, l2, l3, l4, l5] = PARLEY, ghosts = [['r', 'rabbit', 286, 4], ['b', 'bird', 420, -2], ['w', 'wolf', 440, 12]];

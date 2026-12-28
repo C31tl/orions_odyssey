@@ -57,7 +57,7 @@ const guardOf = (b, l) => l === 6 ? THE_KINGS[BIOMES[b].king] : WHO_GUARDS[b][l]
 /* Orion comes on somebody he knows, standing where they always stood. They do not turn round until the shadow does it for them. */
 function guardianFilm(b, l) {
   const kind = guardKind(b, l), a = ANIMALS[kind], g = WHO_GUARDS[b][l], size = 4.2, flies = a.ai === 'flyer', perch = flies ? 46 : 0, still = levelSet(b, l), dark = levelSet(b, l, 'rgba(30,6,56,.36)');
-  dark.grade = '#b08ad8'; dark.gradeCast = 'rgba(56,16,96,.26)'; dark.motes = '#c48aff';
+  dark.grade = b === 3 ? '#8d95c8' : '#b08ad8'; dark.gradeCast = 'rgba(56,16,96,.26)'; dark.motes = '#c48aff';
   /* how it closes the distance is its own: it dives, it bounds, it charges, it slides, it stamps */
   const rush = { flyer: { to: [262, GROUND - 26], in: .5, slide: true, pose: 'flap' }, hopper: { to: [262, GROUND], in: .5, hop: 78 }, charger: { to: [252, GROUND], in: .42 }, slider: { to: [252, GROUND], in: .5, slide: true }, shooter: { to: [286, GROUND], in: .42, hop: 40 }, walker: { to: [262, GROUND], in: .75 } }[a.ai] || { to: [262, GROUND], in: .6 };
   const back = flies ? { to: [346, GROUND], in: .7, slide: true, face: false, flip: true } : { to: [346, GROUND], in: .6, hop: 16, face: false, flip: true };
@@ -78,7 +78,7 @@ function guardianFilm(b, l) {
 
 function kingFilm(kind) {
   const b = BIOMES.findIndex(x => x.king === kind), k = THE_KINGS[kind], hall = levelSet(b, 6, 'rgba(24,4,46,.44)'), size = 5.4;
-  hall.grade = '#b48ae0'; hall.gradeCast = 'rgba(50,12,90,.3)'; hall.motes = '#c48aff';
+  hall.grade = b === 3 ? '#9094cc' : '#b48ae0'; hall.gradeCast = 'rgba(50,12,90,.3)'; hall.motes = '#c48aff';
   return {
     set: hall, voice: { name: k.name, kind, id: 'g' },
     cast: [A('sm', 'smoke', 352, { s: 4, a: .9, back: true, y: GROUND - 1 }), A('g', kind, 352, { s: size, flip: false, a: 1, sy: .84, mode: 'evil', crown: true }), A('o', 'orion', -30)],
@@ -110,10 +110,12 @@ function pastBeat(b, g, kind, size, king, extra) {             // the memory: wh
     fire:  { g: { at: [250, GROUND], flip: true, cues: [[1.4, { flip: false }], [2.2, { flip: true, sy: .9 }]] }, q: { kind: 'fire', a: 1, s: 5, at: [px + 34, GROUND] }, q2: { kind: 'fire', a: 1, s: 6.4, at: [px + 84, GROUND + 6] }, q3: { kind: 'fire', a: 1, s: 5.4, at: [px + 140, GROUND - 1] }, x1: { kind: free, a: 1, s: 2.4, at: [px + 20, GROUND + 8], flip: true, to: [-60, GROUND + 8], in: 2.8, mode: 'free' } },
     crowd: { g: { at: [206, GROUND] }, v1: come(b === 3 ? 470 : 60, b === 3 ? 290 : 330, 3.4, { bare: b !== 3 }), v2: come(b === 3 ? 520 : 10, b === 3 ? 346 : 276, 3.8, { bare: b !== 3, at: [b === 3 ? 520 : 10, off], to: [b === 3 ? 346 : 376, off] }), v3: come(b === 3 ? 560 : -40, b === 3 ? 396 : 424, 4, { bare: true }) },
     alone: { g: { at: [214, GROUND], cues: [[2.6, { sy: .86 }]] }, x1: { kind, a: 1, s: small * .92, at: [282, GROUND], flip: false, to: [560, GROUND], in: 4.4, mode: 'free' }, x2: { kind, a: 1, s: small * .8, at: [330, GROUND + 7], flip: false, to: [600, GROUND + 7], in: 4.2, mode: 'free' } }
-  }[g.past], me = Object.assign({ a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', sy: 1, pose: 'idle', fight: 0 }, what.g); delete what.g; if (g.past === 'crowd' && b === 3) { me.at = [170, GROUND]; }
-  const look = paintedSet(DUSK[0], DUSK[1], DUSK[2], DUSK[3], { land: b, stars: b === 3 || g.past === 'alone', empty: true, grade: mixHex(DUSK[1], '#ffffff', .35), gradeCast: 'rgba(80,40,80,.16)', pieces });
+  }[g.past], own = king ? null : MEMORY[g.name], mine = own && !own.shared ? own.what || {} : what, me = Object.assign({ a: 1, s: small, at: [190, GROUND], flip: false, mode: 'free', sy: 1, pose: 'idle', fight: 0 }, own && !own.shared ? null : what.g, own && own.me); delete what.g; if (g.past === 'crowd' && b === 3 && !own) { me.at = [170, GROUND]; }
+  for (const id in (own && own.add) || {}) mine[id] = own.add[id]; for (const id in mine) if (!mine[id]) delete mine[id]; else mine[id] = Object.assign({}, mine[id], mine[id].cues ? { cues: mine[id].cues.slice() } : null); if (me.cues) me.cues = me.cues.slice();
+  const sky = (own && own.night) || DUSK, gather = own && own.at !== undefined ? own.at : me.at[0] - 78;
+  const look = paintedSet(sky[0], sky[1], DUSK[2], DUSK[3], { land: b, stars: b === 3 || g.past === 'alone', empty: true, grade: mixHex(sky[1], '#ffffff', .35), gradeCast: own && own.night ? 'rgba(24,26,80,.3)' : 'rgba(80,40,80,.16)', pieces: own && !own.shared ? own.pieces || [] : pieces });
   return Object.assign({ set: look, memory: 2, flash: true, cam: { x: 270, y: 155, z: 1.14 }, camIn: .01,
-    do: Object.assign({ o: { a: 0 }, g: me, sm: { a: 0, eyes: true, s: 1.6, at: [me.at[0] - 78, GROUND], tween: { a: [1, 1, 2.6], s: [tall ? 5 : 3.8, 2.6, 2.6] } } }, what) }, extra);
+    do: Object.assign({ o: { a: 0 }, g: me, sm: Object.assign({ a: 0, eyes: true, s: 1.6, at: [gather, GROUND], tween: own && own.at !== undefined && !own.shared ? { a: [1, .9, .3], s: [tall ? 5 : 4, 3.4, 1.2] } : { a: [1, 1, 2.6], s: [tall ? 5 : 3.8, 2.6, 2.6] } }, own && own.sm) }, mine) }, extra);
 }
 const PAST_CAST = ['q', 'q2', 'q3', 'v1', 'v2', 'v3', 'x1', 'x2', 'nt', 'cr'];
 const clearPast = Object.fromEntries(['sm', ...PAST_CAST].map(id => [id, { a: 0, tween: {} }]));
@@ -122,7 +124,7 @@ const pastCast = () => [...['q', 'q2', 'q3'].map(id => A(id, 'stump', 0, { a: 0 
 function freedFilm(b, l) {
   const king = l === 6, g = guardOf(b, l), kind = guardKind(b, l), size = king ? 4.6 : kind === 'giraffe' ? 3.6 : 4, ai = ANIMALS[kind].ai, now = levelSet(b, l);
   const lifts = { do: { g: { mode: 'free', fight: 0, beast: false, to: [330, GROUND], in: .6, hop: king ? 14 : 26, face: false, tween: { sy: [1, .4] } }, sm: { tween: { a: [0, .9], s: [6, .9] } }, o: { emote: '!' } }, flash: true, sfx: 'heart', shake: 5, d: 1.5 };
-  const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free', sy: 1, fight: 0, pose: 'idle' }, o: { a: 1, at: [205, GROUND], flip: false, pose: 'idle' } }) });
+  const back = say => ({ set: now, flash: true, say, cam: { x: 250, y: 158, z: 1.2 }, camIn: .01, do: Object.assign({}, clearPast, { g: { a: 1, s: size, at: [330, GROUND], flip: true, mode: 'free', sy: 1, fight: 0, tilt: 0, pose: 'idle' }, o: { a: 1, at: [205, GROUND], flip: false, pose: 'idle' } }) });
   const beats = [
     { cam: { x: 300, y: 158, z: 1.4 }, camIn: .01, do: { sm: { a: .9, at: [330, GROUND], s: 3.4 }, g: { fight: .5 }, o: { to: [205, GROUND], in: 1.1 } }, sfx: 'possess', d: 1.3 }, lifts,
     pastBeat(b, g, kind, size, king, { say: [g.name, king ? g.why[0] : g.why] })
