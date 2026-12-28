@@ -336,7 +336,7 @@ function drawHaze(b) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.45, 'rgba(255,255,255,0)');
   g.addColorStop(1, hexA(b.sky[1], isNight() ? .10 : .26));
-  ctx.fillStyle = g; fillScreen();
+  ctx.fillStyle = g; ctx.fillRect(-OX, H * .45, VW, H * .55 + OY + 1);      // clear above: nothing to paint there
 }
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
 

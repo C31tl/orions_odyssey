@@ -1287,11 +1287,11 @@ function updateHazards(dt) {
     }
     if (G.stampedeWarn > 0) {
       G.stampedeWarn -= dt;
-      if (G.stampedeWarn <= 0) { for (let i = 0; i < 3; i++) G.herd.push({ x: G.cam.x + W + 30 + i * 170, y: G.stampedeY - 17, w: 26, h: 16 }); G.hazardTimer = 7; shake(8); Sound.play('slam'); }
+      if (G.stampedeWarn <= 0) { sendHerd(); G.hazardTimer = 7; shake(8); Sound.play('slam'); }
     }
     for (let i = G.herd.length - 1; i >= 0; i--) {
       const h = G.herd[i];
-      h.x -= (Save.settings.easy ? 190 : isHard() ? 280 : 245) * dt;
+      h.x -= (Save.settings.easy ? 190 : isHard() ? 280 : 245) * dt; herdStep(h, dt);
       if (overlap(h, p) && !bonded('stampede')) {
         if (p.vy > 40 && feet(p) < h.y + 10) { p.vy = -345; p.springing = true; p.flaps = 0; h.id = h.id || ++G.herdN || (G.herdN = 1); taskHit('herd' + h.id); Save.coins++; G.coinsEarned++; Sound.play('spring'); burst(mid(p), h.y, '#ffd23f', 8, 80); }
         else p.hurt(h.x + h.w);

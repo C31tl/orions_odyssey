@@ -59,7 +59,7 @@ function warnStampede(b, l) {
   const herd = (list) => list.map(([id, k, s, x, y, sec]) => A(id, k, x, { s, y: GROUND + y, flip: true, mode: 'evil' })), HERD = [['e', 'elephant', 3.7, 620, 2, 2.5], ['g', 'giraffe', 3.2, 700, -1, 2.7], ['c', 'cheetah', 2.9, 640, 12, 1.9], ['e2', 'elephant', 3.3, 820, 8, 2.9], ['li', 'lion', 2.9, 760, 14, 2.3], ['c2', 'cheetah', 2.7, 880, 16, 2.4]];
   const near = {}, run = {}; for (const [id, , , x, y, sec] of HERD) { near[id] = { to: [x - 130, GROUND + y], in: 1.9 }; run[id] = { to: [-190 - (x - 620) * .5, GROUND + y], in: sec + .5 }; }
   return { set: levelSet(b, l), cast: [A('p', 'ledge', 128, { y: 138, back: true }), A('d2', 'dust', 760, { y: GROUND }), ...herd(HERD), A('d', 'dust', 700, { y: GROUND + 14 }), A('o', 'orion', 250)], beats: [
-    { cam: { x: 252, y: 172, z: 1.9 }, camIn: .01, do: { o: { pose: 'kneel', mood: 'worry' } }, shake: 2, sfx: 'thump', d: 1.5 },
+    { cam: { x: 252, y: 172, z: 1.9 }, camIn: .01, do: { o: { pose: 'idle', mood: 'worry' } }, shake: 2, sfx: 'thump', d: 1.5 },
     { cam: { x: 256, y: 158, z: 1.7 }, camIn: .7, do: { o: { pose: 'idle', mood: 'wide' } }, shake: 5, sfx: 'thump', d: 1.1 },
     { cam: { x: 420, y: 146, z: 1.12 }, camIn: .01, title: ['STAMPEDE!', 'Get to high ground'], do: Object.assign({}, near, { d: { to: [560, GROUND + 14], in: 1.9, slide: true }, d2: { to: [640, GROUND], in: 1.9, slide: true } }), shake: 7, sfx: 'slam', d: 1.9 },
     { cam: { x: 206, y: 138, z: 1.15 }, camIn: .01, do: Object.assign({}, run, { d: { to: [-200, GROUND + 14], in: 3.4, slide: true }, d2: { to: [-240, GROUND], in: 3.6, slide: true }, o: { to: [128, 135], in: .8, hop: 44, face: false, mood: 'wide' } }), shake: 9, sfx: 'thump', d: 2.6 },

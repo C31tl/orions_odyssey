@@ -71,7 +71,7 @@ function Boss_rest__arena(previous, time) {
 }
 
 function Boss_draw__arena(previous) {
-  if (!this.gone && this.trail && Pace.cap > 2 && !isFlyer(this)) for (const q of this.trail) { ctx.save(); ctx.globalAlpha *= .3 * (1 - (this.t - q.t) / .22); drawBeast(this.kind, q.x, q.y, q.dir < 0, this.t, 'free', true, this.king, 1, 1); ctx.restore(); }
+  if (!this.gone && this.trail && !Pace.lite && !isFlyer(this)) for (const q of this.trail) { ctx.save(); ctx.globalAlpha *= .3 * (1 - (this.t - q.t) / .22); drawBeast(this.kind, q.x, q.y, q.dir < 0, this.t, 'free', true, this.king, 1, 1); ctx.restore(); }
   ALOFT = !this.onGround && isFlyer(this) && this.state !== 'dazed'; previous.call(this); ALOFT = false;
 }
 

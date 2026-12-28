@@ -50,3 +50,16 @@ function wishTail(x, y, dx, dy, len, w, T) {
   for (let i = 0; i < 22; i++) { const k = (T * (.9 + hash2(i, 3) * .8) + hash2(i, 4)) % 1, r = (1 - k) * w * .2; ctx.globalAlpha = (1 - k) * .9; ctx.drawImage(starDot(STAR_TINTS[i % 3 + 1]), k * len - r * 2, (hash2(i, 5) - .5) * w * (.8 + k * 2.2) - r * 2, r * 4, r * 4); }
   ctx.restore();
 }
+
+/* the moon: one face for every night in the game.  Grey seas that run into one another, and small craters with a lit rim */
+let moonArt = null;
+function moonFace(x, y, r, g = ctx) {
+  if (!moonArt) {
+    const R = 120, c = moonArt = newCanvas(R * 2, R * 2), q = c.getContext('2d'), rnd = i => hash2(i, 977); q.translate(R, R); q.beginPath(); q.arc(0, 0, R - 1, 0, TAU); q.clip();
+    const base = q.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R); base.addColorStop(0, '#ffffff'); base.addColorStop(.6, '#f1f4ff'); base.addColorStop(1, '#c9d3ee'); q.fillStyle = base; q.fillRect(-R, -R, R * 2, R * 2);
+    const seas = [[-.38, -.36, .3], [-.12, -.5, .2], [-.5, -.02, .26], [-.3, .16, .2], [.2, -.3, .19], [.4, -.12, .2], [.46, .12, .15], [.1, -.12, .13]]; let k = 0;
+    for (const [a, b, s] of seas) for (let i = 0; i < 16; i++, k++) { const w = rnd(k) * TAU, d = Math.sqrt(rnd(k + 500)) * s * R, X = a * R + Math.cos(w) * d, Y = b * R + Math.sin(w) * d * .8, rr = s * R * (.35 + rnd(k + 900) * .4), m = q.createRadialGradient(X, Y, 0, X, Y, rr); m.addColorStop(0, 'rgba(140,156,204,.13)'); m.addColorStop(.7, 'rgba(140,156,204,.09)'); m.addColorStop(1, 'rgba(140,156,204,0)'); q.fillStyle = m; q.fillRect(X - rr, Y - rr, rr * 2, rr * 2); }
+    for (let i = 0; i < 26; i++) { const w = rnd(i + 2000) * TAU, d = Math.sqrt(rnd(i + 2100)) * .9 * R, X = Math.cos(w) * d, Y = Math.sin(w) * d, rr = R * (.018 + Math.pow(rnd(i + 2200), 3) * .06); q.fillStyle = 'rgba(255,255,255,.7)'; q.beginPath(); q.arc(X + rr * .22, Y + rr * .22, rr, 0, TAU); q.fill(); q.fillStyle = 'rgba(160,174,216,.55)'; q.beginPath(); q.arc(X, Y, rr * .86, 0, TAU); q.fill(); }
+  }
+  const was = g.imageSmoothingEnabled, how = g.imageSmoothingQuality; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(moonArt, x - r, y - r, r * 2, r * 2); g.imageSmoothingEnabled = was; g.imageSmoothingQuality = how;
+}

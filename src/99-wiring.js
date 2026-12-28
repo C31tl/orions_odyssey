@@ -61,6 +61,7 @@ drawBackground = layered(drawBackground,
   drawBackground__finale,
   drawBackground__scenery,
   drawBackground__places,
+  drawBackground__painted,
   drawBackground__sharpScenery);
 Umbra.prototype.takeHit = layered(Umbra.prototype.takeHit,
   Umbra_takeHit__umbraHits,
@@ -373,3 +374,7 @@ Shrine.prototype.update = layered(Shrine.prototype.update,
   Shrine_update__relay);
 Player.prototype.tryPossess = layered(Player.prototype.tryPossess,
   Player_tryPossess__relay);
+drawTiles = layered(drawTiles,
+  drawTiles__herd);
+updatePlay = layered(updatePlay,
+  updatePlay__free);

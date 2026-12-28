@@ -36,14 +36,40 @@ function rumble(strong, ms) {
   if (a && a.playEffect && Save.settings.shake && G.time - Pad.at < 20) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .7 }).catch(() => {});
 }
 
-/* ---------- keep the pace: lower the resolution, never the game, when frames run long ---------- */
-const Pace = { cap: 16, slow: 0, good: 0, last: 0 };
+/* ---------- keep the pace: when pictures run late, make them cheaper, never the game slower ----------
+   Three steps, the least visible first: a very sharp screen gets its picture at 1920 across; then the painted distance is
+   drawn at half size and loses its last veils; only a machine that still cannot keep up gets fewer dots.  Each step is on
+   trial: if it does not help, the slowness has another cause (a laptop saving its battery shows 30 a second whatever we do),
+   so it is taken back.  And when all has been well for a while, one step is given back. */
+const Pace = { cap: 16, lite: false, step: 0, slow: 0, good: 0, last: 0, log: [], trial: 0, before: 0, stay: 0, falls: 0 };
+const PACES = [[16, false], [4, false], [4, true], [3, true]];
+function setPace(n) { Pace.step = n; Pace.lite = PACES[n][1]; Pace.log = []; Pace.slow = Pace.good = 0; if (Pace.cap !== PACES[n][0]) { Pace.cap = PACES[n][0]; resize(); } }
+const middleOf = a => a.slice().sort((p, q) => p - q)[a.length >> 1];
 function watchPace(now) {
   const dt = now - Pace.last; Pace.last = now;
-  if (dt <= 0 || dt > 250 || document.hidden) return;                 // a hitch or a sleeping tab says nothing
-  if (dt > 26) Pace.slow += dt; else Pace.slow = Math.max(0, Pace.slow - dt * 1.5);
-  if (Pace.slow < 2500 || SCALE <= 2) return;
-  Pace.slow = 0; Pace.cap = SCALE > 4 ? 4 : 2; resize();
+  if (dt <= 0 || dt > 120 || document.hidden) return;                 // a hitch or a sleeping tab says nothing
+  Pace.log.push(dt); if (Pace.log.length > 90) Pace.log.shift(); if (Pace.stay > 0) Pace.stay -= dt;
+  if (Pace.trial > 0) { Pace.trial -= dt; if (Pace.trial > 0 || Pace.log.length < 30) return; if (middleOf(Pace.log) < Pace.before * .88) Pace.tried = 0; else { const n = Pace.step; if (n > 1 || Pace.tried) { setPace(0); Pace.stay = 120000; Pace.tried = 0; } else { Pace.tried = 1; Pace.slow = 2500; } } return; }
+  if (dt > 24) { Pace.slow += dt; Pace.good = 0; } else { Pace.slow = Math.max(0, Pace.slow - dt * 1.5); Pace.good += dt; }
+  if (Pace.good > 45000 && Pace.step && Pace.falls < 3) { setPace(Pace.step - 1); return; }
+  if (Pace.slow < 2500 || Pace.stay > 0 || Pace.step >= PACES.length - 1) return;
+  const was = middleOf(Pace.log); let n = Pace.step + 1; if (n === 1 && SCALE <= 4) n = 2; if (n === 3 && SCALE < 4) return;
+  if (!Pace.tried) Pace.before = was; Pace.falls++; setPace(n); Pace.trial = 2200;
+}
+
+/* The painted distance is some twenty sheets of the whole screen, one over the other, and soft by nature.  It is painted on
+   a canvas of its own at a sensible size and laid down once; behind menus thirty times a second is plenty. */
+const mainCtx = ctx, Paint = { c: null, g: null, id: '', at: -1 };
+function drawBackground__painted(previous, b, camX, camY, t) {
+  const q = Pace.lite ? 2 : Math.min(4, SCALE), calm = G.screen !== 'play' && G.screen !== 'mini' && !G.cine;
+  if (ctx !== mainCtx || ctx.globalAlpha !== 1 || q === SCALE && !calm) { ctx.save(); ctx.imageSmoothingEnabled = true; previous(b, camX, camY, t); ctx.restore(); return; }
+  const w = Math.round(VW * q), h = Math.round(VH * q); if (!Paint.c || Paint.c.width !== w || Paint.c.height !== h) { Paint.c = newCanvas(w, h); Paint.g = Paint.c.getContext('2d'); Paint.id = ''; }
+  const m = ctx.getTransform(), k = q / SCALE, id = [G.screen, b.key, b.light ? b.light.id : 0, camY, m.a, m.b, m.e, m.f, m.d].join(), gone = t - Paint.at;
+  if (!(calm && id === Paint.id && gone >= 0 && gone < .03)) {
+    const g = Paint.g, was = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';
+    ctx = g; try { previous(b, camX, camY, t); } finally { ctx = was; } Paint.id = id; Paint.at = t;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(Paint.c, 0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore();
 }
 
 function loop__pace(previous, now) { pollPad(); watchPace(now); previous(now); }

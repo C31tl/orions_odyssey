@@ -47,12 +47,12 @@ function heading(str, x, y, size) {
 }
 
 /* ---------- the title scene: first light over the lands ---------- */
-const DAWN = {                                            // the same evening sky as the icon, over whichever land comes next
-  grass: { id: 91, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#6a5cb0', .07] },
-  savanna: { id: 92, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#b0608a', .1] },
-  forest: { id: 93, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#4a6aa0', .1] },
-  ice: { id: 94, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#7a6ac0', .08] },
-  desert: { id: 95, sky: ['#1a1b5a', '#6c4dab', '#c97cac', '#ffcba4'], dusk: 1, stars: '#ffffff', moon: 1, orb: [.905, 93, 12.5], wash: ['#b0688a', .1] }
+const MORNING = {                                         // by day: first light over whichever land comes next
+  grass:   { id: 91, sky: ['#5b9bd6', '#93c5e6', '#d9e6dc', '#ffe6bf'], orb: [.76, 74, 17], day: 1 },
+  savanna: { id: 92, sky: ['#5f93c4', '#a9c3cf', '#f3d3a2', '#ffc681'], orb: [.76, 84, 20], day: 1 },
+  forest:  { id: 93, sky: ['#4d8f9a', '#8dbfae', '#d5e4b4', '#fff0c4'], orb: [.76, 70, 16], day: 1, wash: ['#7fae8c', .18] },
+  ice:     { id: 94, sky: ['#4f86c6', '#8fbbe2', '#cfe2ee', '#fdeedd'], orb: [.76, 78, 15], day: 1 },
+  desert:  { id: 95, sky: ['#4f93c0', '#9cc6cc', '#f4dcae', '#ffcd8c'], orb: [.76, 80, 19], day: 1 }
 };
 
 const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];
@@ -89,9 +89,22 @@ function drawCrag(b, x, y, t) {                           // the lookout where O
   for (let q = L + 3; q < x + 42; q += 6) { const s = Math.sin(t * 1.8 + q) * 1.4, h = 4 + hash2(Math.round(q + 900), 2) * 5; poly(ctx, [[q - 1.3, y], [q + s, y - h], [q + 1.3, y]], rim); }
 }
 
+/* the meadow below the hills: a cottage with its fire lit, orchard trees, and wildflowers in drifts; all of it slides by with the land */
+function drawHomeMeadow(t) {
+  const span = VW + 340, go = (x, speed) => ((x - t * 10 * speed) % span + span) % span - OX - 170;
+  for (const [name, x, y, k, v] of [['oak', 60, 211, .42, .5], ['oak', 300, 209, .36, .5], ['cottage', 520, 216, .5, .5], ['oak', 590, 212, .46, .5], ['oak', 742, 210, .38, .5]]) {
+    const X = go(x, v); disc(ctx, X, y + 1, 58 * k, 5 * k, 'rgba(24,60,30,.26)'); drawPiece(name, X, y, k); if (name === 'cottage') chimneySmoke(X + 38 * k, y - 137 * k, t);
+  }
+  for (let i = 0; i < 150; i++) {                          // drifts of one colour, thicker at the heart
+    const drift = i % 10, u = hash2(i, 611) + hash2(i, 612) - 1, x = go((drift + hash2(drift, 613) * .8) * span / 10 + u * 44, .5), y = 214 + hash2(drift, 614) * 17 + (hash2(i, 615) - .5) * 15, near = (y - 206) / 36, r = .7 + near * .9, sw = Math.sin(t * 1.6 + x * .06) * near * .8, col = ['#ffffff', '#ffe066', '#ff9cc0', '#ffffff', '#b9a2f5', '#ffb45c'][drift % 6];
+    ctx.fillStyle = '#4c8a3c'; ctx.fillRect(x - .3, y - r, .7, r * 2.6); ctx.fillStyle = col; ctx.fillRect(x + sw - r * 1.5, y - r * 1.5, r * 3, r); ctx.fillRect(x + sw - r * .5, y - r * 2.5, r, r * 3); ctx.fillStyle = drift % 6 === 1 ? '#e8923a' : '#ffcf4d'; ctx.fillRect(x + sw - r * .5, y - r * 1.5, r, r);
+  }
+}
+
 function drawTitleScene(b, t) {
-  const light = DAWN[b.key] || DAWN.grass, scene = Object.assign({}, b, { light });
+  const light = MORNING[b.key] || MORNING.grass, scene = Object.assign({}, b, { light });
   drawBackground(scene, t * 10, 0, t);
+  if (b.key === 'grass') drawHomeMeadow(t);
   /* the road home, with everyone on it */
   const gy = 244, soil = ctx.createLinearGradient(0, gy, 0, H + OY); soil.addColorStop(0, b.ground); soil.addColorStop(1, b.groundDark);
   ctx.fillStyle = soil; ctx.fillRect(-OX, gy, VW, H + OY - gy);

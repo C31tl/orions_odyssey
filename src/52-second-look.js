@@ -163,7 +163,7 @@ function stayClose(p, kind) {
   if (G.umbraFight || G.tutorial || G.boss && !G.boss.gone && p.x > arenaStart() - 40) return;
   if (G.friend) G.friend.dead = true;
   const e = G.friend = new Enemy(kind, p.x + p.w / 2 - 7, p.y + p.h - 16, null);
-  const s = Math.max(e.h || 14, 14); e.y = p.y + p.h - s - .02; e.state = 'dazed'; e.daze = 5; e.paid = true; e.friend = G.level; e.vx = 0; G.enemies.push(e);
+  const s = Math.max(e.h || 14, 14); e.y = p.y + p.h - s - .02; e.state = 'dazed'; e.daze = 5; e.paid = true; e.friend = G.level; e.vx = 0; outOfWalls(e, 28); G.enemies.push(e);
 }
 function friendTick(dt) {
   const f = G.friend, p = G.player; if (!f) return;

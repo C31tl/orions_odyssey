@@ -229,23 +229,6 @@ function blooms(L, tx) {
   if (L.noBloom.has(tx) || G.biome.cave || TW.kind === 'dark') return false; const p = placeAt(tx * T + 8); return !(p && !PLACES[p.kind].sky);
 }
 
-function drawBuffalo(h, t) {
-  ctx.fillStyle = '#3b2417';
-  ctx.fillRect(h.x, h.y + 2, 22, 10);
-  ctx.fillRect(h.x - 6, h.y, 10, 10);
-  ctx.fillStyle = '#e8dcc0';
-  ctx.fillRect(h.x - 9, h.y - 2, 5, 3);
-  ctx.fillStyle = '#ff2bd6';
-  ctx.fillRect(h.x - 4, h.y + 3, 2, 2);
-  ctx.fillStyle = '#24140c';
-  const s = Math.sin(t * 18) * 2;
-  ctx.fillRect(h.x + 1, h.y + 12, 3, 5 + s);
-  ctx.fillRect(h.x + 16, h.y + 12, 3, 5 - s);
-  ctx.fillStyle = 'rgba(230,200,140,.6)';
-  ctx.fillRect(h.x + 25, h.y + 10, 8, 5);
-  ctx.fillRect(h.x + 32, h.y + 5, 6, 4);
-}
-
 function drawPlay() {
   const b = G.biome, t = G.time;
   // keep the camera inside the stage if the screen was rotated while paused
@@ -291,7 +274,6 @@ function drawPlay() {
   }
   for (const e of G.enemies) if (!e.dead && Math.abs(e.x - G.cam.x - W / 2) < W) e.draw();
   if (G.boss) G.boss.draw();
-  for (const h of G.herd) drawBuffalo(h, t);
   if (!G.ending || !G.player.hidden) G.player.draw();
   drawWaterFront(t);
   for (const s of G.shots) s.draw();
@@ -318,11 +300,7 @@ function drawPlay() {
     ctx.fillStyle = 'rgba(255,230,170,.22)';
     for (let i = 0; i < 12; i++) ctx.fillRect(W - (hash2(i, 5) * W + t * 190) % W, hash2(i, 6) * H, 7, 1);
   }
-  if (G.stampedeWarn > 0 && Math.floor(t * 6) % 2) {
-    panel(W - 112, 110, 104, 30, 'rgba(160,20,20,.9)');
-    text('STAMPEDE!', W - 60, 114, 12, '#fff', 'center');
-    text('get ready to jump', W - 60, 128, 7, '#ffd0d0', 'center');
-  }
+  if (G.stampedeWarn > 0) drawHerdWarning(t);
   if (b.key === 'ice' && G.cold > 0.55 && !G.boss) {
     ctx.fillStyle = 'rgba(190,230,255,' + (G.cold - 0.55) * 0.6 + ')';
     fillScreen();
@@ -986,7 +964,7 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.fillStyle = 'rgba(242,120,75,.55)';
     for (let i = 0; i < 6; i++) { const y = oy + 4 + i * 7; ctx.fillRect(ox - o.r, y, o.r * 2, 1 + i * .6); }
   }
-  if ((key === 'forest' || key === 'ice' || light && light.moon) && !(light && light.dusk) && !day && !veiled) disc(ctx, ox - o.r * .3, oy - o.r * .2, o.r * .24, o.r * .2, 'rgba(150,180,200,.25)');
+  if ((key === 'forest' || key === 'ice' || light && light.moon) && !(light && light.dusk) && !day && !veiled) moonFace(ox, oy, o.r);
   if (o.eye) {
     const blink = Math.max(.08, Math.min(1, Math.abs(Math.sin(t * .35)) * 4));
     disc(ctx, ox, oy, 7, o.r * .8 * blink, '#2a0440');
@@ -999,8 +977,7 @@ function paintBackground(b, camX, camY, t, pad) {
     const mg = ctx.createRadialGradient(mx, my, 8, mx, my, 70);
     mg.addColorStop(0, 'rgba(190,210,255,.5)'); mg.addColorStop(1, 'rgba(190,210,255,0)');
     ctx.fillStyle = mg; ctx.fillRect(mx - 70, my - 70, 140, 140);
-    disc(ctx, mx, my, 16, 16, '#eef3ff');
-    disc(ctx, mx - 5, my - 3, 4, 3, '#cbd6ee'); disc(ctx, mx + 4, my + 6, 3, 2, '#cbd6ee');
+    moonFace(mx, my, 16);
     ctx.globalAlpha = 1;
   }
 
@@ -1019,7 +996,7 @@ function paintBackground(b, camX, camY, t, pad) {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  const lite = Pace.cap <= 2;                              // a slow machine does without the last few veils of air
+  const lite = Pace.lite;                              // a slow machine does without the last few veils of air
   if (Scenery.cirrus && !lite) { ctx.globalAlpha = (light && light.dusk ? .16 : nightly ? .36 : .9) * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14); ctx.globalAlpha = 1; }
   if (Scenery.clouds) {
     const thick = veiled ? 11 : light && light.dusk ? 3 : 7;
@@ -1031,9 +1008,6 @@ function paintBackground(b, camX, camY, t, pad) {
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
     }
     ctx.globalAlpha = 1;
-  }
-  if (light && light.dusk) {                                // on the title page the moon hangs in front of the clouds, clear and bright
-    softGlow(ox, oy, o.r * 6, '#cfd8ff', .55); disc(ctx, ox, oy, o.r, o.r, '#d5dcf6'); disc(ctx, ox - o.r * .07, oy - o.r * .07, o.r * .93, o.r * .93, '#fbfbff'); for (const [a, c, q] of [[-.3, -.25, .22], [.34, .12, .17], [-.08, .44, .13], [.24, -.46, .1]]) disc(ctx, ox + a * o.r, oy + c * o.r, q * o.r, q * o.r * .9, '#d9dff4');
   }
   if (light && light.balloons && dk < .5) drawBalloons(camX, t, light);
 

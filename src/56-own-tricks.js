@@ -129,6 +129,7 @@ function popDecoy(hit) {
 }
 /* a foe that can see the decoy fights the decoy; one that cannot see a hiding lynx fights nobody */
 function Enemy_update__fooled(previous, dt) {
+  if (!this.held && !this.flung) outOfWalls(this);
   const p = G.player, q = decoy, hid = p && p.hide > .5 && !p.under;
   if (!p || this.state !== 'active' || !hid && (!q || Math.abs(q.x - this.x) > 170 || Math.abs(q.y - this.y) > 80)) return previous.call(this, dt);
   const keep = [p.x, p.y, p.vx, p.vy, p.stun, p.leapt, p.under];

@@ -413,6 +413,13 @@ function breakBlocks(box) {
 }
 
 /* ---------- enemies ---------- */
+/* nothing may stand inside a wall: whatever ends up there is put back at the nearest free spot beside it */
+function outOfWalls(o, reach = 20) {
+  if (!boxHitsSolid(o.x, o.y, o.w, o.h)) return true;
+  for (let d = 1; d <= reach; d++) for (const [a, b] of [[d, 0], [-d, 0], [0, -d], [d, -d], [-d, -d], [0, d]]) if (!boxHitsSolid(o.x + a, o.y + b, o.w, o.h)) { o.x += a; o.y += b; return true; }
+  return false;
+}
+
 class Enemy {
   constructor(kind, x, y, shrine) {
     this.kind = kind;

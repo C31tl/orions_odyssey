@@ -77,9 +77,9 @@ function dressScenery__vistas(previous, key, light) {
 }
 /* called by paintBackground between its own layers */
 function vista(at, drawLayer, camX, camY, t, dk) {
-  if (at === 'bank' && Scenery.bank && Pace.cap > 2) { ctx.globalAlpha = (Scenery.dusk ? .5 : .8) * (1 - dk * .75); const off = -(((camX * .012 + t * .9) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.bank, x, 74 + sceneLift(camY) * .02, BG_P + .5, 90); ctx.globalAlpha = 1; }
+  if (at === 'bank' && Scenery.bank && !Pace.lite) { ctx.globalAlpha = (Scenery.dusk ? .5 : .8) * (1 - dk * .75); const off = -(((camX * .012 + t * .9) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.bank, x, 74 + sceneLift(camY) * .02, BG_P + .5, 90); ctx.globalAlpha = 1; }
   if (at === 'vale' && Scenery.vale) { drawLayer({ speed: .1, img: Scenery.vale, cut: BG_TOP + 100 }); }
-  if (at === 'shade' && Pace.cap > 2 && dk < .6 && Scenery.vale) for (let i = 0; i < 4; i++) { const span = W + 420, x = ((i * 230 + t * 9 - camX * .16) % span + span) % span - 210, g = ctx.createRadialGradient(x, 0, 0, x, 0, 120); g.addColorStop(0, 'rgba(24,30,80,.17)'); g.addColorStop(1, 'rgba(24,30,80,0)'); ctx.save(); ctx.translate(0, 196 + sceneLift(camY) * .16); ctx.scale(1, .17); ctx.fillStyle = g; ctx.fillRect(x - 120, -120, 240, 240); ctx.restore(); }      // the shadows of clouds going over the hills
+  if (at === 'shade' && !Pace.lite && dk < .6 && Scenery.vale) for (let i = 0; i < 4; i++) { const span = W + 420, x = ((i * 230 + t * 9 - camX * .16) % span + span) % span - 210, g = ctx.createRadialGradient(x, 0, 0, x, 0, 120); g.addColorStop(0, 'rgba(24,30,80,.17)'); g.addColorStop(1, 'rgba(24,30,80,0)'); ctx.save(); ctx.translate(0, 196 + sceneLift(camY) * .16); ctx.scale(1, .17); ctx.fillStyle = g; ctx.fillRect(x - 120, -120, 240, 240); ctx.restore(); }      // the shadows of clouds going over the hills
 }
 function drawVerge(b, camX, camY) {
   if (!Scenery.verge || FILMING && FILMING.empty || b.grade && nightAmount() > 1) return; const slide = b.light ? b.light.id * 137 : 0, cut = BG_TOP + 160, k = Scenery.verge.height / BG_H; ctx.save(); ctx.translate(-OX, -OY + VH - BASE_H); for (let x = -(((camX * .5 + slide) % BG_P + BG_P) % BG_P); x < VW; x += BG_P) ctx.drawImage(Scenery.verge, 0, cut * k, Scenery.verge.width, Scenery.verge.height - cut * k, x, cut - BG_TOP + sceneLift(camY) * .5, BG_P + .5, BG_H - cut); ctx.restore();
@@ -87,19 +87,31 @@ function drawVerge(b, camX, camY) {
 
 /* ---------- a night sky worth looking up at ---------- */
 let nightArt = null;
+/* two ranges of plain, straight-sided mountains: a lit face, a shaded face, and a cap of snow with a short crisp edge */
+function crag(g, x, base, w, h, lit, shade, snow) {
+  const at = ([a, b]) => [x + a * w, base - b * h], n = i => hash2(Math.round(x * 3), i) - .5, L = [[-1, 0], [-.62 + n(1) * .06, .3], [-.5 + n(2) * .05, .37], [-.24 + n(3) * .04, .72], [0, 1]], R = [[0, 1], [.2 + n(4) * .04, .76], [.42 + n(5) * .05, .46], [.56 + n(6) * .05, .39], [1, 0]], foot = .16 + n(7) * .16, spine = [[.03, .74], [-.03, .5], [.09, .28], [foot, 0]];
+  poly(g, [...L, ...R.slice(1)].map(at), lit); poly(g, [...R, ...spine.slice().reverse()].map(at), shade);
+  poly(g, [[-.03, .5], [-.3, .2], [-.36, 0], [foot, 0], [.09, .28]].map(at), mixHex(lit, shade, .38)); poly(g, [[.42, .46], [.36, .2], [.46, 0], [1, 0], [.56, .39]].map(at), mixHex(shade, lit, .22));
+  if (snow) { const cold = mixHex(snow, shade, .5); poly(g, [[0, 1], [-.24 + n(3) * .04, .72], [-.17, .67], [-.12, .72], [-.06, .62], [.03, .74]].map(at), snow); poly(g, [[0, 1], [.03, .74], [.07, .66], [.12, .73], [.17, .68], [.2 + n(4) * .04, .76]].map(at), cold); }
+}
+function ranges(g, w, h, deep) {                       // on the studio page they leave the hill clear; elsewhere they run the whole way across
+  const far = deep ? ['#2a1b56', '#1f1344', null] : ['#5b4391', '#442f78', null], near = deep ? ['#463482', '#2a1d5a', '#a99ce0'] : ['#4a3180', '#2c1c58', '#b8a6e8'], x0 = deep ? .34 : -.06, x1 = deep ? .41 : -.04;
+  for (let i = 0; i < (deep ? 8 : 13); i++) crag(g, (x0 + (i + .1 + hash2(i, 521) * .6) * .088) * w, h * .97, w * (.085 + hash2(i, 522) * .04), h * (.13 + hash2(i, 523) * .07), ...far);
+  for (let i = 0; i < (deep ? 5 : 9); i++) crag(g, (x1 + (i + .1 + hash2(i, 531) * .5) * .125) * w, h * 1.0, w * (.115 + hash2(i, 532) * .045), h * (.19 + hash2(i, 533) * .09), ...near);
+}
 const DEEP_NIGHT = [[0, '#03010c'], [.3, '#0b0624'], [.6, '#160c3c'], [.82, '#301a54'], [1, '#4a2568']];      // the studio's own page: the middle of the night
 function nightCanvas(w, h, deep) {
   const id = Math.round(w) + 'x' + Math.round(h) + (deep ? 'deep' : ''); if (nightArt && nightArt.id === id) return nightArt.c; const c = newCanvas(w * 3, h * 3), g = c.getContext('2d'); g.scale(3, 3);
   const s = g.createLinearGradient(0, 0, 0, h); duskStops(s, null, 0, deep ? DEEP_NIGHT : DUSK); g.fillStyle = s; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over'; starField(g, w, h, { n: 9000, u: .36, band: x => .66 - x * .52 + Math.sin(x * 5) * .05, wide: .19, low: .9, seed: 500, big: 9, cloud: deep ? .06 : .1 });
-  for (const [base, amp, col, lit, n, a] of deep ? [[.86, .13, '#1a0f3c', '#2c1a58', 9, 1], [.95, .1, '#0e0728', '#190f3a', 8, 3]] : [[.86, .13, '#2c1c58', '#4a3180', 9, 1], [.95, .1, '#180e3a', '#2a1a58', 8, 3]]) for (let i = 0; i < n; i++) { const x = (i + .2 + hash2(i, 440 + a) * .6) / n * w; g.globalAlpha = 1; peak(g, x, h * base + h * .12, w * (.1 + hash2(i, 441 + a) * .05), h * (amp + hash2(i, 442 + a) * .14), lit, col, a === 1 ? deep ? '#574690' : '#8d7cc8' : null); }
+  ranges(g, w, h, deep);
   nightArt = { id, c }; return c;
 }
 function nightVista(t, more = {}) {
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(nightCanvas(VW, VH, more.deep), -OX, -OY, VW, VH); ctx.restore(); ctx.save(); ctx.translate(-OX, 0); shimmer(ctx, 26, VW, VH, t, 0, -OY); ctx.restore(); ctx.globalAlpha = 1;
   const u = (t % 9) / .9, k = Math.floor(t / 9); if (u < 1 && t > 3) { const x = -OX + (.25 + hash2(k, 461) * .6) * VW - u * 120, y = -OY + 16 + hash2(k, 462) * 50 + u * 46; ctx.globalAlpha = Math.sin(u * Math.PI); wishTail(x, y, 46, -18, 60, 2.6, t); wishStar(x, y, 4.5, t); ctx.globalAlpha = 1; }
-  if (more.moon) { const [x, y, r] = more.moon; softGlow(x, y, r * 4.4, '#b8c8ff', .4); disc(ctx, x, y, r, r, '#c8d2f0'); disc(ctx, x - r * .08, y - r * .1, r * .9, r * .9, '#f6f8ff'); for (const [a, b, s] of [[-.3, -.2, .22], [.34, .1, .16], [-.05, .42, .13], [.2, -.45, .1]]) { disc(ctx, x + a * r, y + b * r, s * r, s * r * .86, '#cdd6f0'); disc(ctx, x + a * r + .5, y + b * r + .6, s * r * .8, s * r * .66, '#dde4f8'); } }
+  if (more.moon) { const [x, y, r] = more.moon; softGlow(x, y, r * 4.4, '#b8c8ff', .4); moonFace(x, y, r); }
 }
 
 /* ---------- rooms: the trading post, the wardrobe and the trophy hall ---------- */

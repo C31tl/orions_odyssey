@@ -414,8 +414,8 @@ function drawLogo() {
   const brow = x => { const q = Math.exp(-Math.pow(Math.max(0, Math.abs(x - 84) - 36) / 70, 2)); return 246 - q * 33 + Math.sin(x * .03) * 4 * (1 - q); };      // level on top, where the two of them stand
   for (let x = -OX; x <= W + OX + 4; x += 4) ctx.lineTo(x, brow(x));
   ctx.lineTo(W + OX, H + OY); ctx.fill();
-  drawSprite(orionSprites.idle, 72, 214, 1.4, false);
-  drawJuniper(98, 214, 1.2, true, G.time, 'free', false);
+  drawSprite(orionSprites.idle, 72, 213, 1.4, false);
+  drawJuniper(98, 213, 1.2, true, G.time, 'free', false);
 
   if (!G.logoStarted) {
     drawCrest(W / 2, 108, 1, .5 + .2 * Math.sin(G.time * 2), G.time);

@@ -308,7 +308,7 @@ function drawLandmarks(b, camX, camY, t) {
     g.addColorStop(0, b.grade[0]); g.addColorStop(1, b.grade[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   }
-  const scroll = camX * DEPTH[2], first = Math.floor((scroll - gap) / gap), base = VH - BASE_H + 244 + sceneLift(camY) * DEPTH[2];
+  const scroll = camX * DEPTH[2], first = Math.floor((scroll - gap) / gap), base = VH - BASE_H + (FILMING ? 192 : 244) + sceneLift(camY) * DEPTH[2];
   for (let i = first; i * gap - scroll < VW + gap; i++) {
     ctx.save();
     ctx.translate(i * gap - scroll + gap * .5, base);

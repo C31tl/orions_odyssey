@@ -137,7 +137,7 @@ const NEW_MARKS = {
   },
   boulders: (g, i) => {
     const rock = (x, y, rx, ry, s) => { const p = []; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU, d = .88 + hash2(s, k) * .16; p.push([x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d]); } poly(g, p, '#7c4526'); poly(g, p.map(([a, b]) => [x + (a - x) * .84 - rx * .1, y + (b - y) * .82 - ry * .12]), '#a8653a'); poly(g, p.map(([a, b]) => [x + (a - x) * .5 - rx * .26, y + (b - y) * .42 - ry * .36]), '#d09461'); g.strokeStyle = '#5c2f18'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x + rx * .1, y - ry * .6); g.lineTo(x + rx * .26, y - ry * .1); g.lineTo(x + rx * .12, y + ry * .4); g.stroke(); };
-    rock(30, -18, 32, 25, i + 1); rock(-20, -24, 42, 33, i + 4); rock(-6, -70, 26 + i % 2 * 6, 23, i + 7); if (i % 2) rock(2, -104, 14, 12, i + 9);
+    rock(30, -18, 32, 25, i + 1); rock(-20, -24, 42, 33, i + 4); rock(-6, -70, 26 + i % 2 * 6, 23, i + 7); if (i % 2) rock(0, -99, 14, 12, i + 9);
   },
   mesas: (g, i) => {
     const h = 88 + i % 2 * 36; poly(g, [[-94, 0], [-74, -h * .42], [-66, -h * .5], [-62, -h], [56, -h], [62, -h * .52], [72, -h * .4], [92, 0]], '#b4632f'); poly(g, [[20, -h], [56, -h], [62, -h * .52], [72, -h * .4], [92, 0], [44, 0], [30, -h * .4]], '#8a4520');
