@@ -11,7 +11,7 @@ const TWISTS = [
 ];
 const dayKey = (off = 0) => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 let dailyArmed = false;
-const dailyReady = () => levelDone(0, 0);
+const dailyReady = () => levelDone(0, 6);                 // once the first King is free
 function daily() {                                          // today's level is chosen once and stays put until tomorrow
   const key = dayKey(), was = Save.daily; if (was && was.day === key) return was;
   const list = []; for (let b = 0; b < 5; b++) for (let l = 0; l < 7; l++) if (levelDone(b, l)) list.push([b, l]);

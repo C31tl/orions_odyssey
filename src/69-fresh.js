@@ -1,6 +1,6 @@
 /* =====================================================================
    69  ALWAYS THE NEWEST  -  while the game is open it looks for a new
-   version every couple of minutes, and changes over by itself as soon as
+   version every ten seconds (a file of a few bytes), and changes over by itself as soon as
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
@@ -16,15 +16,17 @@ const OrionFresh = window.OrionFresh = {
   leave() { try { writeSave(); localStorage.setItem('orion-resume', JSON.stringify({ at: Date.now(), screen: G.screen === 'title' || G.screen === 'logo' ? G.screen : 'map' })); } catch (e) { /* it will simply open at the front door */ } }
 };
 const IN_APP = /Electron/.test(navigator.userAgent || ''), ON_SITE = /^https?:$/.test(location.protocol);
+let looking = false;
 async function lookForNews() {
-  if (OrionFresh.driven || OrionFresh.news || document.hidden || !(ON_SITE || IN_APP)) return;
+  if (looking || OrionFresh.driven || OrionFresh.news || document.hidden || !(ON_SITE || IN_APP)) return;
+  looking = true;
   try {
     const res = await fetch((ON_SITE ? '' : HOME_PAGE) + 'version.json?t=' + Date.now(), { cache: 'no-store' }); if (!res.ok) return; const v = await res.json(); if (!v || !v.build || v.build === BUILD) return;
     let tried = null; try { tried = sessionStorage.getItem('orion-tried'); } catch (e) { /* no matter */ } if (tried === v.build) return;       // it has reloaded for this one already
     OrionFresh.want = v.build; OrionFresh.ready(String(v.version || ''));
-  } catch (e) { /* offline: ask again later */ }
+  } catch (e) { /* offline: ask again later */ } finally { looking = false; }
 }
-setTimeout(lookForNews, 20000); setInterval(lookForNews, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForNews(); });
+setTimeout(lookForNews, 3000); setInterval(lookForNews, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForNews(); });
 
 function frameDraw__fresh(previous, dt) {
   const done = previous(dt); if (!OrionFresh.news) return done; const F = OrionFresh, self = ON_SITE || F.driven, age = G.time - F.at;

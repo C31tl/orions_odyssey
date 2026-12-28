@@ -325,3 +325,11 @@ drawEffects = layered(drawEffects,
   drawEffects__twists);
 frameDraw = layered(frameDraw,
   frameDraw__fresh);
+Boss.prototype.update = layered(Boss.prototype.update,
+  Boss_update__royal);
+Boss.prototype.draw = layered(Boss.prototype.draw,
+  Boss_draw__royal);
+drawEffects = layered(drawEffects,
+  drawEffects__royal);
+completeLevel = layered(completeLevel,
+  completeLevel__opensDaily);

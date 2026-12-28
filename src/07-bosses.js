@@ -83,7 +83,7 @@ class Boss {
     completeLevel();
   }
   nextMove() {
-    const m = this.angry ? (this.angry = false, this.king && this.kind === 'penguin' ? 'slide' : 'leap') : this.moves[this.move++ % this.moves.length];      // stung to fury, it comes straight for you
+    const m = bossChoice(this);                            // 72-royal.js
     const p = G.player;
     this.dir = p.x < this.x + this.w / 2 ? -1 : 1;
     this.state = m;
@@ -533,6 +533,7 @@ const MOVE_TIPS = { charge: ['CHARGE', 'Jump over'], leap: ['LEAP', 'Get out of 
 function bossSays(b) {
   if (b.umbra || b.gone || b.state === 'dazed') return null;
   if (b.state === 'call') return [KINGDOM[G.biomeIndex].name, CALL_TIPS[G.biomeIndex], '#ff9a6a'];
+  if (b.state === 'royal') return [...ROYAL[b.kind], '#ffcf4d'];
   if (b.state === 'slide' && isFlyer(b)) return ['SWOOP', 'Off the marked line!', '#ff9a6a'];
   if (MOVE_TIPS[b.state]) return [(THEIR_WORD[b.kind] || {})[b.state] || MOVE_TIPS[b.state][0], MOVE_TIPS[b.state][1], '#ff9a6a'];
   if (b.dizzy > 0) return ['DIZZY', 'Extra damage now!', '#ffe45c'];
