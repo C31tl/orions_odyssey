@@ -1,7 +1,7 @@
 /* =====================================================================
    NOT NOW  -  whenever a move or a power-up will not work, the game says so, and says why.
    ===================================================================== */
-const REFUSAL = /required!$|with projectiles!$|different animal|^Not enough room|^Possess an animal|^No effect|^None left|^No Comet|^No shields|^Still active|^Not |^No |^Land first|^Out of breath|^Daze |^Too hard/;
+const REFUSAL = /required!$|with projectiles!$|different animal|^Not enough room|^Possess an animal|^No effect|^None left|^No Comet|^No shields|^Still active|^Not |^No |^Land first|^Out of breath|^Daze |^Catch |^Too hard/;
 function floatText__refusal(previous, x, y, str, color) {  // the same answer is not given twice in one breath
   if (REFUSAL.test(str)) { const at = G.saidNo || (G.saidNo = {}); if (Math.abs(G.time - (at[str] === undefined ? -9 : at[str])) < 1.1) return; at[str] = G.time; } previous(x, y, str, color);
 }
@@ -10,7 +10,7 @@ function refuse(p, why) { if (!G.saidNo || !(Math.abs(G.time - (G.saidNo[why] ==
 const moveState = p => [p.attackTime > 0 ? p.attackTime : 0, p.attackCool > 0 ? p.attackCool : 0, p.dashTime, p.diving, p.sliding, p.neck, p.rush, p.roll, p.ball, p.trickCool > 0 ? p.trickCool : 0, p.beamCool > 0 ? p.beamCool : 0, p.gustAt, p.lifts, p.x, p.y, p.vx, p.vy, G.shots.length, G.movers.length];
 function whyNot(p) {
   if (p.oops || p.stun > 0 || G.dying || G.ending || !p.form) return null; const a = ANIMALS[p.form], cool = Math.max(p.attackCool || 0, p.trickCool || 0, p.beamCool || 0);
-  if (p.under) return 'Not while digging'; if (p.winded) return 'Out of breath! Wait a moment'; if (!p.dashReady && !p.onGround && !p.inWater && (a.attack === 'dash' || isBird(p.form) || p.form === 'panther')) return 'Land first, then dash again';
+  if (p.form === 'monkey' && bananaOut(p)) return null; if (p.under) return 'Not while digging'; if (p.winded) return 'Out of breath! Wait a moment'; if (!p.dashReady && !p.onGround && !p.inWater && (a.attack === 'dash' || isBird(p.form) || p.form === 'panther')) return 'Land first, then dash again';
   if (cool > .55) return 'Not ready yet'; if (cool > 0) return null; if (p.inWater) return 'Not in the water'; if (p.climbing) return 'Not while climbing'; if (bossFight()) return 'Not in a boss fight'; return p.onGround ? 'Not on the ground' : 'Not in the air';
 }
 function Player_attack__saysWhy(previous) {

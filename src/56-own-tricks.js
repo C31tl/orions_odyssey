@@ -9,7 +9,7 @@ function tapBoss(p, box, how = 'melee') {
   const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
-const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike, lion: rally, bear: thirdSwipe };
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, monkey: throwBanana, hyena: laughOut, snake: fangStrike, lion: rally, bear: thirdSwipe };
 function Player_attack__own(previous) {
   if (this.ball) { uncurl(this); return; }
   const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
@@ -178,6 +178,12 @@ function drawSnowball(b) {
 }
 
 /* ---------- the throwers: five shots that behave like nobody else's ---------- */
+/* the monkey owns one banana. While it is out there is nothing to throw: catch it, or if it is lost, wait until another is found */
+const bananaOut = p => p.banana && !p.banana.dead && G.shots.includes(p.banana);
+function throwBanana(p, toss) {
+  if (bananaOut(p) && !Dev.ready) { p.wantThrow = G.time; if (p.banana.t > .3) refuse(p, 'Catch the banana first'); return; }
+  const n = G.shots.length; toss(); p.banana = G.shots.slice(n).find(s => s.kind === 'banana') || null;
+}
 function tripleSpit(p, spit) { spit(); const d = SHOTS.spit; for (const vy of [-125, 40]) G.shots.push(new Shot('spit', p.x + p.w / 2 + p.dir * 9, p.y + 4, p.dir * d.speed * .94, vy, true)); p.attackCool = .6; }
 function Shot_update__own(previous, dt) {
   if (!this.friendly || this.home === 2) { if (this.home === 2) bananaHome(this, dt); else previous.call(this, dt); return; }
@@ -189,12 +195,12 @@ function Shot_update__own(previous, dt) {
   const foes = this.kind === 'acorn' ? null : G.enemies.filter(e => e.hittable()); previous.call(this, dt);
   if (this.kind === 'bubble' && this.dead) { const e = foes.find(q => q.state === 'dazed'); if (e) { e.bubble = 4; e.bubbleY = e.y; e.daze += 2; Sound.play('flap'); } }      // the seal's bubble closes round whoever it meets
   if (this.kind === 'sting' && this.dead && this.life > 0 && foes.some(e => e.state === 'dazed') && (this.through = (this.through || 0) + 1) < 4) this.dead = false;                   // the scorpion's goes straight through
-  if (this.kind === 'banana') { const cx = Math.floor((this.x + this.w / 2) / T), cy = Math.floor((this.y + this.h / 2) / T), sw = tileAt(cx, cy) === 'S'; if (!sw && !this.home && (this.dead && this.life > 0 && this.y < ROWS * T || this.t > .85) && G.player.form === 'monkey') { this.dead = false; this.home = 2; this.back = 0; this.x -= Math.sign(this.vx) * 4; this.y -= 3; } }
+  if (this.kind === 'banana') { if (!this.home && (this.dead && this.life > 0 && this.y < ROWS * T || this.t > .85) && G.player.form === 'monkey') { this.dead = false; this.home = 2; this.back = 0; this.x -= Math.sign(this.vx) * 4; this.y -= 3; } }
 }
 function bananaHome(s, dt) {                                // and the monkey's comes back; catch it and the next one is ready at once
-  const p = G.player, dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 310; s.vy = dy / d * 310; s.x += s.vx * dt; s.y += s.vy * dt;
-  if (d < 13) { s.dead = true; p.attackCool = 0; p.catches = (p.catches || 0) + 1; if (p.catches >= 5) deed('catch'); Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
-  if (s.back > 2 || (c => isSolidTile(c) && c !== 'N')(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; burst(s.x, s.y, '#ffe135', 5, 60); return; }
+  const p = G.player; if (p.form !== 'monkey') { s.dead = true; burst(s.x, s.y, '#ffe135', 5, 60); return; } const dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 420; s.vy = dy / d * 420; s.x += s.vx * dt; s.y += s.vy * dt;
+  if (d < 13) { s.dead = true; p.attackCool = 0; p.catches = (p.catches || 0) + 1; if (p.catches >= 5) deed('catch'); Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); if (G.time - (p.wantThrow === undefined ? -9 : p.wantThrow) < .16) { p.wantThrow = -9; p.attack(); } return; }      // pressed a moment early still counts
+  if (s.back > 2 || (c => isSolidTile(c) && c !== 'N' && c !== 'S')(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; p.attackCool = Math.max(p.attackCool, .9); burst(s.x, s.y, '#ffe135', 5, 60); return; }
   const box = { x: s.x - 5, y: s.y - 5, w: s.w + 10, h: s.h + 10 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('shot', Math.sign(s.vx) || 1); if (!s.hitBoss && tapBoss(p, box, 'shot')) s.hitBoss = true;
 }
 function bubbleTick(e, dt) {

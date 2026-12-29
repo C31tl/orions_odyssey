@@ -2143,7 +2143,7 @@ const ANIMALS = {
   wolf:      { name: 'Wolf',       biome: 2, ai: 'charger', speed: 165, jump: 365, attack: 'lunge', ability: 'Hunts with a pack: land a pounce and two more wolves leap at the next foes', z: 'Pack pounce', lore: 'Never travels alone for long. The pack is always listening.' },
   owl:       { name: 'Owl',        biome: 2, night: true, ai: 'flyer',   speed: 115, jump: 300, attack: 'moonbeam', ability: 'Hold jump in air: wingbeat flight. Z in air: talon drop', z: 'Moonbeam (dazes; wakes moon bridges)', lore: 'Librarian of the deep forest. Asks \u201cwho\u201d but already knows.' },
   bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back. Every third swipe shakes the ground', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
-  monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Its banana comes back: catch it and throw again at once. Climbs walls', z: 'Banana boomerang', lore: 'Considers gravity to be more of a suggestion.' },
+  monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Its banana comes back. Catch it to throw again: run to meet it and you throw sooner. Climbs walls', z: 'Banana boomerang', lore: 'Considers gravity to be more of a suggestion.' },
   gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Its punch sends a foe flying into the others. Punch in the air for a ground pound', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
   hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide. Z in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
   penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps. Every foe it bowls over keeps it sliding', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
@@ -7067,7 +7067,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.4';
+const GAME_VERSION = '4.7.5';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -19379,7 +19379,7 @@ function tapBoss(p, box, how = 'melee') {
   const b = G.boss; if (!b || b.gone || !b.hittable() || !overlap(box, b) || b.heart && !stompOpen(b)) return false;
   b.takeHit(how, p.form); return true;
 }
-const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, hyena: laughOut, snake: fangStrike, lion: rally, bear: thirdSwipe };
+const OWN_TRICK = { albatross: wingGust, armadillo: cannonball, cheetah: topSpeed, wolf: packPounce, fox: trickPounce, lynx: ambush, polarbear: throwSnowball, camel: tripleSpit, monkey: throwBanana, hyena: laughOut, snake: fangStrike, lion: rally, bear: thirdSwipe };
 function Player_attack__own(previous) {
   if (this.ball) { uncurl(this); return; }
   const trick = OWN_TRICK[this.form]; if (!trick || this.under) return previous.call(this);
@@ -19548,6 +19548,12 @@ function drawSnowball(b) {
 }
 
 /* ---------- the throwers: five shots that behave like nobody else's ---------- */
+/* the monkey owns one banana. While it is out there is nothing to throw: catch it, or if it is lost, wait until another is found */
+const bananaOut = p => p.banana && !p.banana.dead && G.shots.includes(p.banana);
+function throwBanana(p, toss) {
+  if (bananaOut(p) && !Dev.ready) { p.wantThrow = G.time; if (p.banana.t > .3) refuse(p, 'Catch the banana first'); return; }
+  const n = G.shots.length; toss(); p.banana = G.shots.slice(n).find(s => s.kind === 'banana') || null;
+}
 function tripleSpit(p, spit) { spit(); const d = SHOTS.spit; for (const vy of [-125, 40]) G.shots.push(new Shot('spit', p.x + p.w / 2 + p.dir * 9, p.y + 4, p.dir * d.speed * .94, vy, true)); p.attackCool = .6; }
 function Shot_update__own(previous, dt) {
   if (!this.friendly || this.home === 2) { if (this.home === 2) bananaHome(this, dt); else previous.call(this, dt); return; }
@@ -19559,12 +19565,12 @@ function Shot_update__own(previous, dt) {
   const foes = this.kind === 'acorn' ? null : G.enemies.filter(e => e.hittable()); previous.call(this, dt);
   if (this.kind === 'bubble' && this.dead) { const e = foes.find(q => q.state === 'dazed'); if (e) { e.bubble = 4; e.bubbleY = e.y; e.daze += 2; Sound.play('flap'); } }      // the seal's bubble closes round whoever it meets
   if (this.kind === 'sting' && this.dead && this.life > 0 && foes.some(e => e.state === 'dazed') && (this.through = (this.through || 0) + 1) < 4) this.dead = false;                   // the scorpion's goes straight through
-  if (this.kind === 'banana') { const cx = Math.floor((this.x + this.w / 2) / T), cy = Math.floor((this.y + this.h / 2) / T), sw = tileAt(cx, cy) === 'S'; if (!sw && !this.home && (this.dead && this.life > 0 && this.y < ROWS * T || this.t > .85) && G.player.form === 'monkey') { this.dead = false; this.home = 2; this.back = 0; this.x -= Math.sign(this.vx) * 4; this.y -= 3; } }
+  if (this.kind === 'banana') { if (!this.home && (this.dead && this.life > 0 && this.y < ROWS * T || this.t > .85) && G.player.form === 'monkey') { this.dead = false; this.home = 2; this.back = 0; this.x -= Math.sign(this.vx) * 4; this.y -= 3; } }
 }
 function bananaHome(s, dt) {                                // and the monkey's comes back; catch it and the next one is ready at once
-  const p = G.player, dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 310; s.vy = dy / d * 310; s.x += s.vx * dt; s.y += s.vy * dt;
-  if (d < 13) { s.dead = true; p.attackCool = 0; p.catches = (p.catches || 0) + 1; if (p.catches >= 5) deed('catch'); Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
-  if (s.back > 2 || (c => isSolidTile(c) && c !== 'N')(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; burst(s.x, s.y, '#ffe135', 5, 60); return; }
+  const p = G.player; if (p.form !== 'monkey') { s.dead = true; burst(s.x, s.y, '#ffe135', 5, 60); return; } const dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 420; s.vy = dy / d * 420; s.x += s.vx * dt; s.y += s.vy * dt;
+  if (d < 13) { s.dead = true; p.attackCool = 0; p.catches = (p.catches || 0) + 1; if (p.catches >= 5) deed('catch'); Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); if (G.time - (p.wantThrow === undefined ? -9 : p.wantThrow) < .16) { p.wantThrow = -9; p.attack(); } return; }      // pressed a moment early still counts
+  if (s.back > 2 || (c => isSolidTile(c) && c !== 'N' && c !== 'S')(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; p.attackCool = Math.max(p.attackCool, .9); burst(s.x, s.y, '#ffe135', 5, 60); return; }
   const box = { x: s.x - 5, y: s.y - 5, w: s.w + 10, h: s.h + 10 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('shot', Math.sign(s.vx) || 1); if (!s.hitBoss && tapBoss(p, box, 'shot')) s.hitBoss = true;
 }
 function bubbleTick(e, dt) {
@@ -21483,7 +21489,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '681f9ab59013';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '48e40030b87c';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -23241,7 +23247,7 @@ NEW_MARKS.deadwood = (g, i) => { deadTree(g, 0, 0, 44 + i % 3 * 8, 15, (hash2(i,
 /* =====================================================================
    NOT NOW  -  whenever a move or a power-up will not work, the game says so, and says why.
    ===================================================================== */
-const REFUSAL = /required!$|with projectiles!$|different animal|^Not enough room|^Possess an animal|^No effect|^None left|^No Comet|^No shields|^Still active|^Not |^No |^Land first|^Out of breath|^Daze |^Too hard/;
+const REFUSAL = /required!$|with projectiles!$|different animal|^Not enough room|^Possess an animal|^No effect|^None left|^No Comet|^No shields|^Still active|^Not |^No |^Land first|^Out of breath|^Daze |^Catch |^Too hard/;
 function floatText__refusal(previous, x, y, str, color) {  // the same answer is not given twice in one breath
   if (REFUSAL.test(str)) { const at = G.saidNo || (G.saidNo = {}); if (Math.abs(G.time - (at[str] === undefined ? -9 : at[str])) < 1.1) return; at[str] = G.time; } previous(x, y, str, color);
 }
@@ -23250,7 +23256,7 @@ function refuse(p, why) { if (!G.saidNo || !(Math.abs(G.time - (G.saidNo[why] ==
 const moveState = p => [p.attackTime > 0 ? p.attackTime : 0, p.attackCool > 0 ? p.attackCool : 0, p.dashTime, p.diving, p.sliding, p.neck, p.rush, p.roll, p.ball, p.trickCool > 0 ? p.trickCool : 0, p.beamCool > 0 ? p.beamCool : 0, p.gustAt, p.lifts, p.x, p.y, p.vx, p.vy, G.shots.length, G.movers.length];
 function whyNot(p) {
   if (p.oops || p.stun > 0 || G.dying || G.ending || !p.form) return null; const a = ANIMALS[p.form], cool = Math.max(p.attackCool || 0, p.trickCool || 0, p.beamCool || 0);
-  if (p.under) return 'Not while digging'; if (p.winded) return 'Out of breath! Wait a moment'; if (!p.dashReady && !p.onGround && !p.inWater && (a.attack === 'dash' || isBird(p.form) || p.form === 'panther')) return 'Land first, then dash again';
+  if (p.form === 'monkey' && bananaOut(p)) return null; if (p.under) return 'Not while digging'; if (p.winded) return 'Out of breath! Wait a moment'; if (!p.dashReady && !p.onGround && !p.inWater && (a.attack === 'dash' || isBird(p.form) || p.form === 'panther')) return 'Land first, then dash again';
   if (cool > .55) return 'Not ready yet'; if (cool > 0) return null; if (p.inWater) return 'Not in the water'; if (p.climbing) return 'Not while climbing'; if (bossFight()) return 'Not in a boss fight'; return p.onGround ? 'Not on the ground' : 'Not in the air';
 }
 function Player_attack__saysWhy(previous) {
