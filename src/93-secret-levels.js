@@ -96,9 +96,12 @@ function drawBackground__vault(previous, b, camX, camY, t) {
 }
 function drawEffects__vault(previous) {
   previous(); const V = G.vault; if (!V || V.i !== 1 || V.t < .4) return; const x = V.chase, t = G.time, y0 = SURFACE * T; if (x < G.cam.x - 160) return;
-  for (let i = 0; i < 5; i++) { const zx = x - 18 - i * 21 + Math.sin(t * 3 + i) * 5, hop = Math.abs(Math.sin(t * 11 + i * 1.3)) * 5; drawAnimal(['zebra', 'zebra', 'buffalo'][i % 3] in ANIMALS ? ['zebra', 'zebra', 'buffalo'][i % 3] : 'elephant', zx, y0 - hop, 1.35 + i % 2 * .15, false, t * 1.6 + i, 'free', true); }
-  for (let i = 0; i < 26; i++) { const k = (t * (1.1 + hash2(i, 2) * .5) + hash2(i, 1)) % 1, r = 6 + k * 24 + hash2(i, 3) * 7, dx = -hash2(i, 4) * 96 + 10 - k * 26; ctx.fillStyle = 'rgba(' + (i % 3 ? '214,170,112' : '184,136,84') + ',' + Math.sin(k * Math.PI) * .5 + ')'; ctx.beginPath(); ctx.arc(x + dx, y0 - 4 - k * (18 + hash2(i, 5) * 46), r, 0, TAU); ctx.fill(); }
-  const g = ctx.createLinearGradient(x - 110, 0, x - 10, 0); g.addColorStop(0, 'rgba(196,148,92,.95)'); g.addColorStop(1, 'rgba(196,148,92,0)'); ctx.fillStyle = g; ctx.fillRect(G.cam.x - 40, G.cam.y - 20, Math.max(0, x - 10 - G.cam.x + 40), H + 40);
+  /* far dust first, then the herd in two ranks, then what their feet throw up */
+  const puff = (i, a, spread, high, c, big = 1) => { const k = (t * (1.1 + hash2(i, 2) * .5) + hash2(i, 1)) % 1, r = 6 + k * 22 + hash2(i, 3) * 7; ctx.fillStyle = 'rgba(' + c + ',' + Math.sin(k * Math.PI) * a + ')'; ctx.beginPath(); ctx.arc(x - 6 - hash2(i, 4) * spread - k * 26, y0 - 4 * big - k * (12 + hash2(i, 5) * high) * big, r * big, 0, TAU); ctx.fill(); };
+  const g = ctx.createLinearGradient(x - 230, 0, x - 60, 0); g.addColorStop(0, 'rgba(196,148,92,.96)'); g.addColorStop(1, 'rgba(196,148,92,0)'); ctx.fillStyle = g; ctx.fillRect(G.cam.x - 40, G.cam.y - 20, Math.max(0, x - 60 - G.cam.x + 40), H + 40); for (let i = 0; i < 22; i++) puff(i, .5, 150, 80, i % 3 ? '214,170,112' : '184,136,84');
+  const run = (kind, back, s, ph, dim) => { const zx = x - back + Math.sin(t * 3 + ph) * 4, hop = Math.abs(Math.sin(t * 10 + ph)); if (zx < G.cam.x - 60) return; ctx.save(); ctx.globalAlpha *= dim; ctx.fillStyle = 'rgba(70,40,20,.35)'; ctx.beginPath(); ctx.ellipse(zx, y0, 15 * s, 2.4, 0, 0, TAU); ctx.fill(); leaning(zx, y0, .05 + Math.sin(t * 10 + ph) * .07, () => drawAnimal(kind, zx, y0 - hop * 7, s, false, t * 2.2 + ph, 'free', true)); ctx.restore(); };
+  run('giraffe', 112, 1.75, 2, .75); run('elephant', 66, 1.9, 4, .8); run('cheetah', 90, 1.5, 1, .75); run('rhino', 24, 1.75, 0, 1); run('lion', 54, 1.55, 3, 1); run('elephant', 96, 2.1, 5, 1);
+  for (let i = 30; i < 46; i++) puff(i, .6, 118, 14, '226,190,136', .42); for (let i = 0; i < 6; i++) { const k = (t * 1.7 + i / 6) % 1; ctx.fillStyle = 'rgba(120,74,36,' + (1 - k) + ')'; ctx.fillRect(Math.round(x + 4 + k * 26 + i * 2), Math.round(y0 - Math.sin(k * Math.PI) * (12 + i * 3)), 3, 3); }      // clods flung ahead of them
 }
 function drawDarkness__vault(previous, alpha) {
   if (!G.vault || !VAULTS[G.vault.i].dark) return previous(alpha); const c = darkCanvas = darkCanvas || document.createElement('canvas'), w = Math.ceil(VW), h = Math.ceil(VH); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const d = c.getContext('2d'), z = zoomNow(), p = G.player;
@@ -122,6 +125,6 @@ VAULTS.forEach((v, i) => {
     if (i === 2) for (let k = 0; k < 7; k++) { const a = .5 + .5 * Math.sin(t * 2.2 + k * 2); softGlow(x + Math.sin(t * .8 + k * 2.1) * 14, F - 24 + Math.cos(t * .7 + k * 1.7) * 18, 6, glow, a); disc(ctx, x + Math.sin(t * .8 + k * 2.1) * 14, F - 24 + Math.cos(t * .7 + k * 1.7) * 18, 1, 1, glow); }
     if (i === 3) for (let k = 0; k < 3; k++) { ctx.fillStyle = ['rgba(90,255,200,.4)', 'rgba(150,120,255,.4)', 'rgba(110,220,255,.35)'][k]; ctx.beginPath(); ctx.moveTo(x - 20, F - 4); for (let a = -20; a <= 20; a += 4) ctx.lineTo(x + a, F - 26 - k * 8 + Math.sin(a * .16 + t * 1.3 + k) * 7); ctx.lineTo(x + 20, F - 4); ctx.fill(); }
     if (i === 4) for (let k = 0; k < 6; k++) { const on = Math.floor(t * 1.1 + k) % 2; slabOf(x - 15 + k % 2 * 16, F - 14 - Math.floor(k / 2) * 13, 13, 4, on ? '#ffc93a' : '#5a4878'); }
-    ctx.restore(); if (got) { drawSprite(orionPreview(v.skin, 'none'), X + 44, F, 1.25, false); } spotPrompt(q, X, F - 60);
+    ctx.restore(); if (got) { softGlow(x, F - 66, 16, '#ffe45c', .6); drawStar(x, F - 66, 6, 0, GOLD_STAR); } spotPrompt(q, X, F - 60);
   } };
 });
