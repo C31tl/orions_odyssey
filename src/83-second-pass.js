@@ -64,6 +64,11 @@ function isleOf(i, open) {
   if (!open) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(22,40,88,.72)'; g.fillRect(0, 0, c.width, c.height); g.restore(); }
   return (isleArt[id] = c);
 }
+/* the same trees and hills, for the far shores on each kingdom's own map */
+function mapScenery(i, x, y, t) {
+  const id = 'far' + i; if (!isleArt[id]) { const R = 4, c = newCanvas(150 * R, 90 * R), g = c.getContext('2d'); g.scale(R, R); for (const [n, dx, dy, s, k] of ISLE_PLANTS[i]) { const m = markSprite(n, 230, k, '#ffffff'), W1 = m.width / 3 * s, H1 = m.height / 3 * s; disc(g, 75 + dx, 72 + dy + .6, 34 * s, 5 * s + 1, 'rgba(12,14,40,.22)'); g.drawImage(m, 75 + dx - W1 / 2, 72 + dy - H1 + 14 * s, W1, H1); } isleArt[id] = c; }
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(isleArt[id], x - 75, y - 72, 150, 90); if (i === 0) { ctx.translate(x + 26, y - 5); ctx.scale(.42, .42); drawWindmill(0, 0, t); } ctx.restore();
+}
 function drawIsle(i, x, y, t, open) {
   ctx.globalAlpha = .4 + Math.sin(t * 2 + i) * .16; ctx.strokeStyle = '#eafcff'; ctx.lineWidth = 1.4; for (const o of [0, 1]) { const k = 1 + ((t * .22 + i * .3 + o * .5) % 1) * .1; ctx.globalAlpha = .55 * (1 - (k - 1) * 10); ctx.beginPath(); for (let q = 0; q <= 40; q++) { const a = q / 40 * TAU, s = i + 5, w = 1 + Math.sin(a * 3 + s) * .05 + Math.sin(a * 5 + s * 2) * .04; ctx[q ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 55 * w * k, y + 9 + Math.sin(a) * 25 * w * k); } ctx.stroke(); } ctx.globalAlpha = 1;
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(isleOf(i, open), x - 75, y - 72, 150, 120); ctx.restore();

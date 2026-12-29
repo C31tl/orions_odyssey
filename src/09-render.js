@@ -1060,19 +1060,35 @@ function drawBirds(key, camX, t) {
   for (const [dx, dy, rank] of SKEIN) farBird(lead + dx + Math.sin(t * .31 - rank * .5) * .9, y0(lead + dx) + dy + Math.sin(t * .43 - rank * .6) * .9, .86, t - rank * .11, 1, color);
 }
 
+/* the mill on the hill: stone foot, plastered tower, a gallery, a shingled cap, and cloth set on lattice sails */
+const millArt = {};
+function millTower() {                                     // 60 x 84, the foot at (30, 78)
+  if (millArt.tower) return millArt.tower; const R = 6, c = newCanvas(60 * R, 84 * R), g = c.getContext('2d'); g.scale(R, R); g.translate(30, 70);
+  const wide = y => 7.4 + (y + 36) / 44 * 6.2, body = (a, b) => { g.beginPath(); g.moveTo(-wide(a), a); g.lineTo(wide(a), a); g.lineTo(wide(b), b); g.lineTo(-wide(b), b); g.closePath(); }, bar = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
+  body(-37, 8); g.fillStyle = '#4a3226'; g.lineWidth = 1.5; g.strokeStyle = '#4a3226'; g.stroke(); const wall = g.createLinearGradient(-13, 0, 13, 0); [[0, '#d9bf94'], [.22, '#fbf0d6'], [.5, '#f1dfba'], [.78, '#cfb088'], [1, '#a5835f']].forEach(q => wall.addColorStop(...q)); g.fillStyle = wall; g.fill();
+  g.save(); body(-37, 8); g.clip();
+  for (let k = 0; k < 26; k++) { const x = -12 + hash2(k, 81) * 24, y = -34 + hash2(k, 82) * 32; bar(x, y, 1.5 + hash2(k, 83) * 2.4, .5, hash2(k, 84) > .5 ? 'rgba(120,84,52,.26)' : 'rgba(255,252,238,.5)'); }
+  bar(-14, -1, 28, 10, '#6d625c'); for (let r = 0; r < 4; r++) for (let q = -1; q < 7; q++) { const w = 4.2, x = -14 + q * (w + .5) + (r % 2) * 2.3, y = -.8 + r * 2.3, lit = 1 - Math.abs(x + 5) / 20; bar(x, y, w, 1.85, mixHex('#847a74', '#c4bbb0', clamp(lit * .8 + hash2(q, r) * .3, 0, 1))); bar(x, y, w, .45, 'rgba(255,250,235,.3)'); }      // the stone foot
+  bar(-14, -1.8, 28, .9, 'rgba(70,44,30,.35)'); bar(-14, -36, 28, 2.6, 'rgba(70,40,34,.34)'); g.restore();
+  const pane = (x, y, w, h) => { bar(x - 1, y - 1, w + 2, h + 2, '#5f3f2a'); bar(x, y, w, h, '#ffd98a'); bar(x, y, w, h * .4, '#ffedb8'); bar(x + w / 2 - .3, y, .6, h, '#5f3f2a'); bar(x, y + h / 2 - .3, w, .6, '#5f3f2a'); bar(x - 1.5, y + h + .8, w + 3, 1, '#8a5f3c'); }; pane(-1.9, -27.5, 3.8, 4.4); pane(3.8, -8.6, 3, 3.4);
+  g.fillStyle = '#4e3322'; g.beginPath(); g.moveTo(-5, 8); g.lineTo(-5, .6); g.arc(-1.6, .6, 3.4, Math.PI, 0); g.lineTo(1.8, 8); g.fill(); g.fillStyle = '#94633a'; g.beginPath(); g.moveTo(-4.2, 8); g.lineTo(-4.2, .7); g.arc(-1.6, .7, 2.6, Math.PI, 0); g.lineTo(1, 8); g.fill(); for (const x of [-2.6, -.9]) bar(x, -1.6, .4, 9.6, '#6d4527'); bar(-.1, 3.4, .7, .7, '#ffd76a');      // the door
+  for (const d of [-1, 1]) { g.strokeStyle = '#5f3f2a'; g.lineWidth = 1; g.beginPath(); g.moveTo(d * 9.6, -9.6); g.lineTo(d * 13.6, -14.4); g.stroke(); } bar(-15, -15.4, 30, 1.9, '#5f3f2a'); bar(-15, -15.4, 30, .8, '#b07d4c'); for (let x = -14.4; x < 14.6; x += 3.6) bar(x, -19.4, .8, 4.2, '#7c5233'); bar(-15, -20, 30, 1, '#5f3f2a'); bar(-15, -20, 30, .5, '#c08c58');      // the gallery
+  g.beginPath(); g.moveTo(-10.6, -35.4); g.quadraticCurveTo(-9.6, -46, 0, -51.4); g.quadraticCurveTo(9.6, -46, 10.6, -35.4); g.closePath(); g.strokeStyle = '#4a2420'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#8e3a34'; g.fill(); g.save(); g.clip();
+  for (let r = 0; r < 8; r++) for (let q = -5; q < 6; q++) { const x = q * 2.5 + (r % 2) * 1.25, y = -51 + r * 2.1, lit = clamp(.75 - (x + 4) / 17, 0, 1); g.fillStyle = mixHex('#8a3431', '#dc7a5c', clamp(lit + hash2(q, r + 5) * .22 - .1, 0, 1)); g.beginPath(); g.arc(x + 1.2, y + 1, 1.28, 0, Math.PI); g.lineTo(x - .05, y - 1.4); g.lineTo(x + 2.45, y - 1.4); g.fill(); } g.restore();
+  bar(-11.4, -36.2, 22.8, 1.7, '#5a3326'); bar(-11.4, -36.2, 22.8, .7, '#a86c48'); bar(-.45, -55, .9, 4.4, '#5a3326'); disc(g, 0, -55, 1.1, 1.1, '#ffd76a'); return (millArt.tower = c);
+}
+function millSail() {                                      // one arm, pointing right from (4, 14)
+  if (millArt.sail) return millArt.sail; const R = 6, c = newCanvas(42 * R, 24 * R), g = c.getContext('2d'); g.scale(R, R); g.translate(4, 14); const bar = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
+  bar(7.4, 0, 25.4, 7.8, 'rgba(74,48,34,.16)'); g.beginPath(); g.moveTo(8, .4); g.lineTo(32, .4); g.lineTo(32, 6.6); g.quadraticCurveTo(20, 8, 8, 5.6); g.closePath(); const q = g.createLinearGradient(0, 0, 0, 7.6); q.addColorStop(0, '#e3cfa6'); q.addColorStop(.35, '#fffaea'); q.addColorStop(1, '#efdfba'); g.fillStyle = q; g.fill();
+  g.fillStyle = '#d9694f'; g.beginPath(); g.moveTo(27, .4); g.lineTo(30, .4); g.lineTo(30, 6.9); g.lineTo(27, 7.1); g.fill();                    // a red band near the tip
+  for (let x = 8; x <= 32.4; x += 4) bar(x - .3, -.6, .6, 8.6, 'rgba(110,72,46,.78)'); for (const y of [3.9, 7.6]) bar(7.6, y - .3, 25, .65, 'rgba(110,72,46,.78)'); for (let x = 9; x < 32; x += 4) bar(x, -2.6, 2.6, 2, '#a8764a');
+  bar(-3, -1.1, 37, 2.2, '#573726'); bar(-3, -1.1, 37, .8, '#a3704a'); return (millArt.sail = c);
+}
 function drawWindmill(x, y, t) {
-  poly(ctx, [[x - 11, y + 8], [x - 6, y - 36], [x + 6, y - 36], [x + 11, y + 8]], '#e9d3a8');
-  poly(ctx, [[x + 2, y - 36], [x + 6, y - 36], [x + 11, y + 8], [x + 4, y + 8]], '#b99a72');
-  poly(ctx, [[x - 10, y - 35], [x, y - 49], [x + 10, y - 35]], '#a84b45');
-  ctx.fillStyle = '#6e4936'; ctx.fillRect(x - 3, y - 4, 6, 12);
-  ctx.save(); ctx.translate(x, y - 34); ctx.rotate(t * .5);
-  for (let i = 0; i < 4; i++) {
-    ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = '#6e4936'; ctx.fillRect(0, -1, 30, 2);
-    ctx.fillStyle = 'rgba(255,248,228,.9)'; ctx.fillRect(7, 1, 22, 7);
-  }
-  ctx.restore();
-  disc(ctx, x, y - 34, 3, 3, '#6e4936');
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.drawImage(millTower(), -30, -70, 60, 84); const turn = t * .42, sail = millSail();
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-11, -38); ctx.lineTo(0, -51); ctx.lineTo(11, -38); ctx.lineTo(13.6, 8); ctx.lineTo(-13.6, 8); ctx.closePath(); ctx.clip(); ctx.translate(1.6, -32.4); ctx.rotate(turn); ctx.fillStyle = 'rgba(60,34,40,.2)'; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillRect(0, -1, 34, 8); } ctx.restore();      // their shade falls on the tower
+  ctx.translate(0, -34); ctx.rotate(turn); for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.drawImage(sail, -4, -14, 42, 24); } ctx.restore();
+  disc(ctx, x, y - 34, 3, 3, '#4a2f20'); disc(ctx, x, y - 34, 2.2, 2.2, '#a3704a'); disc(ctx, x - .5, y - 34.6, 1, 1, '#e8b980');
 }
 
 /* the purse gives a little hop whenever something lands in it */
