@@ -599,8 +599,9 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.8';
+const GAME_VERSION = '4.7.9';
 
+/*@site*/
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
 const BUILDS = [
@@ -610,6 +611,7 @@ const BUILDS = [
 
 const canDownload = () => !/Electron/.test(navigator.userAgent || '') && DeviceInfo.type !== 'phone' && DeviceInfo.type !== 'tablet';
 
+/*@end*/
 function drawComputer(x, y, laptop) {            // our own little pictures, not anyone's logo
   ctx.fillStyle = '#d9d2f5';
   if (laptop) {
@@ -625,10 +627,11 @@ function drawComputer(x, y, laptop) {            // our own little pictures, not
 function drawTitle__download(previous) {
   previous();
   text('v' + GAME_VERSION, 6, H - 12, 7, '#fff', 'left');
-  if (SecretAccess.unlocked) UI.button(32, H - 21, 72, 18, 'Dev Menu', () => { Dev.from = null; G.screen = 'secretMenu'; G.screenTime = 0; UI.reset(); }, { size: 8, color: '#3d3660' });
-  if (canDownload()) UI.button(W - 108, H - 21, 102, 18, '\u2193 Download App', () => go('download'), { size: 8, color: '#6b3fc0' });
+  /*@site*/ if (SecretAccess.unlocked) UI.button(32, H - 21, 72, 18, 'Dev Menu', () => { Dev.from = null; G.screen = 'secretMenu'; G.screenTime = 0; UI.reset(); }, { size: 8, color: '#3d3660' });
+  if (canDownload()) UI.button(W - 108, H - 21, 102, 18, '\u2193 Download App', () => go('download'), { size: 8, color: '#6b3fc0' }); /*@end*/
 }
 
+/*@site*/
 function drawDownload() {
   pageBackdrop(0, .4);
   text('Get the desktop app', W / 2, 18, 18, '#ffcf4d', 'center');
@@ -647,7 +650,8 @@ function drawDownload() {
   if (Keys.pressed('back')) go('title');
 }
 
+/*@end*/
 function frameDraw__download(previous, dt) {
-  if (G.screen === 'download') { beginFrame(); UI.begin(); drawDownload(); UI.update(); Keys.clear(); Mouse.click = false; return true; }
+  /*@site*/ if (G.screen === 'download') { beginFrame(); UI.begin(); drawDownload(); UI.update(); Keys.clear(); Mouse.click = false; return true; } /*@end*/
   return previous(dt);
 }

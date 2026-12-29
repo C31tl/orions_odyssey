@@ -542,7 +542,7 @@ function drawPause() {
     G.paused = false;
     jumpTo('title');
   });
-  if (dev) UI.button(bx, by(5), bw, bh, 'Dev Menu', () => { Dev.from = 'pause'; G.screen = 'secretMenu'; UI.reset(); }, { color: '#3d3660' });
+  /*@site*/ if (dev) UI.button(bx, by(5), bw, bh, 'Dev Menu', () => { Dev.from = 'pause'; G.screen = 'secretMenu'; UI.reset(); }, { color: '#3d3660' }); /*@end*/
 }
 
 function drawConfirmLeave() {

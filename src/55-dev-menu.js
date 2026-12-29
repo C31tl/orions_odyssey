@@ -41,6 +41,7 @@ const cheatsNow = () => JSON.stringify(Object.assign({ coins: SecretAccess.infin
 let cheatsKept = null;
 function restoreCheats() { let c = null; try { c = SecretAccess.unlocked && JSON.parse(localStorage.getItem(CHEATS_KEY)); } catch (_) {} if (c) { for (const k of DEV_KEPT) if (c[k] !== undefined && typeof c[k] === typeof Dev[k]) Dev[k] = c[k]; Fly.cheat = !!c.fly; SecretAccess.infiniteRelics = !!c.relics; if (c.coins) devCoins(true); } cheatsKept = cheatsNow(); }
 function frameUpdate__keepsCheats(previous, dt) { if (cheatsKept === null) restoreCheats(); previous(dt); const now = cheatsNow(); if (now !== cheatsKept) { cheatsKept = now; try { localStorage.setItem(CHEATS_KEY, now); } catch (_) {} } }
+/*@site*/
 const devSay = s => { Dev.note = s; Dev.noteT = G.time + 2.6; };
 
 /* ---------- small pieces ---------- */
@@ -215,6 +216,8 @@ function devFrame(draw) {
   Keys.clear(); Mouse.click = false; return true;
 }
 
+/*@end*/
+/*@itch const openPick = () => {}; */
 /* ---------- what the cheats do ---------- */
 function Player_hurt__dev(previous, ...args) { if (!Dev.safe) previous.apply(this, args); }
 function loseLife__dev(previous, ...args) { if (Dev.lives && !G.tutorial) G.lives++; previous(...args); }

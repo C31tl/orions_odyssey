@@ -26,7 +26,7 @@ async function lookForNews() {
     OrionFresh.want = v.build; OrionFresh.ready(String(v.version || ''));
   } catch (e) { /* offline: ask again later */ } finally { looking = false; }
 }
-setTimeout(lookForNews, 3000); setInterval(lookForNews, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForNews(); });
+/*@site*/ setTimeout(lookForNews, 3000); setInterval(lookForNews, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForNews(); }); /*@end*/
 
 function frameDraw__fresh(previous, dt) {
   const done = previous(dt); if (!OrionFresh.news) return done; const F = OrionFresh, self = ON_SITE || F.driven, age = G.time - F.at;

@@ -15,3 +15,10 @@ if (twice.length) throw new Error('function declared twice: ' + twice.join(', ')
 fs.writeFileSync(path.join(__dirname, 'index.html'), out);
 fs.writeFileSync(path.join(__dirname, 'version.json'), JSON.stringify({ version, build }) + '\n');
 console.log('built index.html,', out.split('\n').length, 'lines');
+
+/* node build.js --itch also writes itch/index.html: the same game without the app page, the dev menu or the update check */
+if (process.argv.includes('--itch')) {
+  const cut = code.replace(/\/\*@site\*\/[\s\S]*?\/\*@end\*\//g, '').replace(/\/\*@itch ([\s\S]*?)\*\//g, '$1'); new Function(cut);
+  const shell = fs.readFileSync(path.join(dir, 'page.html'), 'utf8').replace('/* @@GAME@@ */', () => cut).replace('@@BUILD@@', build);
+  const to = process.argv[process.argv.indexOf('--itch') + 1] || path.join(__dirname, 'itch.html'); fs.writeFileSync(to, shell); console.log('built', to);
+}

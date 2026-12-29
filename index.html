@@ -5914,7 +5914,7 @@ function drawPause() {
     G.paused = false;
     jumpTo('title');
   });
-  if (dev) UI.button(bx, by(5), bw, bh, 'Dev Menu', () => { Dev.from = 'pause'; G.screen = 'secretMenu'; UI.reset(); }, { color: '#3d3660' });
+  /*@site*/ if (dev) UI.button(bx, by(5), bw, bh, 'Dev Menu', () => { Dev.from = 'pause'; G.screen = 'secretMenu'; UI.reset(); }, { color: '#3d3660' }); /*@end*/
 }
 
 function drawConfirmLeave() {
@@ -7067,8 +7067,9 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.8';
+const GAME_VERSION = '4.7.9';
 
+/*@site*/
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
 const BUILDS = [
@@ -7078,6 +7079,7 @@ const BUILDS = [
 
 const canDownload = () => !/Electron/.test(navigator.userAgent || '') && DeviceInfo.type !== 'phone' && DeviceInfo.type !== 'tablet';
 
+/*@end*/
 function drawComputer(x, y, laptop) {            // our own little pictures, not anyone's logo
   ctx.fillStyle = '#d9d2f5';
   if (laptop) {
@@ -7093,10 +7095,11 @@ function drawComputer(x, y, laptop) {            // our own little pictures, not
 function drawTitle__download(previous) {
   previous();
   text('v' + GAME_VERSION, 6, H - 12, 7, '#fff', 'left');
-  if (SecretAccess.unlocked) UI.button(32, H - 21, 72, 18, 'Dev Menu', () => { Dev.from = null; G.screen = 'secretMenu'; G.screenTime = 0; UI.reset(); }, { size: 8, color: '#3d3660' });
-  if (canDownload()) UI.button(W - 108, H - 21, 102, 18, '\u2193 Download App', () => go('download'), { size: 8, color: '#6b3fc0' });
+  /*@site*/ if (SecretAccess.unlocked) UI.button(32, H - 21, 72, 18, 'Dev Menu', () => { Dev.from = null; G.screen = 'secretMenu'; G.screenTime = 0; UI.reset(); }, { size: 8, color: '#3d3660' });
+  if (canDownload()) UI.button(W - 108, H - 21, 102, 18, '\u2193 Download App', () => go('download'), { size: 8, color: '#6b3fc0' }); /*@end*/
 }
 
+/*@site*/
 function drawDownload() {
   pageBackdrop(0, .4);
   text('Get the desktop app', W / 2, 18, 18, '#ffcf4d', 'center');
@@ -7115,8 +7118,9 @@ function drawDownload() {
   if (Keys.pressed('back')) go('title');
 }
 
+/*@end*/
 function frameDraw__download(previous, dt) {
-  if (G.screen === 'download') { beginFrame(); UI.begin(); drawDownload(); UI.update(); Keys.clear(); Mouse.click = false; return true; }
+  /*@site*/ if (G.screen === 'download') { beginFrame(); UI.begin(); drawDownload(); UI.update(); Keys.clear(); Mouse.click = false; return true; } /*@end*/
   return previous(dt);
 }
 
@@ -8123,8 +8127,9 @@ function loop(now) {
 
 /* Secret access: hidden title-screen animal sequence, then normal code entry. */
 const SecretAccess = { code: '', infinite: false, savedCoins: 0, biome: 0, level: 0,
-  unlocked: (() => { try { return localStorage.getItem('orion-dev-2') === '1'; } catch (_) { return false; } })() };
+  unlocked: /*@site*/ (() => { try { return localStorage.getItem('orion-dev-2') === '1'; } catch (_) { return false; } })() || /*@end*/ false };
 
+/*@site*/
 const SecretAnimalSequence = { animal: null, count: 0, step: 0, startIndex: -1, awaitingStar: false };
 
 const SECRET_PARADE = ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'];
@@ -8287,11 +8292,14 @@ function drawSecretCode() {
   UI.button(260, 226, 120, 30, 'Enter', submitSecret, { size: 11, color: '#397e55' });
 }
 
+/*@end*/
+/*@itch function handleSecretAnimalPointer(e) {} */
 const _secretWriteSave = writeSave;
 
 writeSave = function() { if (SecretAccess.infinite) Save.coins = 999999999; _secretWriteSave(); };
 
 function frameDraw__adminPanel(previous, dt) {
+  /*@site*/
   if (G.screen === 'secretMenu') return devFrame(drawDevMenu);
   if (G.screen === 'devPick') return devFrame(drawDevPick);
   if (G.screen === 'secretCode') {
@@ -8299,9 +8307,11 @@ function frameDraw__adminPanel(previous, dt) {
     drawSecretCode();
     UI.update(); Keys.clear(); Mouse.click = false; return true;
   }
+  /*@end*/
   return previous(dt);
 }
 
+/*@site*/
 window.addEventListener('keydown', e => {
   if (G.screen !== 'secretCode') return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -8309,6 +8319,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Enter') submitSecret();
   else if (/^[a-z0-9]$/i.test(e.key)) typeSecret(e.key.toLowerCase());
 }, true);
+/*@end*/
 
 /* ################ src/13-fixtures.js ################ */
 /* =====================================================================
@@ -10379,7 +10390,7 @@ const MECH = [
   for (const o of sigObjs('5')) if (o.halves) { for (const h of o.halves) h.t += dt; o.halves = o.halves.filter(h => h.t < 1.5); }
   for (const o of sigObjs('5')) for (const r of this.rocks(o)) {
     const nut = G.shots.find(q => q.friendly && !q.dead && q.kind === 'acorn' && overlap(q, { x: r.x - 10, y: r.y - 11, w: 20, h: 20 }));      // acorn against acorn: the big one cracks
-    if (nut) { nut.dead = true; o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Save.coins += 2; G.coinsEarned += 2; Sound.play('break'); Sound.play('coin'); burst(r.x, r.y, '#c07c34', 14, 120); burst(r.x, r.y, '#eab466', 6, 80); floatText(r.x, r.y - 14, '+2', '#ffd23f'); }
+    if (nut) { nut.dead = true; o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Sound.play('break'); burst(r.x, r.y, '#c07c34', 14, 120); burst(r.x, r.y, '#eab466', 6, 80); }
     else if (touch(p, r.x - 6, r.y - 6, 12, 14)) p.hurt(r.x + 8);
   } },
   draw() {
@@ -16079,7 +16090,7 @@ function between(k, draw) {
 const BONDS = {
   meadow: [['rabbit'], 'your kick opens blossom crates'],
   puff: [['squirrel'], 'dandelions carry you twice as long'],
-  acorns: [['squirrel'], 'break the rolling acorns with your own for coins'],
+  acorns: [['squirrel'], 'your acorns crack the rolling ones'],
   gale: [['bird', 'hawk'], 'the tailwind gives your wings back'],
   thorns: [['rabbit', 'hedgehog'], 'brambles only tickle you'],
   mill: [['bird', 'bat', 'owl'], 'the sails stir up air that lifts you'],
@@ -19166,6 +19177,7 @@ const cheatsNow = () => JSON.stringify(Object.assign({ coins: SecretAccess.infin
 let cheatsKept = null;
 function restoreCheats() { let c = null; try { c = SecretAccess.unlocked && JSON.parse(localStorage.getItem(CHEATS_KEY)); } catch (_) {} if (c) { for (const k of DEV_KEPT) if (c[k] !== undefined && typeof c[k] === typeof Dev[k]) Dev[k] = c[k]; Fly.cheat = !!c.fly; SecretAccess.infiniteRelics = !!c.relics; if (c.coins) devCoins(true); } cheatsKept = cheatsNow(); }
 function frameUpdate__keepsCheats(previous, dt) { if (cheatsKept === null) restoreCheats(); previous(dt); const now = cheatsNow(); if (now !== cheatsKept) { cheatsKept = now; try { localStorage.setItem(CHEATS_KEY, now); } catch (_) {} } }
+/*@site*/
 const devSay = s => { Dev.note = s; Dev.noteT = G.time + 2.6; };
 
 /* ---------- small pieces ---------- */
@@ -19340,6 +19352,8 @@ function devFrame(draw) {
   Keys.clear(); Mouse.click = false; return true;
 }
 
+/*@end*/
+/*@itch const openPick = () => {}; */
 /* ---------- what the cheats do ---------- */
 function Player_hurt__dev(previous, ...args) { if (!Dev.safe) previous.apply(this, args); }
 function loseLife__dev(previous, ...args) { if (Dev.lives && !G.tutorial) G.lives++; previous(...args); }
@@ -21540,7 +21554,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '1561e9b7cd9b';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '5a072b83e6fe';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -21562,7 +21576,7 @@ async function lookForNews() {
     OrionFresh.want = v.build; OrionFresh.ready(String(v.version || ''));
   } catch (e) { /* offline: ask again later */ } finally { looking = false; }
 }
-setTimeout(lookForNews, 3000); setInterval(lookForNews, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForNews(); });
+/*@site*/ setTimeout(lookForNews, 3000); setInterval(lookForNews, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForNews(); }); /*@end*/
 
 function frameDraw__fresh(previous, dt) {
   const done = previous(dt); if (!OrionFresh.news) return done; const F = OrionFresh, self = ON_SITE || F.driven, age = G.time - F.at;

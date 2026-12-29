@@ -515,8 +515,9 @@ function loop(now) {
 
 /* Secret access: hidden title-screen animal sequence, then normal code entry. */
 const SecretAccess = { code: '', infinite: false, savedCoins: 0, biome: 0, level: 0,
-  unlocked: (() => { try { return localStorage.getItem('orion-dev-2') === '1'; } catch (_) { return false; } })() };
+  unlocked: /*@site*/ (() => { try { return localStorage.getItem('orion-dev-2') === '1'; } catch (_) { return false; } })() || /*@end*/ false };
 
+/*@site*/
 const SecretAnimalSequence = { animal: null, count: 0, step: 0, startIndex: -1, awaitingStar: false };
 
 const SECRET_PARADE = ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'];
@@ -679,11 +680,14 @@ function drawSecretCode() {
   UI.button(260, 226, 120, 30, 'Enter', submitSecret, { size: 11, color: '#397e55' });
 }
 
+/*@end*/
+/*@itch function handleSecretAnimalPointer(e) {} */
 const _secretWriteSave = writeSave;
 
 writeSave = function() { if (SecretAccess.infinite) Save.coins = 999999999; _secretWriteSave(); };
 
 function frameDraw__adminPanel(previous, dt) {
+  /*@site*/
   if (G.screen === 'secretMenu') return devFrame(drawDevMenu);
   if (G.screen === 'devPick') return devFrame(drawDevPick);
   if (G.screen === 'secretCode') {
@@ -691,9 +695,11 @@ function frameDraw__adminPanel(previous, dt) {
     drawSecretCode();
     UI.update(); Keys.clear(); Mouse.click = false; return true;
   }
+  /*@end*/
   return previous(dt);
 }
 
+/*@site*/
 window.addEventListener('keydown', e => {
   if (G.screen !== 'secretCode') return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -701,3 +707,4 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Enter') submitSecret();
   else if (/^[a-z0-9]$/i.test(e.key)) typeSecret(e.key.toLowerCase());
 }, true);
+/*@end*/

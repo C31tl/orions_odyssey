@@ -187,7 +187,7 @@ const MECH = [
   for (const o of sigObjs('5')) if (o.halves) { for (const h of o.halves) h.t += dt; o.halves = o.halves.filter(h => h.t < 1.5); }
   for (const o of sigObjs('5')) for (const r of this.rocks(o)) {
     const nut = G.shots.find(q => q.friendly && !q.dead && q.kind === 'acorn' && overlap(q, { x: r.x - 10, y: r.y - 11, w: 20, h: 20 }));      // acorn against acorn: the big one cracks
-    if (nut) { nut.dead = true; o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Save.coins += 2; G.coinsEarned += 2; Sound.play('break'); Sound.play('coin'); burst(r.x, r.y, '#c07c34', 14, 120); burst(r.x, r.y, '#eab466', 6, 80); floatText(r.x, r.y - 14, '+2', '#ffd23f'); }
+    if (nut) { nut.dead = true; o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Sound.play('break'); burst(r.x, r.y, '#c07c34', 14, 120); burst(r.x, r.y, '#eab466', 6, 80); }
     else if (touch(p, r.x - 6, r.y - 6, 12, 14)) p.hurt(r.x + 8);
   } },
   draw() {
