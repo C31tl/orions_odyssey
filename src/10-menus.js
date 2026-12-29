@@ -256,7 +256,7 @@ function drawBramble() {
   let left = Math.ceil((G.time - bramble.at) * 34);
   f.rows.forEach((r, i) => { if (left > 0) text(r.slice(0, left), 64 - wide(r, 8) / 2, by + 5 + i * 11, 8, '#fff3d6'); left -= r.length + 1; });
   const k = G.time - bramble.hop, hop = bramble.hop && k < .7 ? Math.abs(Math.sin(k * 9)) * 9 * (1 - k / .7) : 0;
-  UI.button(8, 112, 112, 80, '', () => brambleSay(SHOP_TALK.chat), { color: '#3a2c55' });   // click her for a chat
+  UI.button(8, 112, 112, 80, '', () => { bramble.pokes = G.time - (bramble.poked || -9) < 2.5 ? (bramble.pokes || 0) + 1 : 1; bramble.poked = G.time; brambleSay(bramble.pokes === 7 ? 'Are you buying something, or just poking me?' : SHOP_TALK.chat); }, { color: '#3a2c55' });   // click her for a chat
   drawSprite(brambleSprite(shopBiome, talking && Math.floor(G.time * 9) % 2), 64, 200 - hop + Math.sin(G.time * 2) * 1.2, 4, false);
   /* the counter, with her wares on it */
   ctx.fillStyle = '#6b3f1d'; ctx.fillRect(8, 196, 112, 28);
@@ -597,7 +597,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.4.1';
+const GAME_VERSION = '4.5';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

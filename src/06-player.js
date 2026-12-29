@@ -578,7 +578,7 @@ class Player {
       loseLife();
       return;
     }
-    if (!this.quicksandSinking && this.y > (SURFACE + 5) * T && !this.inWater && tileAt(Math.floor((this.x + this.w / 2) / T), Math.floor((this.y + this.h) / T)) !== '~') this.fallOut(true);
+    if (!inSecretRoom(this) && !this.quicksandSinking && this.y > (SURFACE + 5) * T && !this.inWater && tileAt(Math.floor((this.x + this.w / 2) / T), Math.floor((this.y + this.h) / T)) !== '~') this.fallOut(true);
   }
   nearClimbable() {
     const midX = Math.floor((this.x + this.w / 2) / T);

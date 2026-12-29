@@ -170,10 +170,10 @@ function smoothPath(pts) {                                 // a gentle curve thr
 
 function nameArt() {
   if (sceneCache.name) return sceneCache.name;
-  const word = "Orion's Odyssey", S = 1.12, R = 6, wide = [...word].reduce((n, ch) => n + LETTERS[ch][0], 0) - 3;
+  const word = gameWord(), R = 6, wide = [...word].reduce((n, ch) => n + LETTERS[ch][0], 0) - 3, S = Math.min(1.12, 362 / wide);
   const c = document.createElement('canvas'); c.width = 380 * R; c.height = 74 * R; const g = c.getContext('2d'); g.scale(R, R); g.translate(190 - wide * S / 2, 48); g.scale(S, S);
   const paths = []; let x = 0;
-  [...word].forEach((ch, i) => { const [adv, ...strokes] = LETTERS[ch], lift = BOB[i] - Math.sin((x + adv / 2) / wide * Math.PI) * 4; for (const st of strokes) paths.push(smoothPath(st).map(([a, b]) => [x + a, b + lift])); if (ch === 'i') paths.dot = [x + 3, -28.6 + lift]; x += adv; });
+  [...word].forEach((ch, i) => { const [adv, ...strokes] = LETTERS[ch], lift = BOB[i % BOB.length] - Math.sin((x + adv / 2) / wide * Math.PI) * 4; for (const st of strokes) paths.push(smoothPath(st).map(([a, b]) => [x + a, b + lift])); if (ch === 'i') paths.dot = [x + 3, -28.6 + lift]; x += adv; });
   const star = (r, dy) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -1.45 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; g.lineTo(paths.dot[0] + Math.cos(a) * q, paths.dot[1] + dy + Math.sin(a) * q); } g.closePath(); g.fill(); };
   const brush = (grow, col, dy) => {                       // stamp the nib along every stroke
     g.fillStyle = col;
@@ -193,7 +193,7 @@ function sprig(x, y, d) { if (d < 0) { ctx.save(); ctx.translate(x, y); ctx.scal
 }
 
 function drawLogotype() {
-  const k = easeOut(clamp(G.screenTime * 1.6, 0, 1)), str = 'A TL Studios adventure', cy = 90;
+  const k = easeOut(clamp(G.screenTime * 1.6, 0, 1)), str = (DAY === 'newyear' ? 'Happy New Year!' : 'A TL Studios adventure'), cy = 90;
   ctx.save(); ctx.globalAlpha = k;
   ctx.drawImage(nameArt(), W / 2 - 190, 14 + (1 - k) * -5, 380, 74);
   ctx.font = 'bold 9.5px "Trebuchet MS", Verdana, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

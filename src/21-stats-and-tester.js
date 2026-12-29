@@ -74,7 +74,7 @@ function drawStats() {
   const k = up(2.4);
   ctx.save(); ctx.globalAlpha = k;
   panel(12, 196, W - 24, 36, 'rgba(14,8,30,.92)', '#bfe3ff');
-  text('Levels ' + done + ' / 35     Kings freed ' + kings + ' / 5     Lives lost ' + (Save.falls || 0) + '     ' + (isHard() ? 'Hard' : Save.settings.easy ? 'Easy' : 'Normal') + ' mode', W / 2, 202, 8, '#fff', 'center');
+  text('Levels ' + done + ' / 35     Kings freed ' + kings + ' / 5     Secret rooms ' + roomsFound() + ' / ' + ROOMS.length + '     Lives lost ' + (Save.falls || 0) + '     ' + (isHard() ? 'Hard' : Save.settings.easy ? 'Easy' : 'Normal') + ' mode', W / 2, 202, 8, '#fff', 'center');
   const rank = all && relics >= RELICS_IN_ALL ? 'Legendary Spiritwalker' : all ? 'Friend of All Animals' : kinds.length >= 18 ? 'Keeper of the Wild' : 'Spiritwalker';
   text('Your title: ' + rank, W / 2, 217, 9, '#ffcf4d', 'center');
   ctx.restore();

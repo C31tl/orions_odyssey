@@ -13,7 +13,7 @@ function addNook(st, b, l, s) {
 /* ---------- a hollow: drawn as solid ground until he is in it ---------- */
 const hollows = () => G.level && G.level.hollows || [];
 const hollowCovers = (q, tx, ty) => tx >= q.x0 && tx <= q.x1 && ty >= q.y0 && ty <= q.y1 && (!q.found || (G.time - q.found) / .5 < Math.abs(tx - q.door) / (q.x1 - q.x0 + 1) + hash2(tx, ty) * .25);
-const underCover = it => hollows().some(q => hollowCovers(q, Math.floor(it.x / T), Math.floor(it.y / T)));
+function underCover(it) { const q0 = roomNow(); if (q0 && roomHides(q0, Math.floor(it.x / T), Math.floor(it.y / T))) return true; return hollows().some(q => hollowCovers(q, Math.floor(it.x / T), Math.floor(it.y / T))); }
 
 function drawTiles__hollows(previous, t) {
   const swapped = []; for (const q of hollows()) if (!q.found || G.time - q.found < .7) for (let y = q.y0; y <= q.y1; y++) for (let x = q.x0; x <= q.x1; x++) if (hollowCovers(q, x, y)) { swapped.push([x, y, G.level.grid[y][x]]); G.level.grid[y][x] = '#'; }

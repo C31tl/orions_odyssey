@@ -236,7 +236,7 @@ function Player_fallOut__iKnow(previous, ...a) {
   const x = this.x, deep = this.y + this.h > SURFACE * T + 6, was = this.oops; previous.apply(this, a); if (this !== G.player || was || !this.oops || !deep || G.tutorial) return; const id = G.biomeIndex + ':' + G.levelIndex; if (pitLevel !== id) { pitLevel = id; pitFalls.clear(); }
   let l = Math.floor((x + 6) / T), n = 0; while (n++ < 40 && l > 0 && !isSolidTile(tileAt(l, SURFACE))) l--; const key = G.stageIndex + ':' + l, k = (pitFalls.get(key) || 0) + 1; pitFalls.set(key, k); if (k === 3) sayLater('I know this pit.', .45, 'pit');
 }
-function Player_tryPossess__arms(previous) { const was = this.form; previous.call(this); if (this !== G.player || this.form !== 'snake' || was === 'snake' || quipsSeen().snake) return; quipsSeen().snake = 1; sayLater('Where are my arms?', .7, 'snake'); }
+function Player_tryPossess__arms(previous) { const was = this.form; previous.call(this); if (this !== G.player || this.form !== 'snake' || was === 'snake' || quipsSeen().snake) return; quipsSeen().snake = 1; sayLater('Where are my legs?', .7, 'snake'); }
 function Boss_takeHit__noFair(previous, ...a) { const dizzy = this.dizzy > 0 && !this.umbra, hp = this.hp; previous.apply(this, a); const S = SD && SD.boss === this ? SD : null; if (!dizzy || !S || S.fair || !(this.hp < hp) || this.hp <= 0) return; S.fair = true; if (Math.random() < .4) quip('Hey, no fair!', () => this.gone || this.state === 'dazed' || this.under ? null : [this.x + this.w / 2, this.y - 12], 1.6); }
 function sayTick(dt) {
   if (QUIP && (QUIP.t += dt) > QUIP.len) QUIP = null; const p = G.player, b = G.boss;
@@ -245,17 +245,14 @@ function sayTick(dt) {
 }
 
 /* ---------- 11. a sign at the top of a long way down ---------- */
-const SHORTCUTS = [[1, 0, 0, 57], [0, 5, 0, 195], [4, 0, 1, 76, true]];
+const SHORTCUTS = [[1, 0, 0, 57]];
 const shortcutHere = () => SHORTCUTS.filter(([b, l, s]) => !G.tutorial && !G.umbraFight && b === G.biomeIndex && l === G.levelIndex && s === G.stageIndex);
 function topOfColumn(tx) { for (let y = 2; y < ROWS; y++) if (isSolidTile(G.level.grid[y][tx]) && !isSolidTile(G.level.grid[y - 1][tx])) return y; return 0; }
 function drawShortcuts() {
   for (const [, , , tx] of shortcutHere()) { const ty = topOfColumn(tx); if (!ty || ty > SURFACE - 5) continue; const x = (tx - 1) * T + 2, y = ty * T; if (Math.abs(x - G.cam.x - W / 2) > W) continue;
-    inPixels(x, y, -26, -42, 54, 44, 1, () => { ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x - 2, y - 24, 4, 25); ctx.save(); ctx.translate(x, y - 27); ctx.rotate(-.035); ctx.fillStyle = '#8a6238'; ctx.fillRect(-23, -11, 46, 21); ctx.fillStyle = '#c89a62'; ctx.fillRect(-23, -11, 46, 3); ctx.fillStyle = '#a57a4c'; ctx.fillRect(-22, -8, 44, 17); ctx.fillStyle = '#4a2f18'; ctx.fillRect(-1.5, 1, 3, 4); poly(ctx, [[-4.5, 4], [4.5, 4], [0, 9]], '#4a2f18'); ctx.fillStyle = '#5f4122'; ctx.fillRect(-21, -9, 1.5, 1.5); ctx.fillRect(19, 6, 1.5, 1.5); ctx.restore(); });
-    text('Shortcut', x, y - 36.5, 7, '#3a2412', 'center', false); }
+    drawShortcutSign(x, y); }
 }
-function loadStage__shortcut(previous, ...a) {              // one of them is telling the truth
-  previous(...a); for (const [, , , tx, honest] of shortcutHere()) { const ty = topOfColumn(tx); if (!honest || !ty) continue; for (let i = 0; i < 5; i++) { const id = 'shortcut' + i; if (!G.taken.has(id)) G.items.push({ kind: 'coin', x: (tx + 1) * T + 16, y: (ty + 2 + i * 2) * T, t: i * .3, id }); } }
-}
+
 
 /* ---------- kept going together ---------- */
 function updatePlay__funny(previous, dt) { previous(dt); if (G.screen !== 'play' || G.paused || G.confirmLeave || G.cine || !G.player || G.warp || SD && SD.card) return; if (G.hitStop > 0) return; visitTick(dt); nodTick(G.player, dt); hiderTick(dt); sayTick(dt); }

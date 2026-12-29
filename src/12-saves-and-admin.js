@@ -637,7 +637,7 @@ function removeAdmin() {
   if (SecretAccess.infinite) { SecretAccess.infinite = false; Save.coins = SecretAccess.savedCoins; delete Save.coinsBeforeCheat; }
   Object.assign(SecretAccess, { infiniteRelics: false, unlocked: false, sure: 0, stage: 0, biome: 0, level: 0 });
   if (typeof DevTools !== 'undefined') { DevTools.invincible = false; if ('enabled' in DevTools) DevTools.enabled = false; }
-  Fly.cheat = Fly.on = false;
+  Fly.cheat = Fly.on = false; for (const k of ['safe', 'lives', 'weak', 'ready', 'boxes', 'skip', 'rare', 'sheep']) Dev[k] = false; Dev.speed = 1; Dev.time = 'Auto';
   try { localStorage.removeItem('orion-dev-2'); } catch (_) {}
   writeSave(); Sound.play('release'); G.screen = 'title'; UI.reset();
 }

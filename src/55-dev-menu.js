@@ -35,6 +35,12 @@ function devAllOff() {
   Object.assign(Dev, { safe: false, lives: false, weak: false, ready: false, boxes: false, skip: false, rare: false, sheep: false, speed: 1, time: 'Auto', acc: 0, held: {} });
   DevTools.invincible = false; DevTools.enabled = false; Fly.cheat = false; if (Fly.on) flyEnd();
 }
+/* whatever is switched on is still on after the page is refreshed, for as long as the dev menu is open to this player */
+const CHEATS_KEY = 'orion-cheats', DEV_KEPT = ['safe', 'lives', 'weak', 'ready', 'boxes', 'skip', 'rare', 'sheep', 'speed', 'time'];
+const cheatsNow = () => JSON.stringify(Object.assign({ coins: SecretAccess.infinite, relics: !!SecretAccess.infiniteRelics, fly: Fly.cheat }, Object.fromEntries(DEV_KEPT.map(k => [k, Dev[k]]))));
+let cheatsKept = null;
+function restoreCheats() { let c = null; try { c = SecretAccess.unlocked && JSON.parse(localStorage.getItem(CHEATS_KEY)); } catch (_) {} if (c) { for (const k of DEV_KEPT) if (c[k] !== undefined && typeof c[k] === typeof Dev[k]) Dev[k] = c[k]; Fly.cheat = !!c.fly; SecretAccess.infiniteRelics = !!c.relics; if (c.coins) devCoins(true); } cheatsKept = cheatsNow(); }
+function frameUpdate__keepsCheats(previous, dt) { if (cheatsKept === null) restoreCheats(); previous(dt); const now = cheatsNow(); if (now !== cheatsKept) { cheatsKept = now; try { localStorage.setItem(CHEATS_KEY, now); } catch (_) {} } }
 const devSay = s => { Dev.note = s; Dev.noteT = G.time + 2.6; };
 
 /* ---------- small pieces ---------- */
