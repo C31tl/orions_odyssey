@@ -184,7 +184,7 @@ function updatePlay__showdown(previous, dt) {
 
   if (!S.seen && boss.hp > 0 && boss.state !== 'dazed' && p.onGround && p.x > arenaStart() - 40 && mid(p) >= ((G.level.lines || {}).door || 0)) {      // never before the scene that introduces it
     S.seen = true;
-    S.card = G.level.justMet ? null : { t: 0, dur: metBosses.has(bossKey()) ? 1.9 : 3.4 };      // the film has just introduced it: straight to the fight
+    S.card = G.level.justMet ? null : { t: 0, dur: boss.nap ? 3.9 : metBosses.has(bossKey()) ? 1.9 : 3.4 };      // the film has just introduced it: straight to the fight
     boss.state = 'idle'; boss.timer = Math.max(boss.timer, 1); boss.vx = 0;
     boss.dir = p.x < boss.x + boss.w / 2 ? -1 : 1;
     BH.wait = Math.max(BH.wait, 2.5);

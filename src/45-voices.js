@@ -21,9 +21,9 @@ Object.assign(Sound, {
   },
   /* the way in: the ground gives it away, then it is there, then it speaks */
   arrival(boss, dur) {
-    if (!this.ac || this.ac.state !== 'running') return; const ac = this.ac, t0 = ac.currentTime, long = dur > 1.6, land = long ? dur - 1.55 : dur > 1.4 ? .8 : .32, out = this.sfxGain, hall = this.hallOf('world', 2.6, out, 1), king = boss.king, b = G.biomeIndex;
+    if (!this.ac || this.ac.state !== 'running') return; const ac = this.ac, t0 = ac.currentTime, long = dur > 1.6, land = dur > 2.5 ? dur - 1.55 : dur > 1.4 ? .8 : .32, out = this.sfxGain, hall = this.hallOf('world', 2.6, out, 1), king = boss.king, b = G.biomeIndex;
     const boom = (t, v, low) => { this.thud(120, low || 30, .7, .5 * v, t, out); this.thud(120, low || 30, .5, .3 * v, t, hall); this.grit('lowpass', 900, .3, .34 * v, t, out); this.grit('lowpass', 1500, .4, .2 * v, t, hall); };
-    if (dur > 1.4) this.dread(boss.kind, bossSong(boss), land - (long ? .2 : .1));      // then a moment of nothing, then this
+    if (boss.nap) { this.hiss('lowpass', 260, 130, .9, .2, .1, { attack: .4 }); setTimeout(() => { this.cry(boss.kind, 1.05, .5); this.play('tick'); }, 1270); } else if (dur > 1.4) this.dread(boss.kind, bossSong(boss), land - (long ? .2 : .1));      // then a moment of nothing, then this
     boom(t0 + land, 1.15, 24);
     const mark = [() => { for (let i = 0; i < 9; i++) this.grit('highpass', 2400 + i * 200, .09, .06, t0 + land + .05 + i * .045, out); },                         // leaves and earth
       () => { for (let i = 0; i < 6; i++) this.thud(150 - i * 8, 70, .2, .26, t0 + land + .1 + i * .07, out); },                                                       // a roll on the war drums

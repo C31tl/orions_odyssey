@@ -233,7 +233,10 @@ const SHOP_TALK = {
   speed: ['Speed Berries. Don\u2019t eat both at once!', 'Zoom, zoom. Watch the ledges.'],
   shield: ['One bump, free of charge. Well, not free.', 'A shield! My nerves thank you.'],
   dust: ['Comet Dust. Sneeze-proof bag, I hope.', 'Sparkly! Bosses don\u2019t care for it, mind.'],
-  poor: ['Not quite enough relics, dear.', 'Come back with a few more stars.', 'I\u2019d love to, but a badger has to eat.'],
+  pricey: ['Your wallet might feel this one.', 'Lovely choice. Sit down before you see the price.'],
+  broke: 'Your wallet says no. I asked it.',
+  best: 'No refunds. I checked.',
+  poor: ['Not quite enough relics, dear.', 'Your wallet says no. I asked it.', 'Come back with a few more stars.', 'I\u2019d love to, but a badger has to eat.'],
   chat: ['Juniper bought berries here once. Sweet girl.', 'Three gold relics a level, and a blue one for its challenge.', 'The animals talk about you. Kind things.',
     'No, the apron does not come off.', 'Outfits? Try the Wardrobe, down in the corner.', 'Umbra never shops here. Says a lot.']
 };
@@ -266,7 +269,8 @@ function drawBramble() {
 }
 
 function drawShop() {
-  if (G.time - bramble.seen > .5 || G.time < bramble.seen) brambleSay(SHOP_TALK.hello[shopBiome]);   // you just walked in
+  if (G.time - bramble.seen > .5 || G.time < bramble.seen) { brambleSay(SHOP_TALK.hello[shopBiome]); bramble.told = {}; bramble.eye = -1; bramble.moved = false; bramble.start = UI.focus; }   // you just walked in
+  if (Mouse.moved || UI.focus !== bramble.start) bramble.moved = true;
   bramble.seen = G.time;
   const bi = BIOMES[shopBiome];
   drawTradingPost(shopBiome);
@@ -281,7 +285,8 @@ function drawShop() {
     wrapText(it.desc, x + 27, y + 21, 139, 6.5, '#c9c2e6', 8);
     const funds = () => it.relic ? relicsLeft() : Save.coins;
     const unit = it.relic ? (it.price === 1 ? ' relic' : ' relics') : ' coins';
-    const poor = funds() < it.price;
+    const poor = funds() < it.price, nth = UI.list.length;
+    if (it.price >= 14 && !it.sold && UI.focus === nth && bramble.eye !== nth && bramble.moved) { bramble.eye = nth; if (!bramble.told[it.icon]) { bramble.told[it.icon] = 1; brambleSay(poor ? SHOP_TALK.broke : SHOP_TALK.pricey); } }
     UI.button(x + 117, y + 4, 50, 15, it.sold ? 'Owned' : it.price + unit, () => {
       if (it.sold) return;
       if (funds() < it.price) {
@@ -292,11 +297,13 @@ function drawShop() {
       }
       if (!it.relic) Save.coins -= it.price;
       else if (!SecretAccess.infiniteRelics) Save.relicsSpent = (Save.relicsSpent || 0) + it.price;
+      const best = it.price >= Math.max(...shopStock(shopBiome).map(q => q.price)) && it.price >= 14 && !quipsSeen().refund;
       it.buy();
+      if (best) quipsSeen().refund = 1;
       writeSave();
       Sound.play('buy');
       shopMsg = 'Purchased!';
-      brambleSay(it.icon === 'heart' ? SHOP_TALK.heart : it.icon === 'speed' ? SHOP_TALK.speed : it.icon === 'shield' ? SHOP_TALK.shield
+      brambleSay(best ? SHOP_TALK.best : it.icon === 'heart' ? SHOP_TALK.heart : it.icon === 'speed' ? SHOP_TALK.speed : it.icon === 'shield' ? SHOP_TALK.shield
         : it.name.startsWith('Comet') ? SHOP_TALK.dust : it.name === 'Deep Daze' ? SHOP_TALK.daze : SHOP_TALK.special[it.icon], true);
     }, { size: 8, disabled: !!it.sold, color: poor ? '#6b5a30' : '#2f7a57' });
   });
@@ -590,7 +597,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.3';
+const GAME_VERSION = '4.4';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
