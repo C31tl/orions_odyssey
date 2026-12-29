@@ -6,8 +6,8 @@
 
 /* ---------- Orion can kneel, sit, reach out and hang in the air ---------- */
 const FILM_POSES = {
-  kneel: ['rrrtttgttttts...', 'rr.ttgggttt.s...', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...ppppppppp....', '..pppp..pppp....', '.kkpp...ppp.....', '.kk.....kkkk....'],
-  offer: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttsss..', 'r..tttttttt.....', 'r..oooooooo.....', '...ppppppppp....', '..pppp..pppp....', '.kkpp...ppp.....', '.kk.....kkkk....'],
+  kneel: ['rrrtttgttttts...', 'rr.ttgggttt.s...', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
+  offer: ['rrrtttgttttt....', 'rr.ttgggttttt...', 'rr.tttgtttttss..', 'r..ttttttttt.s..', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
   sit: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttss...', 'rr.ooooooopppp..', 'r..ppppppppppkk.', '...pppppppp..kk.'],
   reach: ['rrrtttgttttttss.', 'rr.ttgggttt.....', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '..ppp....ppp....', '..ppp....ppp....', '..kkk....kkk....', '..kkkk...kkkk...'],
   spread: ['sstttttttttttss.', '.rrttgggttt.r...', '.rrtttgtttt.r...', '.rrtttttttt.....', '.rroooooooo.....', '.r.pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '....pp..pp......', '....pp..pp......', '....kk...kk.....', '....kk...kk.....']

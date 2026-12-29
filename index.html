@@ -7067,7 +7067,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.6';
+const GAME_VERSION = '4.7.7';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -20549,8 +20549,8 @@ function drawChecklist__fact(previous, ...args) {
 
 /* ---------- Orion can kneel, sit, reach out and hang in the air ---------- */
 const FILM_POSES = {
-  kneel: ['rrrtttgttttts...', 'rr.ttgggttt.s...', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...ppppppppp....', '..pppp..pppp....', '.kkpp...ppp.....', '.kk.....kkkk....'],
-  offer: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttsss..', 'r..tttttttt.....', 'r..oooooooo.....', '...ppppppppp....', '..pppp..pppp....', '.kkpp...ppp.....', '.kk.....kkkk....'],
+  kneel: ['rrrtttgttttts...', 'rr.ttgggttt.s...', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
+  offer: ['rrrtttgttttt....', 'rr.ttgggttttt...', 'rr.tttgtttttss..', 'r..ttttttttt.s..', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
   sit: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttss...', 'rr.ooooooopppp..', 'r..ppppppppppkk.', '...pppppppp..kk.'],
   reach: ['rrrtttgttttttss.', 'rr.ttgggttt.....', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '..ppp....ppp....', '..ppp....ppp....', '..kkk....kkk....', '..kkkk...kkkk...'],
   spread: ['sstttttttttttss.', '.rrttgggttt.r...', '.rrtttgtttt.r...', '.rrtttttttt.....', '.rroooooooo.....', '.r.pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '....pp..pp......', '....pp..pp......', '....kk...kk.....', '....kk...kk.....']
@@ -21489,7 +21489,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '482af178af73';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '12d9b3bf918b';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
