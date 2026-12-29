@@ -158,7 +158,7 @@ const MECH = [
     }
   },
   rocks(o) {
-    const gap = SIG.s.k % 2 ? 2.4 : 3, sp = 82, span = 33 * T, out = [];
+    const gap = SIG.s.k % 2 ? 2.4 : 3, sp = 82, span = this.reach, out = [];
     for (let i = 0; i < 5; i++) {
       const d = ((G.time + i * gap + o.x * .01) % (gap * 5)) * sp;
       const turn = i + ':' + Math.floor((G.time + i * gap + o.x * .01) / (gap * 5));
@@ -166,7 +166,8 @@ const MECH = [
     }
     return out;
   },
-  start() { for (const o of sigObjs('5')) addPlat({ x: o.x - 14, y: GY - 21, w: 57, h: 21 }); },
+  reach: 32 * T,                                       // how far they get: there a boulder stands in the way
+  start() { for (const o of sigObjs('5')) { addPlat({ x: o.x - 14, y: GY - 21, w: 57, h: 21 }); addPlat({ x: o.x - this.reach - 29, y: GY - 15, w: 22, h: 15 }); } },
   plat(m, dt, p) {                                     // the log itself: stand on it, or be stopped by it
     if (p.riding === m || p.y + p.h <= m.y + 4 || p.y >= GY || p.x + p.w <= m.x || p.x >= m.x + m.w) return;
     const left = p.x + p.w / 2 < m.x + m.w / 2, to = left ? m.x - p.w - .01 : m.x + m.w + .01;
@@ -174,7 +175,21 @@ const MECH = [
     p.x = to; if (left ? p.vx > 0 : p.vx < 0) p.vx = 0;
   },
   look() {},
-  update(s, dt, p) { for (const o of sigObjs('5')) for (const r of this.rocks(o)) if (touch(p, r.x - 6, r.y - 6, 12, 14)) { if (bonded('acorns')) { o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Save.coins += 2; G.coinsEarned += 2; Sound.play('coin'); floatText(r.x, r.y - 14, '+2', '#ffd23f'); } else p.hurt(r.x + 8); } },
+  cracks(o, dt) {                                      // the ones that got there just now
+    const gap = SIG.s.k % 2 ? 2.4 : 3; let hit = false;
+    for (let i = 0; i < 5; i++) { const u = G.time + i * gap + o.x * .01, d = (u % (gap * 5)) * 82; if (d >= this.reach && d - 82 * dt < this.reach && !(o.eaten && o.eaten[i] === i + ':' + Math.floor(u / (gap * 5)))) hit = true; }
+    return hit;
+  },
+  update(s, dt, p) { for (const o of sigObjs('5')) if (this.cracks(o, dt)) {
+    const x = o.x - this.reach; o.struck = G.time; (o.halves = o.halves || []).push({ x, t: 0 });
+    burst(x - 4, GY - 9, '#c07c34', 12, 110); burst(x - 4, GY - 9, '#eab466', 7, 80); if (Math.abs(x - mid(p)) < 260) Sound.play('break');
+  }
+  for (const o of sigObjs('5')) if (o.halves) { for (const h of o.halves) h.t += dt; o.halves = o.halves.filter(h => h.t < 1.5); }
+  for (const o of sigObjs('5')) for (const r of this.rocks(o)) {
+    const nut = G.shots.find(q => q.friendly && !q.dead && q.kind === 'acorn' && overlap(q, { x: r.x - 10, y: r.y - 11, w: 20, h: 20 }));      // acorn against acorn: the big one cracks
+    if (nut) { nut.dead = true; o.eaten = o.eaten || {}; o.eaten[r.i] = r.turn; Save.coins += 2; G.coinsEarned += 2; Sound.play('break'); Sound.play('coin'); burst(r.x, r.y, '#c07c34', 14, 120); burst(r.x, r.y, '#eab466', 6, 80); floatText(r.x, r.y - 14, '+2', '#ffd23f'); }
+    else if (touch(p, r.x - 6, r.y - 6, 12, 14)) p.hurt(r.x + 8);
+  } },
   draw() {
     for (const o of sigObjs('5')) {
       for (const r of this.rocks(o)) {
@@ -892,8 +907,8 @@ const SETS = [
     r.a += r.vx * dt / r.r;
     if (r.y > GY + 110) { s.rock = null; s.done = true; shake(10); Sound.play('slam'); return; }
     if (mid(p) < s.x0 - 40) { s.rock = null; return; }
-    if (mid(p) < r.x - 90) { s.rock = null; return; }   // Orion fell behind: it starts again from the ramp
-    if (Math.hypot(mid(p) - r.x, p.y + p.h / 2 - r.y) < r.r + 6) { p.hurt(r.x); r.x -= 80; r.vx = 40; }
+    if (mid(p) < r.x - 90) r.loose = true;               // Orion is behind it now: it rolls on by itself, into the pit
+    if (Math.hypot(mid(p) - r.x, p.y + p.h / 2 - r.y) < r.r + 6) { p.hurt(r.x); r.vx = -110; r.vy = -120; }      // it bounces back off him
     if (r.vy === 0 && Math.random() < dt * 14) burst(r.x - r.r, r.y + r.r, '#c9a878', 3, 40);
   },
   body(x, y, r, a) {                                   // snowball on the ice, a felled log in the woods

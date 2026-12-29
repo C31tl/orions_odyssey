@@ -164,7 +164,7 @@ function updateTwist(dt) {
         Sound.play(k === 'lightning' ? 'slam' : 'thump');
         burst(s.x, s.y - 4, k === 'lightning' ? '#dff0ff' : '#c79a6a', 16, 120);
       }
-      if (s.t > 1.35) TW.list.splice(i, 1);
+      if (s.t > (k === 'lightning' ? 1.35 : 1.12)) { if (k !== 'lightning') burst(s.x, s.y - 5, k === 'acorns' ? '#5c3b1e' : '#a89c8c', 12, 90); TW.list.splice(i, 1); }
     }
   }
 }
@@ -202,6 +202,21 @@ function drawEffects__levelIdentity(previous) {
   }
 }
 
+/* what drifts through the air, in pixels you can read: a leaf with a stalk and a rib, a petal, a butterfly with four wings and a body */
+const AIR_LEAF = [['.....dd.', '..mmlld.', '.mllrld.', 'mlrrlm..', 'drlmm...', 's.......', '........'], ['........', '........', '.mllllm.', 'srrrrrrd', '.dmmmmd.', '........', '........'], ['........', 's.......', 'drmm....', 'mlrlmm..', '.mlrrlm.', '..dllrd.', '....dd..']];
+const AIR_PETAL = [['.lll..', 'llmml.', 'lmmmm.', '.mmmd.', '..dd..'], ['......', 'lllll.', 'mmmmmd', '.dddd.', '......'], ['..ll..', '.lmml.', '.mmmml', '.dmmml', '..ddd.']];
+const AIR_WINGS = [['.ww...ww.', 'wllw.wllw', 'wlllblllw', '.wllbllw.', '..wwbww..', '.wdwbwdw.', '..w...w..'], ['..w...w..', '.wlw.wlw.', '.wllbllw.', '..wlblw..', '...wbw...', '..wdbdw..', '...w.w...'], ['....w....', '...ww....', '...wlb...', '...wlb...', '....wb...', '...wdb...', '....w....']];
+const airArt = {};
+function airSprite(id, rows, pal) { return airArt[id] = airArt[id] || rasterize(rows, pal); }
+function airDraw(s, x, y, flip) { const k = 1.25, z = zoomNow(); if (isSolidTile(tileAt(Math.floor((G.cam.x + x / z) / T), Math.floor((G.cam.y + y / z + 2) / T)))) return;      // in the air, never across the earth
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); ctx.drawImage(s, -s.width * k / 2, -s.height * k / 2, s.width * k, s.height * k); ctx.restore(); }
+function airLeaf(k, i, x, y, u, turn) {
+  const f = Math.abs(u) < .4 ? 1 : u > 0 ? 0 : 2, c = i % 3;
+  if (k === 'petals') airDraw(airSprite('p' + f, AIR_PETAL[f], { l: '#ffe4ef', m: '#ffb8d2', d: '#e88fb4' }), x, y, turn < 0);
+  else airDraw(airSprite('l' + c + f, AIR_LEAF[f], [{ l: '#f6cf5a', m: '#e0a530', d: '#a86f1c', r: '#b98324', s: '#7a4c1c' }, { l: '#ee9450', m: '#cf6a2e', d: '#8f3f1a', r: '#a34f22', s: '#6b3316' }, { l: '#b4d868', m: '#86b444', d: '#527a2a', r: '#64902f', s: '#5a5a24' }][c]), x, y, false);
+}
+function airButterfly(i, x, y, t, dir) { const beat = Math.floor(t * 9 + i * 1.7) % 4, f = [0, 1, 2, 1][beat], c = i % 3; airDraw(airSprite('b' + c + f, AIR_WINGS[f], [{ w: '#c97a14', l: '#ffc94a', d: '#ffe9a0', b: '#3a2418' }, { w: '#b83a80', l: '#ff8fc8', d: '#ffd0e8', b: '#3a1a30' }, { w: '#2a6cb0', l: '#7cc8ff', d: '#d4f0ff', b: '#1a2440' }][c]), x, y - (f === 2 ? 1 : 0), dir < 0); }
+
 function drawSky(t) {
   const k = TW.sky, cx = G.cam.x, n = { rain: 70, storm: 90, snow: 55, blizzard: 110 }[k] || (G.biomeIndex === 0 ? 5 : 22);
   const wrap = (v, m) => ((v % m) + m) % m;
@@ -210,8 +225,8 @@ function drawSky(t) {
     const fall = sp => wrap(b * H + t * sp * (.7 + c * .6), H), side = sp => wrap(a * W - cx * .4 + t * sp * (.7 + c * .6), W);
     if (k === 'rain' || k === 'storm') { ctx.fillStyle = 'rgba(190,215,255,.45)'; ctx.fillRect(side(-70), fall(260), 1, 7); }
     else if (k === 'snow' || k === 'blizzard') { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(side(k === 'blizzard' ? -170 : 8) + sway, fall(k === 'blizzard' ? 80 : 30), 1 + c * 1.6, 1 + c * 1.6); }
-    else if (k === 'petals' || k === 'leaves') disc(ctx, side(-22) + sway, fall(24), 2.6, 1.4, k === 'petals' ? '#ffc4dc' : ['#e8b13c', '#c96a2c', '#8fbf4a'][i % 3], t * 2 + i);
-    else if (k === 'butterflies' && i < 2) { const x = side(12) + sway * 2, y = 70 + b * 120 + Math.sin(t * 3 + i) * 14, f = Math.abs(Math.sin(t * 12 + i)) * 3 + 1; disc(ctx, x - f / 2, y, f, 2.4, ['#ffd45c', '#ff8fc8', '#8fd6ff'][i % 3]); disc(ctx, x + f / 2, y, f, 2.4, ['#ffd45c', '#ff8fc8', '#8fd6ff'][i % 3]); }
+    else if (k === 'petals' || k === 'leaves') { const q = t * 1.5 + i * 2.1, u = Math.sin(q); airLeaf(k, i, side(-14) + u * 15, fall(17) - Math.cos(q * 2) * 3, u, Math.cos(q)); }
+    else if (k === 'butterflies' && i < 2) airButterfly(i, side(12) + sway * 2, 70 + b * 120 + Math.sin(t * 1.7 + i) * 16 + Math.sin(t * 5 + i) * 2, t, Math.cos(t * 2 + i) * 16 + 12 > 0 ? 1 : -1);
     else if (k === 'fireflies' || k === 'motes' || k === 'spores' || k === 'bubbles' || k === 'embers') {
       const up = { embers: 26, bubbles: 20, spores: 9 }[k] || 3, x = side(4) + sway, y = H - fall(up), on = k === 'fireflies' ? Math.max(0, Math.sin(t * 2.5 + i * 2)) : .8;
       if (k === 'bubbles') { ctx.strokeStyle = 'rgba(220,245,255,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 1.5 + c * 2, 0, TAU); ctx.stroke(); }

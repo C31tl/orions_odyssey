@@ -7,7 +7,7 @@
 const BONDS = {
   meadow: [['rabbit'], 'your kick opens blossom crates'],
   puff: [['squirrel'], 'dandelions carry you twice as long'],
-  acorns: [['squirrel'], 'catch the rolling acorns for coins'],
+  acorns: [['squirrel'], 'break the rolling acorns with your own for coins'],
   gale: [['bird', 'hawk'], 'the tailwind gives your wings back'],
   thorns: [['rabbit', 'hedgehog'], 'brambles only tickle you'],
   mill: [['bird', 'bat', 'owl'], 'the sails stir up air that lifts you'],

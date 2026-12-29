@@ -20,12 +20,12 @@ const LEGS = {
   },
   burrow(v) {                                         // under the wall, or under the wall and the thorns
     return [[17, g => { tallWall(g, 7, 5); g.coins(13, 2, 2); }],
-      [21, g => { tallWall(g, 7, 2); g.run(9, 1, 2, '^'); tallWall(g, 11, 3); g.coins(16, 2, 3); }],
+      [21, g => { tallWall(g, 7, 7); g.coins(16, 2, 3); }],
       [20, g => { tallWall(g, 7, 6); g.run(13, 1, 1, '^'); g.coins(16, 2, 2); }],
       [14, g => { tallWall(g, 6, 5); }],
       [27, g => { tallWall(g, 7, 4); g.coins(12, 1, 5); tallWall(g, 18, 4); g.coins(23, 2, 2); }],
       [22, g => { g.run(7, 1, 2, '^'); tallWall(g, 9, 3); g.run(12, 1, 2, '^'); g.coins(9, -9, 0); g.coins(17, 2, 3); }],
-      [24, g => { tallWall(g, 7, 3); g.hill(10, 2, 1); tallWall(g, 12, 2); g.coins(17, 3, 4); }],
+      [24, g => { tallWall(g, 7, 7); g.coins(17, 3, 4); }],
       [19, g => { tallWall(g, 7, 7); g.coins(16, 1, 2); }]][v % 8];
   },
   dash(v) { const n = [12, 13, 13][v]; return [8 + n + 5, g => { g.pit(8, n); for (let h = 7; h <= 14; h++) g.run(9, h, n - 1, '#'); g.coins(11, 3, n - 6); }]; },
@@ -110,8 +110,9 @@ function skyRings() {                                      // read out of the ma
 function tickRings(p) {
   if (!G.level || !G.level.skies) return;
   for (const r of skyRings()) {
-    if (Math.abs(mid(p) - r.x) > 11 || Math.abs(p.y + p.h / 2 - r.y) > 34 || G.time - r.lit < 1.5) continue;
-    r.lit = G.time; if (p.flaps) p.refilled = G.time; p.flaps = 0; Sound.play('coin'); burst(r.x, r.y, '#ffe9a0', 10, 70);
+    const past = (mid(p) - r.x) * (p.vx < 0 ? -1 : 1); if (past < -13 || past > 20 || Math.abs(p.y + p.h / 2 - r.y) > 38) continue;
+    if (p.flaps) p.refilled = G.time; p.flaps = 0;      // a flap made inside the ring costs nothing: you always leave it with all of them
+    if (G.time - r.lit < 1.5) continue; r.lit = G.time; Sound.play('coin'); burst(r.x, r.y, '#ffe9a0', 10, 70);
   }
 }
 

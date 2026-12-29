@@ -52,7 +52,7 @@ function foliage(g, x, y, rx, ry, c, seed) {
   blob(9, -.2, -.32, .5, .4, .19, c[2], 3);
   blob(6, -.28, -.46, .34, .24, .12, c[3], 4);
   for (let i = 0; i < 26; i++) {
-    const a = hash2(seed, i + 40) * TAU, d = Math.sqrt(hash2(i, seed + 41)) * .95, px = Math.cos(a) * d, py = Math.sin(a) * d, lit = -px - py * 1.5;
+    const a = hash2(seed, i + 40) * TAU, d = Math.sqrt(hash2(i, seed + 41)) * .74, px = Math.cos(a) * d, py = Math.sin(a) * d, lit = -px - py * 1.5;
     disc(g, x + px * rx, y + py * ry, rx * .045 + .6, rx * .03 + .5, lit > .5 ? c[3] : lit > -.2 ? c[2] : c[0], a);
   }
 }

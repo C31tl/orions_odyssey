@@ -70,8 +70,18 @@ function drawAcorn(x, y, a) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); poly(ctx, [[-9, -2], [9, -2], [7, 6], [2, 11], [0, 13], [-2, 11], [-7, 6]], '#5a3212'); poly(ctx, [[-7.8, -2], [7.8, -2], [6, 5.4], [1.4, 10], [-1.4, 10], [-6, 5.4]], '#c07c34'); poly(ctx, [[-6.4, -1], [-2.4, -1], [-2.8, 6.4], [-5.2, 4.4]], '#eab466');
   ctx.fillStyle = '#3f2412'; ctx.beginPath(); ctx.ellipse(0, -2, 10.4, 8.4, 0, Math.PI, TAU); ctx.fill(); ctx.fillStyle = '#7a4c28'; ctx.beginPath(); ctx.ellipse(0, -2.6, 9.2, 7, 0, Math.PI, TAU); ctx.fill(); for (let r = 0; r < 2; r++) for (let i = -2; i <= 2; i++) disc(ctx, i * 3.6 + r * 1.8 - .8, -4.4 - r * 2.6, 1.3, .9, '#a87444'); inkLine([[0, -10], [1.6, -13.6]], 2.4, '#3f2412'); ctx.restore();
 }
+function drawAcornHalf(x, y, a, d) {                       // half a shell, cut side showing
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(d, 1); poly(ctx, [[0, -9], [7, -7], [9, -2], [7, 6], [0, 11]], '#5a3212'); poly(ctx, [[0, -2], [7.6, -2], [6, 5], [0, 9.6]], '#c07c34'); poly(ctx, [[0, -1], [3.4, -1], [2.6, 5], [0, 7.6]], '#f3d9a4'); poly(ctx, [[0, -8], [6, -6], [8, -2], [0, -2]], '#7a4c28'); ctx.restore();
+}
+function drawBackstop(x, struck) {                        // a boulder half sunk in the grass, pale where the acorns hit it
+  const k = clamp(1 - (G.time - (struck || -9)) / .25, 0, 1), jig = Math.sin(G.time * 70) * k * 1.2; ctx.save(); ctx.translate(x + jig, GY); disc(ctx, 0, 0, 17, 2.6, 'rgba(30,14,6,.32)');
+  poly(ctx, [[-13, 1], [-13, -7], [-8, -14], [2, -17], [10, -14], [13, -6], [13, 1]], '#4a4658'); poly(ctx, [[-12, 0], [-12, -7], [-7, -13], [2, -16], [9, -13], [12, -6], [12, 0]], '#8d8a9a'); poly(ctx, [[-12, -7], [-7, -13], [2, -16], [4, -11], [-5, -8]], '#b9b6c4'); poly(ctx, [[2, 0], [5, -9], [12, -6], [12, 0]], '#6d6a7e');
+  ctx.fillStyle = '#d9d3c4'; ctx.fillRect(9, -10, 2, 4); ctx.fillRect(7, -7, 2, 2); inkLine([[8, -8], [4, -6], [5, -3], [2, -1]], 1, '#4a4658'); for (const [mx, w] of [[-8, 5], [-3, 6], [3, 4]]) { ctx.fillStyle = '#5f9a3c'; ctx.fillRect(mx, -15 + Math.abs(mx) * .35, w, 2); ctx.fillStyle = '#86c24f'; ctx.fillRect(mx, -15 + Math.abs(mx) * .35, w - 1, 1); }
+  ctx.restore();
+}
 dressed('acorns', {
-  draw() { for (const o of sigObjs('5')) for (const r of this.rocks(o)) { disc(ctx, r.x, GY, 9, 2, 'rgba(30,14,6,.32)'); drawAcorn(r.x, r.y - 1 - Math.abs(Math.sin(r.x / 15)) * 2, -r.x / 9); for (let i = 1; i < 4; i++) disc(ctx, r.x + 6 + i * 6, GY - 2 - i * 1.4, 3.4 - i * .7, 2.4 - i * .4, 'rgba(236,206,160,' + (.6 - i * .14) + ')'); } this.log(); },
+  draw() { for (const o of sigObjs('5')) { const X = o.x - this.reach; drawBackstop(X - 18, o.struck); for (const h of o.halves || []) { const k = h.t, fade = clamp((1.5 - k) / .4, 0, 1), y = GY - 6 - Math.max(0, Math.sin(Math.min(1, k / .55) * Math.PI)) * 17; ctx.save(); ctx.globalAlpha *= fade; for (const d of [-1, 1]) { const run = Math.min(k, .55) * (d > 0 ? 34 : 13); drawAcornHalf(X + 3 + d * run, y, d * Math.min(k, .55) * 3.2, d); } ctx.restore(); } }
+    for (const o of sigObjs('5')) for (const r of this.rocks(o)) { disc(ctx, r.x, GY, 9, 2, 'rgba(30,14,6,.32)'); drawAcorn(r.x, r.y - 1 - Math.abs(Math.sin(r.x / 15)) * 2, -r.x / 9); for (let i = 1; i < 4; i++) disc(ctx, r.x + 6 + i * 6, GY - 2 - i * 1.4, 3.4 - i * .7, 2.4 - i * .4, 'rgba(236,206,160,' + (.6 - i * .14) + ')'); } this.log(); },
   watch() { for (const o of sigObjs('5')) { const gap = SIG.s.k % 2 ? 2.4 : 3; if (gone(o, 'shot', (G.time + o.x * .01) % gap < .1)) FX.dust(o.x - 14, GY - 6, 7, '#f0dcb4', 60); } }
 });
 

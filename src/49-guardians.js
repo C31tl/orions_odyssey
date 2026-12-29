@@ -67,10 +67,10 @@ function guardianFilm(b, l) {
     beats: [
       { cam: { x: 250, y: 148, z: 1.02 }, camIn: .01, do: { o: { to: [132, GROUND], in: 1.7 }, sm: { tween: { a: [.75, 1.6, .6] } } }, d: 1.9 },
       { say: ['Orion', g.hello], cam: { x: 226, y: 154, z: 1.28 }, camIn: 3, do: { o: { pose: 'idle' }, sm: { tween: { s: [2, 2.6] } } } },
-      { set: dark, cam: { x: 342, y: 156 - perch * .55, z: 1.95 }, camIn: .01, do: { sm: { tween: { s: [size > 4 ? 4.2 : 3.6, 1.1] } }, g: { fight: .35, cues: [[.55, { flip: true }], [1.1, { mode: 'evil', beast: true, fight: 0 }, 'possess']] } }, sfx: 'warn', d: 1.9 },
+      { set: dark, cam: { x: 342, y: 156 - perch * .55, z: 1.95 }, camIn: .01, do: { sm: { tween: { s: [size > 4 ? 4.2 : 3.6, 1.1] } }, g: { fight: .35, cues: [[.55, { flip: true }], [1.1, { mode: 'evil', beast: true, fight: 0 }, 'possess']] } }, sfx: 'dread', d: 1.9 },
       { say: [g.name, g.dark], cam: { x: 340, y: 156 - perch * .6, z: 2.25 }, camIn: 2.6, sfx: 'cry:' + kind },
       { cam: { x: 236, y: 152, z: 1.18 }, camIn: .01, do: { sm: { tween: { a: [0, .4] } }, g: Object.assign({ flip: true }, rush), o: { mood: 'wide', cues: [[.16, { tilt: -.12 }]], to: [92, GROUND], in: .34, wait: .16, slide: true, face: false } }, sfx: flies ? 'flap' : 'whoosh', shake: flies ? 3 : 9, d: .95 },
-      { title: [g.name.toUpperCase(), a.name + ', guardian of ' + BIOMES[b].levels[l]], cam: { x: 268, y: 150, z: 1.1 }, camIn: .9, do: { g: back, o: { tilt: 0 } }, d: 2.2 },
+      { title: [g.name.toUpperCase(), a.name + ', guardian of ' + BIOMES[b].levels[l]], cam: { x: 268, y: 150, z: 1.1 }, camIn: .9, do: { g: back, o: { tilt: 0 } }, sfx: 'reveal', d: 2.2 },
       { say: ['Orion', g.vow], cam: { x: 104, y: 152, z: 2 }, camIn: .01, do: { o: { mood: 'firm', pose: 'idle' } } }
     ]
   };
@@ -83,13 +83,13 @@ function kingFilm(kind) {
     set: hall, voice: { name: k.name, kind, id: 'g' },
     cast: [A('sm', 'smoke', 352, { s: 4, a: .9, back: true, y: GROUND - 1 }), A('g', kind, 352, { s: size, flip: false, a: 1, sy: .84, mode: 'evil', crown: true }), A('o', 'orion', -30)],
     beats: [
-      { cam: { x: 350, y: 150, z: 2.1 }, camIn: .01, do: { g: { tween: { sy: [.88, 1.4] } } }, sfx: 'warn', d: 1.5 },
+      { cam: { x: 350, y: 150, z: 2.1 }, camIn: .01, do: { g: { tween: { sy: [.88, 1.4] } } }, sfx: 'dreadshort', d: 1.5 },
       { cam: { x: 240, y: 146, z: 1.02 }, camIn: .01, do: { o: { to: [112, GROUND], in: 1.6 } }, d: 1.8 },
       { say: ['Orion', k.hello], cam: { x: 140, y: 156, z: 1.55 }, camIn: .01, do: { o: { pose: 'idle', mood: 'worry' } } },
       { cam: { x: 344, y: 138, z: 1.7 }, camIn: .01, do: { sm: { tween: { s: [7, 1.4] } }, g: { tween: { sy: [1, .9, .3] }, cues: [[.9, { flip: true }, 'thump']] } }, shake: 6, d: 1.9 },
       { say: [k.name, k.dark], cam: { x: 336, y: 136, z: 1.95 }, camIn: 2.6, sfx: 'cry:' + kind, shake: 7 },
       { cam: { x: 240, y: 146, z: 1.04 }, camIn: .01, do: { sm: { tween: { a: [0, .5] } }, g: { to: [322, GROUND], in: .5, hop: 44, face: false }, o: { mood: 'wide', tilt: -.1, to: [84, GROUND], in: .45, wait: .5, slide: true, face: false } }, sfx: 'whoosh', d: .62 },
-      { title: [BIOMES[b].kingName.toUpperCase(), 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name], cam: { x: 252, y: 144, z: 1.1 }, camIn: 1.6, do: { o: { tilt: 0 } }, sfx: 'slam', shake: 12, d: 2.4 },
+      { title: [BIOMES[b].kingName.toUpperCase(), 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name], cam: { x: 252, y: 144, z: 1.1 }, camIn: 1.6, do: { o: { tilt: 0 } }, sfx: 'reveal', shake: 12, d: 2.4 },
       { say: ['Orion', k.vow], cam: { x: 96, y: 152, z: 2 }, camIn: .01, do: { o: { mood: 'firm' } } }
     ]
   };

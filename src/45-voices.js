@@ -21,18 +21,18 @@ Object.assign(Sound, {
   },
   /* the way in: the ground gives it away, then it is there, then it speaks */
   arrival(boss, dur) {
-    if (!this.ac || this.ac.state !== 'running') return; const ac = this.ac, t0 = ac.currentTime, long = dur > 1.6, land = long ? 1.05 : .32, out = this.sfxGain, hall = this.hallOf('world', 2.6, out, 1), king = boss.king, b = G.biomeIndex;
+    if (!this.ac || this.ac.state !== 'running') return; const ac = this.ac, t0 = ac.currentTime, long = dur > 1.6, land = long ? dur - 1.55 : dur > 1.4 ? .8 : .32, out = this.sfxGain, hall = this.hallOf('world', 2.6, out, 1), king = boss.king, b = G.biomeIndex;
     const boom = (t, v, low) => { this.thud(120, low || 30, .7, .5 * v, t, out); this.thud(120, low || 30, .5, .3 * v, t, hall); this.grit('lowpass', 900, .3, .34 * v, t, out); this.grit('lowpass', 1500, .4, .2 * v, t, hall); };
-    if (long) { [.12, .46, .78].forEach((at, i) => boom(t0 + at, .34 + i * .2, 38 - i * 3)); this.hiss('bandpass', 220, 2600, .95, .16, .06, { attack: .8, q: 1.2 }); this.breath([48, 58, 92], 1, 'sawtooth', .10, .02, { attack: .8, throat: [120, 300, 1200], hall: .4 }); }
+    if (dur > 1.4) this.dread(boss.kind, bossSong(boss), land - (long ? .2 : .1));      // then a moment of nothing, then this
     boom(t0 + land, 1.15, 24);
     const mark = [() => { for (let i = 0; i < 9; i++) this.grit('highpass', 2400 + i * 200, .09, .06, t0 + land + .05 + i * .045, out); },                         // leaves and earth
       () => { for (let i = 0; i < 6; i++) this.thud(150 - i * 8, 70, .2, .26, t0 + land + .1 + i * .07, out); },                                                       // a roll on the war drums
       () => { [0, .06, .15].forEach(d => { this.grit('bandpass', 700, .12, .3, t0 + land + d, out, 3); this.thud(320, 120, .1, .14, t0 + land + d, out, 'square'); }); },   // timber splitting
       () => { for (let i = 0; i < 12; i++) this.thud(2100 + hash2(i, 3) * 2600, 1900 + hash2(i, 3) * 2400, .22, .035, t0 + land + .03 + i * .04, i % 2 ? hall : out); },    // ice falling in splinters
       () => { this.hiss('highpass', 5200, 1800, .8, .16, land, { attack: .05 }); this.hiss('bandpass', 900, 300, .6, .14, land + .05); }][b];                              // sand pouring off its back
-    if (mark) mark(); this.cry(boss.kind, king ? .44 : .55, king ? 1.5 : 1.25);
+    if (mark) mark();
     setTimeout(() => this.cry(boss.kind, king ? .44 : .55, king ? 1.6 : 1.3), (land + .12) * 1000);
-    const s = SONGS[(king ? 'king' : 'guard') + b], at = t0 + land + (long ? .5 : .3), horn = (d, o, when, len, v) => this.voice(this.pitch(s, d, o), when, len, VOICES.horn, v, out);
+    const s = SONGS[bossSong(boss)], at = t0 + land + (long ? .5 : .3), horn = (d, o, when, len, v) => this.voice(this.pitch(s, d, o), when, len, VOICES.horn, v, out);
     if (king && long) { [[0, 0], [4, .14], [7, .28]].forEach(([d, w]) => { horn(d, 0, at + w, .8 - w, .12); horn(d, -1, at + w, .8 - w, .10); this.voice(this.pitch(s, d, 0), at + w, .9, VOICES.choir, .06, hall); }); }
     else for (const d of [0, 1, 4]) { horn(d, -1, at, long ? .75 : .45, .09); this.voice(this.pitch(s, d, 0), at, .6, VOICES.choir, .05, hall); }
     this.hiss('highpass', 600, 7000, long ? .55 : .3, .12, dur - (long ? .6 : .32), { attack: long ? .5 : .28 });                                                                    // the breath before the first bar

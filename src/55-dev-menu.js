@@ -21,7 +21,8 @@ const DEV_CHEATS = [
   ['Rare Animal Every Stage', () => Dev.rare, () => { Dev.rare = !Dev.rare; }],
   ['Golden Sheep Every Stage', () => Dev.sheep, () => { Dev.sheep = !Dev.sheep; }],
   ['Skip Cutscenes', () => Dev.skip, () => { Dev.skip = !Dev.skip; }],
-  ['Show Hit Boxes', () => Dev.boxes, () => { Dev.boxes = !Dev.boxes; }]
+  ['Show Hit Boxes', () => Dev.boxes, () => { Dev.boxes = !Dev.boxes; }],
+  ['Fly Anywhere (F Key)', () => Fly.cheat, () => { Fly.cheat = !Fly.cheat; if (!Fly.cheat && Fly.on) flyEnd(); }]
 ];
 function devCoins(on) {
   if (on === SecretAccess.infinite) return;
@@ -32,7 +33,7 @@ function devCoins(on) {
 function devAllOff() {
   devCoins(false); SecretAccess.infiniteRelics = false;
   Object.assign(Dev, { safe: false, lives: false, weak: false, ready: false, boxes: false, skip: false, rare: false, sheep: false, speed: 1, time: 'Auto', acc: 0, held: {} });
-  DevTools.invincible = false; DevTools.enabled = false;
+  DevTools.invincible = false; DevTools.enabled = false; Fly.cheat = false; if (Fly.on) flyEnd();
 }
 const devSay = s => { Dev.note = s; Dev.noteT = G.time + 2.6; };
 
@@ -106,7 +107,7 @@ function devStart() {
 
 /* ---------- page 3 ---------- */
 function devCheats() {
-  DEV_CHEATS.forEach(([label, on, flip], i) => devToggle(12 + (i % 2) * 230, 54 + Math.floor(i / 2) * 26, 226, 23, label, on(), flip));
+  DEV_CHEATS.forEach(([label, on, flip], i) => devToggle(12 + (i % 2) * 230, 53 + Math.floor(i / 2) * 22, 226, 20, label, on(), flip));
   devLabel('GAME SPEED', 125, 188); devChoices(12, 198, 229, 22, [['0.25x', .25], ['0.5x', .5], ['1x', 1], ['1.5x', 1.5], ['2x', 2]], Dev.speed, v => { Dev.speed = v; Dev.acc = 0; });
   UI.button(242, 198, 226, 22, 'Turn Everything Off', () => { devAllOff(); devSay('All cheats are off'); }, { color: DEV_RED });
 }

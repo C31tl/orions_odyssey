@@ -576,6 +576,7 @@ function updatePlay__kingdomGuardians(previous, dt) {
       if (h.t === 'devil') { p.vy = -430; p.springing = true; }
     }
   }
+  for (const h of BH.list) if (h.t === 'seed' && h.wait <= 0 && (h.life <= 0 || h.x < (G.level.w - 30) * T + 8 || h.x > (G.level.w - 2) * T - 8)) { h.life = 0; burst(h.x, h.y, '#c07c34', 12, 110); burst(h.x, h.y, '#eab466', 6, 80); if (Math.abs(h.x - mid(p)) < 260) Sound.play('break'); }      // they split open; nothing just stops being there
   BH.list = BH.list.filter(h => h.wait > 0 || h.life > 0);
 }
 
@@ -600,7 +601,7 @@ function drawEffects__kingdomGuardians(previous) {
     const warn = h.wait > 0;
     if (warn && h.t !== 'seed') { if (h.wait < .8) { ctx.fillStyle = Math.floor(t * 12) % 2 ? '#ff5c74' : '#fff59a'; ctx.fillRect(h.x - 10, floor - 3, 20, 3); text('!', h.x, floor - 18, 9, '#ff5c74', 'center'); } continue; }
     if (h.t === 'seed') drawRollingSeed(h, t);
-    if (h.t === 'devil') drawDustDevil(h.x, floor, t, 2);
+    if (h.t === 'devil') { const q = clamp(h.life * 2.2, .05, 1); ctx.save(); ctx.translate(h.x, floor); ctx.scale(q, q); ctx.translate(-h.x, -floor); drawDustDevil(h.x, floor, t, 2); ctx.restore(); }
     if (h.t === 'root') drawSnareRoot(h.x, floor, h.life);
     if (h.t === 'ice') drawFallingSpear(h.x, h.y);
     if (h.t === 'spout') drawSandSpout(h.x, floor, h.life, t);

@@ -124,7 +124,7 @@ function wantedSong() {
   if (s === 'logo' || s === 'gameover') return null;
   if (s === 'play') {
     if (G.umbraFight) return 'umbra' + (G.boss ? [1, 1, 1, 2, 2, 3][G.boss.phase || 0] : 1);
-    if (G.boss) return (G.boss.king ? 'king' : 'guard') + G.biomeIndex;
+    if (G.boss) return bossSong(G.boss);
     return levelSong(G.tutorial ? 0 : G.biomeIndex, G.tutorial ? 0 : G.levelIndex);
   }
   if (s === 'mini') return miniSong(MINI.b);
@@ -220,7 +220,7 @@ Object.assign(Sound, {
     if (name !== this.track) {
       if (this.bus) this.closeBus(this.bus);
       this.track = name; this.step = 0; this.nextTime = now + .12;
-      this.bus = name ? this.openBus(SONGS[name].echo) : null;
+      this.bus = name ? this.openBus(SONGS[name].echo) : null; if (this.bus) this.bus.gain.value *= SONGS[name].loud || 1;
     }
     if (!this.bus) return;
     const s = SONGS[this.track], hush = G.screen === 'play' && SD && SD.boss === G.boss && SD.card;

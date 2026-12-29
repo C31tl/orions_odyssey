@@ -150,6 +150,7 @@ Object.assign(Sound, {
     if (s.bass[i] !== '.') this.bassNote(s, chord, s.bass[i], six, t, bus, 1);
     if (s.stab[i] === 'x') for (const n of [0, 2, 4]) this.voice(P(chord + n, 0), t, six * 1.6, VOICES.brass, .03, bus.wide);
     if (i % 2 === 0) this.tune(s, part, bar, i / 2, six, t, bus, 1, heat >= 3);
+    if (s.quirk) quirky[s.quirk](this, { s, i, bar, barNo, t, bus, six, chord, heat });
   },
   bassNote(s, chord, c, six, t, bus, lv) { const f = this.pitch(s, chord + (c === '5' ? 4 : c === '7' ? 7 : c === '2' ? 1 : 0), -2); this.voice(f, t, six * 2.1, { wave: 'triangle', attack: .005, hold: .6 }, .2 * lv, bus.dry); this.voice(f * 2, t, six * 1.6, { wave: 'sawtooth', attack: .004, hold: .3, cut: 620 }, .05 * lv, bus.dry); },
   tune(s, part, bar, i, six, t, bus, lv, hot) {
