@@ -236,3 +236,8 @@ function drawEffects__dev(previous) {
   for (const s of G.shots) if (!s.dead) box(s, '#ffb347'); if (G.boss && !G.boss.gone) box(G.boss, '#ff5c74');
   box(G.player, '#5ac8ff'); box(G.player.hitbox && G.player.hitbox(), '#fff59a');
 }
+/* so nobody wonders why a lion does nothing: whatever is switched on is written under the hearts */
+function drawHUD__cheats(previous, ...a) {
+  previous(...a); if (G.screen !== 'play' || G.cine || G.tester) return; const on = [Dev.safe && 'No Damage', Dev.lives && 'Infinite Lives', Dev.weak && 'One-Hit Bosses', Dev.ready && 'No Cooldowns', Dev.speed !== 1 && Dev.speed + 'x Speed', Fly.on && 'Flying'].filter(Boolean); if (!on.length) return;
+  on.forEach((s, i) => text(s, 8 - OX, 47 - OY + i * 9, 7, '#ff9ad8'));
+}

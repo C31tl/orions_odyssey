@@ -13,7 +13,9 @@ OUTFITS.push(
   { id: 'aurora', name: 'Aurora', price: null, prize: true, vault: true, how: 'Somewhere under Antarctica there is a door.', colors: { r: '#7a5cff', t: '#2fd0b0', g: '#eafff8', p: '#23508a', k: '#183a68', o: '#c0a8ff', 1: '#a8fff0', 2: '#7a5cff' },
     rows: { 0: '....1...1...1...', 1: '....11.111.11...', 2: '....1211211211..', 3: '....11111111....' } },
   { id: 'pharaoh', name: 'Little Pharaoh', price: null, prize: true, vault: true, how: 'Somewhere under the Desert there is a door.', colors: { r: '#1f5fb8', t: '#f6ecd2', g: '#ffc93a', p: '#e6d3a4', k: '#ffc93a', o: '#ffc93a', 1: '#ffc93a', 2: '#1f5fb8', 3: '#e0364f' },
-    rows: { 0: '.......33.......', 1: '....11211211....', 2: '...1211211211...', 3: '..121111111121..', 4: '..12........21..', 5: '..12........21..', 6: '..11........11..', 7: '..12........21..', 8: '..12........21..', 9: '..11........11..' } }
+    rows: { 0: '.......33.......', 1: '....11211211....', 2: '...1211211211...', 3: '..121111111121..', 4: '..12........21..', 5: '..12........21..', 6: '..11........11..', 7: '..12........21..', 8: '..12........21..', 9: '..11........11..' } },
+  { id: 'keeper', name: 'Secret Keeper', price: null, prize: true, keeper: true, how: 'Find all 20 secret rooms.', colors: { r: '#5a3f8a', t: '#c98a3a', g: '#ffe45c', p: '#4a3a2a', k: '#2a1e16', o: '#8a6ac0', 1: '#ffb52e', 2: '#e08a1c', 3: '#fffbe0', 4: '#8a5210' },
+    rows: { 0: '......1111......', 1: '....11113311....', 2: '...1111133112...', 3: '..444444444444..' } }
 );
 
 const VAULTS = [
@@ -106,13 +108,13 @@ function drawDarkness__vault(previous, alpha) {
   ctx.save(); ctx.scale(z, z); ctx.translate(-G.cam.x, -G.cam.y); for (const it of flies) for (let i = 0; i < 3; i++) { const a = G.time * (1.1 + i * .3) + it.x + i * 2.1, x = it.x + Math.cos(a) * (9 + i * 4), y = it.y + 4 + Math.sin(a * 1.3) * (6 + i * 3), on = .5 + .5 * Math.sin(G.time * 3 + i * 2 + it.x); softGlow(x, y, 7, '#d8ff6a', on * .8); ctx.fillStyle = '#f4ffb0'; ctx.globalAlpha = .4 + on * .6; ctx.fillRect(x - .8, y - .8, 1.6, 1.6); ctx.globalAlpha = 1; } ctx.restore();
 }
 /* the firefly suit gives a little light of its own */
-function Player_draw__firefly(previous, ...a) { if (this === G.player && !this.form && Save.outfit === 'firefly') softGlow(mid(this), this.y + 8, 26 + Math.sin(this.t * 3) * 2, '#d8ff6a', .5); previous.apply(this, a); }
+function Player_draw__firefly(previous, ...a) { if (this === G.player && !this.form && Save.outfit === 'firefly') softGlow(mid(this), this.y + 8, 26 + Math.sin(this.t * 3) * 2, '#d8ff6a', .5); else if (this === G.player && !this.form && Save.outfit === 'keeper') softGlow(mid(this) + this.dir * 5, this.y + 2, 17, '#fff0b0', .5); previous.apply(this, a); }
 
 /* ---------- the doors ---------- */
 const DOOR_LOOK = [['#8a93a8', '#b9c2d6', '#7cc4f4', '#ffffff'], ['#8a5a34', '#b07c4c', '#f0c26a', '#fff0c8'], ['#3f4a44', '#5f6e64', '#16241c', '#d8ff6a'], ['#4a78a8', '#86b4dc', '#2a3f88', '#a8fff0'], ['#a3834f', '#d0b078', '#3a2a5a', '#ffc93a']];
 VAULTS.forEach((v, i) => {
   ROOM_ART['door' + i] = { spots: [112], press(q) { enterVault(i, q); }, draw(q, X, F, t) {
-    const [stone, hi, deep, glow] = DOOR_LOOK[i], x = X + 112, got = !!Save.skins[v.skin]; softGlow(x, F - 30, 62, glow, .45 + Math.sin(t * 2) * .06); lampAt(X + 44, F - 62, t); lampAt(X + 168, F - 74, t);
+    const [stone, hi, deep, glow] = DOOR_LOOK[i], x = X + 112, got = !!Save.skins[v.skin]; softGlow(x, F - 30, 62, glow, .45 + Math.sin(t * 2) * .06); 
     inPixels(x, F, -34, -76, 68, 78, 1, () => { const arch = (w, h, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w, F); ctx.lineTo(x - w, F - h); ctx.arc(x, F - h, w, Math.PI, 0); ctx.lineTo(x + w, F); ctx.closePath(); ctx.fill(); }; arch(29, 41, stone); arch(26, 41, hi); arch(24, 41, stone); arch(19, 41, deep); for (let k = 0; k < 4; k++) for (const d of [-1, 1]) slabOf(x + d * 24.5 - 4.5, F - 9 - k * 10, 9, 1.2, shadeHex(stone, -34)); slabOf(x - 31, F - 4, 62, 4, hi, '#ffffff'); poly(ctx, [[x - 6, F - 72], [x + 6, F - 72], [x + 4, F - 59], [x - 4, F - 59]], hi); });
     ctx.save(); ctx.beginPath(); ctx.rect(x - 19, F - 42, 38, 38); ctx.arc(x, F - 41, 19, Math.PI, 0); ctx.clip();
     if (i === 0) for (let k = 0; k < 4; k++) { const cx = x - 34 + (t * (7 + k * 2) + k * 21) % 68; for (const [a, b, r] of [[-6, 1, 5], [0, -2, 7], [7, 1, 5]]) disc(ctx, cx + a, F - 12 - k * 12 + b, r, r * .7, '#ffffff'); }

@@ -1,0 +1,39 @@
+/* =====================================================================
+   STAR HOP  -  the machine in the arcade, and it works. One button: jump,
+   and once more in the air. Two stars pay a coin.
+   ===================================================================== */
+const HOP = { w: 168, h: 94, floor: 78, pic: null };
+const arcadeNow = () => { const q = roomNow(); return q && q.in && q.s.game || null; };
+function startArcade(q) { q.s.game = { t: 0, x: 0, y: HOP.floor, vy: 0, jumps: 0, speed: 62, things: [], next: 60, stars: 0, over: 0, score: 0, q }; Sound.play('coin'); Keys.clear(); Mouse.click = false; }
+const hopTap = () => Keys.pressed('jump') || Keys.pressed('up') || Keys.pressed('ok') || Mouse.click;
+function tickArcade(g, dt) {
+  const tap = hopTap(), quit = Keys.pressed('possess') || Keys.pressed('release'); g.t += dt; if (g.over) { g.over += dt; if (g.over > .6 && tap) { if (Save.coins < 1) { Sound.play('deny'); g.q.s.game = null; } else { if (!SecretAccess.infinite) Save.coins--; startArcade(g.q); } return; } if (quit && g.over > .3) g.q.s.game = null; return; } if (quit) { g.q.s.game = null; return; } if (g.t < 1.1) return;
+  g.speed = Math.min(150, g.speed + dt * 2.2); const dx = g.speed * dt; g.x += dx; g.score = Math.floor(g.x / 10) + g.stars * 10; if (tap && g.jumps < 2) { g.vy = g.jumps ? -165 : -200; g.jumps++; Sound.play('jump'); } g.vy += (g.vy < 0 && Keys.is('jump') ? 480 : 640) * dt; g.y += g.vy * dt; if (g.y >= HOP.floor) { g.y = HOP.floor; g.vy = 0; g.jumps = 0; }
+  if ((g.next -= dx) <= 0) { const r = Math.random(), hard = clamp(g.x / 2600, 0, 1), W0 = HOP.w + 14; if (r < .5) g.things.push({ k: 'spike', x: W0, n: 1 + Math.floor(Math.random() * (1.4 + hard * 1.8)) }); else if (r < .72) g.things.push({ k: 'bat', x: W0, y: 42 + Math.random() * 18, w: 1.15 + hard * .4 }); else g.things.push({ k: 'block', x: W0, h: 10 + Math.floor(Math.random() * 2) * 7 }); const sy = 26 + Math.random() * 26; for (let i = 0; i < 3; i++) g.things.push({ k: 'star', x: W0 + 34 + i * 11, y: sy - Math.sin(i / 2 * Math.PI) * 6 }); g.next = 74 + g.speed * (.42 + Math.random() * .4) - hard * 12; }
+  const px = 30; for (const o of g.things) { o.x -= dx * (o.w || 1); const hit = (x0, y0, x1, y1) => px + 5 > x0 && px - 5 < x1 && g.y > y0 && g.y - 17 < y1; if (o.k === 'star') { if (hit(o.x - 4, o.y - 4, o.x + 4, o.y + 4)) { o.gone = 1; g.stars++; Sound.play('tick'); } } else if (o.k === 'spike' ? hit(o.x + 2, HOP.floor - 6, o.x + o.n * 8 - 2, 99) : o.k === 'bat' ? hit(o.x - 5, o.y - 4, o.x + 5, o.y + 4) : hit(o.x + 1, HOP.floor - o.h + 2, o.x + 11, 99)) {
+    g.over = .01; g.paid = Math.min(30, Math.floor(g.stars / 2)); g.best = g.score > (Save.arcade || 0); if (g.best) Save.arcade = g.score; Save.coins += g.paid; G.coinsEarned += g.paid; writeSave(); Sound.play(g.best ? 'win' : 'hurt'); break; } } g.things = g.things.filter(o => !o.gone && o.x > -30);
+}
+function updatePlay__arcade(previous, dt) { const g = arcadeNow(); if (!g || G.paused || G.cine || G.confirmLeave) return previous(dt); tickArcade(g, dt); }
+function paintHop(g) {
+  const { w, h, floor } = HOP, c = HOP.pic = HOP.pic || newCanvas(w, h), keep = ctx; ctx = c.getContext('2d'); try {
+    for (let y = 0; y < floor; y += 6) slabOf(0, y, w, 6, mixHex('#150f3a', '#7a3a9a', Math.pow(y / floor, 1.6))); for (let i = 0; i < 46; i++) slabOf(Math.floor((hash2(i, 1) * w - g.x * .04 + w * 40) % w), Math.floor(hash2(i, 2) * 50), 1, 1, (i + Math.floor(g.t * 3)) % 7 ? '#cfc4ff' : '#ffffff'); disc(ctx, 128, 24, 13, 13, '#ffd98a'); disc(ctx, 128, 24, 11, 11, '#fff0c0'); for (const y of [27, 31]) slabOf(112, y, 32, 1, '#5a2f86');
+    for (const [sp, col, top, sc] of [[.12, '#4a2a7a', 50, 30], [.28, '#33206a', 60, 22]]) for (let x = 0; x < w; x++) { const X = x + g.x * sp, y = top + Math.sin(X / sc) * 7 + Math.sin(X / sc * 2.3) * 3; slabOf(x, Math.round(y), 1, floor - y, col); }
+    slabOf(0, floor, w, h - floor, '#2a1a5a'); slabOf(0, floor, w, 1, '#ff6ac0'); slabOf(0, floor + 1, w, 1, '#a83a94'); for (let i = 0; i < 12; i++) { const x = Math.floor((i * 16 - g.x % 16)); slabOf(x, floor + 4, 7, 1, '#4a34a0'); slabOf(x + 8, floor + 9, 5, 1, '#4a34a0'); }
+    for (const o of g.things) { const x = Math.round(o.x); if (o.k === 'star') { drawStar(x, o.y + Math.sin(g.t * 5 + o.x * .05), 4, 0, '#ffe45c'); } else if (o.k === 'spike') for (let i = 0; i < o.n; i++) { poly(ctx, [[x + i * 8, floor], [x + 4 + i * 8, floor - 10], [x + 8 + i * 8, floor]], '#4fe0ff'); poly(ctx, [[x + 1 + i * 8, floor], [x + 4 + i * 8, floor - 8], [x + 4 + i * 8, floor]], '#d0faff'); } else if (o.k === 'block') { bev(x, floor - o.h, 12, o.h, '#ff7a4a'); slabOf(x + 3, floor - o.h + 3, 6, 1, '#ffd0a0'); } else { ctx.imageSmoothingEnabled = false; const s = batSprite(Math.floor(g.t * 12) % 4, 'wild'); ctx.drawImage(s, Math.round(x - s.width * .3), Math.round(o.y - s.height * .3), s.width * .6, s.height * .6); } }
+    ctx.imageSmoothingEnabled = false; const s = g.y < floor ? orionSprites.jump || orionSprites.idle : [orionSprites.run1, orionSprites.run2][Math.floor(g.t * 11) % 2] || orionSprites.idle, sh = 21, sw = s.width * sh / s.height; if (!g.over || Math.floor(g.over * 12) % 2 || g.over > .6) { ctx.save(); if (g.over) { ctx.translate(30, g.y - 10); ctx.rotate(-1.3); ctx.translate(-30, -g.y + 10); } ctx.drawImage(s, Math.round(30 - sw / 2), Math.round(g.y - sh), Math.round(sw), sh); ctx.restore(); }
+  } finally { ctx = keep; } return c;
+}
+function drawHUD__arcade(previous, ...a) {
+  const g = arcadeNow(); if (!g) return previous(...a); arcadeWriting = true; const k = easeOut(clamp(g.t * 3.4, 0, 1)), S = 2, w = HOP.w * S, h = HOP.h * S, x = Math.round(W / 2 - w / 2), y = Math.round(34 + (1 - k) * 40); ctx.save(); ctx.fillStyle = 'rgba(6,3,18,' + .82 * k + ')'; fillScreen(); ctx.globalAlpha *= k;
+  bev(x - 16, y - 27, w + 32, h + 53, '#3f3ab0', 40, 40); slabOf(x - 9, y - 22, w + 18, 15, '#ffcf4d'); slabOf(x - 9, y - 22, w + 18, 2, '#fff4c0'); text('STAR HOP', W / 2, y - 20, 11, '#5a2a10', 'center', false); slabOf(x - 7, y - 5, w + 14, h + 10, '#17131f'); slabOf(x - 3, y - 2, w + 6, h + 4, '#05040c');
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(paintHop(g), x, y, w, h); ctx.fillStyle = 'rgba(0,0,0,.13)'; for (let i = 0; i < h; i += 2) ctx.fillRect(x, y + i, w, 1); poly(ctx, [[x, y], [x + 80, y], [x + 24, y + h], [x, y + h]], 'rgba(255,255,255,.04)');
+  text(String(g.score), x + 7, y + 6, 11, '#fff'); drawStar(x + w - 34, y + 12, 5, 0, '#ffe45c'); text(String(g.stars), x + w - 26, y + 6, 11, '#ffe45c'); text('BEST ' + (Save.arcade || 0), W / 2, y + 7, 8, '#8fd6f5', 'center');
+  if (g.t < 1.1 && !g.over) text(g.t < .75 ? 'READY' : 'GO!', W / 2, y + 72, 20, '#ffe45c', 'center');
+  if (g.over > .5) { panel(W / 2 - 78, y + 48, 156, 82, '#1a1238'); text(g.best ? 'New best!' : 'Game over', W / 2, y + 56, 15, g.best ? '#9dff8a' : '#ff8fa0', 'center'); text(String(g.score), W / 2, y + 74, 17, '#fff', 'center'); drawCoin(W / 2 - 11, y + 102, G.time); text('+' + g.paid, W / 2 - 3, y + 97, 9, '#ffe9a8'); text(DeviceInfo.mobile ? 'Tap to play again' : 'Space: again    E: leave', W / 2, y + 114, 8, '#cfc6ea', 'center'); }
+  else text(DeviceInfo.mobile ? 'Tap to jump, twice to jump higher' : 'Space: jump, twice to jump higher    E: leave', W / 2, y + h + 11, 8, '#e6defa', 'center');
+  ctx.restore(); arcadeWriting = false;
+}
+/* writing is laid over the picture last of all, so while the game is up nothing in the world behind it may write */
+function text__arcade(previous, ...a) { if (arcadeUp && !arcadeWriting && pixelText) return; previous(...a); }
+let arcadeUp = false, arcadeWriting = false;
+function frameDraw__arcade(previous, ...a) { arcadeUp = G.screen === 'play' && !G.paused && !!arcadeNow(); try { return previous(...a); } finally { arcadeUp = false; } }

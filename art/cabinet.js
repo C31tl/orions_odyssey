@@ -26,9 +26,9 @@ function drawShelf(x, y, w, lit) {                        // y: the top of the b
   ctx.fillStyle = '#c58a4e'; ctx.fillRect(x - 3, y, w + 6, 2); ctx.fillStyle = '#8f5a30'; ctx.fillRect(x - 3, y + 2, w + 6, 3.4); ctx.fillStyle = '#4a2a18'; ctx.fillRect(x - 3, y + 5.4, w + 6, 1.4);
 }
 function drawDeeds() {
-  drawTrophyHall(); deedCatchUp(); const n = DEEDS.filter(d => deedDone(d.id)).length, X = 14, W1 = 286, cw = W1 / 7;
+  drawTrophyHall(); deedCatchUp(); const n = DEEDS.filter(d => deedDone(d.id)).length, X = 14, W1 = 286, cw = W1 / 8;
   text('Trophies', 12, 7, 17, '#ffcf4d'); text(n + ' / ' + DEEDS.length + ' won', W - 12, 13, 8, '#fff', 'right');
-  const at = i => [X + (i % 7) * cw, 33 + Math.floor(i / 7) * 49.5]; DEEDS.forEach((d, i) => { const [x, y] = at(i); UI.button(x, y, cw, 46, '', () => { deedSel = i; }, { color: '#3a2116' }); });
+  const at = i => [X + (i % 8) * cw, 33 + Math.floor(i / 8) * 49.5]; DEEDS.forEach((d, i) => { const [x, y] = at(i); UI.button(x, y, cw, 46, '', () => { deedSel = i; }, { color: '#3a2116' }); });
   ctx.fillStyle = '#5a341e'; ctx.fillRect(X - 6, 28, W1 + 12, 206); ctx.fillStyle = '#a56c3a'; ctx.fillRect(X - 6, 28, W1 + 12, 2); ctx.fillRect(X - 6, 28, 2, 206); ctx.fillStyle = '#2e1810'; ctx.fillRect(X - 6, 232, W1 + 12, 2); ctx.fillRect(X + W1 + 4, 28, 2, 206);
   for (let r = 0; r < 4; r++) drawShelf(X, 33 + r * 49.5 + 43, W1, 4);
   DEEDS.forEach((d, i) => {

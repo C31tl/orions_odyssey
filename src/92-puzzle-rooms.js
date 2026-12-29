@@ -51,7 +51,7 @@ Object.assign(ROOM_ART, {
     },
     draw(q, X, F, t) {
       const s = q.s, hits = s.hits || [0, 0, 0, 0], mine = s.mode === 'turn', C = ['#e0564a', '#f0b23a', '#5fae5a', '#4a90d8']; drawPrize(q, X + 112, F - 68, t); lampAt(X + 36, F - 64, t); lampAt(X + 166, F - 74, t);
-      const beat = s.mode === 'play' && Math.max(...hits) > .6 ? 2 : 0; drawAnimal('hyena', X + 32, F - beat, 1.3, false, t, 'free', false); inkLine([[X + 41, F - 13], [X + 47, F - 17 - beat * 3]], 1.4, '#e8d6b4');
+      const beat = s.mode === 'play' && Math.max(...hits) > .6 ? 2 : 0; drawAnimal('hyena', X + 38, F - beat, 1.3, false, t, 'free', false); inkLine([[X + 47, F - 13], [X + 53, F - 17 - beat * 3]], 1.4, '#e8d6b4');
       if (s.mode) { const w = s.song.length * 9; for (let i = 0; i < s.song.length; i++) disc(ctx, X + 112 - w / 2 + 4.5 + i * 9, F - 47, 2.6, 2.6, mine || s.mode === 'good' || s.mode === 'done' ? i < s.at ? '#9dff8a' : 'rgba(255,255,255,.35)' : s.mode === 'wrong' ? '#ff6a7a' : i < s.at ? '#ffe45c' : 'rgba(255,255,255,.35)'); }
       this.spots.forEach((c, i) => { const x = X + c, h = hits[i], y = F - 20 + h * 2; if (h) softGlow(x, y, 30, C[i], h);
         inPixels(x, F, -15, -28, 30, 30, 1, () => { poly(ctx, [[x - 12, y], [x + 12, y], [x + 8, F], [x - 8, F]], '#8a5a34'); poly(ctx, [[x - 12, y], [x - 5, y], [x - 4, F], [x - 8, F]], '#a87444'); for (let j = 0; j < 4; j++) poly(ctx, [[x - 11 + j * 6, y + 4], [x - 6 + j * 5, y + 4], [x - 8 + j * 5.2, y + 11]], C[i]); disc(ctx, x, y, 12.5, 4.4, '#5a3820'); disc(ctx, x, y - .8, 11, 3.4, h > .3 ? '#ffffff' : '#f2e2c0'); disc(ctx, x, y - .8, 4, 1.4, C[i]); }); });

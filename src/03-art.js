@@ -679,7 +679,7 @@ function drawWardrobe() {
     prizes.forEach(([slot, it], i) => {
       const x = 118 + (i % 5) * 71, y = 41 + Math.floor(i / 5) * 66;
       card(slot, it, x, y, 68);
-      const from = it.vault ? 'A hidden door' : it.id === 'sheep' ? 'Rare encounter' : it.id === 'owl' ? 'Moon bridge' : it.how.replace('Prize: ', '').split(',')[0];
+      const from = it.keeper ? 'All 20 secret rooms' : it.vault ? 'A hidden door' : it.id === 'sheep' ? 'Rare encounter' : it.id === 'owl' ? 'Moon bridge' : it.how.replace('Prize: ', '').split(',')[0];
       text(from, x + 34, y + 58, 6, '#bfe9ff', 'center');
     });
   }

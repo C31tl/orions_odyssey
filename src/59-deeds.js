@@ -32,6 +32,10 @@ const DEEDS = [
   ['bubble', 'Trampoline', 'Bounce on an animal in a Seal bubble.', 60, 'seal'],
   ['skim', 'Too Fast to Sink', 'Run 8 paces over water or quicksand as the Cheetah.', 80, 'cheetah'],
   ['decoy', 'That Wasn\u2019t Me', 'Trick a foe into attacking the Fox\u2019s decoy.', 60, 'fox'],
+  ['room', 'Down the Hatch', 'Find a secret room.', 40, 'rabbit', () => [Math.min(1, roomsFound()), 1]],
+  ['rooms5', 'A Nose for Secrets', 'Find 5 secret rooms.', 120, 'fox', () => [Math.min(5, roomsFound()), 5]],
+  ['rooms', 'No Stone Unturned', 'Find all 20 secret rooms.', 500, 'lynx', () => [roomsFound(), ROOMS.length]],
+  ['riddles', 'Puzzle Master', 'Solve all five puzzle rooms.', 200, 'owl', () => [puzzleRelics(), 5]],
   ['rich', 'Deep Pockets', 'Carry 1000 coins at once.', 50, 'squirrel', () => [Math.min(Save.coins, 1000), 1000]]
 ].map(([id, name, how, coins, icon, count]) => ({ id, name, how, coins, icon, count }));
 const deedDone = id => !!(Save.deeds && Save.deeds[id]);
