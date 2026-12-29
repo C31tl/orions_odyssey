@@ -88,7 +88,7 @@ function mapIsland(x, y, rx, ry, seed, color, grow) {     // an uneven coastline
   ctx.fill();
 }
 
-function mapCloud(x, y, s, a) { littleCloud(x, y, s * .2, a, '#eef3ff', '#7f96c8', Math.round(x) % 2 ? 2 : 3); }
+function mapCloud(x, y, s, a, seed) { littleCloud(x, y, s * .2, a, '#eef3ff', '#7f96c8', seed); }
 
 function drawMap() {
   const t = G.time;
@@ -121,7 +121,7 @@ function drawMap() {
       poly(ctx, [[x - 23, iy - 17 + Math.sin(t * 5) * 2], [x - 15, iy - 17 + Math.sin(t * 5) * 2], [x - 19, iy - 11 + Math.sin(t * 5) * 2]], '#fff59a');
     }
     if (!open) {
-      mapCloud(x - 24 + Math.sin(t * .6 + i) * 5, iy - 6, 1, .75); mapCloud(x + 23 - Math.sin(t * .5 + i) * 5, iy + 6, .9, .7);
+      mapCloud(x - 24 + Math.sin(t * .6 + i) * 5, iy - 6, 1, .75, 3); mapCloud(x + 23 - Math.sin(t * .5 + i) * 5, iy + 6, .9, .7, 2);
       drawLock(x, iy - 12);
     }
     const pick = () => { galleryBiome = i; go('gallery'); };
@@ -597,7 +597,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.6.1';
+const GAME_VERSION = '4.6.2';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

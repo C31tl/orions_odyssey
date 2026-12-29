@@ -503,10 +503,9 @@ function drawGallery() {
   things.sort((p, q) => p.y - q.y).forEach(p => p.draw());
   for (let l = 0; l < 7; l++) if (!levelUnlocked(b, l)) drawLock(STOPS[l][0], STOPS[l][1] - 10);
   if (floatLock && !floatLock.mini) text('Locked', STOPS[floatLock.l][0], STOPS[floatLock.l][1] - 32, 9, '#ffb3b3', 'center');
-  for (let i = 0; i < 6; i++) {                                // cloud shadows and a few low clouds drift by
+  for (let i = 0; i < 6; i++) {                                // cloud shadows drift by; the clouds themselves are in the sky behind
     const x = (hash2(i, b + 61) * (WORLD_W + 300) + t * (7 + i)) % (WORLD_W + 300) - 150;
     disc(ctx, x, 120 + hash2(i, 62) * 70, 34, 11, 'rgba(10,20,50,.08)');
-    if (i < 3) mapCloud(x + 40, 68 + i * 9, 1.3, .7);
   }
   ctx.restore();
 
