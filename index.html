@@ -6352,7 +6352,7 @@ function paintBackground(b, camX, camY, t, pad) {
     const thick = veiled ? 11 : light && light.dusk ? 3 : 7;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
       const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
-      const x = ((i * 211 + slide + t * (2 + near * 7) - camX * (.015 + near * .035)) % span + span) % span - 270;
+      const x = ((i * 211 + slide + t * (2 + near * 7) * (G.screen === 'title' ? -.4 : 1) - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
       ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .72) * (light && light.dusk ? .5 : nightly ? .7 : 1);
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
@@ -7036,7 +7036,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.0';
+const GAME_VERSION = '4.0.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -8101,12 +8101,12 @@ const SECRET_PARADE = ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'pen
 const SECRET_COUNTS = [1, 2, 1];
 
 function secretAnimalAt(x, y, t) {
-  // Large, forgiving hit zones centered on the exact positions used by drawTitle.
+  // Large, forgiving hit zones centered on the exact positions used by drawTitleScene.
   // The parade moves slowly, and overlapping zones resolve to the nearest animal.
   if (y < 196 || y > 270) return -1;
   let best = -1, bestDist = Infinity;
   for (let i = 0; i < SECRET_PARADE.length; i++) {
-    const ax = ((t * 34 + i * 98) % PARADE_LOOP) - 260;
+    const ax = paradeX(i, t);
     const dx = x - ax;
     const dy = y - 246;
     if (Math.abs(dx) <= 58 && Math.abs(dy) <= 38) {
@@ -15761,19 +15761,7 @@ const MORNING = {                                         // by day: first light
   desert:  { id: 95, sky: ['#4f93c0', '#9cc6cc', '#f4dcae', '#ffcd8c'], orb: [.76, 80, 19], day: 1, crisp: .45 }
 };
 
-const HERO_BACK = ['................', '.....yyyyyy.....', '....yyyyyyyy....', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '...yyyyyyyyyy...', '....yyyyyyyy....', '....yyyyyyyy....', '.....yssssy.....', '...rrrrrrrrrr...', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..trrdrrrrdrrt..', '..srrdrrrrdrrs..'];
-const HERO_CAPE = [                                       // whatever the cape does, there are hips and two whole legs behind it
-  ['...rrdrrrrdrr...', '...rrdrrrrdrrr..', '...rrdrrrrrdrr..', '...prrdrrrrdrr..', '...pprrdrrrdr...', '...ppprrppp.....', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....'],
-  ['...rrdrrrrdrrr..', '...rrdrrrrrdrrr.', '...prrdrrrrrdrrr', '...pprrdrrrrrdr.', '...pppppppprr...', '...ppp..ppp.....', '...ppp..ppp.....', '...kkk..kkk.....', '...kkk..kkk.....']
-];
-const LYNX_BACK = ['..d......d....', '..da....ad....', '..aa....aa....', '..aaaaaaaa....', '..abaaaaba....', '..aaaaaaaa....', '...aaaaaa.....', '...rrrrrr.....', '..rraaaarr....', '..aabaabaa....', '.aaaaaaaaaa...', '.abaabaabaa...', '.aaaaaaaaaa.dd', '.aabaaaabaa.aa', '.aaaaaaaaaaaa.', '..ccc..ccc....'];
 const sceneCache = {};
-
-function heroBack(frame) {
-  const o = OUTFITS.find(q => q.id === Save.outfit) || OUTFITS[0], key = 'hero' + o.id + frame;
-  if (!sceneCache[key]) { const c = Object.assign({}, ORION_COLORS, o.colors); sceneCache[key] = rasterize(HERO_BACK.concat(HERO_CAPE[frame]), Object.assign(c, { d: shadeHex(c.r, -30), p: shadeHex(c.p, 16) })); }
-  return sceneCache[key];
-}
 
 function branchSprite(key) {                              // leaves leaning in at the edge of the view
   if (sceneCache['br' + key]) return sceneCache['br' + key];
@@ -15785,21 +15773,16 @@ function branchSprite(key) {                              // leaves leaning in a
   return (sceneCache['br' + key] = c);
 }
 
-function drawCrag(b, x, y, t) {                           // the lookout where Orion and Juniper wait for morning
-  const L = -OX - 4, side = [[x + 46, y - 1], [x + 47, y + 7], [x + 39, y + 15], [x + 42, y + 27], [x + 30, y + 41], [x + 32, y + 60], [x + 18, H + OY + 2]];
-  ctx.save(); ctx.beginPath(); ctx.moveTo(L, H + OY + 2); ctx.lineTo(L, y - BAND_UP); ctx.lineTo(x + 46, y - BAND_UP); for (const [a, c] of side) ctx.lineTo(a, c); ctx.closePath(); ctx.clip(); layBand(b, 300 - L, L, x + 50, y, H + OY + 2);
-  for (const [w, a] of [[26, .16], [14, .2], [6, .24]]) { ctx.strokeStyle = 'rgba(24,8,30,' + a + ')'; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); side.forEach(([p, q], i) => ctx[i ? 'lineTo' : 'moveTo'](p, q + (i ? 0 : 8))); ctx.stroke(); } ctx.restore();
-  for (let q = L + 3; q < x + 42; q += 6) { const s = Math.sin(t * 1.8 + q) * 1.4, h = 4 + hash2(Math.round(q + 900), 2) * 5; poly(ctx, [[q - 1.3, y], [q + s, y - h], [q + 1.3, y]], b.top); }
-}
-
-/* the meadow below the hills: a cottage with its fire lit, orchard trees, and wildflowers in drifts; all of it slides by with the land */
+/* The view walks along with everyone.  Whatever stands on the land slides back with it: the road at walking pace, the
+   meadow slower the farther off it is, and the hills slowest of all.  Only those who walk stay with the view. */
+const WALK = 30, paradeX = (i, t) => ((t * 9 + i * 98) % PARADE_LOOP + PARADE_LOOP) % PARADE_LOOP - 260;      // the herd is a little quicker than Orion
 function drawHomeMeadow(t) {
-  const span = VW + 340, go = (x, speed) => ((x - t * 10 * speed) % span + span) % span - OX - 170;
-  for (const [name, x, y, k, v] of [['oak', 60, 211, .42, .5], ['oak', 300, 209, .36, .5], ['cottage', 520, 216, .5, .5], ['oak', 590, 212, .46, .5], ['oak', 742, 210, .38, .5]]) {
-    const X = go(x, v); disc(ctx, X, y + 1, 58 * k, 5 * k, 'rgba(24,60,30,.26)'); drawPiece(name, X, y, k); if (name === 'cottage') chimneySmoke(X + 38 * k, y - 137 * k, t);
+  const span = VW + 340, go = (x, y) => ((x - t * WALK * clamp(.34 + (y - 208) / 36 * .5, .34, .86)) % span + span) % span - OX - 170;
+  for (const [name, x, y, k] of [['oak', 60, 210, .4], ['oak', 300, 210, .36], ['cottage', 520, 210, .5], ['oak', 590, 210, .44], ['oak', 742, 210, .38]]) {
+    const X = go(x, y); disc(ctx, X, y + 1, 58 * k, 5 * k, 'rgba(24,60,30,.26)'); drawPiece(name, X, y, k); if (name === 'cottage') chimneySmoke(X + 38 * k, y - 137 * k, t);
   }
   for (let i = 0; i < 150; i++) {                          // drifts of one colour, thicker at the heart
-    const drift = i % 10, u = hash2(i, 611) + hash2(i, 612) - 1, x = go((drift + hash2(drift, 613) * .8) * span / 10 + u * 44, .5), y = 214 + hash2(drift, 614) * 17 + (hash2(i, 615) - .5) * 15, near = (y - 206) / 36, r = .7 + near * .9, sw = Math.sin(t * 1.6 + x * .06) * near * .8, col = ['#ffffff', '#ffe066', '#ff9cc0', '#ffffff', '#b9a2f5', '#ffb45c'][drift % 6];
+    const drift = i % 10, u = hash2(i, 611) + hash2(i, 612) - 1, y = 214 + hash2(drift, 614) * 17 + (hash2(i, 615) - .5) * 15, x = go((drift + hash2(drift, 613) * .8) * span / 10 + u * 44, 214 + hash2(drift, 614) * 17), near = (y - 206) / 36, r = .7 + near * .9, sw = Math.sin(t * 1.6 + x * .06) * near * .8, col = ['#ffffff', '#ffe066', '#ff9cc0', '#ffffff', '#b9a2f5', '#ffb45c'][drift % 6];
     ctx.fillStyle = '#4c8a3c'; ctx.fillRect(x - .3, y - r, .7, r * 2.6); ctx.fillStyle = col; ctx.fillRect(x + sw - r * 1.5, y - r * 1.5, r * 3, r); ctx.fillRect(x + sw - r * .5, y - r * 2.5, r, r * 3); ctx.fillStyle = drift % 6 === 1 ? '#e8923a' : '#ffcf4d'; ctx.fillRect(x + sw - r * .5, y - r * 1.5, r, r);
   }
 }
@@ -15813,25 +15796,21 @@ setTimeout(warmTitle, 1700);
 
 function drawTitleScene(b, t) {
   const light = MORNING[b.key] || MORNING.grass, scene = Object.assign({}, b, { light });
-  drawBackground(scene, t * 10, 0, t);
+  drawBackground(scene, t * WALK, 0, t);
   if (b.key === 'grass') drawHomeMeadow(t);
   /* the road home, with everyone on it */
-  const gy = 244; layBand(b, t * 34, -OX, W + OX + 1, gy, H + OY);
-  const tufts = front => { for (let i = 0; i < 64; i++) { if (i % 2 === (front ? 0 : 1)) continue; const x = -OX + (i + hash2(i, 21)) / 64 * VW, h = (front ? 7 : 5) + hash2(i, 22) * 6, s = Math.sin(t * 1.7 + x * .05) * 1.6, y = front ? gy + 5 : gy + 1; for (const d of [-2, 0, 2]) poly(ctx, [[x + d - 1, y], [x + d * 1.6 + s, y - h + Math.abs(d)], [x + d + 1, y]], front ? b.topDark : b.top); if (!front && i % 7 === 1 && b.key !== 'ice' && b.key !== 'desert') { ctx.fillStyle = b.topDark; ctx.fillRect(x + s * .6, y - h - 2, 1, h); for (let k = 0; k < 5; k++) disc(ctx, x + s + Math.cos(k * 1.257) * 2, y - h - 3 + Math.sin(k * 1.257) * 2, 1.5, 1.5, ['#ff8fb4', '#ffe45c', '#fff'][i % 3]); disc(ctx, x + s, y - h - 3, 1.2, 1.2, '#ffb52e'); } } };
+  const gy = 244; layBand(b, t * WALK, -OX, W + OX + 1, gy, H + OY);
+  const tufts = front => { for (let i = 0; i < 64; i++) { if (i % 2 === (front ? 0 : 1)) continue; const x = (((i + hash2(i, 21)) / 64 * (VW + 24) - t * WALK) % (VW + 24) + VW + 24) % (VW + 24) - OX - 12, h = (front ? 7 : 5) + hash2(i, 22) * 6, s = Math.sin(t * 1.7 + i * .4) * 1.6, y = front ? gy + 5 : gy + 1; for (const d of [-2, 0, 2]) poly(ctx, [[x + d - 1, y], [x + d * 1.6 + s, y - h + Math.abs(d)], [x + d + 1, y]], front ? b.topDark : b.top); if (!front && i % 7 === 1 && b.key !== 'ice' && b.key !== 'desert') { ctx.fillStyle = b.topDark; ctx.fillRect(x + s * .6, y - h - 2, 1, h); for (let k = 0; k < 5; k++) disc(ctx, x + s + Math.cos(k * 1.257) * 2, y - h - 3 + Math.sin(k * 1.257) * 2, 1.5, 1.5, ['#ff8fb4', '#ffe45c', '#fff'][i % 3]); disc(ctx, x + s, y - h - 3, 1.2, 1.2, '#ffb52e'); } } };
   tufts(false);
   ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'penguin', 'camel', 'lion', 'wolf', 'giraffe'].forEach((k, i) => {
-    const x = ((t * 34 + i * 98) % PARADE_LOOP) - 260, hop = Math.abs(Math.sin(t * 7 + i * 1.3)) * 1.6;
+    const x = paradeX(i, t), hop = Math.abs(Math.sin(t * 7 + i * 1.3)) * 1.6;
     castFlat(k, x, 247 - hop, 1.6, false, t + i, true, 247); drawAnimal(k, x, 247 - hop, 1.6, false, t + i, 'free', true);
   });
+  /* Orion and Juniper lead the way, a step nearer to us */
+  const cx = 62 - OX * .6, by = 248.5, bob = Math.abs(Math.sin(t * 7)) * 1.2;
+  castFlat('lynx', cx - 30, by - bob, 1.7, false, t, true, by); drawJuniper(cx - 30, by - bob, 1.7, false, t + .3, 'free', true);
+  castFlat('orion', cx, by - bob, 1.7, false, t, true, by); drawSprite(orionSprites[walkPose(t * 9)], cx, by - bob, 1.7, false);
   tufts(true);
-
-  /* Orion and Juniper, looking out over it all */
-  const cx = 23 - OX * .55, cy = 194;
-  drawCrag(b, cx, cy, t);
-  disc(ctx, cx, cy, 15, 2.6, 'rgba(24,8,40,.3)'); disc(ctx, cx + 25, cy, 10, 2.2, 'rgba(24,8,40,.3)');
-  drawSprite(heroBack(Math.floor(t * 2.6) % 2), cx, cy + .5, 1.6, false, 1, 1 + Math.sin(t * 1.7) * .012);
-  if (!sceneCache.lynx) { const p = ART.lynx.pal; sceneCache.lynx = rasterize(LYNX_BACK, { a: p[0], b: p[1], c: p[2], d: '#2a1a16', r: '#e0364f' }); }
-  drawSprite(sceneCache.lynx, cx + 26, cy + .5, 1.4, false, 1, 1 + Math.sin(t * 2.1 + 1) * .02);
   const br = branchSprite(b.key), sway = Math.sin(t * .7) * .018;
   for (const d of [1, -1]) { ctx.save(); ctx.translate(d > 0 ? -OX : -OX + VW, -OY); ctx.scale(d * .74, .74); ctx.rotate(sway * d - .05); ctx.globalAlpha = .96; ctx.drawImage(br, -10, -8, 190, 120); ctx.restore(); }
   drawAmbient(b, t);
@@ -21398,7 +21377,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = 'fda436bbfdb3';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '83e26932c682';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking

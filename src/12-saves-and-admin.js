@@ -524,12 +524,12 @@ const SECRET_PARADE = ['rabbit', 'squirrel', 'cheetah', 'elephant', 'bear', 'pen
 const SECRET_COUNTS = [1, 2, 1];
 
 function secretAnimalAt(x, y, t) {
-  // Large, forgiving hit zones centered on the exact positions used by drawTitle.
+  // Large, forgiving hit zones centered on the exact positions used by drawTitleScene.
   // The parade moves slowly, and overlapping zones resolve to the nearest animal.
   if (y < 196 || y > 270) return -1;
   let best = -1, bestDist = Infinity;
   for (let i = 0; i < SECRET_PARADE.length; i++) {
-    const ax = ((t * 34 + i * 98) % PARADE_LOOP) - 260;
+    const ax = paradeX(i, t);
     const dx = x - ax;
     const dy = y - 246;
     if (Math.abs(dx) <= 58 && Math.abs(dy) <= 38) {

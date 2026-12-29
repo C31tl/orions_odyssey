@@ -992,7 +992,7 @@ function paintBackground(b, camX, camY, t, pad) {
     const thick = veiled ? 11 : light && light.dusk ? 3 : 7;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
       const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
-      const x = ((i * 211 + slide + t * (2 + near * 7) - camX * (.015 + near * .035)) % span + span) % span - 270;
+      const x = ((i * 211 + slide + t * (2 + near * 7) * (G.screen === 'title' ? -.4 : 1) - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
       ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .72) * (light && light.dusk ? .5 : nightly ? .7 : 1);
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
