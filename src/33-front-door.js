@@ -89,14 +89,15 @@ function drawCrag(b, x, y, t) {                           // the lookout where O
 /* the meadow below the hills: a cottage with its fire lit, orchard trees, and wildflowers in drifts.
    Orion and Juniper sit and watch, so the land holds still under them; what moves is what would: clouds and their shadows,
    birds, smoke, the mill, the grass, and the animals walking by */
-const titleView = 505;
+const titleView = 450;
 const paradeX = (i, t) => ((t * 26 + i * 98) % PARADE_LOOP + PARADE_LOOP) % PARADE_LOOP - 260;
 function cloudShadows(t) {                                  // soft patches of shade crossing the hills and the meadow
   const span = VW + 420; for (let i = 0; i < 4; i++) { const x = ((i * span / 4 + hash2(i, 71) * 60 + t * 13) % span) - OX - 210, y = 200 + (i % 2) * 22, r = 96 + hash2(i, 72) * 40, g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(18,44,70,.24)'); g.addColorStop(.55, 'rgba(18,44,70,.17)'); g.addColorStop(1, 'rgba(18,44,70,0)'); ctx.save(); ctx.beginPath(); ctx.rect(-OX, 176, VW, 70); ctx.clip(); ctx.translate(x, y); ctx.scale(1, .2); ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore(); }
 }
 function drawHomeMeadow(t) {
   const span = VW + 340, go = x => x % span - OX - 170;
-  for (const [name, X, y, k] of [['oak', 146, 210, .34], ['oak', 206, 209, .33], ['oak', 334, 210, .37], ['cottage', W + OX - 46, 217, .5], ['oak', W + OX + 6, 214, .46]]) {
+  drawMill(79 - OX * .45, 207, 1.16, t);
+  for (const [name, X, y, k] of [['oak', 150, 210, .32], ['oak', 206, 209, .33], ['oak', 334, 210, .37], ['cottage', W + OX - 46, 217, .5], ['oak', W + OX + 6, 214, .46]]) {
     disc(ctx, X, y + 1, 58 * k, 5 * k, 'rgba(24,60,30,.26)'); drawPiece(name, X, y, k); if (name === 'cottage') chimneySmoke(X + 38 * k, y - 137 * k, t);
   }
   for (let i = 0; i < 150; i++) {                          // drifts of one colour, thicker at the heart
