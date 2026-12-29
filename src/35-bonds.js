@@ -68,7 +68,7 @@ function taskWin() {
   q.won = true;
   if (!taskDone(G.biomeIndex, G.levelIndex)) { Save.tasks = Save.tasks || {}; Save.tasks[taskKey()] = 1; q.fresh = true; writeSave(); }
   if (q.fresh) blueStarRises(G.player); else Sound.play('star');
-  floatText(G.player.x, G.player.y - 14, q.fresh ? 'Blue star relic!' : 'Challenge completed!', '#9fdcff');
+  q.cheer = 4;
 }
 function taskHit(id) {                                   // each thing counts once, even after a retry
   const t = taskNow(); if (!t || !t[1] || G.task.won) return;
@@ -98,9 +98,18 @@ function updatePlay__task(previous, dt) {
   if (p) p.lastRide = r;
 }
 
+/* won: a card under the level's name says so, and what it earned. It waits its turn if a hint is up. */
+function drawBlueStarCard(q) {
+  const step = clamp(G.time - (q.cheerAt === undefined ? G.time : q.cheerAt), 0, .1); q.cheerAt = G.time; q.cheer -= step;
+  const k = easeOut(clamp((4 - q.cheer) / .3, 0, 1)) * clamp(q.cheer / .3, 0, 1), w = 186, x = W / 2 - w / 2, y = 30 - (1 - k) * 8, beat = q.fresh ? 1 + Math.max(0, Math.sin((4 - q.cheer) * 7)) * .14 * clamp((q.cheer - 2) / 2, 0, 1) : 1;
+  ctx.save(); ctx.globalAlpha *= k; panel(x, y, w, 32, 'rgba(12,28,58,.95)', BLUE_STAR);
+  softGlow(x + 19, y + 16, 17, BLUE_STAR, .5); drawStar(x + 19, y + 16, 9.5 * beat, 0, BLUE_STAR); fourPoint(x + 20, y + 17, 4 * beat, '#e9f8ff');
+  text('Challenge completed!', x + 36, y + 6, 8, '#cfe9ff'); text(q.fresh ? 'You got the blue star relic!' : 'You already have this blue star.', x + 36, y + 17, 9, q.fresh ? '#ffffff' : '#9fdcff'); ctx.restore();
+}
 function drawHUD__task(previous) {
   previous();
   const t = taskNow();
+  if (G.task && G.task.cheer > 0 && !(G.hintAt === G.time) && !(G.banner > 0)) { drawBlueStarCard(G.task); return; }
   if (!t || G.boss || G.hintAt === G.time || G.banner > 0 || G.finishTimer > 0 || !(sigMain() || G.time - G.task.at < 2)) return;
   const q = G.task, y = 30, done = q.won || taskDone(G.biomeIndex, G.levelIndex) && !t[1], flash = G.time - q.at < .5;
   const line = t[0] + (t[1] ? '  ' + Math.min(q.got.size, t[1]) + '/' + t[1] : ''), col = q.lost ? '#a79fb0' : q.won ? '#9dff8a' : flash ? '#fff' : '#ffe9b8';
@@ -116,7 +125,7 @@ function drawHUD__task(previous) {
 function drawComplete__task(previous) {
   previous();
   const t = TASKS[MECH[G.biomeIndex][G.levelIndex].key], won = G.task && G.task.won;
-  const done = won || taskDone(G.biomeIndex, G.levelIndex); text((done ? 'Blue star won: ' : 'Blue star: ') + t[0].toLowerCase() + (!done && t[1] && G.task ? '  ' + G.task.got.size + '/' + t[1] : ''), W / 2, 193, 7, done ? '#9fdcff' : '#b9adc4', 'center');
+  const done = won || taskDone(G.biomeIndex, G.levelIndex); text(won && G.task.fresh ? 'You got the blue star relic!' : (done ? 'Blue star won: ' : 'Blue star: ') + t[0].toLowerCase() + (!done && t[1] && G.task ? '  ' + G.task.got.size + '/' + t[1] : ''), W / 2, 193, 7, done ? '#9fdcff' : '#b9adc4', 'center');
 }
 
 /* ---------- the order of each level's stretches ----------
