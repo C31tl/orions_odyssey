@@ -176,7 +176,7 @@ function gateChunk(type, n, animal, hard) {             // the obstacles themsel
 function gateHint(type, animal) {
   const m = DeviceInfo.mobile, name = ANIMALS[animal].name;
   if (type === 'burrow') return 'No way over this one. Hold ' + (m ? 'the ability button' : '[Z]') + ' as the rabbit to dig underneath.';
-  if (type === 'sky') return 'A steady wind blows here. The songbird gets ' + SKY_FLAPS + ' flaps, and every golden ring gives them back.';
+  if (type === 'sky') return 'A steady wind blows here. Fly through a golden ring and all your flaps come back. Mind the thorns!';
   if (type === 'sand') return 'Only the camel can walk on quicksand.';
   if (animal === 'giraffe') return m ? 'Too high to jump! Hold attack to stretch your neck, let go when the ledge glows.' : 'Too high to jump! Hold [Z] to stretch your neck, let go when the ledge glows.';
   if (type === 'switch') return 'A crystal holds this gate shut. Find a clear line and ' + (m ? 'throw' : 'throw with [Z]') + '.';
@@ -398,7 +398,7 @@ function firstSight(key, owner) {                 // stays true for as long as i
   return owner._told[key];
 }
 
-const ONCE_TEXT = /required!$|with projectiles!$|different animal|^Gate opened!|^Not enough room|freed!$|^Shield broke|^Possess an animal|^No effect|^Now! |^None left|^Speed boost|^Shield up|^Invincible!|^Sandstorm|^Freezing|^Moon bridge|^Checkpoint|^Guarded/;
+const ONCE_TEXT = /^Gate opened!|freed!$|^Shield broke|^Now! |^Speed boost|^Shield up|^Invincible!|^Sandstorm|^Freezing|^Moon bridge|^Checkpoint|^Guarded/;
 
 function floatText__saidOnce(previous, x, y, str, color) {
   if (/^DAZED! (Press|Tap)/.test(str)) { if (told('possess-prompt')) str = 'DAZED!'; }

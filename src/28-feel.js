@@ -154,7 +154,7 @@ function Player_attack__tricks(previous) {
 
 function Player_update__tricks(previous, dt) {
   this.digRest = Math.max(0, (this.digRest || 0) - dt);
-  skyMoves(this, dt); tuckTick(this); tickRings(this);
+  skyMoves(this, dt); tuckTick(this); tickRings(this); tickThorns(this);
   if (this.oops) { oopsTick(this, dt); return; }
   if (this.under) { digTick(this, dt); return; }
   if (this.form !== 'rabbit') this.dig = null;
@@ -166,7 +166,7 @@ function Player_update__tricks(previous, dt) {
       if (this.digRest > 0) say('Catching breath...');      // keep holding, and he goes as soon as he can
       else if (!this.onGround) { /* the moment he lands */ }
       else if (digStart(this)) { this.dig = null; return; }
-      else { this.dig = null; if (!bossFight()) say('Too hard to dig here!'); }
+      else { this.dig = null; say(bossFight() ? 'No digging in a boss fight' : 'Too hard to dig here!'); }
     }
   }
   if (!this.diving) this.pound = false;

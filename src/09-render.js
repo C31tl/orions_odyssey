@@ -191,6 +191,9 @@ function drawTiles(t) {
         case 'q':
           drawQuicksand(tx, ty, x, y, t);
           break;
+        case 'N': {                                             // a lattice of old wood
+          for (const k of [2, 9]) { inkBox(x + k, y, 4, T, '#4a2f1c'); inkBox(x + k, y, 1.4, T, '#c08a52'); inkBox(x + k + 1.4, y, 1.4, T, '#8f6238'); } inkBox(x, y + 6, T, 4, '#4a2f1c'); inkBox(x, y + 6, T, 1.4, '#d09c60'); inkBox(x, y + 7.4, T, 1.4, '#9a6a3c'); for (const k of [3, 10]) inkBox(x + k, y + 7, 1.6, 1.6, '#e8cf9a'); break;
+        }
         case 'v': drawVine(x, y, tx, ty, t, b); break;
         case 'j':
           drawBouncer(b.key, x, y, t, tx);
@@ -347,7 +350,7 @@ const TRAITS = {
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
   snake: ['Fits narrow gaps'], hedgehog: ['Fits narrow gaps']
 };
-const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Open sky: ' + SKY_FLAPS + ' flaps. Rings refill them'] : TRAITS[p.form] || [];
+const traitsNow = p => ANIMALS[p.form].flaps && inOpenSky(p) ? ['Golden rings refill all ' + ANIMALS[p.form].flaps + ' flaps'] : TRAITS[p.form] || [];
 const touchWords = l => l.replace('[Z] in air', 'Same button in air').replace(/\[SPACE\]/g, 'Jump').replace('[Z]', 'ability').replace('[\u2191]', 'Up:').replace('[\u2193]', 'Down:');
 
 /* the Golden Sheep has every ability, so its card lists every control, all the time */
@@ -570,7 +573,8 @@ const Scenery = { key: null, art: null, base: null, layers: [], clouds: null };
 
 const BG_P = 960, BG_TOP = 130, BG_H = BG_TOP + 290;
 let warming = false, BG_R = 2;                                              // dots to the unit: the title page is painted finer, see fineTitle
-const fineTitle = () => !DeviceInfo.mobile && !Pace.lite && (G.screen === 'title' || warming) ? navigator.deviceMemory && navigator.deviceMemory < 8 ? 3 : 4 : 2;
+let slowOnce = false;                                                         // a machine that has once been too slow keeps the lighter paintings, and never repaints in the middle of a level
+const fineTitle = () => { slowOnce = slowOnce || Pace.lite; if (DeviceInfo.mobile || slowOnce) return 2; const small = navigator.deviceMemory && navigator.deviceMemory < 8; return G.screen === 'title' || warming ? small ? 3 : 4 : small ? 2 : 3; };
 
 const TAU = Math.PI * 2;
 
@@ -881,7 +885,7 @@ function prepareScenery(key, light, id) {
   const R = fineTitle(), want = key + (light ? id : '') + (R > 2 ? 'x' + R : '');
   if (Scenery.key === want) return;
   if (Scenery.key && Scenery.layers.length) sceneryKept.set(Scenery.key, Object.assign({}, Scenery)); const kept = sceneryKept.get(want); if (kept) { sceneryKept.delete(want); Object.assign(Scenery, kept); return; }
-  while (sceneryKept.size > (DeviceInfo.mobile ? 1 : 3)) sceneryKept.delete(sceneryKept.keys().next().value);
+  while (sceneryKept.size > (DeviceInfo.mobile || R > 2 ? 1 : 3)) sceneryKept.delete(sceneryKept.keys().next().value);
   const art = PAINTERS[key] || PAINTERS.grass;
   BG_R = R; try { paintScenery(key, light, want, art); } finally { BG_R = 2; if (R > 2) { Scenery.art = ''; Scenery.base = []; } }
 }
@@ -991,7 +995,7 @@ function paintBackground(b, camX, camY, t, pad) {
     const thick = veiled ? 9 : light && light.dusk ? 4 : G.screen === 'title' ? 8 : 5;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
       const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
-      const x = ((i * (veiled ? 211 : 307) + slide + t * (2 + near * 7) * (G.screen === 'title' ? 1.7 : 1) - camX * (.015 + near * .035)) % span + span) % span - 270;
+      const x = ((i * (veiled ? 211 : 307) + slide + t * (4 + near * 5) * cloudWind() - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
       ctx.globalAlpha = (.78 + near * .2) * (1 - dk * .72) * (light && light.dusk ? .85 : nightly ? .75 : 1);
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);

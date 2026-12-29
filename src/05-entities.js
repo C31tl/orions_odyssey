@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------
    05  ENTITIES  -  tiles, physics bodies, enemies, projectiles, effects
    --------------------------------------------------------------------- */
-const SOLID = { '#': 1, 'B': 1, 'i': 1, 'D': 1, 'S': 1, '<': 1, '>': 1 };
+const SOLID = { '#': 1, 'B': 1, 'i': 1, 'D': 1, 'S': 1, '<': 1, '>': 1, 'N': 1 };
 
 const ONEWAY = { '=': 1, '%': 1, 'm': 1, 'n': 1, '1': 1, '2': 1 };
 
@@ -305,7 +305,7 @@ class Shot {
     if (this.friendly && (ch === 'S' || near)) {
       hitSwitch(...(ch === 'S' ? [tx, ty] : near));
       this.dead = true;
-    } else if (isSolidTile(ch) && !(this.kind === 'icicle' && this.t < 0.3)) {
+    } else if (isSolidTile(ch) && ch !== 'N' && !(this.kind === 'icicle' && this.t < 0.3)) {
       this.dead = true;
       burst(this.x, this.y, this.d.color, 5, 60);
     }

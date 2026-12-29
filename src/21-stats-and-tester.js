@@ -41,7 +41,7 @@ function drawStats() {
   const all = kinds.length === ANIMAL_ORDER.length;
   text(statsPage ? 'The numbers nobody asked for.' : all ? 'You befriended every animal in the world.' : statsFromChecklist ? 'Every animal you free is counted here.' : 'Your odyssey is complete. Thank you for bringing them home.', W / 2, 34, 8, '#e8e0ff', 'center');
 
-  const turnPage = () => UI.button(W - 128, 238, 116, 24, statsPage ? '\u2190 The Journey' : 'Fun Numbers \u2192', () => { statsPage = 1 - statsPage; G.screenTime = .01; Sound.play('click'); }, { size: 8, color: '#5d3d97' });
+  const turnPage = () => UI.button(W - 128, 238, 116, 24, statsPage ? '\u2190 The Journey' : 'Fun Numbers \u2192', () => { statsPage = 1 - statsPage; if (statsPage) openFun(); G.screenTime = .01; Sound.play('click'); }, { size: 8, color: '#5d3d97' });
   if (statsPage) { drawFunStats(t, up); text('Counted from version 3.9.2 on.', 12, H - 14, 6, '#a9a0c8'); statsButtons(); turnPage(); return; }
 
   [['Animals saved', String(Math.round(freed * up(.3, 1.4))), '#9dff8a'],

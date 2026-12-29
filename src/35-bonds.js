@@ -68,7 +68,7 @@ function taskWin() {
   q.won = true;
   if (!taskDone(G.biomeIndex, G.levelIndex)) { Save.tasks = Save.tasks || {}; Save.tasks[taskKey()] = 1; q.fresh = true; writeSave(); }
   if (q.fresh) blueStarRises(G.player); else Sound.play('star');
-  floatText(G.player.x, G.player.y - 14, q.fresh ? 'Blue star relic!' : 'Challenge done!', '#9fdcff');
+  floatText(G.player.x, G.player.y - 14, q.fresh ? 'Blue star relic!' : 'Challenge completed!', '#9fdcff');
 }
 function taskHit(id) {                                   // each thing counts once, even after a retry
   const t = taskNow(); if (!t || !t[1] || G.task.won) return;

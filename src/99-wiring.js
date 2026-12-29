@@ -407,3 +407,7 @@ updatePlay = layered(updatePlay,
 
 drawStilt = layered(drawStilt, drawStilt__void);
 drawDeck = layered(drawDeck, drawDeck__void);
+floatText = layered(floatText, floatText__refusal);
+Player.prototype.attack = layered(Player.prototype.attack, Player_attack__saysWhy);
+Player.prototype.tryPossess = layered(Player.prototype.tryPossess, Player_tryPossess__saysWhy);
+Player.prototype.update = layered(Player.prototype.update, Player_update__saysWhy);

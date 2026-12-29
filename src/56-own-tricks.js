@@ -182,7 +182,7 @@ function tripleSpit(p, spit) { spit(); const d = SHOTS.spit; for (const vy of [-
 function Shot_update__own(previous, dt) {
   if (!this.friendly || this.home === 2) { if (this.home === 2) bananaHome(this, dt); else previous.call(this, dt); return; }
   if (this.kind === 'acorn') {                              // the squirrel's acorn bounces
-    const cx = this.x + this.w / 2, cy = this.y + this.h / 2, solid = (x, y) => { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return isSolidTile(c) && c !== 'S'; }, nx = cx + this.vx * dt, ny = cy + (this.vy + this.d.grav * dt) * dt;
+    const cx = this.x + this.w / 2, cy = this.y + this.h / 2, solid = (x, y) => { const c = tileAt(Math.floor(x / T), Math.floor(y / T)); return isSolidTile(c) && c !== 'S' && c !== 'N'; }, nx = cx + this.vx * dt, ny = cy + (this.vy + this.d.grav * dt) * dt;
     if ((this.bounced || 0) < 4 && solid(nx, ny)) { this.bounced = (this.bounced || 0) + 1; if (solid(nx, cy)) this.vx *= -.85; else this.vy = -Math.max(95, Math.abs(this.vy) * .8); this.life = Math.min(this.life, 1.5); burst(cx, cy, '#e8a35c', 4, 50); Sound.play('tick'); }
     previous.call(this, dt); return;
   }
@@ -194,7 +194,7 @@ function Shot_update__own(previous, dt) {
 function bananaHome(s, dt) {                                // and the monkey's comes back; catch it and the next one is ready at once
   const p = G.player, dx = p.x + p.w / 2 - s.x - s.w / 2, dy = p.y + p.h / 2 - s.y - s.h / 2, d = Math.hypot(dx, dy) || 1; s.t += dt; s.back += dt; s.vx = dx / d * 310; s.vy = dy / d * 310; s.x += s.vx * dt; s.y += s.vy * dt;
   if (d < 13) { s.dead = true; p.attackCool = 0; p.catches = (p.catches || 0) + 1; if (p.catches >= 5) deed('catch'); Sound.play('coin'); burst(s.x, s.y, '#ffe135', 7, 70); return; }
-  if (s.back > 2 || isSolidTile(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; burst(s.x, s.y, '#ffe135', 5, 60); return; }
+  if (s.back > 2 || (c => isSolidTile(c) && c !== 'N')(tileAt(Math.floor((s.x + s.w / 2) / T), Math.floor((s.y + s.h / 2) / T)))) { s.dead = true; p.catches = 0; burst(s.x, s.y, '#ffe135', 5, 60); return; }
   const box = { x: s.x - 5, y: s.y - 5, w: s.w + 10, h: s.h + 10 }; for (const e of G.enemies) if (e.hittable() && overlap(box, e)) e.takeHit('shot', Math.sign(s.vx) || 1); if (!s.hitBoss && tapBoss(p, box, 'shot')) s.hitBoss = true;
 }
 function bubbleTick(e, dt) {

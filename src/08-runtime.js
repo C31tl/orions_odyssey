@@ -469,7 +469,7 @@ function updatePlay(dt) {
     if (e.dead) continue;
     if (Math.abs(e.x - p.x) < vw * 0.6) Save.seen[e.kind] = true;
     if (e.state === 'active' && !p.under && !p.oops && !(p.hide > .5) && overlap(p, e)) {
-      if ((p.vy > 40 || p.diving) && p.y + p.h < e.y + e.h * 0.75) {
+      if ((p.vy > 40 || p.diving || p.vy > 0 && !p.onGround && p.y + p.h < e.y + e.h * .55) && p.y + p.h < e.y + e.h * 0.75) {      // coming down on it counts, however gently you float
         e.takeHit('stomp', Math.sign(e.x - p.x) || 1);
         p.vy = Keys.is('jump') ? -330 : -250;
         p.diving = false;

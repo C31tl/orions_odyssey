@@ -1,9 +1,9 @@
 /* =====================================================================
    THE RARE ONES  -  one powerful animal for each kingdom. About one stage in
-   seven has one, in place of an ordinary animal. It takes two hits to daze,
+   fourteen has one, in place of an ordinary animal. It takes two hits to daze,
    and it is worth it.
    ===================================================================== */
-const RARE_OF = ['stag', 'rhino', 'panther', 'snowleopard', 'crocodile'], RARE_CHANCE = .15;
+const RARE_OF = ['stag', 'rhino', 'panther', 'snowleopard', 'crocodile'], RARE_CHANCE = .07;      // the same in every kingdom
 const isRare = kind => RARE_OF.includes(kind);
 
 function loadStage__rare(previous, s, form, hp) {

@@ -71,7 +71,7 @@ function dressScenery__vistas(previous, key, light) {
 }
 /* called by paintBackground between its own layers */
 function vista(at, drawLayer, camX, camY, t, dk) {
-  if (at === 'bank' && Scenery.bank && !Pace.lite) { ctx.globalAlpha = (Scenery.dusk ? .7 : .9) * (1 - dk * .75); const off = -(((camX * .012 + t * .9) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.bank, x, 74 + sceneLift(camY) * .02, BG_P + .5, 90); ctx.globalAlpha = 1; }
+  if (at === 'bank' && Scenery.bank && !Pace.lite) { ctx.globalAlpha = (Scenery.dusk ? .7 : .9) * (1 - dk * .75); const off = -(((camX * .012 - t * 3.6 * cloudWind()) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.bank, x, 74 + sceneLift(camY) * .02, BG_P + .5, 90); ctx.globalAlpha = 1; }
   if (at === 'vale' && Scenery.vale) { drawLayer({ speed: .1, img: Scenery.vale, cut: BG_TOP + 100 }); }
   if (at === 'shade' && !Pace.lite && dk < .6 && Scenery.vale) for (let i = 0; i < 4; i++) { const span = W + 420, x = ((i * 230 + t * 9 - camX * .16) % span + span) % span - 210, g = ctx.createRadialGradient(x, 0, 0, x, 0, 120); g.addColorStop(0, 'rgba(24,30,80,.17)'); g.addColorStop(1, 'rgba(24,30,80,0)'); ctx.save(); ctx.translate(0, 196 + sceneLift(camY) * .16); ctx.scale(1, .17); ctx.fillStyle = g; ctx.fillRect(x - 120, -120, 240, 240); ctx.restore(); }      // the shadows of clouds going over the hills
 }

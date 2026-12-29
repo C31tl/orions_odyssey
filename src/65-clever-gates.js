@@ -4,7 +4,7 @@
    Every one of these has been played through by the solver in tools/.
    ===================================================================== */
 /* a crystal at the back of a slot that opens to the left: only a level throw at its own height goes in */
-function slot(g, x, h, deep = 2) { g.run(x, h - 1, deep + 2, '#'); g.run(x, h + 2, deep + 2, '#'); g.run(x, h + 3, deep + 2, '#'); for (const k of [h, h + 1]) { g.put(x + deep + 1, k, '#'); g.put(x + deep, k, '#'); } crystal(g, x + deep, h); }
+function slot(g, x, h, deep = 2) { g.run(x, h - 1, deep + 2, '#'); g.run(x, h + 2, deep + 2, '#'); g.run(x, h + 3, deep + 2, '#'); for (const k of [h, h + 1]) { g.put(x + deep + 1, k, '#'); g.put(x + deep, k, '#'); } crystal(g, x + deep, h); g.put(x, h, 'N'); g.put(x, h + 1, 'N'); }      // a lattice across the mouth: throws go through, nobody climbs in
 const draught = (g, x, w, h) => { for (let k = 1; k <= h; k++) g.run(x, k, w, 'u'); };
 /* a window too small to climb through, a wall behind it, and the crystal round the corner */
 const bankShot = (sill, room, low, step) => (g, x, r) => {

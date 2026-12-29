@@ -2,7 +2,7 @@
    THE FUN NUMBERS  -  a second page to the journey's tally: who your rival is, who your best friend is, and how it all went
    ===================================================================== */
 const funSave = () => Save.fun = Object.assign({ hearts: 0, by: {}, jumps: 0, walked: 0, forms: {}, idle: 0, air: 0, dizzy: 0, coins: 0, spent: 0, swaps: 0, mishaps: 0, cries: 0 }, Save.fun || {});
-let blame = null, funWas = null;
+let blame = null;
 const kindOf = o => !o ? null : o.umbra ? 'umbra' : o.kind;
 function culprit(fromX) {                                  // whoever did it: the one acting just now, or the one who was touched
   if (blame) return blame; const e = G.enemies.find(q => !q.dead && Math.abs(q.x - fromX) < .01); if (e) return kindOf(e);
@@ -22,9 +22,24 @@ function updatePlay__tally(previous, dt) {
   if (g && !p.onGround && p.vy < -120) f.jumps++; if (!o && p.oops) f.mishaps++; if (form !== p.form && p.form) f.swaps++; const step = Math.abs(p.x - x); if (step < 20) f.walked += step / T;
   const who = p.form || 'orion'; f.forms[who] = (f.forms[who] || 0) + dt; if (!p.onGround) f.air += dt; else if (step < .05) f.idle += dt;
 }
-function frameUpdate__tally(previous, dt) {                // coins come and go in many places: count what changed
-  const s = Save, c = s.coins; previous(dt); if (s !== Save || G.tester || !(s.coins !== c)) return; const f = funSave(); if (s.coins > c) f.coins += s.coins - c; else f.spent += c - s.coins;
+let coinsThen = null, coinsOf = null, funClock = 0;
+function frameUpdate__tally(previous, dt) {                // coins come and go in many places, the shop among them: count what changed since the last frame
+  previous(dt); const s = Save, c = s.coins, cheat = SecretAccess.infinite || G.tester;
+  if (coinsOf === s && coinsThen !== null && c !== coinsThen && !cheat) { const f = funSave(); if (c > coinsThen) f.coins += c - coinsThen; else f.spent += coinsThen - c; }
+  coinsThen = cheat ? null : c; coinsOf = s; if (G.screen === 'play' && !G.paused && (funClock += dt) > 10) keepFun();
 }
+/* the numbers are put away every few seconds, and when the game is closed, so nothing counted is lost with a stage left half-way */
+function keepFun() {
+  funClock = 0; const d = saveSlots[activeSaveSlot]; if (!d || !Save.fun || G.tester) return;
+  try { const q = storedSlots(); if (q) q.slots.forEach((o, i) => { if (i !== activeSaveSlot) saveSlots[i] = o; }); } catch (e) {}
+  d.fun = JSON.parse(JSON.stringify(Save.fun)); d.playTime = Save.playTime; writeSaveSlots();
+}
+addEventListener('pagehide', keepFun); document.addEventListener('visibilitychange', () => { if (document.hidden) keepFun(); });
+
+/* what has changed since the page was last looked at */
+const funCounts = f => [f.hearts, f.by.mishap || 0, f.jumps, f.walked, f.air, f.idle, f.dizzy, f.spent].map(n => Math.floor(n));
+let funNews = null;
+function openFun() { const f = funSave(), now = funCounts(f); funNews = f.looked ? now.map((n, i) => Math.max(0, n - (f.looked[i] || 0))) : null; f.looked = now; keepFun(); }
 
 const topOf = (o, ok) => Object.entries(o).filter(([k, v]) => ok(k) && v > 0).sort((a, b) => b[1] - a[1])[0];
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
@@ -48,7 +63,8 @@ function drawFunStats(t, up) {
    ['Standing around', playTimeText(f.idle), '#cfd8ff', f.idle > 1200 ? 'Enjoying the view?' : 'Always on the move'],
    ['Animals made dizzy', f.dizzy, '#fff59a', f.dizzy > 300 ? 'They see stars. So many stars' : 'For their own good'],
    ['Coins spent', f.spent, '#ffcf4d', f.coins ? Math.round(clamp(f.spent / f.coins, 0, 1) * 100) + '% of all you found' : 'Saving up']].forEach(([label, value, color, quip], i) => {
+    const more = funNews && funNews[i];
     const k = up(.6 + i * .1, .4), x = 12 + (i % 4) * 116, y = 118 + Math.floor(i / 4) * 58 + (1 - k) * 10; if (!k) return; ctx.save(); ctx.globalAlpha *= k; panel(x, y, 108, 52, 'rgba(20,16,40,.9)', color);
-    text(typeof value === 'number' ? String(Math.round(value * up(.7 + i * .1, .9))) : value, x + 54, y + 5, 14, color, 'center'); text(label, x + 54, y + 22, 7.5, '#fff', 'center'); wrapText(quip, x + 54, y + 34, 100, 6.5, '#bdb3d6', 8, 'center'); ctx.restore();
+    text(typeof value === 'number' ? String(Math.round(value * up(.7 + i * .1, .9))) : value, x + 54, y + 5, 14, color, 'center'); text(label, x + 54, y + 22, 7.5, '#fff', 'center'); if (more) text('+' + (i === 3 ? more + ' m' : i === 4 || i === 5 ? playTimeText(more) : more) + ' since last time', x + 54, y + 34, 6.5, '#9dff8a', 'center'); else wrapText(quip, x + 54, y + 34, 100, 6.5, '#bdb3d6', 8, 'center'); ctx.restore();
   });
 }

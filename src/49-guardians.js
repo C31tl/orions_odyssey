@@ -63,7 +63,7 @@ function guardianFilm(b, l) {
   const back = flies ? { to: [346, GROUND], in: .7, slide: true, face: false, flip: true } : { to: [346, GROUND], in: .6, hop: 16, face: false, flip: true };
   return {
     set: still, voice: { name: g.name, kind, id: 'g' },
-    cast: [A('sm', 'smoke', 346, { a: 0, s: 1.4, thin: true, back: true, y: GROUND - 1 }), A('g', kind, 346, { s: size, flip: false, mode: 'free', y: GROUND - perch, pose: flies ? 'flap' : 'idle' }), A('o', 'orion', -30)],
+    cast: [A('sm', 'smoke', 346, { a: 0, s: 1.4, thin: true, back: true, y: GROUND - 1 - perch * .85 }), A('g', kind, 346, { s: size, flip: false, mode: 'free', y: GROUND - perch, pose: flies ? 'flap' : 'idle' }), A('o', 'orion', -30)],
     beats: [
       { cam: { x: 250, y: 148, z: 1.02 }, camIn: .01, do: { o: { to: [132, GROUND], in: 1.7 }, sm: { tween: { a: [.75, 1.6, .6] } } }, d: 1.9 },
       { say: ['Orion', g.hello], cam: { x: 226, y: 154, z: 1.28 }, camIn: 3, do: { o: { pose: 'idle' }, sm: { tween: { s: [2, 2.6] } } } },
@@ -103,7 +103,7 @@ function pastBeat(b, g, kind, size, king, extra) {             // the memory: wh
   const DUSK = DUSKS[b], pieces = { net: [['tent', 440, 0, .95]], cage: [['tent', 440, 0, .95]], fence: [[b === 0 ? 'cottage' : 'tent', 426, 0, .9]], stump: [['logs', 430, 0, 1.1], ['pine', 40, 0, .95]], fire: [['pine', 60, 2, .95], ['pine', 24, 4, .8]], crowd: b === 3 ? [['ship', 400, 4, 1.05]] : [['tent', 410, 0, .9]], alone: b === 0 ? [['oak', 420, 4, .95]] : [] }[g.past];
   /* each of them is caught, shut in, fenced off, cut down, burnt out, passed by or left, and you see it happen */
   const what = {
-    net:   { g: { at: [px, GROUND], cues: [[2.1, { fight: 1 }, 'hurt'], [4.2, { fight: .4, sy: .84 }]] }, v1: come(520, 420, 1.2, { cues: [[1.3, { pose: 'heave' }], [1.75, { pose: 'throw' }, 'whoosh']] }), v2: come(560, 462, 1.4, { at: [560, off], to: [462, off], cues: [[2, { pose: 'point' }]] }), nt: { a: 1, on: 'g', fly: 0, thrown: [392, 118], tween: { fly: [1, 1.35, 1.7], a: [1, .1, 1.6] } } },
+    net:   { g: { at: [px, GROUND], cues: [[2.1, { fight: 1 }, 'hurt'], [4.2, { fight: .4, sy: .84 }]] }, v1: come(520, 420, 1.2, { cues: [[1.3, { pose: 'heave' }], [1.75, { pose: 'throw' }, 'whoosh']] }), v2: come(560, 462, 1.4, { at: [560, off], to: [462, off], cues: [[2, { pose: 'point' }]] }), nt: { a: 0, on: 'g', fly: 0, thrown: [392, 118], tween: { fly: [1, 1.35, 1.7], a: [1, .1, 1.72] } } },
     cage:  { g: { at: [px, GROUND], cues: [[2.4, { fight: .8 }, 'hurt'], [4, { fight: 0, sy: .84 }]] }, cr: { a: 1, on: 'g', at: [px, GROUND], door: 0, tween: { door: [1, .6, 2] } }, v1: come(500, px + (tall ? 104 : 84), 1.7, { bare: true, cues: [[1.8, { pose: 'push' }], [2.6, { pose: 'idle' }, 'thump']] }), v2: come(560, px + (tall ? 152 : 138), 2, { at: [560, off], to: [px + (tall ? 152 : 138), off] }) },
     fence: { g: { at: [214, GROUND], cues: [[2.6, { sy: .9 }]] }, q: { kind: 'fence', a: 1, s: 3, at: [px - 6, GROUND + 5] }, v1: come(500, px + 88, 1.5, { cues: [[1.6, { pose: 'work', flip: true }]] }), v2: come(560, px + 152, 1.8, { bare: true, cues: [[2.2, { pose: 'point' }]] }) },
     stump: { g: { at: [190, GROUND], cues: [[2.4, { sy: .88 }]] }, q: { kind: 'stump', a: 1, s: 4.4, at: [px - 24, GROUND + 12] }, q2: { kind: 'stump', a: 1, s: 4, at: [px + 40, GROUND - 1] }, q3: { kind: 'stump', a: 1, s: 4.6, at: [px + 100, GROUND + 10] }, v1: { a: 1, bare: false, look: 'cutter', at: [px + 66, GROUND + 9], flip: false, pose: 'work' }, v2: come(540, px + 128, 2, {}) },
