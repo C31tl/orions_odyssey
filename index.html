@@ -7052,7 +7052,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.2';
+const GAME_VERSION = '4.7.3';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -18071,10 +18071,12 @@ function drawSupports(t) {                               // behind the ground: e
       let up = y; while (free && up > 0 && g[up - 1][x] === '#') up--; if (!free || up < 3 && (G.biome.cave && !openSky(x) || indoorsAt(x) || L.backs && L.backs.has(x + ',' + (y + 1)))) { x += n - 1; continue; }      // a cave has a roof to hang from; the open sky has not
     }
     if (g[y][x - 1] === ch) { x += n - 1; continue; }
-    if (ch === '%' && Array.from({ length: n }, (_, i) => G.tileState[tileKey(x + i, y)]).some(q => q && q.t >= .55)) { x += n - 1; continue; }      // its props go when it does
     const at = n < 3 ? [x + n / 2] : [x + .45, x + n - .45], mids = Math.floor((n - 1) / 6); for (let i = 1; i <= mids; i++) at.push(x + n * i / (mids + 1));
     const feet = at.map(a => foot(clamp(Math.floor(a), 0, L.w - 1), y)), top = y * T + (ch === '#' || ch === 'i' ? T - 2 : 6);
     at.forEach((a, i) => { if (feet[i] > 0 && feet[i] - y < 13) drawStilt(key, a * T, top, feet[i] * T + 1, x * 3 + i); });
+    if (ch === '%' && feet.some(f => f > 0 && f - y < 13)) {      // a slab that crumbles lies on a frame, and the frame stays standing until the slab is back
+      const [d, m] = PROP_WOOD[key], bx = x * T + 3, bw = n * T - 6; inkBox(bx, top - 1, bw, 3.4, d); inkBox(bx, top - 1, bw, 1.2, m); if (key === 'grass' || key === 'savanna') for (const e of [bx + 2, bx + bw - 3.4]) inkBox(e, top - .2, 1.4, 1.4, '#c9b48a');
+    }
     if (n > 2 && n < 7 && (key === 'grass' || key === 'savanna') && feet[0] === feet[1] && feet[0] - y > 2) {      // a cross-brace keeps two posts true
       const c = PROP_WOOD[key][0], a = at[0] * T, b = at[1] * T, h = Math.min((feet[0] - y) * T - 14, b - a); inkLine([[a, top + 4], [b, top + 4 + h]], 1.6, c); inkLine([[b, top + 4], [a, top + 4 + h]], 1.6, c);
     }
@@ -21466,7 +21468,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = 'c5b7902e848f';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = 'c69b7f16c2d3';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
