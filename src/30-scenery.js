@@ -70,24 +70,21 @@ function leafTree(g, x, y, s, bark, dark, mid, light) {
   foliage(g, x, y - 25 * s, 19 * s, 16 * s, [shadeHex(dark, -14), dark, mid, light], Math.round(Math.abs(x) % 97));
 }
 
-function pine(g, x, y, h, color, lit) {
-  const tiers = 6, edge = lit || shadeHex(color, 14);
-  g.fillStyle = shadeHex(color, -14); g.fillRect(x - h * .025, y - h * .2, h * .05, h * .25);
+function pine(g, x, y, h, color, lit) {                    // drooping tiers, each with its own ragged hem and the shade of the one above
+  const edge = lit || shadeHex(color, 14), dark = shadeHex(color, -16), tiers = h < 40 ? 4 : 6, step = .81 / tiers; g.fillStyle = shadeHex(color, -30); g.fillRect(x - h * .022, y - h * .16, h * .044, h * .18);
   for (let i = 0; i < tiers; i++) {
-    const w = h * (.29 - i * .04), by = y - h * .1 - i * h * .135, top = by - h * .26, drop = h * .035;
-    poly(g, [[x - w, by + drop], [x - w * .55, by - h * .06], [x, top], [x + w * .55, by - h * .06], [x + w, by + drop], [x + w * .5, by - drop * .2], [x + w * .2, by + drop * .8], [x - w * .15, by], [x - w * .5, by + drop * .8]], color);
-    poly(g, [[x - w, by + drop], [x - w * .55, by - h * .06], [x, top], [x - w * .12, by - h * .08], [x - w * .5, by - drop * .6]], edge);
+    const w = h * .27 * (1 - i / (tiers + .7)), by = y - h * .1 - i * h * step, top = i === tiers - 1 ? y - h * 1.03 : by - h * step * 1.9, n = 5, out = d => g.quadraticCurveTo(x + d * w * .34, by - h * .085, x + d * w, by + h * .012);
+    g.fillStyle = color; g.beginPath(); g.moveTo(x, top); out(1); for (let k = 0; k < n; k++) { const a = x + w - 2 * w * (k + 1) / n; g.quadraticCurveTo(a + w / n * .7, by + h * .042, a, by + h * (k === n - 1 ? .012 : -.002)); } g.quadraticCurveTo(x - w * .34, by - h * .085, x, top); g.fill();
+    g.fillStyle = edge; g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x - w * .34, by - h * .085, x - w, by + h * .012); g.quadraticCurveTo(x - w * .62, by - h * .016, x - w * .3, by - h * .012); g.quadraticCurveTo(x - w * .16, by - h * .08, x, top); g.fill();
+    if (i < tiers - 1) { const up = h * .27 * (1 - (i + 1) / (tiers + .7)); g.fillStyle = dark; g.beginPath(); g.ellipse(x + up * .08, by - h * step + h * .014, up * .72, h * .03, 0, 0, TAU); g.fill(); }
   }
 }
 
-function acacia(g, x, y, s, color) {
-  g.strokeStyle = color; g.lineCap = 'round';
-  for (const [w, pts] of [[4.4, [0, 0, 3, -22, -2, -32]], [2.6, [0, -24, -8, -38, -22, -46]], [2.6, [0, -26, 9, -38, 20, -47]], [1.8, [-2, -30, -2, -42, 3, -52]], [1.4, [10, -38, 20, -40, 32, -47]]]) { g.lineWidth = w * s; g.beginPath(); g.moveTo(x + pts[0] * s, y + pts[1] * s); g.quadraticCurveTo(x + pts[2] * s, y + pts[3] * s, x + pts[4] * s, y + pts[5] * s); g.stroke(); }
-  const top = shadeHex(color, 22);
-  for (const [dx, dy, r] of [[-20, -47, 22], [18, -49, 27], [0, -55, 22]]) {
-    for (let k = 0; k < 7; k++) disc(g, x + (dx + (k - 3) * r * .27) * s, y + (dy + Math.abs(k - 3) * .8) * s, r * .3 * s, (4.6 - Math.abs(k - 3) * .5) * s, color);
-    for (let k = 0; k < 5; k++) disc(g, x + (dx - 3 + (k - 2) * r * .27) * s, y + (dy - 2.6 + Math.abs(k - 2) * .7) * s, r * .2 * s, 2 * s, top);
-  }
+function acacia(g, x, y, s, color) {                       // a leaning trunk that forks and forks again, under flat tables of leaf
+  const bark = shadeHex(color, -34), mid = shadeHex(color, 16), top = shadeHex(color, 44); g.lineCap = 'round';
+  for (const [w, pts] of [[4.6, [0, 1, 3, -20, -1, -31]], [2.8, [-1, -23, -7, -36, -23, -45]], [2.8, [0, -25, 8, -36, 21, -47]], [2, [-1, -30, -2, -42, 2, -55]], [1.5, [9, -37, 20, -39, 34, -47]], [1.4, [-9, -37, -20, -38, -33, -44]]]) { g.strokeStyle = bark; g.lineWidth = w * s; g.beginPath(); g.moveTo(x + pts[0] * s, y + pts[1] * s); g.quadraticCurveTo(x + pts[2] * s, y + pts[3] * s, x + pts[4] * s, y + pts[5] * s); g.stroke(); }
+  const table = (cx, cy, w, h) => { const lay = (col, dx, dy, k) => { g.save(); g.beginPath(); g.rect(x - 90 * s, y + (cy - h * 2) * s, 180 * s, h * 2.18 * s); g.clip(); for (let i = -3; i <= 3; i++) disc(g, x + (cx + dx + i * w * .25 * k) * s, y + (cy + dy - h * (.3 - Math.abs(i) * .05)) * s, w * .22 * k * s, h * (.62 - Math.abs(i) * .1) * k * s, col); g.restore(); }; lay(color, 0, 0, 1); lay(mid, -w * .03, -h * .2, .84); lay(top, -w * .09, -h * .42, .52); };
+  table(-23, -45, 40, 9); table(24, -47, 46, 10); table(1, -55, 42, 10);
 }
 
 /* ---------- landmarks, painted once each and lit from the upper left ---------- */

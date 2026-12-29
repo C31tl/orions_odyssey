@@ -88,11 +88,7 @@ function mapIsland(x, y, rx, ry, seed, color, grow) {     // an uneven coastline
   ctx.fill();
 }
 
-function mapCloud(x, y, s, a) {
-  ctx.globalAlpha = a;
-  for (const [dx, dy, r] of [[-12, 2, 8], [0, -2, 11], [12, 2, 9]]) disc(ctx, x + dx * s, y + dy * s, r * s, r * s * .7, '#c9d4ee');
-  ctx.globalAlpha = 1;
-}
+function mapCloud(x, y, s, a) { littleCloud(x, y, s * .2, a, '#eef3ff', '#7f96c8', Math.round(x) % 2 ? 2 : 3); }
 
 function drawMap() {
   const t = G.time;
@@ -594,7 +590,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.0.4';
+const GAME_VERSION = '4.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

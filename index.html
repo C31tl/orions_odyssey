@@ -6027,7 +6027,7 @@ const PAINTERS = {
   savanna: {
     sky: [[0, '#3b2a6b'], [.3, '#a04a78'], [.55, '#f2784b'], [.72, '#ffc65c'], [1, '#ffe39a']],
     orb: { x: .68, y: 120, r: 44, color: '#fff0b0', glow: '255,170,80' },
-    cloud: ['rgba(255,176,120,.75)', 'rgba(146,60,110,.7)'], flatCloud: true,
+    cloud: ['rgba(255,176,120,.75)', 'rgba(146,60,110,.7)'],
     layers: [
       [.05, g => {
         peak(g, 300, 196, 250, 112, '#8f4f7c', '#7a3f70', '#ffd7c2');
@@ -6161,7 +6161,7 @@ const PAINTERS = {
     sky: [[0, '#2f2560'], [.35, '#8d4a86'], [.6, '#f0806a'], [.78, '#ffc179'], [1, '#ffe4b0']],
     orb: { x: .74, y: 78, r: 25, color: '#fff2c8', glow: '255,190,120' },
     stars: '#ffe9d0',
-    cloud: ['rgba(255,190,160,.55)', 'rgba(150,80,140,.5)'], flatCloud: true,
+    cloud: ['rgba(255,190,160,.55)', 'rgba(150,80,140,.5)'],
     layers: [
       [.05, g => {
         for (const [x, w, h] of [[170, 105, 100], [286, 68, 64], [690, 82, 78]]) wrapped(x, px => {
@@ -6261,7 +6261,7 @@ function paintScenery(key, light, want, art) {
   const day = light && light.day, tone = light ? light.sky : null;
   const lit = day ? '#ffffff' : key === 'grass' ? '#ffffff' : key === 'savanna' ? '#ffc890' : '#ffc4a8';
   const shade = tone ? mixHex(tone[1], tone[0], .45) : key === 'grass' ? '#a9c0ee' : key === 'savanna' ? '#a8506e' : '#9a5890';
-  Scenery.clouds = art.cloud || day ? [0, 1, 2, 3, 4].map(i => paintCloud(i * 7 + 3, art.flatCloud && !day, light && !day ? mixHex(tone[2], '#ffffff', .35) : lit, shade)) : null;
+  Scenery.clouds = art.cloud || day ? [0, 1, 2, 3, 4].map(i => paintCloud(i, light && !day ? mixHex(tone[2], '#ffffff', .42) : lit, shade)) : null;
   dressScenery(key, light);
 }
 
@@ -6347,14 +6347,13 @@ function paintBackground(b, camX, camY, t, pad) {
   }
 
   const lite = Pace.lite;                              // a slow machine does without the last few veils of air
-  if (Scenery.cirrus && !lite) { ctx.globalAlpha = (light && light.dusk ? .16 : nightly ? .36 : .9) * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14, BG_P, 150); ctx.globalAlpha = 1; }
   if (Scenery.clouds) {
-    const thick = veiled ? 11 : light && light.dusk ? 3 : 7;
+    const thick = veiled ? 9 : light && light.dusk ? 4 : G.screen === 'title' ? 8 : 5;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
       const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
-      const x = ((i * 211 + slide + t * (2 + near * 7) * (G.screen === 'title' ? 1.7 : 1) - camX * (.015 + near * .035)) % span + span) % span - 270;
+      const x = ((i * (veiled ? 211 : 307) + slide + t * (2 + near * 7) * (G.screen === 'title' ? 1.7 : 1) - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
-      ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .72) * (light && light.dusk ? .5 : nightly ? .7 : 1);
+      ctx.globalAlpha = (.78 + near * .2) * (1 - dk * .72) * (light && light.dusk ? .85 : nightly ? .75 : 1);
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
     }
     ctx.globalAlpha = 1;
@@ -6541,11 +6540,7 @@ function mapIsland(x, y, rx, ry, seed, color, grow) {     // an uneven coastline
   ctx.fill();
 }
 
-function mapCloud(x, y, s, a) {
-  ctx.globalAlpha = a;
-  for (const [dx, dy, r] of [[-12, 2, 8], [0, -2, 11], [12, 2, 9]]) disc(ctx, x + dx * s, y + dy * s, r * s, r * s * .7, '#c9d4ee');
-  ctx.globalAlpha = 1;
-}
+function mapCloud(x, y, s, a) { littleCloud(x, y, s * .2, a, '#eef3ff', '#7f96c8', Math.round(x) % 2 ? 2 : 3); }
 
 function drawMap() {
   const t = G.time;
@@ -7047,7 +7042,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.0.4';
+const GAME_VERSION = '4.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -15226,24 +15221,21 @@ function leafTree(g, x, y, s, bark, dark, mid, light) {
   foliage(g, x, y - 25 * s, 19 * s, 16 * s, [shadeHex(dark, -14), dark, mid, light], Math.round(Math.abs(x) % 97));
 }
 
-function pine(g, x, y, h, color, lit) {
-  const tiers = 6, edge = lit || shadeHex(color, 14);
-  g.fillStyle = shadeHex(color, -14); g.fillRect(x - h * .025, y - h * .2, h * .05, h * .25);
+function pine(g, x, y, h, color, lit) {                    // drooping tiers, each with its own ragged hem and the shade of the one above
+  const edge = lit || shadeHex(color, 14), dark = shadeHex(color, -16), tiers = h < 40 ? 4 : 6, step = .81 / tiers; g.fillStyle = shadeHex(color, -30); g.fillRect(x - h * .022, y - h * .16, h * .044, h * .18);
   for (let i = 0; i < tiers; i++) {
-    const w = h * (.29 - i * .04), by = y - h * .1 - i * h * .135, top = by - h * .26, drop = h * .035;
-    poly(g, [[x - w, by + drop], [x - w * .55, by - h * .06], [x, top], [x + w * .55, by - h * .06], [x + w, by + drop], [x + w * .5, by - drop * .2], [x + w * .2, by + drop * .8], [x - w * .15, by], [x - w * .5, by + drop * .8]], color);
-    poly(g, [[x - w, by + drop], [x - w * .55, by - h * .06], [x, top], [x - w * .12, by - h * .08], [x - w * .5, by - drop * .6]], edge);
+    const w = h * .27 * (1 - i / (tiers + .7)), by = y - h * .1 - i * h * step, top = i === tiers - 1 ? y - h * 1.03 : by - h * step * 1.9, n = 5, out = d => g.quadraticCurveTo(x + d * w * .34, by - h * .085, x + d * w, by + h * .012);
+    g.fillStyle = color; g.beginPath(); g.moveTo(x, top); out(1); for (let k = 0; k < n; k++) { const a = x + w - 2 * w * (k + 1) / n; g.quadraticCurveTo(a + w / n * .7, by + h * .042, a, by + h * (k === n - 1 ? .012 : -.002)); } g.quadraticCurveTo(x - w * .34, by - h * .085, x, top); g.fill();
+    g.fillStyle = edge; g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x - w * .34, by - h * .085, x - w, by + h * .012); g.quadraticCurveTo(x - w * .62, by - h * .016, x - w * .3, by - h * .012); g.quadraticCurveTo(x - w * .16, by - h * .08, x, top); g.fill();
+    if (i < tiers - 1) { const up = h * .27 * (1 - (i + 1) / (tiers + .7)); g.fillStyle = dark; g.beginPath(); g.ellipse(x + up * .08, by - h * step + h * .014, up * .72, h * .03, 0, 0, TAU); g.fill(); }
   }
 }
 
-function acacia(g, x, y, s, color) {
-  g.strokeStyle = color; g.lineCap = 'round';
-  for (const [w, pts] of [[4.4, [0, 0, 3, -22, -2, -32]], [2.6, [0, -24, -8, -38, -22, -46]], [2.6, [0, -26, 9, -38, 20, -47]], [1.8, [-2, -30, -2, -42, 3, -52]], [1.4, [10, -38, 20, -40, 32, -47]]]) { g.lineWidth = w * s; g.beginPath(); g.moveTo(x + pts[0] * s, y + pts[1] * s); g.quadraticCurveTo(x + pts[2] * s, y + pts[3] * s, x + pts[4] * s, y + pts[5] * s); g.stroke(); }
-  const top = shadeHex(color, 22);
-  for (const [dx, dy, r] of [[-20, -47, 22], [18, -49, 27], [0, -55, 22]]) {
-    for (let k = 0; k < 7; k++) disc(g, x + (dx + (k - 3) * r * .27) * s, y + (dy + Math.abs(k - 3) * .8) * s, r * .3 * s, (4.6 - Math.abs(k - 3) * .5) * s, color);
-    for (let k = 0; k < 5; k++) disc(g, x + (dx - 3 + (k - 2) * r * .27) * s, y + (dy - 2.6 + Math.abs(k - 2) * .7) * s, r * .2 * s, 2 * s, top);
-  }
+function acacia(g, x, y, s, color) {                       // a leaning trunk that forks and forks again, under flat tables of leaf
+  const bark = shadeHex(color, -34), mid = shadeHex(color, 16), top = shadeHex(color, 44); g.lineCap = 'round';
+  for (const [w, pts] of [[4.6, [0, 1, 3, -20, -1, -31]], [2.8, [-1, -23, -7, -36, -23, -45]], [2.8, [0, -25, 8, -36, 21, -47]], [2, [-1, -30, -2, -42, 2, -55]], [1.5, [9, -37, 20, -39, 34, -47]], [1.4, [-9, -37, -20, -38, -33, -44]]]) { g.strokeStyle = bark; g.lineWidth = w * s; g.beginPath(); g.moveTo(x + pts[0] * s, y + pts[1] * s); g.quadraticCurveTo(x + pts[2] * s, y + pts[3] * s, x + pts[4] * s, y + pts[5] * s); g.stroke(); }
+  const table = (cx, cy, w, h) => { const lay = (col, dx, dy, k) => { g.save(); g.beginPath(); g.rect(x - 90 * s, y + (cy - h * 2) * s, 180 * s, h * 2.18 * s); g.clip(); for (let i = -3; i <= 3; i++) disc(g, x + (cx + dx + i * w * .25 * k) * s, y + (cy + dy - h * (.3 - Math.abs(i) * .05)) * s, w * .22 * k * s, h * (.62 - Math.abs(i) * .1) * k * s, col); g.restore(); }; lay(color, 0, 0, 1); lay(mid, -w * .03, -h * .2, .84); lay(top, -w * .09, -h * .42, .52); };
+  table(-23, -45, 40, 9); table(24, -47, 46, 10); table(1, -55, 42, 10);
 }
 
 /* ---------- landmarks, painted once each and lit from the upper left ---------- */
@@ -19987,53 +19979,8 @@ const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.widt
 /* ---------- noise that repeats ---------- */
 function smoothNoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), h = (i, j) => hash2(xi + i + s * 17, yi + j + s * 31); return lerp(lerp(h(0, 0), h(1, 0), a), lerp(h(0, 1), h(1, 1), a), b); }
 
-/* ---------- clouds: a heap of round forms, lit from the upper left ---------- */
-const CLOUD_W = 300, CLOUD_H = 140;
-const cloudForms = new Map();
-function cloudForm(seed, flat) {                            // the shape and its shading, worked out once; a sky only has to colour it in
-  const id = seed + (flat ? 'f' : ''), had = cloudForms.get(id); if (had) return had;
-  const R = 2, w = CLOUD_W * R, h = CLOUD_H * R, puffs = [], big = flat ? 7 : 6, crown = .3 + hash2(seed, 40) * .4; let z = new Float32Array(w * h);
-  for (let i = 0; i < big; i++) {                                                                 // broad forms, tallest at the crown, small at both ends
-    const k = i / (big - 1), up = Math.pow(Math.max(0, 1 - Math.abs(k - crown) / (k < crown ? crown + .22 : 1.22 - crown)), .8), a = hash2(seed, i), b = hash2(i, seed + 9);
-    puffs.push(flat ? [56 + k * 188, 82 + (a - .5) * 10, 34 + b * 18, 6 + up * 9] : [56 + k * 188 + (a - .5) * 12, 98 - up * (24 + a * 12), 27 + up * (14 + b * 9), 13 + up * (21 + b * 8)]);
-  }
-  for (let i = 0, n = puffs.length; i < (flat ? 6 : 11); i++) {                                   // a few shoulders break the outline
-    const [x, y, rx, ry] = puffs[i % n], a = -Math.PI * (.12 + hash2(seed + 5, i) * .76), s = .42 + hash2(i, seed + 7) * .22; puffs.push([x + Math.cos(a) * rx * .72, y + Math.sin(a) * ry * .72, rx * s, Math.max(4, ry * s)]);
-  }
-  for (const [px, py, prx, pry] of puffs) {
-    const cx = px * R, cy = py * R, rx = prx * R, ry = pry * R, deep = Math.min(rx, ry);
-    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(h, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(w, cx + rx); x++) { const u = (x - cx) / rx, v = (y - cy) / ry, q = 1 - u * u - v * v; if (q > 0) { const t = Math.sqrt(q) * deep, i = y * w + x; if (t > z[i]) z[i] = t; } }
-  }
-  const soften = (src, r) => {                                                                    // a running average, across and then down
-    const mid = new Float32Array(w * h), out = new Float32Array(w * h), n = r * 2 + 1;
-    for (let y = 0; y < h; y++) { let sum = 0; for (let x = -r; x < w; x++) { if (x + r < w) sum += src[y * w + x + r]; if (x - r - 1 >= 0) sum -= src[y * w + x - r - 1]; if (x >= 0) mid[y * w + x] = sum / n; } }
-    for (let x = 0; x < w; x++) { let sum = 0; for (let y = -r; y < h; y++) { if (y + r < h) sum += mid[(y + r) * w + x]; if (y - r - 1 >= 0) sum -= mid[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = sum / n; } }
-    return out;
-  };
-  const rim = soften(z.map(t => t > 0 ? 1 : 0), 3); z = soften(soften(z, 5), 4);
-  const tone = new Uint8Array(w * h), body = new Uint8Array(w * h), foot0 = (flat ? 82 : 96) * R, foot1 = (flat ? 98 : 118) * R;
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x; if (rim[i] <= .02) continue;
-    const e = 4, at = (X, Y) => z[clamp(Y, 0, h - 1) * w + clamp(X, 0, w - 1)], nx = (at(x - e, y) - at(x + e, y)) / 9, ny = (at(x, y - e) - at(x, y + e)) / 9, len = Math.sqrt(nx * nx + ny * ny + 1.5), wisp = smoothNoise(x / 34, y / 20, seed) - .5;
-    let k = (-nx * .5 - ny * .78 + .62) / len; k = clamp(.5 + k * .6 + wisp * .14 - Math.max(0, y / h - .45) * 1.05, 0, 1); k = k * k * (3 - 2 * k);
-    const edge = clamp((rim[i] - .12 + wisp * .16) / .62, 0, 1), foot = clamp(1 - (y - foot0 - smoothNoise(x / 40, seed, 4) * 16) / (foot1 - foot0), 0, 1);
-    tone[i] = k * 255; body[i] = 255 * edge * foot * foot * (3 - 2 * foot);
-  }
-  const form = { w, h, tone, body }; cloudForms.set(id, form); return form;
-}
-function paintCloud(seed, flat, lit, shade) {
-  const { w, h, tone, body } = cloudForm(seed, flat), c = newCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, L = [1, 3, 5].map(s => parseInt(lit.slice(s, s + 2), 16)), S = [1, 3, 5].map(s => parseInt(shade.slice(s, s + 2), 16));
-  for (let i = 0, o = 0; i < tone.length; i++, o += 4) { if (!body[i]) continue; const k = tone[i] / 255; d[o] = S[0] + (L[0] - S[0]) * k; d[o + 1] = S[1] + (L[1] - S[1]) * k; d[o + 2] = S[2] + (L[2] - S[2]) * k; d[o + 3] = body[i]; }
-  g.putImageData(im, 0, 0); return c;
-}
-/* while the studio's name is on the screen there is time to spare */
-[3, 10, 17, 24, 31].forEach((seed, i) => setTimeout(() => cloudForm(seed, false), 300 + i * 160)); setTimeout(() => brushwork(), 1200);
-/* high, thin ice-clouds, combed out by the wind */
-function paintCirrus(color) {
-  const k = BG_R > 2 ? BG_R : 1, c = newCanvas(BG_P * k, 150 * k), g = c.getContext('2d'); g.scale(k, k); g.lineCap = 'round';
-  for (let i = 0; i < 9; i++) { const x0 = i / 9 * BG_P + hash2(i, 61) * 60, y0 = 24 + hash2(i, 62) * 92, n = 16 + Math.floor(hash2(i, 63) * 16); for (let k = 0; k < n; k++) { const l = 40 + hash2(k, i + 64) * 120, x = x0 + (hash2(i, k + 65) - .5) * 120, y = y0 + (hash2(k, i + 66) - .5) * 22; g.strokeStyle = hexA(color, .05 + hash2(k, i) * .09); g.lineWidth = .8 + hash2(k + 9, i) * 3.4; for (const o of [-BG_P, 0, BG_P]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + l * .5, y - 7 - hash2(i, k) * 7, x + o + l, y - 3 - hash2(i, 67) * 13); g.stroke(); } } }
-  return c;
-}
+const CLOUD_W = 300, CLOUD_H = 140;                         // the clouds themselves are in 84-far-country.js
+setTimeout(() => brushwork(), 1200);
 
 /* ---------- one more range, almost the colour of the air ---------- */
 const FAR_RANGE = {
@@ -20049,7 +19996,7 @@ const brushMarks = {};
 function brushwork() {
   if (brushMarks[BG_R]) return brushMarks[BG_R]; const w = BG_P, h = BG_H, k = BG_R > 2 ? BG_R : 1, c = newCanvas(w * k, h * k), g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 26; i++) { const x = hash2(i, 121) * w, y = hash2(i, 122) * h, r = 50 + hash2(i, 123) * 90, up = i % 5 < 3; for (const o of [-w, 0, w]) { const q = g.createRadialGradient(x + o, y, 0, x + o, y, r); q.addColorStop(0, up ? 'rgba(255,248,214,.30)' : 'rgba(26,18,70,.24)'); q.addColorStop(1, up ? 'rgba(255,248,214,0)' : 'rgba(26,18,70,0)'); g.save(); g.translate(0, y); g.scale(1, .42); g.translate(0, -y); g.fillStyle = q; g.fillRect(x + o - r, y - r, r * 2, r * 2); g.restore(); } }
-  for (let i = 0; i < 5200; i++) { const x = hash2(i, 124) * w, y = hash2(i, 125) * h, l = 2.5 + hash2(i, 126) * 9, a = (hash2(i, 127) - .5) * 1.1, up = hash2(i, 128) > .5; disc(g, x, y, l, .7 + hash2(i, 129) * 1.5, up ? 'rgba(255,255,255,.115)' : 'rgba(10,6,40,.105)', a); if (x < 14) disc(g, x + w, y, l, 1.2, 'rgba(255,255,255,.08)', a); }
+  for (let i = 0; i < 5200; i++) { const x = hash2(i, 124) * w, y = hash2(i, 125) * h, l = 2.5 + hash2(i, 126) * 9, a = (hash2(i, 127) - .5) * 1.1, up = hash2(i, 128) > .5; disc(g, x, y, l, .7 + hash2(i, 129) * 1.5, up ? 'rgba(255,255,255,.07)' : 'rgba(10,6,40,.06)', a); if (x < 14) disc(g, x + w, y, l, 1.2, 'rgba(255,255,255,.08)', a); }
   return (brushMarks[BG_R] = c);
 }
 function finishCoat(c, edge, amount = 1, glow = '#fff6d8') {
@@ -20065,7 +20012,6 @@ function dressScenery(key, light) {
   const far = light ? light.sky[2] : null, art = PAINTERS[key], hi = key === 'void' ? '#c98aff' : light ? mixHex(light.sky[3], '#ffffff', .35) : key === 'forest' || key === 'ice' ? '#c8f4ea' : '#ffe2b0';
   Scenery.layers.forEach((l, i) => { if (l.img === Scenery.base[i]) { const c = newCanvas(l.img.width, l.img.height); c.getContext('2d').drawImage(l.img, 0, 0); l.img = c; } finishCoat(l.img, [.42, .5, .4][i], [.7, .9, 1][i], hi); });
   Scenery.far = null; if (FAR_RANGE[key]) { const c = bgLayer(FAR_RANGE[key]), g = c.getContext('2d'); finishCoat(c, .3, .6, hi); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const col = light ? mixHex(light.sky[1], light.sky[2], .42) : mixHex(art.sky[art.sky.length - 3][1], art.sky[art.sky.length - 2][1], .45), low = far || art.sky[art.sky.length - 2][1]; g.fillStyle = hexA(col, .5); g.fillRect(0, 0, c.width, c.height); const s = g.createLinearGradient(0, BG_R * (BG_TOP + 60), 0, BG_R * (BG_TOP + 200)); s.addColorStop(0, hexA(low, 0)); s.addColorStop(1, hexA(low, .8)); g.fillStyle = s; g.fillRect(0, 0, c.width, c.height); Scenery.far = c; }
-  Scenery.cirrus = key === 'void' || key === 'forest' && !light ? null : paintCirrus(light ? mixHex(light.sky[2], '#ffffff', .6) : key === 'grass' ? '#ffffff' : '#ffd2c0');
   const mist = newCanvas(BG_P, 120), m = mist.getContext('2d'), mc = light ? mixHex(light.sky[3], light.sky[2], .3) : art.sky[art.sky.length - 1][1]; for (let i = 0; i < 22; i++) { const x = i / 22 * BG_P + hash2(i, 131) * 40, y = 46 + hash2(i, 132) * 40, r = 60 + hash2(i, 133) * 80; for (const o of [-BG_P, 0, BG_P]) { const q = m.createRadialGradient(x + o, 0, 0, x + o, 0, r); q.addColorStop(0, hexA(mc, .26)); q.addColorStop(1, hexA(mc, 0)); m.save(); m.translate(0, y); m.scale(1, .2); m.fillStyle = q; m.fillRect(x + o - r, -r, r * 2, r * 2); m.restore(); } } Scenery.mist = mist;
 }
 
@@ -21418,7 +21364,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '3fe202d56412';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = 'e99e159d66c6';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -22207,19 +22153,13 @@ const VERGE = {
   desert: (g, c) => { for (let i = 0; i < 70; i++) { const x = hash2(i, 391) * BG_P; wrapped(x, X => { if (i % 5 === 0) { const h = 13 + hash2(i, 392) * 15; for (const [col, o, w] of [['#4a7a4a', 0, 7], ['#7fb068', -1.4, 2]]) { g.strokeStyle = c(col); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(X + o, 206); g.lineTo(X + o, 200 - h); g.moveTo(X + o, 201 - h * .4); g.lineTo(X + 7 + o, 200 - h * .5); g.lineTo(X + 7 + o, 197 - h * .8); g.stroke(); } disc(g, X, 196 - h, 2.2, 1.7, c('#ff9ab0')); } else if (i % 5 < 3) { disc(g, X, 206, 8 + hash2(i, 393) * 10, 7, c('#b88352')); disc(g, X - 2, 204.4, 6 + hash2(i, 393) * 8, 5, c('#e0b47c')); } else { g.strokeStyle = c(i % 2 ? '#a8904a' : '#cbb468'); g.lineWidth = 1.2; for (let k = -3; k < 4; k++) { g.beginPath(); g.moveTo(X, 206); g.quadraticCurveTo(X + k * 2, 196, X + k * 3.4, 189 + Math.abs(k) * 1.6 - hash2(i, 394) * 5); g.stroke(); } } }); } }
 };
 const BANK = { grass: ['#6fae58', '#3f7a48'], savanna: ['#d0a052', '#9c6c38'], forest: ['#4a8a64', '#24523e'], ice: ['#eef8ff', '#a8cce6'], desert: ['#e4b678', '#b9824c'] };
-/* a bank of small far clouds sitting on the horizon */
-function paintBank(lit, shade) {
-  const k = Math.max(1.5, BG_R - .5), c = newCanvas(BG_P * k, 90 * k), g = c.getContext('2d'); g.scale(k, k);
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 13; i++) { const x = i / 13 * BG_P + hash2(i, 401 + r) * 50, s = .5 + hash2(i, 402 + r) * .8 + r * .25, y = 52 + r * 15; for (const o of [-BG_P, 0, BG_P]) { for (const [dx, dy, q] of [[-20, 2, 9], [-8, -5, 13], [7, -9, 15], [21, -2, 11], [34, 3, 7]]) disc(g, x + o + dx * s, y + dy * s, q * s * 1.2, q * s, hexA(shade, .9)); for (const [dx, dy, q] of [[-21, 0, 8], [-9, -8, 11.4], [6, -12, 13], [20, -5, 9.6], [33, 1, 6]]) disc(g, x + o + dx * s, y + dy * s, q * s * 1.1, q * s * .9, lit); } }
-  g.globalCompositeOperation = 'destination-out'; const f = g.createLinearGradient(0, 44, 0, 84); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = f; g.fillRect(0, 44, BG_P, 50); return c;
-}
 function dressScenery__vistas(previous, key, light) {
   previous(key, light); Scenery.vale = Scenery.verge = Scenery.bank = null; Scenery.dusk = !!(light && light.dusk); if (!VALE[key]) return; const art = PAINTERS[key], sky = light ? light.sky : [art.sky[0][1], art.sky[1][1], art.sky[art.sky.length - 2][1], art.sky[art.sky.length - 1][1]], wash = light && light.wash, tint = (col, k) => { const a = mixHex(col, sky[2], k); return wash ? mixHex(a, wash[0], wash[1] * .8) : a; };
-  Scenery.vale = finishCoat(bgLayer(g => VALE[key](g, col => tint(col, light && !light.day && !light.dusk ? .46 : light && light.dusk ? .26 : .36))), .3, .8, mixHex(sky[3], '#ffffff', .4)); Scenery.verge = finishCoat(bgLayer(g => { const c = col => tint(col, light && !light.day && !light.dusk ? .34 : .16), [a, b] = BANK[key]; ridge(g, x => wave(x, 206, [[2.4, 4, 1], [1.4, 11, 2]]), c(a), c(b), 200); VERGE[key](g, c); }), .34, .9, mixHex(sky[3], '#ffffff', .3)); if (key !== 'forest') Scenery.bank = paintBank(mixHex(sky[3], '#ffffff', .5), mixHex(sky[1], sky[2], .55));
+  Scenery.vale = finishCoat(bgLayer(g => VALE[key](g, col => tint(col, light && !light.day && !light.dusk ? .46 : light && light.dusk ? .26 : .36))), .3, .8, mixHex(sky[3], '#ffffff', .4)); Scenery.verge = finishCoat(bgLayer(g => { const c = col => tint(col, light && !light.day && !light.dusk ? .34 : .16), [a, b] = BANK[key]; ridge(g, x => wave(x, 206, [[2.4, 4, 1], [1.4, 11, 2]]), c(a), c(b), 200); VERGE[key](g, c); }), .34, .9, mixHex(sky[3], '#ffffff', .3)); if (key !== 'forest' && Scenery.clouds) Scenery.bank = paintBank(Scenery.clouds, mixHex(sky[2], sky[3], .4));
 }
 /* called by paintBackground between its own layers */
 function vista(at, drawLayer, camX, camY, t, dk) {
-  if (at === 'bank' && Scenery.bank && !Pace.lite) { ctx.globalAlpha = (Scenery.dusk ? .5 : .8) * (1 - dk * .75); const off = -(((camX * .012 + t * .9) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.bank, x, 74 + sceneLift(camY) * .02, BG_P + .5, 90); ctx.globalAlpha = 1; }
+  if (at === 'bank' && Scenery.bank && !Pace.lite) { ctx.globalAlpha = (Scenery.dusk ? .7 : .9) * (1 - dk * .75); const off = -(((camX * .012 + t * .9) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.bank, x, 74 + sceneLift(camY) * .02, BG_P + .5, 90); ctx.globalAlpha = 1; }
   if (at === 'vale' && Scenery.vale) { drawLayer({ speed: .1, img: Scenery.vale, cut: BG_TOP + 100 }); }
   if (at === 'shade' && !Pace.lite && dk < .6 && Scenery.vale) for (let i = 0; i < 4; i++) { const span = W + 420, x = ((i * 230 + t * 9 - camX * .16) % span + span) % span - 210, g = ctx.createRadialGradient(x, 0, 0, x, 0, 120); g.addColorStop(0, 'rgba(24,30,80,.17)'); g.addColorStop(1, 'rgba(24,30,80,0)'); ctx.save(); ctx.translate(0, 196 + sceneLift(camY) * .16); ctx.scale(1, .17); ctx.fillStyle = g; ctx.fillRect(x - 120, -120, 240, 240); ctx.restore(); }      // the shadows of clouds going over the hills
 }
@@ -22988,7 +22928,7 @@ function windowScene(b, w, h, ground, night) {
   const id = [b, w, h, ground, night ? 1 : 0].join('.'); if (windowArt[id]) return windowArt[id]; const R = 4, c = newCanvas(w * R, h * R), g = c.getContext('2d'), B = BIOMES[b], sky = night ? ['#0a1034', '#1c2a62', '#4a5a98'] : [['#4a9ae8', '#9fd2fa', '#eaf8ff'], ['#7a4a86', '#f08a5a', '#ffd88a'], ['#12404c', '#2f7868', '#a8dca8'], ['#22408c', '#6a9ad8', '#dff4ff'], ['#6a4a9a', '#ea8a96', '#ffd8a8']][b], gy = h - ground;
   g.scale(R, R); const s = g.createLinearGradient(0, 0, 0, gy); sky.forEach((q, i) => s.addColorStop(i / 2, q)); g.fillStyle = s; g.fillRect(0, 0, w, h);
   if (night) { for (let i = 0; i < 46; i++) { g.fillStyle = 'rgba(240,244,255,' + (.35 + hash2(i, 3) * .6) + ')'; const q = hash2(i, 4) > .85 ? 1 : .6; g.fillRect(hash2(i, 1) * w, hash2(i, 2) * gy * .8, q, q); } const q = g.createRadialGradient(w * .82, h * .22, 4, w * .82, h * .22, 26); q.addColorStop(0, 'rgba(220,230,255,.5)'); q.addColorStop(1, 'rgba(220,230,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); disc(g, w * .82, h * .22, 7.4, 7.4, '#f4f6ff'); disc(g, w * .82 - 2.4, h * .22 - 1, 1.6, 1.3, '#d0d8ee'); disc(g, w * .82 + 2, h * .22 + 2, 1.9, 1.5, '#d0d8ee'); }
-  else for (let i = 0; i < 4; i++) { const x = hash2(i, 5 + b) * w, y = h * (.14 + hash2(i, 6) * .26), k = .6 + hash2(i, 7) * .5; for (const [dx, dy, r] of [[-9, 1.4, 5], [0, -1, 7], [9, 1.6, 5]]) disc(g, x + dx * k, y + dy * k, r * 1.5 * k, r * .8 * k, 'rgba(255,255,255,' + (b === 2 ? .16 : .62) + ')'); }
+  else { const keep = [ctx]; ctx = g; for (let i = 0; i < 4; i++) littleCloud(hash2(i, 5 + b) * w, h * (.16 + hash2(i, 6) * .26), .13 + hash2(i, 7) * .09, b === 2 ? .5 : 1, '#ffffff', sky[0], i); ctx = keep[0]; }
   const tint = q => night ? mixHex(q, '#16224e', .72) : q, far = night ? '#2a3a70' : mixHex(sky[1], sky[2], .4), mid = night ? '#1c2c58' : mixHex(B.top, sky[1], .5);
   g.fillStyle = far; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 2) g.lineTo(x, gy - h * .26 - Math.abs(Math.sin(x * .045 + b)) * h * .15 - Math.sin(x * .13) * 2); g.lineTo(w, h); g.fill(); g.fillStyle = mid; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 2) g.lineTo(x, gy - h * .1 - Math.sin(x * .035 + 2 + b) * h * .06); g.lineTo(w, h); g.fill();
   for (let i = 0; i < Math.ceil(w / 46); i++) { const m = markSprite(WINDOW_LAND[b], 230, i + 1, night ? '#5a6cb0' : '#ffffff'), k = h / 270 * (.62 + hash2(i, 8 + b) * .22), W1 = m.width / 3 * k, H1 = m.height / 3 * k; g.globalAlpha = .82; g.drawImage(m, 14 + i * 46 + hash2(i, 9) * 18 - W1 / 2, gy - H1 + 14 * k + 1, W1, H1); } g.globalAlpha = 1;
@@ -23011,6 +22951,141 @@ function crownSpot(kind, s, flip) {                             // where the top
   const q = ART[kind].body, first = q.findIndex(r => /[^. ]/.test(r)); let lo = 99, hi = 0; for (let k = first; k < first + 3; k++) for (let i = 0; i < q[k].length; i++) if (!'. '.includes(q[k][i])) { lo = Math.min(lo, i); hi = Math.max(hi, i); }
   return [((lo + hi + 1) / 2 - q[0].length / 2) * s * (flip ? -1 : 1), -(q.length - first) * s];
 }
+
+/* ################ src/84-far-country.js ################ */
+/* =====================================================================
+   THE FAR COUNTRY  -  one kind of cloud for every sky in the game, and the land behind the Savanna, the Forest,
+   Antarctica and the Desert.  Plain shapes with clean edges: a lit side, a shaded side, and little else.
+   ===================================================================== */
+
+/* ---------- clouds: white scalloped tops, a pale body, a cooler belly, and thin points of vapour trailing off below ---------- */
+function vapour(g, x, y, l, h, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x - l, y); g.bezierCurveTo(x - l * .5, y - h * .2, x - l * .42, y - h, x - l * .05, y - h * .9); g.bezierCurveTo(x + l * .4, y - h * .9, x + l * .45, y - h * .15, x + l, y + h * .1); g.bezierCurveTo(x + l * .5, y + h * .55, x - l * .5, y + h * .6, x - l, y); g.fill(); }
+const CLOUD_CUT = [                                        // skyline [along, height, size], the lie of the base, how wide
+  { tops: [[.05, 6, 10], [.14, 17, 14], [.24, 25, 12], [.33, 40, 18], [.45, 47, 15], [.54, 36, 12], [.63, 40, 16], [.75, 24, 14], [.85, 17, 11], [.94, 7, 9]], tilt: 6, half: 112 },
+  { tops: [[.06, 4, 9], [.17, 12, 13], [.28, 15, 11], [.38, 22, 13], [.5, 34, 16], [.61, 48, 18], [.72, 57, 16], [.83, 46, 17], [.93, 27, 13]], tilt: -13, half: 104 },
+  { tops: [[.07, 8, 9], [.2, 20, 13], [.33, 27, 14], [.46, 19, 10], [.58, 14, 11], [.72, 17, 12], [.86, 8, 9]], tilt: 11, half: 96 },
+  { tops: [[.1, 10, 12], [.25, 31, 17], [.4, 52, 18], [.56, 44, 16], [.7, 26, 15], [.88, 9, 11]], tilt: -3, half: 72 },
+  { tops: [[.05, 3, 7], [.16, 9, 10], [.27, 17, 12], [.38, 12, 9], [.5, 19, 12], [.63, 28, 14], [.74, 20, 11], [.85, 11, 10], [.95, 4, 7]], tilt: 7, half: 118 }
+];
+function paintCloud(seed, lit, shade) {
+  const R = BG_R > 2 ? 3.4 : 2.4, c = newCanvas(CLOUD_W * R, CLOUD_H * R), g = c.getContext('2d'), cut = CLOUD_CUT[seed % 5]; g.scale(R, R); const n = (a, b) => hash2(seed * 7 + a, b * 3 + seed), pale = mixHex(lit, shade, .24), cool = mixHex(lit, shade, .47), belly = mixHex(lit, shade, .62), half = cut.half, floor = x => 98 + (x - 150) / half * cut.tilt;
+  const tops = []; cut.tops.forEach(([k, h, r], i) => { const x = 150 + (k * 2 - 1) * half, y = floor(x) - h - 3; tops.push([x, y, r]); const q = cut.tops[i + 1]; if (q) { const x2 = 150 + (q[0] * 2 - 1) * half; tops.push([(x + x2) / 2, floor((x + x2) / 2) - Math.max(h, q[1]) * .82 - 3 - n(1, i) * 4, 6 + n(2, i) * 6]); } });      // big heads with small ones pushed in between
+  const body = new Path2D(); for (const [x, y, r] of tops) { body.moveTo(x + r, y); body.arc(x, y, r, 0, TAU); } const first = tops[0], last = tops[tops.length - 1]; body.moveTo(first[0] - first[2] * .9, first[1] + first[2] * .5); for (const [x, y] of tops.filter((_, i) => i % 2 === 0)) body.lineTo(x, y); body.lineTo(last[0] + last[2] * .9, last[1] + last[2] * .5); body.bezierCurveTo(150 + half * .5, floor(150 + half * .5) + 21, 150 - half * .5, floor(150 - half * .5) + 21, first[0] - first[2] * .9, first[1] + first[2] * .5); body.closePath();
+  const tail = (k, l, h, dy, col) => vapour(g, 150 + k * half, floor(150 + k * half) + dy, l * half / 100, h, col);
+  tail(-.5, 58, 9, 11, cool); tail(.34, 66, 10, 13, cool); tail(-.84, 40, 7, 3, pale); tail(.86, 44, 7, 3, pale); tail(-.05, 46, 8, 20, belly);
+  g.fillStyle = lit; g.fill(body); g.save(); g.clip(body);
+  g.fillStyle = pale; g.beginPath(); for (const [x, y, r] of tops) { const e = r * .92, a = x + r * .2, b = y + r * .52 + 2; g.moveTo(a + e, b); g.arc(a, b, e, 0, TAU); } g.fill(); g.beginPath(); g.moveTo(150 - half - 30, 160); for (const [x, y, r] of tops.filter((_, i) => i % 2 === 0)) g.lineTo(x, y + r * .7); g.lineTo(150 + half + 30, 160); g.fill();
+  const clump = (k, up, w, m, cap, col) => { const x0 = 150 + k * half, y0 = floor(x0) - up, puffs = Array.from({ length: m }, (_, i) => { const u = m > 1 ? i / (m - 1) * 2 - 1 : 0; return [x0 + u * w, y0 + Math.abs(u) * w * .3 + (n(m + 40, i) - .5) * 5, (9 + n(i, 50 + m) * 7) * w / 24]; }), lay = (dx, dy, q) => { g.beginPath(); for (const [x, y, r] of puffs) { g.moveTo(x + dx * r + r, y + dy * r); g.arc(x + dx * r, y + dy * r, r, 0, TAU); } g.moveTo(x0 - w * 1.35, 170); g.lineTo(puffs[0][0] - puffs[0][2] * .8 + dx, puffs[0][1] + dy * 8); g.lineTo(puffs[m - 1][0] + puffs[m - 1][2] * .8 + dx, puffs[m - 1][1] + dy * 8); g.lineTo(x0 + w * 1.35, 170); g.fillStyle = q; g.fill(); }; if (cap) lay(0, 0, cap); lay(cap ? .16 : 0, cap ? .42 : 0, col); };
+  clump(-.62 + n(60, 1) * .16, 9 + n(61, 1) * 6, 25, 4, null, cool); clump(.02 + n(62, 1) * .2, 15 + n(63, 1) * 9, 31, 5, lit, cool); clump(.66 - n(64, 1) * .14, 8 + n(65, 1) * 6, 24, 4, null, cool); clump(-.24 + n(66, 1) * .5, 2 + n(67, 1) * 4, 27, 4, null, belly); g.restore();
+  tail(-.66, 36, 6, 4, cool); tail(.52, 48, 7, 6, belly); tail(-.12, 40, 6, 9, belly); tail(.9, 26, 5, 1, cool);
+  tail(-1.22, 9 + n(70, 1) * 8, 4, -7 - n(71, 1) * 12, pale); tail(1.2, 8 + n(72, 1) * 8, 3.6, -3 - n(73, 1) * 14, pale); tail(n(74, 1) - .3, 12 + n(75, 1) * 9, 3, 30, cool); return c;
+}
+/* the same clouds, small and pale, low over the horizon */
+function paintBank(clouds, air) {
+  const k = Math.max(1.5, BG_R - .5), c = newCanvas(BG_P * k, 90 * k), g = c.getContext('2d'); g.scale(k, k); g.imageSmoothingQuality = 'high';
+  for (let i = 0; i < 11; i++) { const s = .24 + hash2(i, 401) * .22, x = i / 11 * BG_P + hash2(i, 402) * 40, y = 58 - s * 30 + hash2(i, 403) * 22; for (const o of [-BG_P, 0, BG_P]) g.drawImage(clouds[i % clouds.length], x + o - 150 * s, y - 100 * s, 300 * s, 140 * s); }
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = hexA(air, .34); g.fillRect(0, 0, BG_P, 90); return c;
+}
+const spareClouds = {};
+function littleCloud(x, y, s, a, lit = '#ffffff', shade = '#8fbfe8', seed = 3) { const id = lit + shade + seed, c = spareClouds[id] || (spareClouds[id] = paintCloud(seed, lit, shade)); ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, x - 150 * s, y - 88 * s, 300 * s, 140 * s); ctx.restore(); }
+
+/* ---------- shapes the four lands are made of ---------- */
+function mesaRock(g, x, base, w, h, lit, shade, seed) {    // flat top, sheer face in columns, a skirt of fallen stone
+  const L = -w * .7, Rr = w * .72, cliff = h * .52, top = base - h, line = mixHex(lit, shade, .5), hi = toneHex(lit, 20), skirt = [[x - w * 1.25, base], [x - w * .92, base - (h - cliff) * .5], [x + L - w * .05, base - h + cliff], [x + Rr + w * .05, base - h + cliff], [x + w * .98, base - (h - cliff) * .42], [x + w * 1.3, base]];
+  poly(g, skirt, line); poly(g, [[x + w * .16, base - h + cliff], [x + Rr, base - h + cliff], [x + w * .98, base - (h - cliff) * .42], [x + w * 1.3, base], [x + w * .34, base]], shade); g.save(); g.beginPath(); [[L - w * .05, cliff + 1], [L, cliff * .3], [L + w * .12, cliff * .24], [L + w * .17, 2], [L + w * .4, 0], [L + w * .8, 1.6], [Rr - w * .34, 0], [Rr - w * .26, cliff * .16], [Rr - w * .1, cliff * .2], [Rr - w * .03, cliff * .52], [Rr + w * .05, cliff + 1]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a, top + b)); g.closePath(); g.fillStyle = lit; g.fill(); g.clip();
+  const n = 7; for (let i = 0; i < n; i++) { const a = x + L + (Rr - L) * i / n, b = (Rr - L) / n, d = hash2(seed, i); if (i > n * .55) poly(g, [[a, top + 1], [a + b + .5, top + 1], [a + b + .5, base - h + cliff + 1], [a, base - h + cliff + 1]], i % 2 ? shade : mixHex(shade, lit, .16)); else if (d > .42) poly(g, [[a + b * .56, top + 1], [a + b, top + 1], [a + b, base - h + cliff + 1 + d * 5], [a + b * .66, base - h + cliff + 1]], line); }
+  for (const k of [.34, .7]) { g.fillStyle = hexA(toneHex(shade, -18), .34); g.fillRect(x + L, top + cliff * k, Rr - L, Math.max(1, h * .03)); } g.fillStyle = hi; g.fillRect(x + L + w * .1, top - .6, (Rr - L) * .5, 1.9); g.restore();
+  for (let i = 0; i < 5; i++) { const a = x - w * .95 + i * w * .3, y0 = base - (h - cliff) * (.7 + hash2(i, seed) * .2); poly(g, [[a + w * .12, y0], [a, base], [a + w * .13, base]], hexA(hi, .32)); }
+}
+function duneCurve(n, base, a, seed) { return x => { const q = ((x % BG_P) + BG_P) % BG_P * n / BG_P, k = Math.round(q), u = q - k, A = a * (.55 + hash2(k % n, seed) * .7); return base - A * Math.pow(1 - 2 * Math.abs(u), u > 0 ? 1.25 : 1.8); }; }
+function duneRow(g, n, base, a, seed, lit, shade, glow) {  // wind-built: a long bright slope, a knife edge, and the lee side in shadow
+  const h = duneCurve(n, base, a, seed); ridge(g, h, lit, mixHex(lit, shade, .62), base - a);
+  for (let k = 0; k < n; k++) { const span = BG_P / n, x0 = k * span, A = a * (.55 + hash2(k, seed) * .7); wrapped(x0, X => { const crest = () => { g.moveTo(X, base - A); g.bezierCurveTo(X + span * .02, base - A * .55, X - span * .14, base - A * .32, X - span * .03, base + A * .2); g.bezierCurveTo(X + span * .05, base + A * .55, X - span * .1, base + A * .8, X - span * .05, base + A * 1.2); }; g.beginPath(); crest(); g.lineTo(X + span * .62, base + A * 1.05); g.quadraticCurveTo(X + span * .6, base + A * .3, X + span * .5, base); for (let u = .5; u > 0; u -= .05) g.lineTo(X + span * u, h(x0 + span * u)); g.closePath(); const s = g.createLinearGradient(0, base - A, 0, base + A * 1.2); s.addColorStop(0, hexA(shade, .92)); s.addColorStop(.6, hexA(shade, .5)); s.addColorStop(1, hexA(shade, 0)); g.fillStyle = s; g.fill(); g.strokeStyle = hexA(glow, .8); g.lineWidth = 1; g.beginPath(); crest(); g.stroke();
+    g.strokeStyle = hexA(shade, .3); g.lineWidth = .8; for (let i = 0; i < 5; i++) { const y = base + 4 + i * 6 + hash2(k, i) * 3, x = X - span * (.42 - hash2(i, k) * .1); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + span * .1, y - 3, x + span * .2, y + .6); g.stroke(); } }); }
+  rim(g, h, hexA(glow, .75), 1.2); return h;
+}
+function greatPyramid(g, x, base, w, lit, shade) {
+  const h = w * .72, hi = toneHex(lit, 18); poly(g, [[x - w, base], [x, base - h], [x + w, base]], lit); poly(g, [[x, base - h], [x + w, base], [x + w * .24, base]], shade); g.save(); g.beginPath(); g.moveTo(x - w, base); g.lineTo(x, base - h); g.lineTo(x + w, base); g.closePath(); g.clip(); const rows = Math.max(7, Math.round(w / 7));
+  for (let r = 1; r < rows; r++) { const y = base - h * r / rows, l = x - w * (1 - r / rows), m = x + w * .24 * (1 - r / rows), e = x + w * (1 - r / rows); g.fillStyle = hexA(shade, .32); g.fillRect(l, y, m - l, .8); g.fillStyle = hexA(toneHex(shade, -22), .32); g.fillRect(m, y, e - m, .8); for (let k = 0; k < 5; k++) if (hash2(r * 7 + k, Math.round(w)) > .62) { g.fillStyle = hexA(hi, .4); g.fillRect(lerp(l, m, hash2(k, r)), y + 1, w * .07, h / rows - 1.4); } } g.restore();
+  poly(g, [[x - w * .13, base - h * .87], [x, base - h], [x + w * .13, base - h * .87], [x + w * .03, base - h * .845]], '#ffe6a4'); poly(g, [[x, base - h], [x + w * .13, base - h * .87], [x + w * .03, base - h * .845]], '#d99a58');
+}
+function iceberg(g, x, y, w, h, seed) {                   // faceted, blue in the cracks, with its own light in the water
+  const n = i => hash2(seed, i), t = [[-1, 0], [-.86, .42 + n(1) * .2], [-.5, .6 + n(2) * .16], [-.18, 1], [.12, .84], [.34, .92 - n(3) * .2], [.7, .46 + n(4) * .16], [1, 0]], at = ([a, b]) => [x + a * w, y - b * h];
+  g.fillStyle = 'rgba(226,250,255,.34)'; g.beginPath(); g.ellipse(x, y + 1, w * 1.06, h * .14 + 2, 0, 0, TAU); g.fill(); poly(g, t.map(at), '#dff3fc'); poly(g, [t[3], t[4], t[5], t[6], t[7], [.3, 0], [.02, .4]].map(at), '#a2cde9'); poly(g, [t[5], t[6], t[7], [.62, 0]].map(at), '#7fb2d9'); poly(g, [t[0], t[1], t[2], [-.56, 0]].map(at), '#c3e3f5'); poly(g, [t[2], t[3], [.02, .4], [-.3, .3]].map(at), '#ffffff');
+  g.strokeStyle = 'rgba(70,140,196,.55)'; g.lineWidth = 1; g.lineCap = 'round'; for (const [a, b, c, d] of [[-.18, .96, -.24, .44], [.34, .8, .22, .3], [-.5, .5, -.44, .14]]) { g.beginPath(); g.moveTo(...at([a, b])); g.lineTo(...at([(a + c) / 2 + .04, (b + d) / 2])); g.lineTo(...at([c, d])); g.stroke(); } poly(g, [[-1, 0], [1, 0], [.94, .06], [-.95, .07]].map(at), '#5f9fd0');
+}
+function snowDrift(g, x, y, w, h, c) {                     // blown snow: a soft back, a sharp lip, blue under the lip
+  g.fillStyle = c('#a9cdea'); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .3, y - h * 1.06, x + w * .34, y - h); g.quadraticCurveTo(x + w * .5, y - h * .4, x + w, y); g.closePath(); g.fill(); g.fillStyle = c('#f8fdff'); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .3, y - h * 1.06, x + w * .34, y - h); g.quadraticCurveTo(x + w * .06, y - h * .62, x + w * .1, y); g.closePath(); g.fill();
+}
+function stone(g, x, y, r, c, lit, shade) { const p = [[-1, 0], [-.82, -.52], [-.3, -.86], [.3, -.78], [.84, -.4], [1, 0]].map(([a, b], i) => [x + a * r, y + b * r * (.8 + hash2(Math.round(x), i) * .3)]); poly(g, p, c(shade)); poly(g, [p[0], p[1], p[2], [x + r * .06, y - r * .46], [x - r * .2, y]], c(lit)); poly(g, [p[1], p[2], p[3], [x + r * .06, y - r * .46]], c(toneHex(lit, 14))); }
+function giantTrunk(g, x, w, seed, c0, c1, c2) {           // an old trunk that goes up out of sight, with its roots and its moss
+  const Wd = y => w * (1 + Math.pow(clamp((y - 150) / 90, 0, 1), 2) * 1.1), side = d => { for (let y = -130; y <= 250; y += 10) g.lineTo(x + d * (Wd(y) + Math.sin(y * .05 + seed) * w * .07), y); };
+  g.fillStyle = c0; g.beginPath(); g.moveTo(x - w, -130); side(-1); for (let y = 250; y >= -130; y -= 10) g.lineTo(x + Wd(y) + Math.sin(y * .05 + seed) * w * .07, y); g.closePath(); g.fill(); g.save(); g.clip();
+  g.fillStyle = c1; g.beginPath(); g.moveTo(x - w * 3, -130); for (let y = -130; y <= 250; y += 10) g.lineTo(x - Wd(y) * .32 + Math.sin(y * .07 + seed) * 2, y); g.lineTo(x - w * 3, 250); g.fill(); g.lineCap = 'round';
+  for (let i = 0; i < 26; i++) { const a = hash2(seed, i) * 2 - 1, y = -130 + hash2(i, seed) * 350, l = 26 + hash2(i, seed + 3) * 50; g.strokeStyle = i % 3 ? hexA(toneHex(c0, -14), .8) : hexA(c2, .5); g.lineWidth = 1.2 + hash2(i, 5) * 1.6; g.beginPath(); g.moveTo(x + a * Wd(y), y); g.quadraticCurveTo(x + a * Wd(y) + 2, y + l * .5, x + a * Wd(y + l), y + l); g.stroke(); }
+  g.restore(); for (const [d, l] of [[-1, 2.6], [1, 2.9], [-.4, 1.7]]) { g.fillStyle = d < 0 ? c1 : c0; g.beginPath(); g.moveTo(x + d * w * .7, 206); g.quadraticCurveTo(x + d * w * 1.5, 228, x + d * w * l, 240); g.lineTo(x + d * w * .3, 246); g.fill(); }
+}
+function leafyLimb(g, x, y, d, l, w, col, leaf, seed) { g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + d * l * .5, y - 5, x + d * l, y - 16); g.stroke(); g.lineWidth = w * .55; g.beginPath(); g.moveTo(x + d * l * .5, y - 6); g.quadraticCurveTo(x + d * l * .7, y + 2, x + d * l * .92, y + 1); g.stroke(); foliage(g, x + d * l, y - 20, l * .52, l * .27, leaf, seed); foliage(g, x + d * l * .92, y - 1, l * .34, l * .17, leaf, seed + 4); }
+
+/* ---------- the lands themselves ---------- */
+FAR_RANGE.savanna = g => { wrapped(610, x => peak(g, x, 196, 250, 112, '#a87a94', '#86608c', '#fff4ea')); for (let i = 0; i < 5; i++) wrapped(i * 192 + 60, x => mesaRock(g, x, 200, 40 + hash2(i, 114) * 26, 40 + hash2(i, 113) * 30, '#c48f88', '#96687c', i)); };
+FAR_RANGE.desert = g => { for (let i = 0; i < 6; i++) wrapped(i * 160 + 70, x => mesaRock(g, x, 196, 36 + hash2(i, 118) * 34, 38 + hash2(i, 117) * 38, '#e2a88c', '#b87a80', i + 9)); ridge(g, x => wave(x, 180, [[7, 4, 1], [4, 9]]), '#ecbc98', '#d89c84', 170); };
+PAINTERS.savanna.layers[0][1] = g => { for (const [x, w, h] of [[90, 58, 74], [250, 34, 46], [520, 66, 62], [650, 30, 40], [840, 48, 82]]) wrapped(x, X => mesaRock(g, X, 196, w, h, '#cf8a5c', '#96543f', x)); ridge(g, x => wave(x, 185, [[5, 3], [3, 9]]), '#dca968', '#b87c4c', 176); };
+PAINTERS.savanna.layers[1][1] = g => {
+  const h = x => wave(x, 195, [[7, 2], [4, 6, 1]]), c = '#5e3a2c'; ridge(g, h, '#cf9850', '#94603a', 186); g.save(); g.clip(); for (let i = 0; i < 60; i++) { const x = hash2(i, 611) * BG_P, y = h(x) + 5 + hash2(i, 612) * 36; wrapped(x, X => vapour(g, X, y, 20 + hash2(i, 613) * 26, 3, i % 2 ? 'rgba(244,208,126,.5)' : 'rgba(132,78,42,.3)')); } g.restore(); rim(g, h, 'rgba(255,232,170,.7)');
+  for (let i = 0; i < 9; i++) { const x = i * 107 + hash2(i, 12) * 50; wrapped(x, X => acacia(g, X, h(x) + 3, .6 + hash2(i, 13) * .4, i % 2 ? '#56602c' : '#6a6a30')); }
+  for (const gx of [250, 292, 705]) { const y = h(gx) + 2; g.fillStyle = c; g.fillRect(gx - 7, y - 16, 15, 7); for (const lx of [-7, -3, 3, 6]) g.fillRect(gx + lx, y - 10, 2, 11); poly(g, [[gx + 3, y - 15], [gx + 14, y - 36], [gx + 18, y - 35], [gx + 9, y - 10]], c); g.fillRect(gx + 13, y - 39, 9, 4); g.fillRect(gx + 14, y - 42, 1.4, 4); g.fillRect(gx + 17, y - 42, 1.4, 4); }
+  for (const [ex, s] of [[505, 1], [534, .7]]) { const y = h(ex); disc(g, ex, y - 13 * s, 16 * s, 10 * s, c); disc(g, ex + 15 * s, y - 17 * s, 8 * s, 8 * s, c); disc(g, ex + 10 * s, y - 16 * s, 6 * s, 8 * s, toneHex(c, 14)); for (const lx of [-11, -4, 5, 11]) { g.fillStyle = c; g.fillRect(ex + lx * s, y - 10 * s, 4 * s, 12 * s); } g.strokeStyle = c; g.lineWidth = 3 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(ex + 21 * s, y - 16 * s); g.quadraticCurveTo(ex + 29 * s, y - 10 * s, ex + 24 * s, y - 2); g.stroke(); }
+};
+PAINTERS.savanna.layers[2][1] = g => {
+  const h = x => wave(x, 222, [[9, 3, 2], [4, 8]]); for (let i = 0; i < 4; i++) wrapped(i * 240 + 90, x => acacia(g, x, h(i * 240 + 90) + 8, 1.35, '#47502a')); ridge(g, h, '#b87a3e', '#7a4a2c', 210); rim(g, h, 'rgba(255,220,140,.7)', 1.6);
+  for (let i = 0; i < 9; i++) { const x = i * 107 + 30 + hash2(i, 621) * 40; wrapped(x, X => { stone(g, X, h(x) + 5, 9 + hash2(i, 622) * 9, q => q, '#c98a58', '#84503a'); stone(g, X + 13, h(x) + 6, 6, q => q, '#c98a58', '#84503a'); }); }
+  for (let i = 0; i < 260; i++) { const x = hash2(i, 14) * BG_P, y = h(x) + 3 + hash2(i, 15) * 30, l = 8 + hash2(i, 16) * 7; g.strokeStyle = i % 3 ? 'rgba(250,206,118,.75)' : 'rgba(128,78,36,.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 1, y - l * .7, x + 4, y - l); g.stroke(); }
+};
+PAINTERS.forest.layers[0][1] = g => { for (let i = 0; i < 40; i++) wrapped(i * 24 + 4, x => pine(g, x, 204, 58 + hash2(i, 21) * 54, '#4a8478', '#639c8c')); for (let i = 0; i < 26; i++) wrapped(i * 37 + 16, x => pine(g, x, 214, 72 + hash2(i, 27) * 50, '#357062', '#4f8a76')); const fog = g.createLinearGradient(0, 140, 0, 215); fog.addColorStop(0, 'rgba(176,232,206,0)'); fog.addColorStop(1, 'rgba(176,232,206,.62)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = fog; g.fillRect(0, 140, BG_P, 150); g.globalCompositeOperation = 'source-over'; };
+PAINTERS.forest.layers[1][1] = g => {
+  for (let i = 0; i < 22; i++) wrapped(i * 43.6 + 12, x => pine(g, x, 226, 84 + hash2(i, 22) * 76, '#265c4e', '#3f7c68'));
+  wrapped(430, x => {                                        // the World Tree, with lights in its windows
+    const leaf = ['#1d5040', '#2c6a50', '#478a62', '#82bd7c']; g.lineCap = 'round'; for (const [dx, y0, y1, w] of [[-74, 96, 44, 12], [72, 92, 38, 12], [-46, 74, 6, 9], [44, 72, 2, 9]]) { g.strokeStyle = '#33291f'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y0 + 14); g.quadraticCurveTo(x + dx * .5, y0, x + dx, y1); g.stroke(); }
+    trunk(g, x, 238, 26, 190, ['#33291f', '#5f4a36']); for (const [dx, y, rx, ry] of [[-78, 34, 46, 26], [78, 28, 46, 26], [-44, 0, 44, 28], [46, -4, 44, 28], [0, -22, 56, 34], [0, 34, 40, 20]]) foliage(g, x + dx, y, rx, ry, leaf, Math.round(Math.abs(dx + y)) + 7);
+    for (const [wx, wy] of [[-5, 120], [8, 150], [-3, 182]]) { disc(g, x + wx, wy, 11, 13, 'rgba(255,214,120,.2)'); disc(g, x + wx, wy, 4.6, 6.6, '#2a1c12'); disc(g, x + wx, wy, 3.4, 5.4, '#ffd87a'); }
+  }); ridge(g, x => wave(x, 222, [[6, 4], [3, 11]]), '#2f6a52', '#1c463a', 214);
+};
+PAINTERS.forest.layers[2][1] = g => {
+  const h = x => wave(x, 232, [[8, 3], [4, 9, 1]]), leaf = ['#1c4a38', '#2c6848', '#478a58', '#7fbb72'];
+  for (let i = 0; i < 6; i++) wrapped(i * 160 + 55, x => { const w = 11 + hash2(i, 23) * 10; leafyLimb(g, x + w * .6, 66 + hash2(i, 632) * 50, 1, 44 + hash2(i, 633) * 20, w * .42, '#33251f', leaf, i + 3); leafyLimb(g, x - w * .6, 18 + hash2(i, 634) * 40, -1, 42 + hash2(i, 635) * 18, w * .4, '#33251f', leaf, i + 11); giantTrunk(g, x, w, i + 1, '#33251f', '#5c4636', '#8a6e52');
+    for (let k = 0; k < 5; k++) { const y = 120 + k * 22 + hash2(i, k + 640) * 12, d = k % 2 ? 1 : -1; g.fillStyle = '#b98a5c'; g.beginPath(); g.ellipse(x + d * w * .86, y, 7, 3.4, 0, Math.PI, TAU); g.fill(); g.fillStyle = '#e8c594'; g.fillRect(x + d * w * .86 - 7, y - .6, 14, 1.2); }
+    for (let k = 0; k < 9; k++) disc(g, x - w * (.2 + hash2(k, i) * 1.4), 214 + hash2(i, k + 5) * 20, 6 + hash2(k, 9) * 6, 3, k % 2 ? '#4f8a4c' : '#79ad5e'); });
+  ridge(g, h, '#2f6446', '#173a30', 222); rim(g, h, 'rgba(150,210,140,.6)', 1.6);
+  for (let i = 0; i < 46; i++) { const x = hash2(i, 24) * BG_P, y = h(x) + 4; g.lineWidth = 2; for (const [col, o] of [['#1f5640', 0], ['#4f9a62', -1]]) { g.strokeStyle = col; g.lineWidth = o ? .9 : 2.4; for (let a = -3; a <= 3; a++) { g.beginPath(); g.moveTo(x, y + 8); g.quadraticCurveTo(x + a * 5, y - 14 + o, x + a * 9, y - 3 + o); g.stroke(); } } }
+  for (let i = 0; i < 22; i++) { const x = hash2(i, 25) * BG_P, y = h(x) + 8 + hash2(i, 26) * 16, c = i % 2 ? '120,255,220' : '220,150,255'; disc(g, x, y - 3, 9, 7, 'rgba(' + c + ',.16)'); g.fillStyle = '#cfe9dc'; g.fillRect(x - 1, y - 3, 2, 5); disc(g, x, y - 4, 4, 2.6, 'rgb(' + c + ')'); }
+};
+VALE.forest = (g, c) => { const h = x => wave(x, 150, [[10, 2, 2], [5, 6]]); for (const [dy, col, top, s] of [[0, '#86b8a4', '#a8d0ba', 15], [15, '#66a08a', '#88bca0', 21]]) { ridge(g, x => h(x) + dy, c(col), c(col), 130); for (let i = 0; i < 84; i++) { const x = i / 84 * BG_P + hash2(i, 321 + dy) * 6; wrapped(x, X => pine(g, X, h(x) + dy + 5, s + hash2(i, 322 + dy) * s, c(col), c(top))); } } };
+PAINTERS.ice.layers[1][1] = g => { ridge(g, () => 204, '#5a9acb', '#2f669c', 200); for (let i = 0; i < 90; i++) { const x = hash2(i, 33) * BG_P, y = 207 + Math.pow(hash2(i, 34), 1.4) * 50; wrapped(x, X => vapour(g, X, y, 5 + hash2(i, 35) * 16, 1.3, i % 3 ? 'rgba(226,250,255,.5)' : 'rgba(24,74,126,.3)')); } for (let i = 0; i < 9; i++) wrapped(i * 107 + 50 + hash2(i, 39) * 30, x => iceberg(g, x, 209 + i % 3 * 5, 22 + hash2(i, 36) * 30, 24 + hash2(i, 37) * 40, i + 2)); };
+PAINTERS.ice.layers[2][1] = g => {
+  const h = x => wave(x, 232, [[6, 3, 1], [3, 7]]); for (let i = 0; i < 13; i++) wrapped(i * 74 + 20 + hash2(i, 651) * 26, x => { const r = 13 + hash2(i, 652) * 15, y = 236, a = (hash2(i, 653) - .5) * .5; g.save(); g.translate(x, y); g.rotate(a); poly(g, [[-r, 6], [-r * .84, -r * 1.3], [r * .1, -r * 1.7], [r * .3, 6]], '#eefaff'); poly(g, [[r * .1, -r * 1.7], [r * .92, -r * 1.1], [r, 6], [r * .3, 6]], '#94c4e6'); poly(g, [[-r * .84, -r * 1.3], [r * .1, -r * 1.7], [r * .92, -r * 1.1], [r * .02, -r * .86]], '#ffffff'); g.restore(); });
+  ridge(g, h, '#f4fcff', '#a8cdE8'.toLowerCase(), 224); for (let i = 0; i < 26; i++) { const x = hash2(i, 654) * BG_P, y = h(x) + 8 + hash2(i, 655) * 24; wrapped(x, X => vapour(g, X, y, 26 + hash2(i, 656) * 34, 4, i % 2 ? '#ffffff' : 'rgba(142,188,224,.55)')); } rim(g, h, '#ffffff', 2);
+};
+VERGE.ice = (g, c) => { for (let i = 0; i < 30; i++) { const x = i * 32 + hash2(i, 381) * 26, w = 24 + hash2(i, 382) * 26; wrapped(x, X => { if (i % 5 === 2) for (const [d, h, r] of [[-7, 13, 4], [0, 23, 5], [7, 11, 4]]) { poly(g, [[X + d - r, 208], [X + d - r * .7, 206 - h], [X + d + r * .1, 202 - h], [X + d + r, 208]], c('#86bfe4')); poly(g, [[X + d - r, 208], [X + d - r * .7, 206 - h], [X + d + r * .1, 202 - h], [X + d, 208]], c('#eaf9ff')); } snowDrift(g, X, 212, w, 9 + hash2(i, 383) * 9, c); }); } };
+PAINTERS.desert.layers[0][1] = g => { for (const [x, w] of [[300, 62], [170, 104], [720, 84], [812, 46]]) wrapped(x, X => greatPyramid(g, X, 196, w, '#e6b078', '#a9695a')); duneRow(g, 7, 190, 15, 71, '#ecb882', '#bb7a5e', '#ffe9c0'); };
+VALE.desert = (g, c) => { duneRow(g, 9, 174, 11, 72, c('#f0c890'), c('#c08a60'), '#fff2d0'); duneRow(g, 6, 190, 15, 73, c('#e8b878'), c('#b47c50'), '#ffeec4'); };
+PAINTERS.desert.layers[1][1] = g => {
+  const col = (x, y, h, broke) => { g.fillStyle = '#a05c58'; g.fillRect(x - 5, y - h, 10, h); g.fillStyle = '#eab48c'; g.fillRect(x - 5, y - h, 4, h); for (let k = 8; k < h; k += 9) { g.fillStyle = 'rgba(110,50,56,.3)'; g.fillRect(x - 5, y - k, 10, 1); } if (!broke) { poly(g, [[x - 5, y - h], [x - 9, y - h - 7], [x + 9, y - h - 7], [x + 5, y - h]], '#d89478'); g.fillStyle = '#f4cc9e'; g.fillRect(x - 9, y - h - 8.4, 18, 2); } else poly(g, [[x - 5, y - h + .5], [x - 3, y - h - 5], [x + 1, y - h - 2], [x + 5, y - h - 6], [x + 5, y - h + .5]], '#a05c58'); };
+  for (const [x, h, b] of [[420, 74, 0], [448, 74, 0], [476, 74, 0], [506, 50, 1], [536, 62, 1], [900, 40, 1]]) col(x, 214, h, b); g.fillStyle = '#a05c58'; g.fillRect(408, 122, 80, 11); g.fillStyle = '#f0c094'; g.fillRect(408, 122, 80, 3); for (let k = 0; k < 8; k++) { g.fillStyle = '#7c4250'; g.fillRect(412 + k * 10, 127, 5, 3.4); }
+  wrapped(660, x => { poly(g, [[x - 40, 210], [x - 38, 190], [x - 12, 184], [x + 26, 186], [x + 44, 210]], '#c98a62'); poly(g, [[x - 26, 190], [x - 30, 172], [x - 20, 160], [x - 8, 160], [x - 1, 172], [x - 4, 190]], '#dfa474'); poly(g, [[x - 14, 160], [x - 8, 160], [x - 1, 172], [x - 4, 190], [x - 14, 190]], '#a8694c'); g.fillStyle = '#7c4a3c'; g.fillRect(x - 23, 170, 3, 2); g.fillRect(x - 15, 170, 3, 2); });      // a sphinx, half buried
+  duneRow(g, 6, 205, 19, 74, '#e6a868', '#a8644c', '#ffe6b0');
+};
+PAINTERS.desert.layers[2][1] = g => {
+  const h = duneCurve(5, 232, 20, 75); for (const [x, s] of [[118, 1.45], [146, 1.1], [610, 1.35]]) wrapped(x, X => { const y = h(x) + 6, H0 = 62 * s; for (const [cc, w, o] of [['#6b4630', 6, 0], ['#a87850', 2, -1.4]]) { g.strokeStyle = cc; g.lineWidth = w * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(X + o, y); g.quadraticCurveTo(X + 8 * s + o, y - H0 * .5, X + 3 * s + o, y - H0); g.stroke(); } for (let k = 0; k < 8; k++) { const a = -3.2 + k * .47, tx = X + 3 * s + Math.cos(a) * 25 * s, ty = y - H0 + Math.sin(a) * 13 * s + 11 * s; for (const [cc, w] of [['#2f6a42', 3.2], ['#6fae5c', 1.2]]) { g.strokeStyle = cc; g.lineWidth = w * s; g.beginPath(); g.moveTo(X + 3 * s, y - H0); g.quadraticCurveTo(X + 3 * s + Math.cos(a) * 15 * s, y - H0 + Math.sin(a) * 20 * s - 2, tx, ty); g.stroke(); } } });
+  duneRow(g, 5, 232, 20, 75, '#d8925a', '#8f5046', '#ffdca0'); for (let i = 0; i < 16; i++) { const x = hash2(i, 44) * BG_P; stone(g, x, h(x) + 12 + hash2(i, 45) * 14, 4 + hash2(i, 46) * 7, q => q, '#e0a878', '#8c5548'); }
+};
+VERGE.desert = (old => (g, c) => { for (let i = 0; i < 70; i++) { const x = hash2(i, 391) * BG_P; wrapped(x, X => { if (i % 5 === 0) { const h = 14 + hash2(i, 392) * 15; for (const [col, o, w] of [['#3f7048', 0, 7], ['#5f9a5a', -.6, 4.6], ['#9aca7c', -1.8, 1.4]]) { g.strokeStyle = c(col); g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X + o, 206); g.lineTo(X + o, 200 - h); g.moveTo(X + o, 201 - h * .4); g.lineTo(X + 8 + o, 200 - h * .46); g.lineTo(X + 8 + o, 197 - h * .84); g.stroke(); } disc(g, X, 196 - h, 2.4, 1.8, c('#ff9ab0')); } else if (i % 5 < 3) stone(g, X, 208, 7 + hash2(i, 393) * 10, c, '#eabf88', '#a87250'); else { g.lineWidth = 1.2; for (let k = -3; k < 4; k++) { g.strokeStyle = c(k % 2 ? '#a8904a' : '#d8c47a'); g.beginPath(); g.moveTo(X, 206); g.quadraticCurveTo(X + k * 2, 196, X + k * 3.4, 189 + Math.abs(k) * 1.6 - hash2(i, 394) * 5); g.stroke(); } } }); } })(VERGE.desert);
+NEW_MARKS.icebergs = (g, i) => { iceberg(g, 58, -14, 44, 52 + i % 2 * 12, i + 31); iceberg(g, -24, -8, 74, 104 + i % 3 * 16, i + 40); };
+NEW_MARKS.boulders = (g, i) => {                           // a kopje: great split stones leaning on one another, with a fig in the crack
+  const c = q => q, a = '#c9895a', d = '#7e4a34'; stone(g, 44, 2, 34, c, a, d); stone(g, -46, 2, 40, c, a, d); foliage(g, 8 + i % 3 * 5, -54, 22, 15, ['#4c5a26', '#66782f', '#8a9c42', '#bccb68'], i + 5); trunk(g, 8 + i % 3 * 5, -18, 3, 30, ['#4a3226', '#7a5640'], 0);
+  stone(g, 6, 2, 46 + i % 2 * 8, c, toneHex(a, -8), d); stone(g, -66, 3, 17, c, a, d); stone(g, 74, 3, 14, c, a, d); g.strokeStyle = 'rgba(70,34,26,.5)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(2, -36); g.lineTo(6, -22); g.lineTo(1, -8); g.stroke();
+};
+NEW_MARKS.deadwood = (g, i) => { deadTree(g, 0, 0, 44 + i % 3 * 8, 15, (hash2(i, 661) - .5) * .3, '#33264a', '#6d5a86', i * 11 + 2); for (let k = 0; k < 8; k++) disc(g, -34 + k * 10, 0, 7, 3, k % 2 ? '#4a4060' : '#5d5276'); };
 
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================

@@ -667,7 +667,7 @@ const PAINTERS = {
   savanna: {
     sky: [[0, '#3b2a6b'], [.3, '#a04a78'], [.55, '#f2784b'], [.72, '#ffc65c'], [1, '#ffe39a']],
     orb: { x: .68, y: 120, r: 44, color: '#fff0b0', glow: '255,170,80' },
-    cloud: ['rgba(255,176,120,.75)', 'rgba(146,60,110,.7)'], flatCloud: true,
+    cloud: ['rgba(255,176,120,.75)', 'rgba(146,60,110,.7)'],
     layers: [
       [.05, g => {
         peak(g, 300, 196, 250, 112, '#8f4f7c', '#7a3f70', '#ffd7c2');
@@ -801,7 +801,7 @@ const PAINTERS = {
     sky: [[0, '#2f2560'], [.35, '#8d4a86'], [.6, '#f0806a'], [.78, '#ffc179'], [1, '#ffe4b0']],
     orb: { x: .74, y: 78, r: 25, color: '#fff2c8', glow: '255,190,120' },
     stars: '#ffe9d0',
-    cloud: ['rgba(255,190,160,.55)', 'rgba(150,80,140,.5)'], flatCloud: true,
+    cloud: ['rgba(255,190,160,.55)', 'rgba(150,80,140,.5)'],
     layers: [
       [.05, g => {
         for (const [x, w, h] of [[170, 105, 100], [286, 68, 64], [690, 82, 78]]) wrapped(x, px => {
@@ -901,7 +901,7 @@ function paintScenery(key, light, want, art) {
   const day = light && light.day, tone = light ? light.sky : null;
   const lit = day ? '#ffffff' : key === 'grass' ? '#ffffff' : key === 'savanna' ? '#ffc890' : '#ffc4a8';
   const shade = tone ? mixHex(tone[1], tone[0], .45) : key === 'grass' ? '#a9c0ee' : key === 'savanna' ? '#a8506e' : '#9a5890';
-  Scenery.clouds = art.cloud || day ? [0, 1, 2, 3, 4].map(i => paintCloud(i * 7 + 3, art.flatCloud && !day, light && !day ? mixHex(tone[2], '#ffffff', .35) : lit, shade)) : null;
+  Scenery.clouds = art.cloud || day ? [0, 1, 2, 3, 4].map(i => paintCloud(i, light && !day ? mixHex(tone[2], '#ffffff', .42) : lit, shade)) : null;
   dressScenery(key, light);
 }
 
@@ -987,14 +987,13 @@ function paintBackground(b, camX, camY, t, pad) {
   }
 
   const lite = Pace.lite;                              // a slow machine does without the last few veils of air
-  if (Scenery.cirrus && !lite) { ctx.globalAlpha = (light && light.dusk ? .16 : nightly ? .36 : .9) * (1 - dk * .7); const off = -(((camX * .01 + t * 1.6 + slide) % BG_P + BG_P) % BG_P); for (let x = off; x < W; x += BG_P) ctx.drawImage(Scenery.cirrus, x, -pad * .6 - 14, BG_P, 150); ctx.globalAlpha = 1; }
   if (Scenery.clouds) {
-    const thick = veiled ? 11 : light && light.dusk ? 3 : 7;
+    const thick = veiled ? 9 : light && light.dusk ? 4 : G.screen === 'title' ? 8 : 5;
     for (let i = 0; i < thick; i++) {                       // small, slow and pale far away; big and quick up close
       const near = (i + .5) / thick, sc = .22 + near * .62, span = W + 330;
-      const x = ((i * 211 + slide + t * (2 + near * 7) * (G.screen === 'title' ? 1.7 : 1) - camX * (.015 + near * .035)) % span + span) % span - 270;
+      const x = ((i * (veiled ? 211 : 307) + slide + t * (2 + near * 7) * (G.screen === 'title' ? 1.7 : 1) - camX * (.015 + near * .035)) % span + span) % span - 270;
       const y = -pad * .5 + 62 - near * 78 + hash2(i, 82) * 40;
-      ctx.globalAlpha = (.6 + near * .36) * (1 - dk * .72) * (light && light.dusk ? .5 : nightly ? .7 : 1);
+      ctx.globalAlpha = (.78 + near * .2) * (1 - dk * .72) * (light && light.dusk ? .85 : nightly ? .75 : 1);
       ctx.drawImage(Scenery.clouds[i % 5], x, y, 300 * sc, 140 * sc);
     }
     ctx.globalAlpha = 1;

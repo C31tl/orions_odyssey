@@ -9,53 +9,8 @@ const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.widt
 /* ---------- noise that repeats ---------- */
 function smoothNoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), h = (i, j) => hash2(xi + i + s * 17, yi + j + s * 31); return lerp(lerp(h(0, 0), h(1, 0), a), lerp(h(0, 1), h(1, 1), a), b); }
 
-/* ---------- clouds: a heap of round forms, lit from the upper left ---------- */
-const CLOUD_W = 300, CLOUD_H = 140;
-const cloudForms = new Map();
-function cloudForm(seed, flat) {                            // the shape and its shading, worked out once; a sky only has to colour it in
-  const id = seed + (flat ? 'f' : ''), had = cloudForms.get(id); if (had) return had;
-  const R = 2, w = CLOUD_W * R, h = CLOUD_H * R, puffs = [], big = flat ? 7 : 6, crown = .3 + hash2(seed, 40) * .4; let z = new Float32Array(w * h);
-  for (let i = 0; i < big; i++) {                                                                 // broad forms, tallest at the crown, small at both ends
-    const k = i / (big - 1), up = Math.pow(Math.max(0, 1 - Math.abs(k - crown) / (k < crown ? crown + .22 : 1.22 - crown)), .8), a = hash2(seed, i), b = hash2(i, seed + 9);
-    puffs.push(flat ? [56 + k * 188, 82 + (a - .5) * 10, 34 + b * 18, 6 + up * 9] : [56 + k * 188 + (a - .5) * 12, 98 - up * (24 + a * 12), 27 + up * (14 + b * 9), 13 + up * (21 + b * 8)]);
-  }
-  for (let i = 0, n = puffs.length; i < (flat ? 6 : 11); i++) {                                   // a few shoulders break the outline
-    const [x, y, rx, ry] = puffs[i % n], a = -Math.PI * (.12 + hash2(seed + 5, i) * .76), s = .42 + hash2(i, seed + 7) * .22; puffs.push([x + Math.cos(a) * rx * .72, y + Math.sin(a) * ry * .72, rx * s, Math.max(4, ry * s)]);
-  }
-  for (const [px, py, prx, pry] of puffs) {
-    const cx = px * R, cy = py * R, rx = prx * R, ry = pry * R, deep = Math.min(rx, ry);
-    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(h, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(w, cx + rx); x++) { const u = (x - cx) / rx, v = (y - cy) / ry, q = 1 - u * u - v * v; if (q > 0) { const t = Math.sqrt(q) * deep, i = y * w + x; if (t > z[i]) z[i] = t; } }
-  }
-  const soften = (src, r) => {                                                                    // a running average, across and then down
-    const mid = new Float32Array(w * h), out = new Float32Array(w * h), n = r * 2 + 1;
-    for (let y = 0; y < h; y++) { let sum = 0; for (let x = -r; x < w; x++) { if (x + r < w) sum += src[y * w + x + r]; if (x - r - 1 >= 0) sum -= src[y * w + x - r - 1]; if (x >= 0) mid[y * w + x] = sum / n; } }
-    for (let x = 0; x < w; x++) { let sum = 0; for (let y = -r; y < h; y++) { if (y + r < h) sum += mid[(y + r) * w + x]; if (y - r - 1 >= 0) sum -= mid[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = sum / n; } }
-    return out;
-  };
-  const rim = soften(z.map(t => t > 0 ? 1 : 0), 3); z = soften(soften(z, 5), 4);
-  const tone = new Uint8Array(w * h), body = new Uint8Array(w * h), foot0 = (flat ? 82 : 96) * R, foot1 = (flat ? 98 : 118) * R;
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x; if (rim[i] <= .02) continue;
-    const e = 4, at = (X, Y) => z[clamp(Y, 0, h - 1) * w + clamp(X, 0, w - 1)], nx = (at(x - e, y) - at(x + e, y)) / 9, ny = (at(x, y - e) - at(x, y + e)) / 9, len = Math.sqrt(nx * nx + ny * ny + 1.5), wisp = smoothNoise(x / 34, y / 20, seed) - .5;
-    let k = (-nx * .5 - ny * .78 + .62) / len; k = clamp(.5 + k * .6 + wisp * .14 - Math.max(0, y / h - .45) * 1.05, 0, 1); k = k * k * (3 - 2 * k);
-    const edge = clamp((rim[i] - .12 + wisp * .16) / .62, 0, 1), foot = clamp(1 - (y - foot0 - smoothNoise(x / 40, seed, 4) * 16) / (foot1 - foot0), 0, 1);
-    tone[i] = k * 255; body[i] = 255 * edge * foot * foot * (3 - 2 * foot);
-  }
-  const form = { w, h, tone, body }; cloudForms.set(id, form); return form;
-}
-function paintCloud(seed, flat, lit, shade) {
-  const { w, h, tone, body } = cloudForm(seed, flat), c = newCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, L = [1, 3, 5].map(s => parseInt(lit.slice(s, s + 2), 16)), S = [1, 3, 5].map(s => parseInt(shade.slice(s, s + 2), 16));
-  for (let i = 0, o = 0; i < tone.length; i++, o += 4) { if (!body[i]) continue; const k = tone[i] / 255; d[o] = S[0] + (L[0] - S[0]) * k; d[o + 1] = S[1] + (L[1] - S[1]) * k; d[o + 2] = S[2] + (L[2] - S[2]) * k; d[o + 3] = body[i]; }
-  g.putImageData(im, 0, 0); return c;
-}
-/* while the studio's name is on the screen there is time to spare */
-[3, 10, 17, 24, 31].forEach((seed, i) => setTimeout(() => cloudForm(seed, false), 300 + i * 160)); setTimeout(() => brushwork(), 1200);
-/* high, thin ice-clouds, combed out by the wind */
-function paintCirrus(color) {
-  const k = BG_R > 2 ? BG_R : 1, c = newCanvas(BG_P * k, 150 * k), g = c.getContext('2d'); g.scale(k, k); g.lineCap = 'round';
-  for (let i = 0; i < 9; i++) { const x0 = i / 9 * BG_P + hash2(i, 61) * 60, y0 = 24 + hash2(i, 62) * 92, n = 16 + Math.floor(hash2(i, 63) * 16); for (let k = 0; k < n; k++) { const l = 40 + hash2(k, i + 64) * 120, x = x0 + (hash2(i, k + 65) - .5) * 120, y = y0 + (hash2(k, i + 66) - .5) * 22; g.strokeStyle = hexA(color, .05 + hash2(k, i) * .09); g.lineWidth = .8 + hash2(k + 9, i) * 3.4; for (const o of [-BG_P, 0, BG_P]) { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + l * .5, y - 7 - hash2(i, k) * 7, x + o + l, y - 3 - hash2(i, 67) * 13); g.stroke(); } } }
-  return c;
-}
+const CLOUD_W = 300, CLOUD_H = 140;                         // the clouds themselves are in 84-far-country.js
+setTimeout(() => brushwork(), 1200);
 
 /* ---------- one more range, almost the colour of the air ---------- */
 const FAR_RANGE = {
@@ -71,7 +26,7 @@ const brushMarks = {};
 function brushwork() {
   if (brushMarks[BG_R]) return brushMarks[BG_R]; const w = BG_P, h = BG_H, k = BG_R > 2 ? BG_R : 1, c = newCanvas(w * k, h * k), g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 26; i++) { const x = hash2(i, 121) * w, y = hash2(i, 122) * h, r = 50 + hash2(i, 123) * 90, up = i % 5 < 3; for (const o of [-w, 0, w]) { const q = g.createRadialGradient(x + o, y, 0, x + o, y, r); q.addColorStop(0, up ? 'rgba(255,248,214,.30)' : 'rgba(26,18,70,.24)'); q.addColorStop(1, up ? 'rgba(255,248,214,0)' : 'rgba(26,18,70,0)'); g.save(); g.translate(0, y); g.scale(1, .42); g.translate(0, -y); g.fillStyle = q; g.fillRect(x + o - r, y - r, r * 2, r * 2); g.restore(); } }
-  for (let i = 0; i < 5200; i++) { const x = hash2(i, 124) * w, y = hash2(i, 125) * h, l = 2.5 + hash2(i, 126) * 9, a = (hash2(i, 127) - .5) * 1.1, up = hash2(i, 128) > .5; disc(g, x, y, l, .7 + hash2(i, 129) * 1.5, up ? 'rgba(255,255,255,.115)' : 'rgba(10,6,40,.105)', a); if (x < 14) disc(g, x + w, y, l, 1.2, 'rgba(255,255,255,.08)', a); }
+  for (let i = 0; i < 5200; i++) { const x = hash2(i, 124) * w, y = hash2(i, 125) * h, l = 2.5 + hash2(i, 126) * 9, a = (hash2(i, 127) - .5) * 1.1, up = hash2(i, 128) > .5; disc(g, x, y, l, .7 + hash2(i, 129) * 1.5, up ? 'rgba(255,255,255,.07)' : 'rgba(10,6,40,.06)', a); if (x < 14) disc(g, x + w, y, l, 1.2, 'rgba(255,255,255,.08)', a); }
   return (brushMarks[BG_R] = c);
 }
 function finishCoat(c, edge, amount = 1, glow = '#fff6d8') {
@@ -87,7 +42,6 @@ function dressScenery(key, light) {
   const far = light ? light.sky[2] : null, art = PAINTERS[key], hi = key === 'void' ? '#c98aff' : light ? mixHex(light.sky[3], '#ffffff', .35) : key === 'forest' || key === 'ice' ? '#c8f4ea' : '#ffe2b0';
   Scenery.layers.forEach((l, i) => { if (l.img === Scenery.base[i]) { const c = newCanvas(l.img.width, l.img.height); c.getContext('2d').drawImage(l.img, 0, 0); l.img = c; } finishCoat(l.img, [.42, .5, .4][i], [.7, .9, 1][i], hi); });
   Scenery.far = null; if (FAR_RANGE[key]) { const c = bgLayer(FAR_RANGE[key]), g = c.getContext('2d'); finishCoat(c, .3, .6, hi); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const col = light ? mixHex(light.sky[1], light.sky[2], .42) : mixHex(art.sky[art.sky.length - 3][1], art.sky[art.sky.length - 2][1], .45), low = far || art.sky[art.sky.length - 2][1]; g.fillStyle = hexA(col, .5); g.fillRect(0, 0, c.width, c.height); const s = g.createLinearGradient(0, BG_R * (BG_TOP + 60), 0, BG_R * (BG_TOP + 200)); s.addColorStop(0, hexA(low, 0)); s.addColorStop(1, hexA(low, .8)); g.fillStyle = s; g.fillRect(0, 0, c.width, c.height); Scenery.far = c; }
-  Scenery.cirrus = key === 'void' || key === 'forest' && !light ? null : paintCirrus(light ? mixHex(light.sky[2], '#ffffff', .6) : key === 'grass' ? '#ffffff' : '#ffd2c0');
   const mist = newCanvas(BG_P, 120), m = mist.getContext('2d'), mc = light ? mixHex(light.sky[3], light.sky[2], .3) : art.sky[art.sky.length - 1][1]; for (let i = 0; i < 22; i++) { const x = i / 22 * BG_P + hash2(i, 131) * 40, y = 46 + hash2(i, 132) * 40, r = 60 + hash2(i, 133) * 80; for (const o of [-BG_P, 0, BG_P]) { const q = m.createRadialGradient(x + o, 0, 0, x + o, 0, r); q.addColorStop(0, hexA(mc, .26)); q.addColorStop(1, hexA(mc, 0)); m.save(); m.translate(0, y); m.scale(1, .2); m.fillStyle = q; m.fillRect(x + o - r, -r, r * 2, r * 2); m.restore(); } } Scenery.mist = mist;
 }
 
