@@ -570,7 +570,7 @@ OUTFITS.push(
     rows: { 0: '...11......11...', 1: '...121....121...', 2: '....11211211....', 3: '...1121111211...' } },
   { id: 'salmon', name: 'Salmon Suit', price: null, prize: true, how: 'Prize: Salmon Run, in the Forest.', colors: { r: '#e2604e', t: '#ff8a70', g: '#ffd9cc', p: '#c94f48', k: '#7a2a30', o: '#ffc4b0', 1: '#ff8a70', 2: '#c94f48', 3: '#ffffff', 4: '#1a1020' },
     rows: { 0: '.......22.......', 1: '.....111111.....', 2: '....13411431....', 3: '...1111111111...' } },
-  { id: 'tuxedo', name: 'Penguin Tux', price: null, prize: true, how: 'Prize: Ice Chute, in Antarctica.', colors: { r: '#ff9a2a', t: '#1c2440', g: '#ffffff', p: '#141a30', k: '#ff9a2a', o: '#ff9a2a', 1: '#1c2440', 2: '#ffffff', 3: '#ff9a2a' },
+  { id: 'tuxedo', name: 'Penguin Tux', price: null, prize: true, how: 'Prize: Ice Chute, in the Tundra.', colors: { r: '#ff9a2a', t: '#1c2440', g: '#ffffff', p: '#141a30', k: '#ff9a2a', o: '#ff9a2a', 1: '#1c2440', 2: '#ffffff', 3: '#ff9a2a' },
     rows: { 0: '.....111111.....', 1: '....11111111....', 2: '...1122112211...', 3: '...1111331111...' } },
   { id: 'serpent', name: 'Serpent Scales', price: null, prize: true, how: 'Prize: Serpent Feast, in the Desert.', colors: { r: '#d8c23a', t: '#5f9a24', g: '#f4ec9a', p: '#3f6a18', k: '#263f0e', o: '#ff3b5c', 1: '#7ab52c', 2: '#d8c23a', 3: '#ffffff' },
     rows: { 0: '.....111111.....', 1: '....12121212....', 2: '...1311111131...', 3: '...2121212121...' } }

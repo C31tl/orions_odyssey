@@ -10,7 +10,7 @@ OUTFITS.push(
     rows: { 0: '...11..22..11...', 1: '...12.2121.21...', 2: '....21212121....', 3: '...1212121212...' } },
   { id: 'firefly', name: 'Firefly', price: null, prize: true, vault: true, how: 'Somewhere under the Forest there is a door.', colors: { r: '#8fdc3c', t: '#2c3a24', g: '#f4ff7a', p: '#1d2818', k: '#121a10', o: '#f4ff7a', 1: '#2c3a24', 2: '#f4ff7a' },
     rows: { 0: '...22......22...', 1: '....1......1....', 2: '.....111111.....', 3: '....11111111....' } },
-  { id: 'aurora', name: 'Aurora', price: null, prize: true, vault: true, how: 'Somewhere under Antarctica there is a door.', colors: { r: '#7a5cff', t: '#2fd0b0', g: '#eafff8', p: '#23508a', k: '#183a68', o: '#c0a8ff', 1: '#a8fff0', 2: '#7a5cff' },
+  { id: 'aurora', name: 'Aurora', price: null, prize: true, vault: true, how: 'Somewhere under the Tundra there is a door.', colors: { r: '#7a5cff', t: '#2fd0b0', g: '#eafff8', p: '#23508a', k: '#183a68', o: '#c0a8ff', 1: '#a8fff0', 2: '#7a5cff' },
     rows: { 0: '....1...1...1...', 1: '....11.111.11...', 2: '....1211211211..', 3: '....11111111....' } },
   { id: 'pharaoh', name: 'Little Pharaoh', price: null, prize: true, vault: true, how: 'Somewhere under the Desert there is a door.', colors: { r: '#1f5fb8', t: '#f6ecd2', g: '#ffc93a', p: '#e6d3a4', k: '#ffc93a', o: '#ffc93a', 1: '#ffc93a', 2: '#1f5fb8', 3: '#e0364f' },
     rows: { 0: '.......33.......', 1: '....11211211....', 2: '...1211211211...', 3: '..121111111121..', 4: '..12........21..', 5: '..12........21..', 6: '..11........11..', 7: '..12........21..', 8: '..12........21..', 9: '..11........11..' } },

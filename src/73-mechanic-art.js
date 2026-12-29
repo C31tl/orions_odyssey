@@ -215,7 +215,7 @@ dressed('roots', {
 });
 dressed('hollow', { watch(s) { if (gone(s, 'went', s.cool > .8)) { const p = G.player, d = sigObjs('8'), o = d.slice().sort((a, b) => Math.abs(a.x - mid(p)) - Math.abs(b.x - mid(p)))[0], twin = d.find(q => q.i === (o.i ^ 1)), c = DOOR_TONES[(o.i >> 1) % DOOR_TONES.length][0]; for (const q of [o, twin]) if (q) { FX.ring(q.x, q.y + 4, 34, c); FX.ring(q.x, q.y + 4, 20, '#ffffff'); FX.glow(q.x, q.y + 4, 44, c, .5); FX.leaves(q.x, q.y, 9, [c, '#5cab62', '#ffffff'], 100); } } } });
 
-/* ================= ANTARCTICA ================= */
+/* ================= TUNDRA ================= */
 dressed('skate', {
   draw(s, t) {
     for (const o of sigObjs('3')) {

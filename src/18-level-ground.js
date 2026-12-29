@@ -413,7 +413,7 @@ function loadStage__saidOnce(previous, s, form, hp) {
   if (G.tutorial) return;
   G.level.hints = G.level.hints.filter(h => !(Save.told && Save.told['hint:' + h.text]));
   if (/possess it$/.test(G.bannerSub) && told('guardian')) G.bannerSub = guardOf(b, l).name + ' needs you';
-  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name;
+  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of the ' + BIOMES[b].name;
   if (G.umbraFight && told('umbra-banner')) G.bannerSub = 'The final battle';
 }
 

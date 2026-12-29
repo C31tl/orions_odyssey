@@ -89,7 +89,7 @@ function kingFilm(kind) {
       { cam: { x: 344, y: 138, z: 1.7 }, camIn: .01, do: { sm: { tween: { s: [7, 1.4] } }, g: { tween: { sy: [1, .9, .3] }, cues: [[.9, { flip: true }, 'thump']] } }, shake: 6, d: 1.9 },
       { say: [k.name, k.dark], cam: { x: 336, y: 136, z: 1.95 }, camIn: 2.6, sfx: 'cry:' + kind, shake: 7 },
       { cam: { x: 240, y: 146, z: 1.04 }, camIn: .01, do: { sm: { tween: { a: [0, .5] } }, g: { to: [322, GROUND], in: .5, hop: 44, face: false }, o: { mood: 'wide', tilt: -.1, to: [84, GROUND], in: .45, wait: .5, slide: true, face: false } }, sfx: 'whoosh', d: .62 },
-      { title: [BIOMES[b].kingName.toUpperCase(), 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name], cam: { x: 252, y: 144, z: 1.1 }, camIn: 1.6, do: { o: { tilt: 0 } }, sfx: 'reveal', shake: 12, d: 2.4 },
+      { title: [BIOMES[b].kingName.toUpperCase(), 'King of the ' + BIOMES[b].name], cam: { x: 252, y: 144, z: 1.1 }, camIn: 1.6, do: { o: { tilt: 0 } }, sfx: 'reveal', shake: 12, d: 2.4 },
       { say: ['Orion', k.vow], cam: { x: 96, y: 152, z: 2 }, camIn: .01, do: { o: { mood: 'firm' } } }
     ]
   };

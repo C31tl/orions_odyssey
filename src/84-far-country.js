@@ -1,6 +1,6 @@
 /* =====================================================================
    THE FAR COUNTRY  -  one kind of cloud for every sky in the game, and the land behind the Savanna, the Forest,
-   Antarctica and the Desert.  Plain shapes with clean edges: a lit side, a shaded side, and little else.
+   Tundra and the Desert.  Plain shapes with clean edges: a lit side, a shaded side, and little else.
    ===================================================================== */
 
 /* ---------- clouds: white scalloped tops, a pale body, a cooler belly, and thin points of vapour trailing off below ---------- */

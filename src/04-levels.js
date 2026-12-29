@@ -61,7 +61,7 @@ const BIOMES = [
     animals: ['wolf', 'bear', 'monkey', 'gorilla', 'hawk'], particle: 'firefly', map: [250, 190], color: '#2f9e57',
     gates: [['climb', 'monkey'], ['break', 'gorilla'], ['fly', 'hawk']],
     levels: ['Whispering Pines', 'Vine Labyrinth', 'Howling Glade', 'Owlwatch', 'Canopy Climb', 'The Rootworks', 'Heartwood Hall'] },
-  { key: 'ice', name: 'Antarctica', music: 'ice', king: 'penguin', kingName: 'Emperor Waddleton',
+  { key: 'ice', name: 'Tundra', music: 'ice', king: 'penguin', kingName: 'Emperor Waddleton',
     sky: ['#2b3a78', '#a8d8f0'], far: '#b9d9ee', mid: '#89b5d6', near: '#5d8ab3',
     ground: '#7fa8c9', groundDark: '#5a7fa3', top: '#f4fbff', topDark: '#c4e2f3',
     animals: ['penguin', 'seal', 'polarbear', 'albatross'], guards: ['penguin', 'seal', 'polarbear', 'albatross', 'seal', 'polarbear'], particle: 'snow', map: [330, 92], color: '#8fd6f5',

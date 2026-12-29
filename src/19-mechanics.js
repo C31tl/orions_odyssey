@@ -557,7 +557,7 @@ const MECH = [
   },
   draw(s, t) { for (const o of sigObjs('8')) { drawHollowTree(o.x, o.y, o.i, t); } } }
 ],
-/* ================= ANTARCTICA ================= */
+/* ================= TUNDRA ================= */
 [
 { key: 'skate', name: 'Glass Ice', line: 'Nothing grips here. Plan your slides, and bowl the snowmen over.', mk: '3', w: 38,
   make(g, k) {

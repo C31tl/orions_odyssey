@@ -48,7 +48,7 @@ const LEVELS = [
   { sky: 'spores', twist: 'rocks', line: 'Roots and falling stones. Keep moving.', w: 32, make: (g, v) => { g.plat(6, 5, 7, '#'); g.plat(18, 5, 7, '#'); g.coins(7, 6, 5); g.coins(19, 6, 5); g.plat(2, 3, 2); g.plat(14, 3, 2); g.coins(8, 2, 3); g.coins(20, 2, 3); if (v) { g.pit(15, 2); } g.put(28, 1, 'e'); } },
   { sky: 'fireflies', line: 'The great hall of the heartwood.', w: 34, make: (g, v) => { for (const x of [7, 17, 27]) { g.plat(x, 3, 3); g.coins(x + 1, 4, 1); } g.plat(12, 5, 4); g.plat(22, 5, 4); g.coins(12, 6, 4); g.coins(22, 6, 4); g.put(3, 1, 'f'); g.put(31, 1, 'f'); if (v) { g.run(13, 1, 2, '^'); g.run(23, 1, 2, '^'); } g.put(19, 1, 'e'); } }
  ],
- [ /* Antarctica */
+ [ /* Tundra */
   { sky: 'snow', line: 'First frost: the ice is slippery.', w: 32, make: (g, v) => { g.run(5, 0, 8, 'i'); g.run(19, 0, 8, 'i'); g.hill(13, 3, 2, 'i'); g.coins(13, 4, 3); g.coins(6, 2, 4); g.coins(21, 2, 4); g.put(16, 5, 'h'); if (v) g.run(9, 1, 2, '^'); if (v > 1) g.run(23, 1, 2, '^'); } },
   { sky: 'snow', line: 'The shelf is moving under your feet.', w: 34, make: (g, v) => { g.run(5, 0, 9, '>'); g.run(17, 0, 9, '<'); g.plat(9, 3, 3); g.plat(21, 3, 3); g.coins(9, 4, 3); g.coins(21, 4, 3); g.coins(28, 2, 2); if (v) { g.pit(14, 3); } g.put(30, 1, 'e'); } },
   { sky: 'bubbles', line: 'Cold water under the floe. Swim or hop.', w: 34, make: (g, v) => { g.pool(7, 7); g.pool(20, 7); g.plat(9, 2, 3, 'i'); g.plat(22, 2, 3, 'i'); g.coins(9, 3, 3); g.coins(22, 3, 3); g.coins(15, 2, 4); if (v) g.run(16, 1, 2, '^'); g.put(30, 1, 'e'); } },

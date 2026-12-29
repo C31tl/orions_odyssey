@@ -422,7 +422,7 @@ GAMES[2] = {
   }
 };
 
-/* ---------------- Antarctica: Ice Chute (penguin) ---------------- */
+/* ---------------- Tundra: Ice Chute (penguin) ---------------- */
 const chuteY = (x, gy) => gy - 14 + Math.sin(x / 190) * 20 + Math.sin(x / 71 + 2) * 7;
 function iceShapes(o, y) {                                      // y: the slope's height at the thing
   if (o.kind === 'snowman') return [dot(o.x, y - 7, 6), dot(o.x, y - 17, 4)];

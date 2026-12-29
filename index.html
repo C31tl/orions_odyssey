@@ -1867,7 +1867,7 @@ OUTFITS.push(
     rows: { 0: '...11......11...', 1: '...121....121...', 2: '....11211211....', 3: '...1121111211...' } },
   { id: 'salmon', name: 'Salmon Suit', price: null, prize: true, how: 'Prize: Salmon Run, in the Forest.', colors: { r: '#e2604e', t: '#ff8a70', g: '#ffd9cc', p: '#c94f48', k: '#7a2a30', o: '#ffc4b0', 1: '#ff8a70', 2: '#c94f48', 3: '#ffffff', 4: '#1a1020' },
     rows: { 0: '.......22.......', 1: '.....111111.....', 2: '....13411431....', 3: '...1111111111...' } },
-  { id: 'tuxedo', name: 'Penguin Tux', price: null, prize: true, how: 'Prize: Ice Chute, in Antarctica.', colors: { r: '#ff9a2a', t: '#1c2440', g: '#ffffff', p: '#141a30', k: '#ff9a2a', o: '#ff9a2a', 1: '#1c2440', 2: '#ffffff', 3: '#ff9a2a' },
+  { id: 'tuxedo', name: 'Penguin Tux', price: null, prize: true, how: 'Prize: Ice Chute, in the Tundra.', colors: { r: '#ff9a2a', t: '#1c2440', g: '#ffffff', p: '#141a30', k: '#ff9a2a', o: '#ff9a2a', 1: '#1c2440', 2: '#ffffff', 3: '#ff9a2a' },
     rows: { 0: '.....111111.....', 1: '....11111111....', 2: '...1122112211...', 3: '...1111331111...' } },
   { id: 'serpent', name: 'Serpent Scales', price: null, prize: true, how: 'Prize: Serpent Feast, in the Desert.', colors: { r: '#d8c23a', t: '#5f9a24', g: '#f4ec9a', p: '#3f6a18', k: '#263f0e', o: '#ff3b5c', 1: '#7ab52c', 2: '#d8c23a', 3: '#ffffff' },
     rows: { 0: '.....111111.....', 1: '....12121212....', 2: '...1311111131...', 3: '...2121212121...' } }
@@ -2183,7 +2183,7 @@ const BIOMES = [
     animals: ['wolf', 'bear', 'monkey', 'gorilla', 'hawk'], particle: 'firefly', map: [250, 190], color: '#2f9e57',
     gates: [['climb', 'monkey'], ['break', 'gorilla'], ['fly', 'hawk']],
     levels: ['Whispering Pines', 'Vine Labyrinth', 'Howling Glade', 'Owlwatch', 'Canopy Climb', 'The Rootworks', 'Heartwood Hall'] },
-  { key: 'ice', name: 'Antarctica', music: 'ice', king: 'penguin', kingName: 'Emperor Waddleton',
+  { key: 'ice', name: 'Tundra', music: 'ice', king: 'penguin', kingName: 'Emperor Waddleton',
     sky: ['#2b3a78', '#a8d8f0'], far: '#b9d9ee', mid: '#89b5d6', near: '#5d8ab3',
     ground: '#7fa8c9', groundDark: '#5a7fa3', top: '#f4fbff', topDark: '#c4e2f3',
     animals: ['penguin', 'seal', 'polarbear', 'albatross'], guards: ['penguin', 'seal', 'polarbear', 'albatross', 'seal', 'polarbear'], particle: 'snow', map: [330, 92], color: '#8fd6f5',
@@ -7067,7 +7067,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.5';
+const GAME_VERSION = '4.7.6';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -8884,7 +8884,7 @@ const LEVELS = [
   { sky: 'spores', twist: 'rocks', line: 'Roots and falling stones. Keep moving.', w: 32, make: (g, v) => { g.plat(6, 5, 7, '#'); g.plat(18, 5, 7, '#'); g.coins(7, 6, 5); g.coins(19, 6, 5); g.plat(2, 3, 2); g.plat(14, 3, 2); g.coins(8, 2, 3); g.coins(20, 2, 3); if (v) { g.pit(15, 2); } g.put(28, 1, 'e'); } },
   { sky: 'fireflies', line: 'The great hall of the heartwood.', w: 34, make: (g, v) => { for (const x of [7, 17, 27]) { g.plat(x, 3, 3); g.coins(x + 1, 4, 1); } g.plat(12, 5, 4); g.plat(22, 5, 4); g.coins(12, 6, 4); g.coins(22, 6, 4); g.put(3, 1, 'f'); g.put(31, 1, 'f'); if (v) { g.run(13, 1, 2, '^'); g.run(23, 1, 2, '^'); } g.put(19, 1, 'e'); } }
  ],
- [ /* Antarctica */
+ [ /* Tundra */
   { sky: 'snow', line: 'First frost: the ice is slippery.', w: 32, make: (g, v) => { g.run(5, 0, 8, 'i'); g.run(19, 0, 8, 'i'); g.hill(13, 3, 2, 'i'); g.coins(13, 4, 3); g.coins(6, 2, 4); g.coins(21, 2, 4); g.put(16, 5, 'h'); if (v) g.run(9, 1, 2, '^'); if (v > 1) g.run(23, 1, 2, '^'); } },
   { sky: 'snow', line: 'The shelf is moving under your feet.', w: 34, make: (g, v) => { g.run(5, 0, 9, '>'); g.run(17, 0, 9, '<'); g.plat(9, 3, 3); g.plat(21, 3, 3); g.coins(9, 4, 3); g.coins(21, 4, 3); g.coins(28, 2, 2); if (v) { g.pit(14, 3); } g.put(30, 1, 'e'); } },
   { sky: 'bubbles', line: 'Cold water under the floe. Swim or hop.', w: 34, make: (g, v) => { g.pool(7, 7); g.pool(20, 7); g.plat(9, 2, 3, 'i'); g.plat(22, 2, 3, 'i'); g.coins(9, 3, 3); g.coins(22, 3, 3); g.coins(15, 2, 4); if (v) g.run(16, 1, 2, '^'); g.put(30, 1, 'e'); } },
@@ -10126,7 +10126,7 @@ function loadStage__saidOnce(previous, s, form, hp) {
   if (G.tutorial) return;
   G.level.hints = G.level.hints.filter(h => !(Save.told && Save.told['hint:' + h.text]));
   if (/possess it$/.test(G.bannerSub) && told('guardian')) G.bannerSub = guardOf(b, l).name + ' needs you';
-  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name;
+  if (G.boss && G.boss.king && told('king:' + G.boss.kind)) G.bannerSub = 'King of the ' + BIOMES[b].name;
   if (G.umbraFight && told('umbra-banner')) G.bannerSub = 'The final battle';
 }
 
@@ -10749,7 +10749,7 @@ const MECH = [
   },
   draw(s, t) { for (const o of sigObjs('8')) { drawHollowTree(o.x, o.y, o.i, t); } } }
 ],
-/* ================= ANTARCTICA ================= */
+/* ================= TUNDRA ================= */
 [
 { key: 'skate', name: 'Glass Ice', line: 'Nothing grips here. Plan your slides, and bowl the snowmen over.', mk: '3', w: 38,
   make(g, k) {
@@ -14124,7 +14124,7 @@ GAMES[2] = {
   }
 };
 
-/* ---------------- Antarctica: Ice Chute (penguin) ---------------- */
+/* ---------------- Tundra: Ice Chute (penguin) ---------------- */
 const chuteY = (x, gy) => gy - 14 + Math.sin(x / 190) * 20 + Math.sin(x / 71 + 2) * 7;
 function iceShapes(o, y) {                                      // y: the slope's height at the thing
   if (o.kind === 'snowman') return [dot(o.x, y - 7, 6), dot(o.x, y - 17, 4)];
@@ -14412,7 +14412,7 @@ const KEEPSAKES = {
   flood: (a, b, c, t) => { for (const [x, y, r] of [[a[0], a[1], 11], [c[0], c[1], 8]]) { DK.oval(x, y - 1, r, r * .42, '#2f8fb8'); DK.ring(x, y - 1, r * (.3 + (t * .5 + x) % 1 * .6), r * .3, .8, 'rgba(220,250,255,.8)'); } DK.box(a[0] - 1, a[1] - 14, 2, 13, '#6b4226'); for (let k = 0; k < 3; k++) DK.box(a[0] - 4, a[1] - 12 + k * 4, 8, 1, '#f4e8d0'); },
   roots: (a, b, c, t) => { DK.line([[a[0] - 8, a[1]], [a[0] - 4, a[1] - 9], [a[0] + 4, a[1] - 10], [a[0] + 9, a[1] - 1]], 3, '#6b4a2a'); for (const [x, y] of [a, c]) { softGlow(x, y - 4, 9 + Math.sin(t * 3 + x) * 2, '#9dff8a', .8); DK.oval(x, y - 3, 3.2, 3.8, '#6fd06a'); DK.oval(x - 1, y - 4.5, 1, 1.4, '#eaffd8'); } },
   hollow: (a, b, c, t) => { for (const [x, y] of [a, c]) { DK.shade(x, y, 9); DK.box(x - 7, y - 17, 14, 17, '#5a3a22'); DK.oval(x, y - 17, 7, 3, '#8a5a32'); DK.oval(x, y - 6, 4, 6, '#140a1e'); softGlow(x, y - 6, 7, '#b79cff', .5 + Math.sin(t * 3 + x) * .25); DK.line([[x - 7, y - 2], [x - 10, y + 1]], 2, '#5a3a22'); } },
-  /* Antarctica */
+  /* Tundra */
   skate: (a, b, c) => { for (const [x, y, r] of [[a[0], a[1], 12], [c[0], c[1], 8]]) { DK.oval(x, y - 1, r, r * .4, '#8fd0f0'); DK.line([[x - r * .6, y - 1], [x, y - 3], [x + r * .5, y]], .8, '#fff'); } DK.line([[a[0] - 5, a[1] - 8], [a[0] + 3, a[1] - 8], [a[0] + 5, a[1] - 11]], 1.4, '#e0364f'); },
   belts: (a, b, c, t) => { for (const [i, [x, y]] of [a, c].entries()) { DK.box(x - 11, y - 6, 22, 6, '#3a5a82'); DK.box(x - 11, y - 7, 22, 2, '#cfeeff'); for (let k = 0; k < 3; k++) { const u = ((t * (i ? -9 : 9) + k * 7) % 21 + 21) % 21 - 10, d = i ? -1 : 1; DK.line([[x + u - d * 2, y - 5], [x + u + d, y - 3], [x + u - d * 2, y - 1]], 1, '#9ff3ff'); } } },
   floes: (a, b, c, t) => { for (const [i, [x, y]] of [a, c, [c[0] - 11, c[1] + 3]].entries()) { const sink = Math.sin(t * 2 + i * 2) * 1.5; DK.oval(x, y - 1, 9, 3.6, '#2f7fb8'); DK.tri([[x - 7, y - 3 + sink], [x - 2, y - 5 + sink], [x + 6, y - 4 + sink], [x + 7, y - 1], [x - 6, y]], '#f4fbff'); } },
@@ -14559,7 +14559,7 @@ const TERRAIN = [
     else { g.run(9, 1, 3, '^'); g.run(17, 1, 4, '^'); g.run(26, 1, 3, '^'); towers(g, [[6, 3, 3], [13, 3, 4], [22, 3, 3]]); bridge(g, [[18, 6, 3, '%']]); foes(g, 32); }
   }]
 },
-/* ---------- Antarctica ---------- */
+/* ---------- Tundra ---------- */
 {
   floes: v => [36, g => {
     g.pool(4, 27);
@@ -18365,7 +18365,7 @@ function kingFilm(kind) {
       { cam: { x: 344, y: 138, z: 1.7 }, camIn: .01, do: { sm: { tween: { s: [7, 1.4] } }, g: { tween: { sy: [1, .9, .3] }, cues: [[.9, { flip: true }, 'thump']] } }, shake: 6, d: 1.9 },
       { say: [k.name, k.dark], cam: { x: 336, y: 136, z: 1.95 }, camIn: 2.6, sfx: 'cry:' + kind, shake: 7 },
       { cam: { x: 240, y: 146, z: 1.04 }, camIn: .01, do: { sm: { tween: { a: [0, .5] } }, g: { to: [322, GROUND], in: .5, hop: 44, face: false }, o: { mood: 'wide', tilt: -.1, to: [84, GROUND], in: .45, wait: .5, slide: true, face: false } }, sfx: 'whoosh', d: .62 },
-      { title: [BIOMES[b].kingName.toUpperCase(), 'King of ' + (b === 3 ? '' : 'the ') + BIOMES[b].name], cam: { x: 252, y: 144, z: 1.1 }, camIn: 1.6, do: { o: { tilt: 0 } }, sfx: 'reveal', shake: 12, d: 2.4 },
+      { title: [BIOMES[b].kingName.toUpperCase(), 'King of the ' + BIOMES[b].name], cam: { x: 252, y: 144, z: 1.1 }, camIn: 1.6, do: { o: { tilt: 0 } }, sfx: 'reveal', shake: 12, d: 2.4 },
       { say: ['Orion', k.vow], cam: { x: 96, y: 152, z: 2 }, camIn: .01, do: { o: { mood: 'firm' } } }
     ]
   };
@@ -21489,7 +21489,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '48e40030b87c';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '482af178af73';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -22037,7 +22037,7 @@ dressed('roots', {
 });
 dressed('hollow', { watch(s) { if (gone(s, 'went', s.cool > .8)) { const p = G.player, d = sigObjs('8'), o = d.slice().sort((a, b) => Math.abs(a.x - mid(p)) - Math.abs(b.x - mid(p)))[0], twin = d.find(q => q.i === (o.i ^ 1)), c = DOOR_TONES[(o.i >> 1) % DOOR_TONES.length][0]; for (const q of [o, twin]) if (q) { FX.ring(q.x, q.y + 4, 34, c); FX.ring(q.x, q.y + 4, 20, '#ffffff'); FX.glow(q.x, q.y + 4, 44, c, .5); FX.leaves(q.x, q.y, 9, [c, '#5cab62', '#ffffff'], 100); } } } });
 
-/* ================= ANTARCTICA ================= */
+/* ================= TUNDRA ================= */
 dressed('skate', {
   draw(s, t) {
     for (const o of sigObjs('3')) {
@@ -23084,7 +23084,7 @@ function crownSpot(kind, s, flip) {                             // where the top
 /* ################ src/84-far-country.js ################ */
 /* =====================================================================
    THE FAR COUNTRY  -  one kind of cloud for every sky in the game, and the land behind the Savanna, the Forest,
-   Antarctica and the Desert.  Plain shapes with clean edges: a lit side, a shaded side, and little else.
+   Tundra and the Desert.  Plain shapes with clean edges: a lit side, a shaded side, and little else.
    ===================================================================== */
 
 /* ---------- clouds: white scalloped tops, a pale body, a cooler belly, and thin points of vapour trailing off below ---------- */
@@ -24130,7 +24130,7 @@ OUTFITS.push(
     rows: { 0: '...11..22..11...', 1: '...12.2121.21...', 2: '....21212121....', 3: '...1212121212...' } },
   { id: 'firefly', name: 'Firefly', price: null, prize: true, vault: true, how: 'Somewhere under the Forest there is a door.', colors: { r: '#8fdc3c', t: '#2c3a24', g: '#f4ff7a', p: '#1d2818', k: '#121a10', o: '#f4ff7a', 1: '#2c3a24', 2: '#f4ff7a' },
     rows: { 0: '...22......22...', 1: '....1......1....', 2: '.....111111.....', 3: '....11111111....' } },
-  { id: 'aurora', name: 'Aurora', price: null, prize: true, vault: true, how: 'Somewhere under Antarctica there is a door.', colors: { r: '#7a5cff', t: '#2fd0b0', g: '#eafff8', p: '#23508a', k: '#183a68', o: '#c0a8ff', 1: '#a8fff0', 2: '#7a5cff' },
+  { id: 'aurora', name: 'Aurora', price: null, prize: true, vault: true, how: 'Somewhere under the Tundra there is a door.', colors: { r: '#7a5cff', t: '#2fd0b0', g: '#eafff8', p: '#23508a', k: '#183a68', o: '#c0a8ff', 1: '#a8fff0', 2: '#7a5cff' },
     rows: { 0: '....1...1...1...', 1: '....11.111.11...', 2: '....1211211211..', 3: '....11111111....' } },
   { id: 'pharaoh', name: 'Little Pharaoh', price: null, prize: true, vault: true, how: 'Somewhere under the Desert there is a door.', colors: { r: '#1f5fb8', t: '#f6ecd2', g: '#ffc93a', p: '#e6d3a4', k: '#ffc93a', o: '#ffc93a', 1: '#ffc93a', 2: '#1f5fb8', 3: '#e0364f' },
     rows: { 0: '.......33.......', 1: '....11211211....', 2: '...1211211211...', 3: '..121111111121..', 4: '..12........21..', 5: '..12........21..', 6: '..11........11..', 7: '..12........21..', 8: '..12........21..', 9: '..11........11..' } },
