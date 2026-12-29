@@ -1,5 +1,5 @@
 /* =====================================================================
-   DEV MENU  -  five pages: Levels, Animals, Cheats, Progress, Extras.
+   DEV MENU  -  six pages: Levels, Animals, Rooms, Cheats, Progress, Extras.
    Opens from the title page, or from the pause screen of a running level,
    and everything on the Cheats page works straight away in that level.
    ===================================================================== */
@@ -7,7 +7,7 @@ const Dev = {
   tab: 0, from: null, kind: null, pick: null, sure: null, sureT: 0, note: '', noteT: 0, kinds: [],
   safe: false, lives: false, weak: false, ready: false, boxes: false, skip: false, rare: false, sheep: false, speed: 1, time: 'Auto', acc: 0, held: {}
 };
-const DEV_TABS = ['Levels', 'Animals', 'Cheats', 'Progress', 'Extras'];
+const DEV_TABS = ['Levels', 'Animals', 'Hidden Rooms', 'Cheats', 'Progress', 'Extras'];
 const DEV_ON = '#397e55', DEV_OFF = '#514078', DEV_GO = '#2f6f86', DEV_RED = '#a02c45';
 const DEV_LANDS = ['#7fd46a', '#f0b04a', '#58b98a', '#9ad8f5', '#f2cf7a'];
 
@@ -111,6 +111,24 @@ function devStart() {
   startLevel(S.biome, S.level); if (S.stage || Dev.kind) loadStage(S.stage || 0, Dev.kind, hp());
 }
 
+/* ---------- the hidden rooms: straight in, or standing over the way in. A visit from here does not count as finding one ---------- */
+const DEV_ROOMS = { studio: 'TL Studios', cards: 'Card Game', paintings: 'Paintings', lamp: 'Elephant Lamp', arcade: 'Arcade', choir: 'Mushrooms', lost: 'Lost & Found', theatre: 'Theater', vending: 'Vending', holiday: 'Camel Holiday', blooms: 'Flowers', drums: 'Drums', cups: 'Acorn Cups', mirrors: 'Mirrors', dials: 'Wall Code' };
+function devRooms() {
+  [0, 1, 2, 3, 4].forEach(b => {
+    const x = 12 + b * 92; text(BIOMES[b].name, x + 44, 54, 8, DEV_LANDS[b], 'center');
+    ROOMS.map((r, i) => [r, i]).filter(([r]) => r[0] === b).forEach(([r, i], n) => {
+      const door = /^door/.test(r[4]), y = 66 + n * 32; UI.button(x, y, 88, 29, '', () => devVisit(i), { color: door ? '#5b3a86' : r[4] in { blooms: 1, drums: 1, cups: 1, mirrors: 1, dials: 1 } ? DEV_GO : '#2b2347' });
+      text(door ? VAULTS[b].name : DEV_ROOMS[r[4]], x + 44, y + 5, 8, '#fff', 'center'); text((r[1] + 1) + '-' + (r[2] + 1), x + 44, y + 17, 7, '#ffcf4d', 'center');
+    });
+  });
+  devLabel('START', 150, 208); devChoices(172, 201, 200, 22, [['In The Room', false], ['At The Entrance', true]], !!Dev.above, v => { Dev.above = v; });
+}
+function devVisit(i) {
+  const [b, l, s] = ROOMS[i]; Dev.from = null; startLevel(b, l); loadStage(s, null, maxHealth()); G.cine = null; const q = roomNow(), p = G.player; if (!q) return;
+  if (!Dev.above) q.found = -9; p.x = p.safeX = (q.x0 + (Dev.above ? 4.5 : 2)) * T - p.w / 2; p.y = p.safeY = (Dev.above ? SURFACE : ROOM_FLOOR) * T - p.h - .01; p.vx = p.vy = 0;
+  G.cam.x = clamp(p.x - VW / ZOOM / 2, 0, Math.max(0, G.level.w * T - VW / ZOOM)); if (!Dev.above) { G.cam.low = ROWS * T; G.cam.y = ROWS * T - VH / ZOOM; }
+}
+
 /* ---------- page 3 ---------- */
 function devCheats() {
   DEV_CHEATS.forEach(([label, on, flip], i) => devToggle(12 + (i % 2) * 230, 53 + Math.floor(i / 2) * 22, 226, 20, label, on(), flip));
@@ -167,9 +185,9 @@ function devBack() { Dev.sure = null; UI.reset(); G.screenTime = 0; if (Dev.from
 function devBackdrop() { drawBackground(BIOMES[Math.min(4, SecretAccess.biome)], G.time * 5, 0, G.time); ctx.fillStyle = 'rgba(10,6,24,.66)'; fillScreen(); }
 function drawDevMenu() {
   devBackdrop(); text('Dev Menu', W / 2, 6, 17, '#ffcf4d', 'center');
-  DEV_TABS.forEach((n, i) => { const x = 12 + i * 92; UI.button(x, 28, 88, 19, n, () => { Dev.tab = i; Dev.sure = null; }, { color: Dev.tab === i ? '#7a4fd0' : '#3d3660' }); if (Dev.tab === i) { ctx.fillStyle = '#ffcf4d'; ctx.fillRect(x + 30, 48.5, 28, 1.5); } });
+  DEV_TABS.forEach((n, i) => { const x = 12 + i * 76.6; UI.button(x, 28, 73, 19, n, () => { Dev.tab = i; Dev.sure = null; }, { color: Dev.tab === i ? '#7a4fd0' : '#3d3660' }); if (Dev.tab === i) { ctx.fillStyle = '#ffcf4d'; ctx.fillRect(x + 22.5, 48.5, 28, 1.5); } });
   if (Dev.tab === 1) { devAnimalGrid(ANIMAL_ORDER[Tester.index], k => { Dev.from = null; startTester(k); }); devAnimalCard(232, 193, 236, 42, 'Pick an animal to try it out'); }
-  else [devLevels, null, devCheats, devProgress, devExtras][Dev.tab]();
+  else [devLevels, null, devRooms, devCheats, devProgress, devExtras][Dev.tab]();
   UI.button(6, H - 26, 90, 20, Dev.from === 'pause' ? '\u2190 Back To Level' : '\u2190 Back', devBack, { color: '#3d3660' });
   devSure(W - 126, H - 26, 120, 20, 'admin', 'Remove Admin Access', () => { devAllOff(); Dev.from = null; removeAdmin(); });
   if (Dev.noteT > G.time) text(Dev.note, W / 2 - 15, H - 20, 8, '#9dff8a', 'center');

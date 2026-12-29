@@ -32,8 +32,10 @@ function tickRoom(dt) {
     if (fresh) { all[q.id] = 1; Save.coins += 25; G.coinsEarned += 25; writeSave(); Sound.play('relic'); const n = roomsFound(); QUIP = null; floatText((q.x0 + ROOM_W / 2) * T, (ROOM_TOP + .9) * T, 'Secret room! ' + n + ' / ' + ROOMS.length, '#ffe45c'); if (n === ROOMS.length) { Save.coins += 500; G.coinsEarned += 500; floatText((q.x0 + ROOM_W / 2) * T, (ROOM_TOP + 2) * T, 'You found them all! +500', '#9dff8a'); } }
   }
   q.in = inside;
+  /* near enough is good enough: Down draws him over the soft spot and lets him through */
+  if (p.onGround && Keys.is('downk') && Math.abs(foot - SURFACE * T) < 2) for (const d of [q.door, q.x0 + ROOM_W - 3]) { const to = (d + 1) * T - cx; if (Math.abs(to) < 40 && Math.abs(to) > Math.max(0, T - p.w / 2 - 1)) { p.vx = 0; p.x += clamp(to, -170 * dt, 170 * dt); } }
   /* on a phone there is no Down: stand still on the spot for a moment and it gives way */
-  const on = p.onGround && Math.abs(foot - SURFACE * T) < 2 && [q.door, q.x0 + ROOM_W - 3].some(d => cx > d * T && cx < (d + 2) * T); q.wait = on && Math.abs(p.vx) < 6 ? (q.wait || 0) + dt : 0; if (DeviceInfo.mobile && q.wait > .9 && !p.oops) { p.y += 4; p.onGround = false; q.wait = 0; }
+  const on = p.onGround && Math.abs(foot - SURFACE * T) < 2 && [q.door, q.x0 + ROOM_W - 3].some(d => cx > d * T && cx < (d + 2) * T); q.wait = on && Math.abs(p.vx) < 6 && !Keys.is('downk') ? (q.wait || 0) + dt : 0; if (DeviceInfo.mobile && q.wait > .9 && !p.oops) { p.y += 4; p.onGround = false; q.wait = 0; }
   const R = ROOM_ART[q.kind]; if (R && R.tick && inside) R.tick(q, p, dt);
 }
 function drawTiles__secretRoom(previous, t) {
