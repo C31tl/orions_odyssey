@@ -50,7 +50,7 @@ function platformActive(tx, ty, ch) {
   if (ch === '%') return !st || st.t < 0.55;
   if (ch === 'm') return !st || st.t < 0.9;
   if (ch === '1' || ch === '2') return beatOn(ch);
-  if (ch === 'n') return (G.moonLit[tileKey(tx, ty)] || 0) > G.time;
+  if (ch === 'n') return moonSolid(tx, ty);
   return true;
 }
 

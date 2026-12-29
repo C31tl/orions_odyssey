@@ -255,15 +255,5 @@ function drawFeatureTile(ch, tx, ty, t) {
     drawCurrent(ch === '>' ? 1 : -1, x, y, tx, t);
   } else if (ch === '1' || ch === '2') {
     drawLightPane(x, y, tx, ty, ch, beatOn(ch) && !(beatLeft(ch) < .6 && Math.floor(t * 10) % 2), t);
-  } else if (ch === 'n') {
-    const left = (G.moonLit[tileKey(tx, ty)] || 0) - G.time;
-    if (left > 0 && (left > 1.5 || Math.floor(t * 9) % 2)) {
-      ctx.fillStyle = 'rgba(170,190,255,.25)'; ctx.fillRect(x, y - 2, T, 11);
-      ctx.fillStyle = '#e8f0ff'; ctx.fillRect(x, y, T, 4);
-      ctx.fillStyle = '#9aa8ee'; ctx.fillRect(x, y + 4, T, 2);
-    } else {
-      ctx.fillStyle = 'rgba(220,230,255,' + (0.22 + Math.sin(t * 2 + tx) * 0.1) + ')';
-      ctx.fillRect(x + 2, y + 1, 4, 1); ctx.fillRect(x + 10, y + 1, 4, 1);
-    }
   }
 }

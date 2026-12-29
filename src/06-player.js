@@ -704,14 +704,7 @@ function fireMoonbeam(p) {
   p.attackTime = 0.32;
   p.attackCool = 1.8;
   G.moonFx = { x: cx, y: cy, dir: p.dir, t: 0 };
-  let woke = 0;
-  const L = G.level;
-  const tx = Math.floor(cx / T), ty = Math.floor(cy / T);
-  for (let x = Math.max(0, tx - 24); x < Math.min(L.w, tx + 25); x++) {
-    for (let y = Math.max(0, ty - 10); y < Math.min(ROWS, ty + 8); y++) {
-      if (L.grid[y][x] === 'n') { G.moonLit[tileKey(x, y)] = G.time + 7; woke++; }
-    }
-  }
+  const woke = wakeMoon(cx, cy);
   if (woke) floatText(cx, p.y - 24, 'Moon bridge revealed!', '#d9e9ff');
   Sound.play('magic');
   burst(cx + p.dir * 12, cy, '#e8f1ff', 14, 110);

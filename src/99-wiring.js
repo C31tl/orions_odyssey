@@ -438,3 +438,5 @@ Player.prototype.tryPossess = layered(Player.prototype.tryPossess, Player_tryPos
 updatePlay = layered(updatePlay, updatePlay__funny);
 drawMechanisms = layered(drawMechanisms, drawMechanisms__funny);
 drawEffects = layered(drawEffects, drawEffects__funny);
+drawMechanisms = layered(drawMechanisms, drawMechanisms__moon);
+updatePlay = layered(updatePlay, updatePlay__moon);

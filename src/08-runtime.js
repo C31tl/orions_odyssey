@@ -162,7 +162,6 @@ function loadStage(s, form, hp) {
   G.herd = [];
   G.fx = [];
   G.tileState = {};
-  G.moonLit = {};
   G.moonFx = null;
   G.checkpoints = [];
   G.orbs = [];
