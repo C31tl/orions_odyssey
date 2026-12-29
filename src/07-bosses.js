@@ -235,7 +235,7 @@ class Boss {
       this.lastSafeX = this.x;
       this.lastSafeY = this.y;
     } else if (!supported && this.lastSafeX != null &&
-               (this.state !== 'leap' || this.y > this.lastSafeY + 42)) {
+               (this.state !== 'leap' && this.y > this.lastSafeY - 3 || this.y > this.lastSafeY + 42)) {      // still in the air is not the same as off the edge: let it fall
       this.x = this.lastSafeX;
       this.y = this.lastSafeY;
       this.vx = 0;

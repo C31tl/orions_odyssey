@@ -64,11 +64,39 @@ function heroFace(put, eyes, face, mouth) {                // put(x, y, colour),
   eyes.forEach(([x, y], n) => { const X = x * FINE - (n ? 0 : 1), Y = y * FINE - (mood === 'wide' ? 1 : 0); draw(art, X, Y); if (B) for (let i = 0; i < 4; i++) for (const k of [0, 1]) put(X + i, Y + B[1] + B[0][n ? 3 - i : i] + k, '#a86d1c'); });
   if (mouth) { const M = HERO_MOUTHS[face.open > 1 ? 'round' : face.open ? 'open' : mood] || HERO_MOUTHS.calm; draw(M, Math.round(mouth[0] * FINE - 2.5), mouth[1] * FINE + (M.length > 2 ? -1 : 0)); }
 }
+/* ---------- a proper walk for the story: every step is planted and the body travels over it ----------
+   Lengths are in thirds of a cell. `at` runs 0..1 through one full stride (left and right), `amp` is how far he has got into it:
+   nothing when he stands, all of it a step or so later, so he sets off and stops on his own two feet. */
+const REACH = 10, PLANTED = .6, STROLL = REACH * 2 / PLANTED / FINE;      // cells he covers in a full stride
+function strollFoot(at) {                                  // where the ankle is under the hip, and how the boot is tipped
+  const down = u => { const x = REACH - REACH * 2 * u, tip = u < .16 ? -.3 * (1 - u / .16) : u > .66 ? .62 * Math.pow((u - .66) / .34, 1.4) : 0, C = Math.cos(tip), S = Math.sin(tip); return tip > 0 ? [x + 6 - 6 * C + 4 * S, 21 - 6 * S - 4 * C, tip] : [x - 4 + 4 * C + 4 * S, 21 + 4 * S - 4 * C, tip]; };
+  if (at < PLANTED) return down(at / PLANTED);
+  const u = (at - PLANTED) / (1 - PLANTED), a = down(1), b = down(0), e = u * u * (3 - 2 * u); return [lerp(a[0], b[0], e), lerp(a[1], b[1], e) - Math.sin(u * Math.PI) * 2.6, lerp(a[2], b[2], Math.min(1, e * 1.15)) ];
+}
+const strollDip = (at, amp) => Math.cos(at * TAU * 2) * amp > .35 ? 1 : 0;      // lowest with both feet down, tallest over the one
+function strollBody(big, W0, H0, at, amp, dip) {           // big: the standing drawing, three to a cell; its legs and hands come off and walking ones go on
+  const F0 = FINE, cell = (x, y) => big[(y * F0 + 1) * W0 + x * F0 + 1], cloth = cell(4, 19), boot = cell(4, 23), skin = ORION_COLORS.s, sleeve = cell(4, 15) || cell(8, 15), hip = 17 * F0, dark = (c, k) => mixHex(c, '#0c0818', k);
+  for (let y = hip + F0; y < H0; y++) for (let x = 0; x < W0; x++) big[y * W0 + x] = null;
+  for (let y = 12 * F0; y < 16 * F0; y++) for (let x = 11 * F0; x < W0; x++) big[y * W0 + x] = null;
+  const put = (x, y, c, under) => { if (x < 0 || y < 0 || x >= W0 || y >= H0) return; const n = y * W0 + x; if (!under || !big[n] || x < 9 && y > 12 * F0) big[n] = c; };
+  const limb = (a, b, r0, r1, c, under) => { const X0 = Math.floor(Math.min(a[0], b[0]) - 5), X1 = Math.ceil(Math.max(a[0], b[0]) + 5), Y0 = Math.max(under ? 0 : hip, Math.floor(Math.min(a[1], b[1]) - 5)), Y1 = Math.ceil(Math.max(a[1], b[1]) + 5), dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1; for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const k = clamp(((x + .5 - a[0]) * dx + (y + .5 - a[1]) * dy) / L, 0, 1); if (Math.hypot(x + .5 - a[0] - dx * k, y + .5 - a[1] - dy * k) < lerp(r0, r1, k)) put(x, y, c, under); } };
+  const leg = (phase, stand, stride, shade) => {
+    const f = strollFoot(phase % 1), hx = lerp(stand, stride, amp), hy = hip + 4, an = [hx + f[0] * amp, hip + lerp(17, f[1], amp) - dip], tip = f[2] * amp, c = dark(cloth, shade), k = dark(boot, shade * 1.3);
+    const A0 = 8.6, B0 = 8.8, dx = an[0] - hx, dy = an[1] - hy, D = Math.min(Math.hypot(dx, dy), A0 + B0 - .05), base = Math.atan2(dy, dx), bend = Math.acos(clamp((A0 * A0 + D * D - B0 * B0) / (2 * A0 * D), -1, 1)), knee = [hx + Math.cos(base - bend) * A0, hy + Math.sin(base - bend) * A0];
+    const wide = lerp(4.5, 3.8, amp); limb([hx, hy], knee, lerp(4.6, 4.3, amp), wide, c); limb(knee, an, wide, lerp(4.5, 3.4, amp), c);
+    const C = Math.cos(tip), S = Math.sin(tip); for (let y = -10; y <= 10; y++) for (let x = -12; x <= 12; x++) { const X = Math.round(an[0] + x) + .5 - an[0], Y = Math.round(an[1] + y) + .5 - an[1], u = X * C + Y * S, v = -X * S + Y * C; if (u >= -4.6 && u < 4.4 && v >= -2.2 && v < 4 || u >= 4.4 && u < 7.4 && v >= .8 && v < 4) put(Math.round(an[0] + x), Math.round(an[1] + y), k); }
+  };
+  leg(at + .5, 13.5, 20, .36); leg(at, 28.5, 22.5, 0);
+  for (let y = hip; y < hip + F0; y++) for (let x = 9; x < 33; x++) big[y * W0 + x] = cloth;
+  /* the arms go against the legs, and come out from behind him: one in front, then the other at his back */
+  const w = Math.cos((at + .5) * TAU), arm = (a, b) => { limb(a, b, 2.6, 2.4, dark(sleeve, .14), true); limb(b, [b[0] + .8, b[1] + .6], 2.7, 2.6, skin, true); };
+  arm([31, 37], [lerp(37, 35.6 + w * 4, amp), lerp(39.5, 43 - Math.abs(w) * 1.6, amp)]); if (amp > .4) arm([11, 38], [10 + Math.min(0, w) * 5, 44.5]);
+}
 /* in the story he gets the same light and outline as everybody else there */
 function fineHero(spr, face) {
-  let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const key = [face.blink ? 1 : 0, face.open || 0, face.mood || ''].join(); if (set[key]) return set[key];
+  let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const go = face.stroll, dip = go ? strollDip(go[0], go[1]) : 0, key = [face.blink ? 1 : 0, face.open || 0, face.mood || '', go || ''].join(); if (set[key]) return set[key];
   const src = hexCells(spr), W0 = spr.width, eyes = heroEyes(src, W0), lips = [], blush = ORION_COLORS.b, cheeks = []; for (let y = 6; y < 10; y++) for (let x = 0; x < W0; x++) { const n = y * W0 + x; if (src[n] === ORION_COLORS.m) { lips.push([x, y]); src[n] = ORION_COLORS.s; } else if (src[n] === blush) { cheeks.push([x, y]); src[n] = ORION_COLORS.s; } }
-  const body = finePlain(src, W0, spr.height), put = (x, y, c) => { body.col[(y + FPAD) * body.w + x + FPAD] = c; };
+  const body = finePlain(src, W0, spr.height, go && ((big, w, h) => strollBody(big, w, h, go[0], go[1], dip))), put = (x, y, c) => { body.col[(y + FPAD) * body.w + x + FPAD] = c; };
   for (const [x, y] of cheeks) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) put(x * FINE + i, y * FINE + j, mixHex(ORION_COLORS.s, blush, .8));
   heroFace(put, eyes, face, lips.length === 2 && [(lips[0][0] + lips[1][0] + 1) / 2, lips[0][1]]); return (set[key] = inked(body.col, body.w, body.h));
 }
@@ -77,8 +105,8 @@ function bigHero(spr) {
   let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); if (set.big) return set.big; const c = newCanvas(spr.width * 9, spr.height * 9), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(spr, 0, 0, c.width, c.height); return (set.big = c);
 }
 /* cloth, leather and hats: light above, shade below, a few folds */
-function finePlain(src, w, h) {
-  const big = growPixels(src, w, h, FINE), W0 = w * FINE + FPAD * 2, H0 = h * FINE + FPAD + 1, at = new Array(W0 * H0).fill(null); for (let y = 0; y < h * FINE; y++) for (let x = 0; x < w * FINE; x++) at[(y + FPAD) * W0 + x + FPAD] = big[y * w * FINE + x];
+function finePlain(src, w, h, change) {
+  const big = growPixels(src, w, h, FINE); if (change) change(big, w * FINE, h * FINE); const W0 = w * FINE + FPAD * 2, H0 = h * FINE + FPAD + 1, at = new Array(W0 * H0).fill(null); for (let y = 0; y < h * FINE; y++) for (let x = 0; x < w * FINE; x++) at[(y + FPAD) * W0 + x + FPAD] = big[y * w * FINE + x];
   const get = (x, y) => x < 0 || y < 0 || x >= W0 || y >= H0 ? null : at[y * W0 + x], col = at.slice();
   for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const c = get(x, y); if (!c) continue; let d = 0; const up = get(x, y - 1), dn = get(x, y + 1); if (!up) d += 20; else if (up !== c) d += 7; if (!dn) d -= 26; else if (!get(x, y + 2)) d -= 14; else if (dn !== c) d -= 8; if (!get(x - 1, y)) d -= 20; else if (!get(x - 2, y)) d -= 12; else if (!get(x - 3, y)) d -= 6; if (!get(x + 1, y)) d += 10; d *= .6; col[y * W0 + x] = shadeHex(c, clamp(d, -36, 30)); }
   return { col, w: W0, h: H0 };
@@ -90,7 +118,7 @@ function heroShown(spr, x, y, scale, flip, sx, sy) {
 }
 function drawFine(spr, x, y, scale, flip, sx, sy, face) {
   const c = finePerson(spr, face), u = scale / FINE, w = c.width * u * (sx || 1), h = c.height * u * (sy || 1), foot = u * (sy || 1);
-  ctx.save(); ctx.imageSmoothingEnabled = u * SCALE < 1.5; ctx.imageSmoothingQuality = 'high'; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, -h + foot, w, h); ctx.restore();
+  ctx.save(); ctx.imageSmoothingEnabled = u * SCALE < 1.5; ctx.imageSmoothingQuality = 'high'; ctx.translate(Math.round(x * SCALE) / SCALE, Math.round(y) + (face && face.stroll ? strollDip(...face.stroll) * u : 0)); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, -h + foot, w, h); ctx.restore();
 }
 /* what a face is doing just now: it blinks now and then, and moves its mouth while its own line is being said */
 const NAMES = { orion: 'Orion', lyra: 'Lyra' };
@@ -103,3 +131,10 @@ function drawFineAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy) {
   if (!isBeast(kind) || !['free', 'evil', 'orion', undefined].includes(mode)) { if (kind === 'bat') { const f = moving ? Math.floor(t * 12) % 4 : Math.floor(t * 2) % 2; drawFine(batSprite(f, mode || 'free'), x, y, s * .68, flip, sx, sy); return; } drawAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy); return; }
   drawBeast(kind, x, y, flip, t, mode || 'free', moving, false, sx || 1, (sy || 1) / (sx || 1), { k: s > 5 ? 6 : s > 3.7 ? 4 : 3, size: s });
 }
+/* is he strolling just now, and how far into it? A sprint across the picture keeps the running steps he has in the levels */
+function strollOf(a) {
+  if (!a.moving || !a.to) return null; const far = Math.abs(a.to[0] - a.from[0]); if (far / a.dur / a.s > 24) return null;
+  const gone = Math.abs(a.x - a.from[0]), left = Math.abs(a.to[0] - a.x), full = STROLL * a.s, amp = Math.round(clamp(Math.min(gone, left) / (full * .3), 0, 1) * 6) / 6;
+  return [Math.floor((gone / full + .6) % 1 * 28) / 28, amp];
+}
+const paceOf = (p, dur) => { const r = Math.min(.3, .35 / dur), v = 1 / (1 - r); return p < r ? v * p * p / (2 * r) : p > 1 - r ? 1 - v * (1 - p) * (1 - p) / (2 * r) : v * (p - r / 2); };      // up to walking speed, along at it, and to a stop
