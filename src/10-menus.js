@@ -295,6 +295,7 @@ function drawShop() {
         Sound.play('deny');
         return;
       }
+      askToBuy({ name: it.name, price: it.price, unit: it.relic ? 'relic' : 'coin', have: funds(), icon: (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.8, 1.8); drawItemIcon(it.icon, 0, 0, G.time); ctx.restore(); }, buy: () => {
       if (!it.relic) Save.coins -= it.price;
       else if (!SecretAccess.infiniteRelics) Save.relicsSpent = (Save.relicsSpent || 0) + it.price;
       const best = it.price >= Math.max(...shopStock(shopBiome).map(q => q.price)) && it.price >= 14 && !quipsSeen().refund;
@@ -305,6 +306,7 @@ function drawShop() {
       shopMsg = 'Purchased!';
       brambleSay(best ? SHOP_TALK.best : it.icon === 'heart' ? SHOP_TALK.heart : it.icon === 'speed' ? SHOP_TALK.speed : it.icon === 'shield' ? SHOP_TALK.shield
         : it.name.startsWith('Comet') ? SHOP_TALK.dust : it.name === 'Deep Daze' ? SHOP_TALK.daze : SHOP_TALK.special[it.icon], true);
+      } });
     }, { size: 8, disabled: !!it.sold, color: poor ? '#6b5a30' : '#2f7a57' });
   });
   text(shopMsg, W / 2 + 30, H - 21, 9, '#9dff8a', 'center');
@@ -597,7 +599,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7';
+const GAME_VERSION = '4.7.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

@@ -1931,10 +1931,11 @@ function ownsSkin(item) { return item.price === 0 || !!Save.skins[item.id] || (i
 
 let wardrobeMsg = '', wardrobeTab = 0;
 
-function pickSkin(slot, item) {
+function pickSkin(slot, item, sure) {
   if (!ownsSkin(item)) {
     if (item.price === null) { wardrobeMsg = item.how; Sound.play('deny'); return; }
     if (Save.coins < item.price) { wardrobeMsg = 'You need ' + (item.price - Save.coins) + ' more coins.'; Sound.play('deny'); return; }
+    if (!sure) { askToBuy({ name: item.name, price: item.price, unit: 'coin', have: Save.coins, icon: (x, y) => drawSprite(slot === 'outfit' ? orionPreview(item.id, Save.mask) : orionPreview(Save.outfit, item.id), x, y + 22, 1.9, false), buy: () => pickSkin(slot, item, true) }); return; }
     Save.coins -= item.price;
     Save.skins[item.id] = true;
     Sound.play('buy');
@@ -6747,6 +6748,7 @@ function drawShop() {
         Sound.play('deny');
         return;
       }
+      askToBuy({ name: it.name, price: it.price, unit: it.relic ? 'relic' : 'coin', have: funds(), icon: (x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(1.8, 1.8); drawItemIcon(it.icon, 0, 0, G.time); ctx.restore(); }, buy: () => {
       if (!it.relic) Save.coins -= it.price;
       else if (!SecretAccess.infiniteRelics) Save.relicsSpent = (Save.relicsSpent || 0) + it.price;
       const best = it.price >= Math.max(...shopStock(shopBiome).map(q => q.price)) && it.price >= 14 && !quipsSeen().refund;
@@ -6757,6 +6759,7 @@ function drawShop() {
       shopMsg = 'Purchased!';
       brambleSay(best ? SHOP_TALK.best : it.icon === 'heart' ? SHOP_TALK.heart : it.icon === 'speed' ? SHOP_TALK.speed : it.icon === 'shield' ? SHOP_TALK.shield
         : it.name.startsWith('Comet') ? SHOP_TALK.dust : it.name === 'Deep Daze' ? SHOP_TALK.daze : SHOP_TALK.special[it.icon], true);
+      } });
     }, { size: 8, disabled: !!it.sold, color: poor ? '#6b5a30' : '#2f7a57' });
   });
   text(shopMsg, W / 2 + 30, H - 21, 9, '#9dff8a', 'center');
@@ -7049,7 +7052,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7';
+const GAME_VERSION = '4.7.1';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -21463,7 +21466,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = '42240ad77022';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '80c662e964b2';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -24511,6 +24514,26 @@ function text__arcade(previous, ...a) { if (arcadeUp && !arcadeWriting && pixelT
 let arcadeUp = false, arcadeWriting = false;
 function frameDraw__arcade(previous, ...a) { arcadeUp = G.screen === 'play' && !G.paused && !!arcadeNow(); try { return previous(...a); } finally { arcadeUp = false; } }
 
+/* ################ src/96-confirm-buy.js ################ */
+/* =====================================================================
+   ARE YOU SURE?  -  nothing is bought with one press. The shop and the
+   wardrobe both ask here first, with what it costs and what is left.
+   ===================================================================== */
+const Buying = { ask: null, was: 0, at: 0 };
+/* q: { name, price, unit: 'coin' or 'relic', have, icon(x, y), buy() } */
+function askToBuy(q) { Buying.ask = q; Buying.was = UI.focus; Buying.at = G.time; Buying.focus = 0; Buying.screen = G.screen; Sound.play('click'); Keys.clear(); Mouse.click = false; }
+function closeBuying(yes) { const q = Buying.ask; Buying.ask = null; UI.focus = Buying.was; Keys.clear(); if (yes) q.buy(); }
+function back__buying(previous, ...a) { if (Buying.ask && Buying.screen === G.screen) { closeBuying(false); return; } previous(...a); }
+const amountOf = (n, unit) => n.toLocaleString('en-US') + ' ' + unit + (n === 1 ? '' : 's');
+function drawWithBuying(previous, ...a) {
+  if (Buying.ask && Buying.screen !== G.screen) Buying.ask = null; const q = Buying.ask; if (!q) return previous(...a);
+  const mine = UI.focus, moved = Mouse.moved; UI.focus = Buying.was; Mouse.moved = false; previous(...a); UI.focus = clamp(mine, 0, 1); Mouse.moved = moved; if (!Buying.ask) return; if (Buying.first !== q) { Buying.first = q; UI.focus = 0; } UI.list = [];
+  if (pixelText) { pixelate(); pixelText = []; } const k = easeOut(clamp((G.time - Buying.at) * 6, 0, 1)), left = q.have - q.price, w = 236, h = 118, x = W / 2 - w / 2, y = 72 + (1 - k) * 10;
+  ctx.fillStyle = 'rgba(5,3,15,' + .68 * k + ')'; fillScreen(); ctx.save(); ctx.globalAlpha *= k; panel(x, y, w, h); q.icon(x + 34, y + 38);
+  text('Buy ' + q.name + '?', x + 62, y + 15, wide('Buy ' + q.name + '?', 12) > w - 72 ? 9 : 12, '#ffcf4d'); text('Price: ' + amountOf(q.price, q.unit), x + 62, y + 35, 9, '#fff'); text('You have ' + amountOf(q.have, q.unit) + ', leaving ' + left.toLocaleString('en-US') + '.', x + 62, y + 50, 7.5, '#d8d0ee');
+  const ready = G.time - Buying.at > .25; UI.button(x + 12, y + h - 40, 102, 28, 'Buy', () => { if (ready) closeBuying(true); }, { color: '#2f7a57' }); UI.button(x + w - 114, y + h - 40, 102, 28, 'Cancel', () => closeBuying(false), { color: '#3d3660' }); ctx.restore();      // a double press does not buy by accident
+}
+
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================
    WIRING  -  some functions are built up in layers. This is the one place
@@ -24981,6 +25004,9 @@ drawHUD = layered(drawHUD, drawHUD__cheats);
 drawHUD = layered(drawHUD, drawHUD__arcade);
 text = layered(text, text__arcade);
 frameDraw = layered(frameDraw, frameDraw__arcade);
+drawShop = layered(drawShop, drawWithBuying);
+drawWardrobe = layered(drawWardrobe, drawWithBuying);
+back = layered(back, back__buying);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);

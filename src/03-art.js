@@ -634,10 +634,11 @@ function ownsSkin(item) { return item.price === 0 || !!Save.skins[item.id] || (i
 
 let wardrobeMsg = '', wardrobeTab = 0;
 
-function pickSkin(slot, item) {
+function pickSkin(slot, item, sure) {
   if (!ownsSkin(item)) {
     if (item.price === null) { wardrobeMsg = item.how; Sound.play('deny'); return; }
     if (Save.coins < item.price) { wardrobeMsg = 'You need ' + (item.price - Save.coins) + ' more coins.'; Sound.play('deny'); return; }
+    if (!sure) { askToBuy({ name: item.name, price: item.price, unit: 'coin', have: Save.coins, icon: (x, y) => drawSprite(slot === 'outfit' ? orionPreview(item.id, Save.mask) : orionPreview(Save.outfit, item.id), x, y + 22, 1.9, false), buy: () => pickSkin(slot, item, true) }); return; }
     Save.coins -= item.price;
     Save.skins[item.id] = true;
     Sound.play('buy');

@@ -467,3 +467,6 @@ drawHUD = layered(drawHUD, drawHUD__cheats);
 drawHUD = layered(drawHUD, drawHUD__arcade);
 text = layered(text, text__arcade);
 frameDraw = layered(frameDraw, frameDraw__arcade);
+drawShop = layered(drawShop, drawWithBuying);
+drawWardrobe = layered(drawWardrobe, drawWithBuying);
+back = layered(back, back__buying);
