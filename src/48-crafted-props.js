@@ -197,7 +197,7 @@ function drawCage(x, y) {                                // left open and empty:
 }
 
 /* ---------- burrows, shafts and passages have earth behind them, not sky ---------- */
-function earthBacks() {
+function earthBacks() { if (G.vault && G.vault.i === 0) return;
   const L = G.level; if (!PROP_WOOD[G.biome.key] || G.tutorial) return;
   if (!L.backs) {
     const g = L.grid, S = (x, y) => y < 0 || y >= ROWS || x < 0 || x >= L.w || g[y][x] === '#' || g[y][x] === 'i'; L.backs = new Map();

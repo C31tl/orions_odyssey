@@ -161,7 +161,7 @@ const BIOME_SPECIALS = [
 
 function relicsLeft() {
   if (SecretAccess.infiniteRelics) return 999;
-  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) + miniRelics() - (Save.relicsSpent || 0));
+  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) + miniRelics() + puzzleRelics() - (Save.relicsSpent || 0));
 }
 
 function shopStock(b) {
@@ -597,7 +597,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.5';
+const GAME_VERSION = '4.6';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 

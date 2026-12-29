@@ -1,17 +1,19 @@
 /* =====================================================================
-   SECRET ROOMS  -  ten of them, two to a kingdom, under ground that only
+   SECRET ROOMS  -  twenty of them, four to a kingdom, under ground that only
    looks like ground. Hold Down on the right spot and you drop in; the
    mushroom at the far end sends you back up. Nobody tells you they exist.
    Three have a sign saying Shortcut. The rest breathe out a little dust.
    ===================================================================== */
 const ROOMS = [                                             // [kingdom, level, stage, first column, who is home, a sign?]
   [0, 1, 0, 243, 'studio', true], [0, 5, 1, 317, 'cards'], [1, 3, 1, 137, 'paintings'], [1, 5, 0, 224, 'lamp'], [2, 2, 0, 223, 'arcade', true],
-  [2, 6, 1, 121, 'choir'], [3, 2, 0, 180, 'lost'], [3, 4, 1, 130, 'theatre'], [4, 1, 1, 200, 'vending'], [4, 5, 0, 90, 'holiday', true]
+  [2, 6, 1, 121, 'choir'], [3, 2, 0, 180, 'lost'], [3, 4, 1, 130, 'theatre'], [4, 1, 1, 200, 'vending'], [4, 5, 0, 90, 'holiday', true],
+  [0, 3, 1, 90, 'blooms'], [1, 1, 0, 261, 'drums'], [2, 5, 0, 101, 'cups'], [3, 1, 2, 101, 'mirrors'], [4, 3, 0, 256, 'dials'],                     // a puzzle in each: 92-puzzle-rooms.js
+  [0, 2, 2, 236, 'door0'], [1, 2, 2, 193, 'door1'], [2, 3, 2, 95, 'door2'], [3, 5, 2, 78, 'door3'], [4, 4, 1, 290, 'door4']      // a door in each: 93-secret-levels.js
 ];
 const ROOM_W = 14, ROOM_TOP = 23, ROOM_FLOOR = 28;
 const roomNow = () => G.level && G.level.secret || null, roomsFound = () => Object.keys(Save.secrets || {}).length;
 function digRoom() {
-  const L = G.level, def = !G.tutorial && !G.umbraFight && !G.trial && ROOMS.find(q => q[0] === G.biomeIndex && q[1] === G.levelIndex && q[2] === G.stageIndex); if (!L || !def || L.secret) return;
+  const L = G.level, def = !G.tutorial && !G.umbraFight && !G.trial && !G.vault && ROOMS.find(q => q[0] === G.biomeIndex && q[1] === G.levelIndex && q[2] === G.stageIndex); if (!L || !def || L.secret) return;
   const x0 = def[3], g = L.grid; for (let x = x0 - 1; x <= x0 + ROOM_W; x++) for (let y = SURFACE; y < ROWS; y++) if (!isSolidTile(g[y][x])) return;      // somebody has built here since
   for (let y = ROOM_TOP; y < ROOM_FLOOR; y++) for (let x = x0; x < x0 + ROOM_W; x++) g[y][x] = ' ';
   for (const a of [1, ROOM_W - 3]) for (let x = x0 + a; x < x0 + a + 2; x++) { g[SURFACE][x] = '='; g[SURFACE + 1][x] = g[SURFACE + 2][x] = ' '; }
@@ -59,7 +61,7 @@ function drawRoom(q, t) {
   ctx.fillStyle = low; ctx.fillRect(X, Y, w, 3); ctx.fillRect(X, F - 4, w, 4); for (const lx of [X + w * .3, X + w * .62]) softGlow(lx, Y + 24, 64, '#ffca7a', .26);
   ROOM_ART[q.kind].draw(q, X, F, t, w, h); ctx.restore();
 }
-function useRoom(p) { const q = roomNow(), R = q && ROOM_ART[q.kind]; if (!q || !q.in || !R.use || Math.abs(mid(p) - (q.x0 * T + R.at)) > 26) return false; R.use(q, p); return true; }
+function useRoom(p) { const q = roomNow(), R = q && ROOM_ART[q.kind]; if (q && q.in && R.spots) { const i = nearSpot(q, p); if (i >= 0) R.press(q, p, i); return i >= 0; } if (!q || !q.in || !R.use || Math.abs(mid(p) - (q.x0 * T + R.at)) > 26) return false; R.use(q, p); return true; }
 function Player_tryPossess__room(previous) { if (this === G.player && useRoom(this)) return; previous.call(this); }
 function usePrompt(q, x, y) { if (Math.abs(mid(G.player) - x) > 26 || !q.in) return; panel(x - 8, y - 15, 17, 15, '#2b1b4a'); if (DeviceInfo.mobile) drawStar(x + .5, y - 8, 5, 0, '#fff59a'); else text('E', x + .5, y - 13, 10, '#fff59a', 'center'); }
 const lampAt = (x, y, t, c) => { softGlow(x, y + 5, 30, c || '#ffd98a', .5 + Math.sin(t * 7 + x) * .04); inkLine([[x, y - 14], [x, y]], 1, '#1c140f'); poly(ctx, [[x - 6, y + 4], [x + 6, y + 4], [x + 3, y - 1], [x - 3, y - 1]], '#3a2f2a'); disc(ctx, x, y + 4, 3, 2, '#fff3c4'); };

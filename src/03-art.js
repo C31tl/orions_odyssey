@@ -674,16 +674,16 @@ function drawWardrobe() {
     text('Masks', 118, 161, 8, '#d8d0ee');
     MASKS.filter(it => it.id !== 'owl').forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));   // the owl mask is under Prizes
   } else {
-    text('Earned, never bought', 118, 31, 8, '#d8d0ee');
+    text('Earned, never bought', 118, 29, 8, '#d8d0ee');
     const prizes = OUTFITS.filter(it => it.prize).map(it => ['outfit', it]).concat([['mask', MASKS.find(m => m.id === 'owl')]]);
     prizes.forEach(([slot, it], i) => {
-      const x = 118 + (i % 4) * 89, y = 46 + Math.floor(i / 4) * 80;
-      card(slot, it, x, y, 84);
-      const from = it.id === 'sheep' ? 'Rare encounter' : it.id === 'owl' ? 'Moon bridge' : it.how.replace('Prize: ', '').split(',')[0];
-      text(from, x + 42, y + 61, 7, '#bfe9ff', 'center');
+      const x = 118 + (i % 5) * 71, y = 41 + Math.floor(i / 5) * 66;
+      card(slot, it, x, y, 68);
+      const from = it.vault ? 'A hidden door' : it.id === 'sheep' ? 'Rare encounter' : it.id === 'owl' ? 'Moon bridge' : it.how.replace('Prize: ', '').split(',')[0];
+      text(from, x + 34, y + 58, 6, '#bfe9ff', 'center');
     });
   }
-  text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
+  text(wardrobeMsg, W / 2 + 54, wardrobeTab ? 242 : 234, 9, '#9dff8a', 'center');
   backButton();
 }
 

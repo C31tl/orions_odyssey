@@ -104,7 +104,7 @@ function digTile(tx, row) {                             // can the rabbit pass u
 
 function digStart(p) {
   const row = Math.floor((p.y + p.h + 3) / T), tx = Math.floor((p.x + p.w / 2) / T);
-  if (bossFight() || !p.onGround || p.riding || !digTile(tx, row)) return false;
+  if (!p.onGround || p.riding || !digTile(tx, row)) return false;
   p.under = { row, t: 0, trail: [], x0: p.x };
   p.vx = p.vy = 0; p.y = row * T - p.h - .01;
   Sound.play('thump'); earthBurst(p.x + p.w / 2, p.y + p.h, 16, 90);
@@ -112,7 +112,7 @@ function digStart(p) {
 }
 
 function digUp(p) {
-  p.under = null; p.digRest = DIG.rest; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
+  p.under = null; p.digRest = bossFight() ? Math.max(DIG.rest, 1.5) : DIG.rest; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
   Sound.play('spring'); shake(2);
   earthBurst(p.x + p.w / 2, p.y + p.h, 22, 130);
   const pop = { x: p.x - 14, y: p.y - 12, w: p.w + 28, h: p.h + 14 };
@@ -135,7 +135,7 @@ function digTick(p, dt) {
   }
   p.vx = p.vy = 0; p.onGround = true; p.inv = Math.max(p.inv, .06);
   u.trail.unshift(p.x + p.w / 2); if (u.trail.length > 26) u.trail.pop();
-  if (free && (bossFight() || u.t > DIG.air || !Keys.is('attack') || Keys.pressed('jump'))) digUp(p);
+  if (free && (u.t > DIG.air || !Keys.is('attack') || Keys.pressed('jump'))) digUp(p);
 }
 
 function Player_attack__tricks(previous) {
@@ -166,7 +166,7 @@ function Player_update__tricks(previous, dt) {
       if (this.digRest > 0) say('Catching breath...');      // keep holding, and he goes as soon as he can
       else if (!this.onGround) { /* the moment he lands */ }
       else if (digStart(this)) { this.dig = null; return; }
-      else { this.dig = null; say(bossFight() ? 'No digging in a boss fight' : 'Too hard to dig here!'); }
+      else { this.dig = null; say('Too hard to dig here!'); }
     }
   }
   if (!this.diving) this.pound = false;

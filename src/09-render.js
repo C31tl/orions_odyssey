@@ -416,9 +416,9 @@ function drawHUD() {
   else if (G.umbraFight) text('FINAL BATTLE', W / 2, 10, 10, '#e58bff', 'center');
   else if (G.tester) text('Practice room', W / 2, 10, 10, '#fff', 'center');
   else {                                                   // name and stars sit in the middle together
-    const name = G.biome.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1), nw = wide(name, 9), left = W / 2 - (nw + 8 + 43.7) / 2;
+    const name = G.vault ? VAULTS[G.vault.i].name : G.biome.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1), nw = wide(name, 9), left = W / 2 - (nw + (G.vault ? 0 : 8 + 43.7)) / 2;
     text(name, left, 10, 9, '#fff');
-    relicRow(left + nw + 8 + 4.6, 15, 4.6, 10, G.starMask | (Save.stars[G.biomeIndex][G.levelIndex] || 0), G.task && G.task.won || taskDone(G.biomeIndex, G.levelIndex), true);
+    if (!G.vault) relicRow(left + nw + 8 + 4.6, 15, 4.6, 10, G.starMask | (Save.stars[G.biomeIndex][G.levelIndex] || 0), G.task && G.task.won || taskDone(G.biomeIndex, G.levelIndex), true);
   }
 
   /* pause button */

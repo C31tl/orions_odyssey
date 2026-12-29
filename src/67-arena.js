@@ -66,7 +66,7 @@ function swoopY(s, x, floor, high) { const span = x < s.aim === s.from < s.aim ?
 /* ---------- hurt badly enough, a boss links two attacks before it stops for breath ---------- */
 function Boss_rest__arena(previous, time) {
   this.swoop = null; this.trail = null;
-  if (SD && SD.boss === this && SD.rage && time > 1 && time < 2.5 && !this.linked && (this.king || G.levelIndex > 1) && !Save.settings.easy) { this.linked = true; previous.call(this, .55); this.open = 0; return; }
+  if (SD && SD.boss === this && (SD.rage || guardRank(this) > .4 && (this.turns = (this.turns || 0) + 1) % 3 === 0) && time > 1 && time < 2.5 && !this.linked && (this.king || guarding(this)) && !Save.settings.easy) { this.linked = true; previous.call(this, .55); this.open = 0; return; }
   const twice = this.linked; this.linked = false; previous.call(this, twice ? time + .5 : time);
 }
 

@@ -102,14 +102,14 @@ class Boss {
         this.bur = { at: 'dig', t: 0 }; this.timer = 9; Sound.play('warn');
         break;
       case 'roar':
-        this.timer = rage ? 2.2 : 1.7; this.wind = .75; this.roars = rage ? 2 : 1; Sound.play('warn');
+        this.roars = (rage ? 2 : 1) + (guardRank(this) > .55 ? 1 : 0); this.timer = this.king || !guarding(this) ? (rage ? 2.2 : 1.7) : 1.1 + this.roars * .6; this.wind = .75; Sound.play('warn');
         break;
       case 'slide':
         this.timer = 4; this.wind = .6; this.bounces = rage ? 3 : 2; Sound.play('warn');
         break;
       case 'volley':
         this.timer = 2.1;
-        this.shots = rage ? 4 : 3;
+        this.shots = (rage ? 4 : 3) + (guardRank(this) > .6 ? 1 : 0); if (guarding(this)) this.timer = Math.max(2.1, .5 + this.shots * .42 + .25);
         this.fire = 0.5;
         break;
       case 'rain':
@@ -142,7 +142,7 @@ class Boss {
           break;
         case 'charge':
           this.wind -= dt;
-          this.vx = this.wind > 0 ? 0 : this.dir * (this.king ? 215 : 165) * rage;
+          this.vx = this.wind > 0 ? 0 : this.dir * (this.king ? 215 : guarding(this) ? 180 + guardRank(this) * 25 : 165) * rage;
           if (this.wind <= 0 && Math.random() < .5) burst(this.x + (this.dir > 0 ? 4 : this.w - 4), this.y + this.h - 3, '#e8d2a8', 1, 60);
           if (this.timer <= 0 || (this.hitWall || this.atEdge) && this.wind <= 0) {
             const spun = this.hitWall || this.atEdge; this.atEdge = false;
@@ -152,7 +152,7 @@ class Boss {
           break;
         case 'leap':
           if (this.wind > 0) {
-            this.wind -= dt; this.vx = 0; if (this.wind > .14) this.aimX = p.x; this.dir = this.aimX < this.x + this.w / 2 ? -1 : 1;
+            this.wind -= dt; this.vx = 0; if (this.wind > .14) this.aimX = p.x + (guarding(this) ? clamp(p.vx * (.12 + guardRank(this) * .2), -46, 46) : 0); this.dir = this.aimX < this.x + this.w / 2 ? -1 : 1;
             if (this.wind > 0) break;
             this.vy = this.hops ? -350 : -430; this.vx = clamp((this.aimX - this.x) * (this.hops ? 1.25 : 1.05), -210, 210); this.timer = 3; this.onGround = false; Sound.play('jump'); break;
           }
@@ -458,6 +458,7 @@ class Umbra {
 
 function Boss_rest__bossOpenings(previous, time) {
   previous.call(this, time);
+  if (guarding(this) && time > 1) { const k = guardRank(this); this.timer = Math.max(time * (.84 - k * .1), 1.45 - k * .25) + (isHard() ? -.25 : 0); this.open = Math.max(.75, this.timer - .34); return; }      // a guardian gives you a shorter one, shorter still further on
   if (time > 1) this.timer = Math.max(time, 1.7) + (Save.settings.easy ? .4 : isHard() ? -.4 : 0);      // a real pause after every attack: this is when you strike
   this.open = Math.max(.75, this.timer - .42);
 }
@@ -483,9 +484,11 @@ function Umbra_draw__bossOpenings(previous) {
   if (!this.gone && this.state !== 'dazed' && this.heart && this.open > 0) text('NOW!', this.x + this.w / 2, this.y - 40, 10, '#ffe45c', 'center');
 }
 
+/* how far along the road a guardian stands: 0 for the very first, 1 for the last before the Desert King. Kings and the easy setting are left as they are. */
+const guardRank = b => !b || b.king || b.umbra || G.tutorial || Save.settings.easy ? 0 : clamp((G.biomeIndex * 7 + G.levelIndex) / 33, 0, 1), guarding = b => !!b && !b.king && !b.umbra && !G.tutorial && !Save.settings.easy && G.biomeIndex + G.levelIndex > 0;
 const bossHealth = base => Math.max(2, Math.round(base * BOSS_HEALTH[difficulty()]));
 
-function baseHealth(b) { return b.umbra ? UMBRA_PHASES[b.phase].hp : b.king ? 10 + G.biomeIndex * 2 : 4 + Math.floor(G.levelIndex / 2); }
+function baseHealth(b) { return b.umbra ? UMBRA_PHASES[b.phase].hp : b.king ? 10 + G.biomeIndex * 2 : 4 + Math.floor(G.levelIndex / 2) + (G.biomeIndex + G.levelIndex ? 1 : 0) + Math.floor(G.biomeIndex / 2); }
 
 function scaleBoss(b) {                            // also re-scales if the setting changes mid-fight
   const key = difficulty() + ':' + (b.phase || 0);

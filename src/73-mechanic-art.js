@@ -87,11 +87,11 @@ dressed('acorns', {
 
 dressed('gale', {
   draw(s, t) {
-    const w = this.wind(), d = Math.sign(w), c = d > 0 ? ['#2f8a34', '#6fd45c', '#c8ffb0'] : ['#96203a', '#ef4a5c', '#ffb8ae'];
+    const w = this.wind(), d = Math.sign(w), gap = clamp(t - (s.flagAt || t), 0, .1); s.flagAt = t; s.fly = s.fly === undefined ? d : approach(s.fly, d, gap * 5); const f = s.fly || .01, c = f > 0 ? ['#2f8a34', '#6fd45c'] : ['#96203a', '#ef4a5c'];      // plain cloth, swinging round when the wind turns
     for (const o of sigObjs('6')) {
       const x = o.x, top = o.y - 14; inkLine([[x, top], [x, GY]], 4, '#3f2816'); inkLine([[x - .5, top], [x - .5, GY]], 2, '#a87c4c'); disc(ctx, x, top - 1, 3, 3, '#8a5a10'); disc(ctx, x - .5, top - 1.5, 2, 2, '#ffd75a');
-      const N = 8, up = [], dn = []; for (let i = 0; i <= N; i++) { const u = i / N, y = Math.sin(t * 13 - u * 5.4) * 2.6 * u; up.push([x + d * u * 27, top + 1 + y + u * 1.4]); dn.push([x + d * u * 27, top + 14 + y - u * 2.4]); } const cut = [x + d * 20, top + 7.4 + Math.sin(t * 13 - 4) * 2];
-      poly(ctx, [...up, cut, ...dn.slice().reverse()].map(([a, b]) => [a, b + .9]), c[0]); poly(ctx, [...up, cut, ...dn.slice().reverse()], c[1]); for (let i = 1; i < N; i += 2) inkLine([up[i], dn[i]], 1.4, Math.sin(t * 13 - i * .7) > 0 ? c[2] : c[0]);
+      const N = 8, up = [], dn = []; for (let i = 0; i <= N; i++) { const u = i / N, y = Math.sin(t * 13 - u * 5.4) * 2.6 * u; up.push([x + f * u * 27, top + 1 + y + u * 1.4]); dn.push([x + f * u * 27, top + 14 + y - u * 2.4]); } const cut = [x + f * 20, top + 7.4 + Math.sin(t * 13 - 4) * 2];
+      poly(ctx, [...up, cut, ...dn.slice().reverse()].map(([a, b]) => [a, b + .9]), c[0]); poly(ctx, [...up, cut, ...dn.slice().reverse()], c[1]);
     }
     for (let i = 0; i < 12; i++) {                          // long curling ribbons of air
       const span = s.x1 - s.x0 + 120, x = s.x0 - 60 + ((hash2(i, 9) * span + t * w * (1.7 + hash2(i, 4) * .8)) % span + span) % span, y = GY - 16 - hash2(i, 3) * 132, L = 34 + hash2(i, 6) * 34, a = .3 + hash2(i, 8) * .4; ctx.lineCap = 'round';
@@ -99,7 +99,7 @@ dressed('gale', {
       if (i % 3 === 0) { ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x + d * 1, y - 4, 4, d > 0 ? Math.PI * .5 : Math.PI * .5, d > 0 ? -Math.PI * .8 : Math.PI * 1.8, d > 0); ctx.stroke(); } else if (i % 3 === 1) leaf(x, y + 5, 3.4, t * 6 + i, i % 2 ? '#7cc24a' : '#e8b84a');
     }
   },
-  watch(s) { if (EDGE(s, 'wind', this.wind() > 0)) for (const o of sigObjs('6')) FX.ring(o.x, o.y - 6, 26, this.wind() > 0 ? '#b8ffa0' : '#ffb0a8'); }
+  watch() {}
 });
 
 dressed('thorns', {

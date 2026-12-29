@@ -142,7 +142,7 @@ function Player_hurt__fooled(previous, ...args) { if (this.fooling) { if (decoy)
 /* ---------- lynx: still, then gone, then there ---------- */
 function hideTick(p, dt) {
   const calm = p.form === 'lynx' && p.onGround && !p.riding && !(p.stun > 0) && !p.oops && Math.abs(p.vx) < 9 && !(p.attackTime > 0) && !(p.attackCool > 0);
-  p.still = calm ? (p.still || 0) + dt : 0; const want = p.form === 'lynx' && p.still > .55 ? 1 : 0; const was = p.hide || 0;
+  p.still = calm ? (p.still || 0) + dt : 0; const fight = bossFight(), want = p.form === 'lynx' && p.still > .55 && !fight ? 1 : 0; if (fight && p === G.player && p.still > .55 && !G.level.saidHide) { G.level.saidHide = true; refuse(p, 'No hiding in a boss fight'); } const was = p.hide || 0;
   p.hide = p.form === 'lynx' ? approach(was, want, dt * (want ? 4 : 2.6)) : 0; if (was <= .5 && p.hide > .5) { Sound.play('tick'); burst(p.x + p.w / 2, p.y + p.h, '#9fd08a', 6, 40); }
   if (p.ambush && (p.form !== 'lynx' || p.attackTime <= 0)) p.ambush = false;
 }

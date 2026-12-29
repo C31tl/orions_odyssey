@@ -1971,16 +1971,16 @@ function drawWardrobe() {
     text('Masks', 118, 161, 8, '#d8d0ee');
     MASKS.filter(it => it.id !== 'owl').forEach((it, i) => card('mask', it, 118 + i * 71, 171, 68));   // the owl mask is under Prizes
   } else {
-    text('Earned, never bought', 118, 31, 8, '#d8d0ee');
+    text('Earned, never bought', 118, 29, 8, '#d8d0ee');
     const prizes = OUTFITS.filter(it => it.prize).map(it => ['outfit', it]).concat([['mask', MASKS.find(m => m.id === 'owl')]]);
     prizes.forEach(([slot, it], i) => {
-      const x = 118 + (i % 4) * 89, y = 46 + Math.floor(i / 4) * 80;
-      card(slot, it, x, y, 84);
-      const from = it.id === 'sheep' ? 'Rare encounter' : it.id === 'owl' ? 'Moon bridge' : it.how.replace('Prize: ', '').split(',')[0];
-      text(from, x + 42, y + 61, 7, '#bfe9ff', 'center');
+      const x = 118 + (i % 5) * 71, y = 41 + Math.floor(i / 5) * 66;
+      card(slot, it, x, y, 68);
+      const from = it.vault ? 'A hidden door' : it.id === 'sheep' ? 'Rare encounter' : it.id === 'owl' ? 'Moon bridge' : it.how.replace('Prize: ', '').split(',')[0];
+      text(from, x + 34, y + 58, 6, '#bfe9ff', 'center');
     });
   }
-  text(wardrobeMsg, W / 2 + 54, 234, 9, '#9dff8a', 'center');
+  text(wardrobeMsg, W / 2 + 54, wardrobeTab ? 242 : 234, 9, '#9dff8a', 'center');
   backButton();
 }
 
@@ -4245,14 +4245,14 @@ class Boss {
         this.bur = { at: 'dig', t: 0 }; this.timer = 9; Sound.play('warn');
         break;
       case 'roar':
-        this.timer = rage ? 2.2 : 1.7; this.wind = .75; this.roars = rage ? 2 : 1; Sound.play('warn');
+        this.roars = (rage ? 2 : 1) + (guardRank(this) > .55 ? 1 : 0); this.timer = this.king || !guarding(this) ? (rage ? 2.2 : 1.7) : 1.1 + this.roars * .6; this.wind = .75; Sound.play('warn');
         break;
       case 'slide':
         this.timer = 4; this.wind = .6; this.bounces = rage ? 3 : 2; Sound.play('warn');
         break;
       case 'volley':
         this.timer = 2.1;
-        this.shots = rage ? 4 : 3;
+        this.shots = (rage ? 4 : 3) + (guardRank(this) > .6 ? 1 : 0); if (guarding(this)) this.timer = Math.max(2.1, .5 + this.shots * .42 + .25);
         this.fire = 0.5;
         break;
       case 'rain':
@@ -4285,7 +4285,7 @@ class Boss {
           break;
         case 'charge':
           this.wind -= dt;
-          this.vx = this.wind > 0 ? 0 : this.dir * (this.king ? 215 : 165) * rage;
+          this.vx = this.wind > 0 ? 0 : this.dir * (this.king ? 215 : guarding(this) ? 180 + guardRank(this) * 25 : 165) * rage;
           if (this.wind <= 0 && Math.random() < .5) burst(this.x + (this.dir > 0 ? 4 : this.w - 4), this.y + this.h - 3, '#e8d2a8', 1, 60);
           if (this.timer <= 0 || (this.hitWall || this.atEdge) && this.wind <= 0) {
             const spun = this.hitWall || this.atEdge; this.atEdge = false;
@@ -4295,7 +4295,7 @@ class Boss {
           break;
         case 'leap':
           if (this.wind > 0) {
-            this.wind -= dt; this.vx = 0; if (this.wind > .14) this.aimX = p.x; this.dir = this.aimX < this.x + this.w / 2 ? -1 : 1;
+            this.wind -= dt; this.vx = 0; if (this.wind > .14) this.aimX = p.x + (guarding(this) ? clamp(p.vx * (.12 + guardRank(this) * .2), -46, 46) : 0); this.dir = this.aimX < this.x + this.w / 2 ? -1 : 1;
             if (this.wind > 0) break;
             this.vy = this.hops ? -350 : -430; this.vx = clamp((this.aimX - this.x) * (this.hops ? 1.25 : 1.05), -210, 210); this.timer = 3; this.onGround = false; Sound.play('jump'); break;
           }
@@ -4601,6 +4601,7 @@ class Umbra {
 
 function Boss_rest__bossOpenings(previous, time) {
   previous.call(this, time);
+  if (guarding(this) && time > 1) { const k = guardRank(this); this.timer = Math.max(time * (.84 - k * .1), 1.45 - k * .25) + (isHard() ? -.25 : 0); this.open = Math.max(.75, this.timer - .34); return; }      // a guardian gives you a shorter one, shorter still further on
   if (time > 1) this.timer = Math.max(time, 1.7) + (Save.settings.easy ? .4 : isHard() ? -.4 : 0);      // a real pause after every attack: this is when you strike
   this.open = Math.max(.75, this.timer - .42);
 }
@@ -4626,9 +4627,11 @@ function Umbra_draw__bossOpenings(previous) {
   if (!this.gone && this.state !== 'dazed' && this.heart && this.open > 0) text('NOW!', this.x + this.w / 2, this.y - 40, 10, '#ffe45c', 'center');
 }
 
+/* how far along the road a guardian stands: 0 for the very first, 1 for the last before the Desert King. Kings and the easy setting are left as they are. */
+const guardRank = b => !b || b.king || b.umbra || G.tutorial || Save.settings.easy ? 0 : clamp((G.biomeIndex * 7 + G.levelIndex) / 33, 0, 1), guarding = b => !!b && !b.king && !b.umbra && !G.tutorial && !Save.settings.easy && G.biomeIndex + G.levelIndex > 0;
 const bossHealth = base => Math.max(2, Math.round(base * BOSS_HEALTH[difficulty()]));
 
-function baseHealth(b) { return b.umbra ? UMBRA_PHASES[b.phase].hp : b.king ? 10 + G.biomeIndex * 2 : 4 + Math.floor(G.levelIndex / 2); }
+function baseHealth(b) { return b.umbra ? UMBRA_PHASES[b.phase].hp : b.king ? 10 + G.biomeIndex * 2 : 4 + Math.floor(G.levelIndex / 2) + (G.biomeIndex + G.levelIndex ? 1 : 0) + Math.floor(G.biomeIndex / 2); }
 
 function scaleBoss(b) {                            // also re-scales if the setting changes mid-fight
   const key = difficulty() + ':' + (b.phase || 0);
@@ -5769,9 +5772,9 @@ function drawHUD() {
   else if (G.umbraFight) text('FINAL BATTLE', W / 2, 10, 10, '#e58bff', 'center');
   else if (G.tester) text('Practice room', W / 2, 10, 10, '#fff', 'center');
   else {                                                   // name and stars sit in the middle together
-    const name = G.biome.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1), nw = wide(name, 9), left = W / 2 - (nw + 8 + 43.7) / 2;
+    const name = G.vault ? VAULTS[G.vault.i].name : G.biome.name + ' ' + (G.levelIndex + 1) + '-' + (G.stageIndex + 1), nw = wide(name, 9), left = W / 2 - (nw + (G.vault ? 0 : 8 + 43.7)) / 2;
     text(name, left, 10, 9, '#fff');
-    relicRow(left + nw + 8 + 4.6, 15, 4.6, 10, G.starMask | (Save.stars[G.biomeIndex][G.levelIndex] || 0), G.task && G.task.won || taskDone(G.biomeIndex, G.levelIndex), true);
+    if (!G.vault) relicRow(left + nw + 8 + 4.6, 15, 4.6, 10, G.starMask | (Save.stars[G.biomeIndex][G.levelIndex] || 0), G.task && G.task.won || taskDone(G.biomeIndex, G.levelIndex), true);
   }
 
   /* pause button */
@@ -6610,7 +6613,7 @@ const BIOME_SPECIALS = [
 
 function relicsLeft() {
   if (SecretAccess.infiniteRelics) return 999;
-  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) + miniRelics() - (Save.relicsSpent || 0));
+  return Math.max(0, [0, 1, 2, 3, 4].reduce((n, b) => n + starsIn(b), 0) + miniRelics() + puzzleRelics() - (Save.relicsSpent || 0));
 }
 
 function shopStock(b) {
@@ -7046,7 +7049,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.5';
+const GAME_VERSION = '4.6';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -14726,7 +14729,7 @@ function digTile(tx, row) {                             // can the rabbit pass u
 
 function digStart(p) {
   const row = Math.floor((p.y + p.h + 3) / T), tx = Math.floor((p.x + p.w / 2) / T);
-  if (bossFight() || !p.onGround || p.riding || !digTile(tx, row)) return false;
+  if (!p.onGround || p.riding || !digTile(tx, row)) return false;
   p.under = { row, t: 0, trail: [], x0: p.x };
   p.vx = p.vy = 0; p.y = row * T - p.h - .01;
   Sound.play('thump'); earthBurst(p.x + p.w / 2, p.y + p.h, 16, 90);
@@ -14734,7 +14737,7 @@ function digStart(p) {
 }
 
 function digUp(p) {
-  p.under = null; p.digRest = DIG.rest; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
+  p.under = null; p.digRest = bossFight() ? Math.max(DIG.rest, 1.5) : DIG.rest; p.vy = -230; p.leapt = false; p.onGround = false; p.inv = Math.max(p.inv, .25); p.attackCool = .3; p.squash = -.3;
   Sound.play('spring'); shake(2);
   earthBurst(p.x + p.w / 2, p.y + p.h, 22, 130);
   const pop = { x: p.x - 14, y: p.y - 12, w: p.w + 28, h: p.h + 14 };
@@ -14757,7 +14760,7 @@ function digTick(p, dt) {
   }
   p.vx = p.vy = 0; p.onGround = true; p.inv = Math.max(p.inv, .06);
   u.trail.unshift(p.x + p.w / 2); if (u.trail.length > 26) u.trail.pop();
-  if (free && (bossFight() || u.t > DIG.air || !Keys.is('attack') || Keys.pressed('jump'))) digUp(p);
+  if (free && (u.t > DIG.air || !Keys.is('attack') || Keys.pressed('jump'))) digUp(p);
 }
 
 function Player_attack__tricks(previous) {
@@ -14788,7 +14791,7 @@ function Player_update__tricks(previous, dt) {
       if (this.digRest > 0) say('Catching breath...');      // keep holding, and he goes as soon as he can
       else if (!this.onGround) { /* the moment he lands */ }
       else if (digStart(this)) { this.dig = null; return; }
-      else { this.dig = null; say(bossFight() ? 'No digging in a boss fight' : 'Too hard to dig here!'); }
+      else { this.dig = null; say('Too hard to dig here!'); }
     }
   }
   if (!this.diving) this.pound = false;
@@ -16920,27 +16923,29 @@ function drawCave(b, camX, t) {
    ===================================================================== */
 const shadowShapes = {};
 
-/* flatten a sprite along the light: how much of the body stands over each column of ground, and where it touches */
-function shadowShape(sprite, key, lean) {
-  const id = key + ':' + lean; if (shadowShapes[id]) return shadowShapes[id];
-  const w = sprite.width, h = sprite.height, px = sprite.getContext('2d').getImageData(0, 0, w, h).data, pad = Math.ceil(Math.abs(lean) * h) + 1, mass = new Float32Array(w + pad * 2), foot = new Float32Array(w + pad * 2);
-  let low = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 60) low = y;
-  for (let y = 0; y <= low; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 60) { const at = Math.round(x + pad + (low - y) * lean); mass[at]++; if (low - y < 3) foot[at] = 1; }
-  const full = Math.max(1, low * .34);
-  return (shadowShapes[id] = { from: -w / 2 - pad, body: mass.map(v => Math.min(1, v / full)), foot });
+/* flatten a sprite along the light: how much of the body stands over each column of ground, and where it touches.
+   Given several frames it takes their average, so a trot does not make the shadow flicker. */
+function shadowShape(sprites, key, lean) {
+  const id = key + ':' + lean; if (shadowShapes[id]) return shadowShapes[id]; const list = Array.isArray(sprites) ? sprites : [sprites], w = list[0].width, h = list[0].height, pad = Math.ceil(Math.abs(lean) * h) + 1, body = new Float32Array(w + pad * 2), foot = new Float32Array(w + pad * 2);
+  for (const sprite of list) {
+    const px = sprite.getContext('2d').getImageData(0, 0, w, h).data, on = (x, y) => px[(y * w + x) * 4 + 3] > 60, mass = new Float32Array(body.length), touch = new Float32Array(body.length); let low = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) low = y;
+    for (let y = 0; y <= low; y++) for (let x = 0; x < w; x++) if (on(x, y)) { const at = x + pad + (low - y) * lean, a = Math.floor(at), f = at - a; mass[a] += 1 - f; if (a + 1 < mass.length) mass[a + 1] += f; if (low - y < 3) touch[Math.round(at)] = 1; }
+    const full = Math.max(1, low * .34); for (let k = 0; k < body.length; k++) { body[k] += Math.min(1, mass[k] / full) / list.length; foot[k] += touch[k] / list.length; }
+  }
+  return (shadowShapes[id] = { from: -w / 2 - pad, body, foot });
 }
 /* for things without a sprite of their own: a soft oval */
 const ovals = {};
 function ovalSprite(w, h) { const k = w + 'x' + h; if (!ovals[k]) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); disc(g, w / 2, h / 2, w / 2, h / 2, '#000'); ovals[k] = c; } return ovals[k]; }
 
-function beastShape(kind, moving, t) {                       // the frame being drawn right now, so legs and wings move in the shadow too
-  if (kind === 'bat') { const f = moving ? Math.floor(t * 12) % 4 : Math.floor(t * 2) % 2; return [batSprite(f, 'free'), 'bat' + f, .68]; }
-  if (kind === 'owl') return [ovalSprite(moving ? 30 : 15, 16), 'owl' + (moving ? 1 : 0), 1];
-  const f = moving ? Math.floor(t * 7) % 2 : 0; return [animalSprite(kind, f, 'free'), kind + f, 1];
+function beastShape(kind) {                                    // one steady shape for each animal, whatever its legs or wings are doing
+  if (kind === 'bat') return [[0, 1, 2, 3].map(f => batSprite(f, 'free')), 'bat', .68];
+  if (kind === 'owl') return [ovalSprite(22, 16), 'owl', 1];
+  return [[animalSprite(kind, 0, 'free'), animalSprite(kind, 1, 'free')], kind, 1];
 }
 
 /* the light: x lean, strength and softness here and now */
-function lightHere(x) {
+function lightAt(x) {
   const p = placeAt(x), cave = G.biome && G.biome.cave && !(p && PLACES[p.kind].sky);
   if (cave || p && !PLACES[p.kind].sky) return [0, .34, 1.5];             // lamplight from above
   const L = G.biome && G.biome.light, orb = L && L.orb ? L.orb[0] : .76, dull = L && L.orb && !L.orb[2];
@@ -16948,30 +16953,36 @@ function lightHere(x) {
   return [lean, isNight() ? .26 : dull ? .28 : .44, dull ? 1.6 : 1];
 }
 
+/* walking in through a doorway the light turns over a few steps, not all at once */
+function lightHere(x) {
+  let lean = 0, dark = 0, haze = 0; for (let i = -2; i <= 2; i++) { const l = lightAt(x + i * 14); lean += l[0]; dark += l[1]; haze += l[2]; }
+  return [Math.round(lean * 4) / 20, dark / 5, haze / 5];
+}
+
 const SHADOW_REACH = 190;                                    // above this height nothing is cast
-/* floor(x) gives the ground under a column, or null where there is none */
+/* floor(x) gives the ground under a column, or null where there is none. Every column works out for itself how far below the
+   body it lies, so the shadow bends over a ledge and never jumps; each level stretch is one smooth stroke, with no seams.
+   flip runs from 0 to 1 and may be anywhere between while the body turns round. */
 function castShadow([sprite, key, k], cx, feet, scale, flip, floor, light, alpha = 1) {
-  const [lean, dark, haze] = light, s = scale * k, S = shadowShape(sprite, key, flip ? -lean : lean), n = S.body.length, x0 = S.from * s, x1 = (S.from + n) * s;
-  const ink = G.biome && G.screen === 'play' ? mixHex(G.biome.groundDark, '#1a0a26', .62) : '#1d0f2a', half = (x1 - x0) / 2, from = { x: 0, a: 0, y: 0, t: 0 };
-  const flush = X => { if (from.a > 0 && X > from.x) { ctx.globalAlpha = from.a; ctx.fillRect(from.x, from.y, X - from.x, from.t); } };
-  ctx.save(); ctx.fillStyle = ink;
-  const under = floor(cx, feet), rise = under === null ? 60 : Math.max(0, under - feet), slide = lean * rise * .55, blur = 1 + rise * .055 * haze, grow = 1 + Math.min(rise, 120) * .0012;
-  let before = null; const mid0 = cx + slide + (x0 + x1) / 2 * grow, reach = half * grow + blur;
-  for (let X = Math.floor(mid0 - reach); X <= mid0 + reach; X++) {
-    const gy = floor(X + .5, feet), round = Math.sqrt(Math.max(0, 1 - Math.pow((X + .5 - mid0) / reach, 2))); let a = 0;      // an oval lying on the ground: thin and pale at its ends
-    if (gy !== null) {
-      const air = Math.max(0, gy - feet), fade = 1 - air / SHADOW_REACH;
-      if (fade > 0) {
-        const u = (X + .5 - cx - slide) / grow; let m = 0, f = 0;
-        for (let j = -2; j <= 2; j++) { let i = (u + j * blur * .5) / s; if (flip) i = -i; i = Math.floor(i - S.from); if (i >= 0 && i < n) { m += S.body[i]; if (!j) f = S.foot[i]; } }
-        a = dark * fade * fade * (m / 5) + (air < 2.5 && f ? dark * .3 : 0); a *= .35 + .65 * round;
-      }
-    }
-    a = Math.round(a * alpha * 20) / 20; const step = gy !== null && before !== null ? Math.min(5, Math.abs(gy - before)) : 0, thick = Math.round((1 + 2.6 * round) * 2) / 2 + step; if (gy !== null) before = gy;
-    if (a !== from.a || gy !== from.y || thick !== from.t) { flush(X); from.x = X; from.a = a; from.y = gy; from.t = thick; }
+  const [lean, dark, haze] = light, s = scale * k, R = shadowShape(sprite, key, lean), L = shadowShape(sprite, key, -lean || 0), n = R.body.length, turn = +flip, half = -R.from * s; cx = Math.round(cx); feet = Math.round(feet * 2) / 2;
+  const at = (arr, u) => { let v = 0; if (turn < 1) { const i = Math.floor(u / s - R.from); if (i >= 0 && i < n) v += R[arr][i] * (1 - turn); } if (turn > 0) { const i = Math.floor(-u / s - L.from); if (i >= 0 && i < n) v += L[arr][i] * turn; } return v; };
+  let deep = 0; for (let X = cx - half - 110; X <= cx + half + 110; X += 8) { const y = floor(X, feet); if (y !== null && Math.abs(X - cx) < half + 14 + Math.abs(lean) * .55 * Math.max(0, y - feet)) deep = Math.max(deep, y - feet); } deep = Math.min(deep, SHADOW_REACH);
+  const blurAt = air => 1 + air * .055 * haze, growAt = air => 1 + Math.min(air, 120) * .0012, far = lean * deep * .55, reach = half * growAt(deep) + blurAt(deep) + 2, a0 = Math.floor(cx + Math.min(0, far) - reach), a1 = Math.ceil(cx + Math.max(0, far) + reach), hex = G.biome && G.screen === 'play' ? mixHex(G.biome.groundDark, '#1a0a26', .62) : '#1d0f2a';
+  let run = null; const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const stroke = () => {
+    const q = run; run = null; if (!q || q.length < 2 || !q.some(c => c[2] > .015)) return; const x0 = q[0][0], len = q.length, fill = ctx.createLinearGradient(x0, 0, x0 + len, 0), every = Math.max(1, Math.floor(len / 48));
+    for (let i = 0; i < len; i += every) fill.addColorStop((i + .5) / len, 'rgba(' + r + ',' + g + ',' + b + ',' + q[i][2].toFixed(3) + ')');
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(x0, q[0][1]); for (const c of q) { ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0] + 1, c[1]); } for (let i = len - 1; i >= 0; i--) { ctx.lineTo(q[i][0] + 1, q[i][1] + q[i][3]); ctx.lineTo(q[i][0], q[i][1] + q[i][3]); } ctx.closePath(); ctx.fill();
+  };
+  ctx.save(); ctx.globalAlpha *= Math.min(1, alpha);
+  for (let X = a0; X <= a1; X++) {
+    const gy = floor(X + .5, feet); if (gy === null) { stroke(); continue; }
+    const air = Math.max(0, gy - feet), fade = 1 - air / SHADOW_REACH; if (fade <= 0) { stroke(); continue; }
+    const blur = blurAt(air), u = (X + .5 - cx - lean * air * .55) / growAt(air), round = Math.sqrt(Math.max(0, 1 - Math.pow(u / (half + blur), 2))); let m = 0; for (let j = -2; j <= 2; j++) m += at('body', u + j * blur * .5);      // an oval lying on the ground: thin and pale at its ends
+    const touch = air < 9 ? (at('foot', u - 1) + at('foot', u) + at('foot', u + 1)) / 3 * (1 - air / 9) : 0, a = Math.min(.9, (dark * fade * fade * m / 5 + dark * .3 * touch) * (.35 + .65 * round));
+    if (run && Math.abs(run[run.length - 1][1] - gy) > 3) stroke(); (run = run || []).push([X, gy, a, Math.round((1 + 2.6 * round) * 2) / 2]);
   }
-  flush(Math.ceil(mid0 + reach) + 1);
-  ctx.restore();
+  stroke(); ctx.restore();
 }
 
 /* what you stand on is not always flat: how far below its highest line the top of a carrier lies at x */
@@ -16985,18 +16996,19 @@ function sagOf(m, x) { const f = m.key && ROUND_TOPS[m.key]; return f ? clamp(f(
 /* the ground below a point: land, ledges, sand and things that carry you. Water, thorns and pits take no shadow. */
 let groundMemo = {};
 function shadowFloor(x, feet) {
-  const tx = Math.floor(x / T), from = Math.max(0, Math.floor((feet - 5) / T)), key = tx + ',' + from;
+  const tx = Math.floor(x / T), from = Math.max(0, Math.floor((feet - 5) / T)), key = tx * 64 + from;
   let y = groundMemo[key];
   if (y === undefined) {
     y = null;
     for (let ty = from; ty < Math.min(ROWS, from + 14); ty++) { const ch = tileAt(tx, ty); if (ch === '^' || ch === '~') break; if (isSolidTile(ch) || ch === 'q' || ONEWAY[ch] && platformActive(tx, ty, ch)) { y = ty * T; break; } }
-    if (y !== null && y < feet - 6) y = null; groundMemo[key] = y;
+    groundMemo[key] = y;
   }
+  if (y !== null && y < feet - 4) y = null;
   for (const m of G.movers) if (m.on !== false && x >= m.x && x <= m.x + m.w && m.y >= feet - 5 && (y === null || m.y < y)) y = m.y + sagOf(m, x);
   return y;
 }
 
-const facing = o => (o.turnF === undefined ? o.dir : o.turnF) < 0;      // the shadow comes round with the body, not ahead of it
+const facing = o => clamp((1 - (o.turnF === undefined ? o.dir : o.turnF)) / 2, 0, 1);      // the shadow comes round with the body, not ahead of it
 function drawShadows() {
   groundMemo = {};
   const near = o => o.x > G.cam.x - 90 && o.x < G.cam.x + W + 90, at = o => o.x + o.w / 2, cast = (o, shape, scale, flip, a) => castShadow(shape, at(o), o.y + o.h, scale, flip, shadowFloor, lightHere(at(o)), a);
@@ -17007,7 +17019,7 @@ function drawShadows() {
   const p = G.player; if (!p || p.hidden || p.inWater || p.under) return;
   if (p.riding) p.y += p.sag || 0;
   if (p.form) cast(p, beastShape(p.form, Math.abs(p.vx) > 20 || !p.onGround, p.t), 1.25, facing(p));
-  else cast(p, [orionSprites[p.onGround ? Math.abs(p.vx) > 20 ? walkPose(strideOf(p)) : 'idle' : 'jump'], 'orion' + (p.onGround ? Math.abs(p.vx) > 20 ? walkPose(strideOf(p)) : 'idle' : 'jump'), 1], 1, facing(p));
+  else cast(p, [orionSprites.idle, 'orionstand', 1], 1, facing(p));
   if (p.riding) p.y -= p.sag || 0;
 }
 
@@ -18221,7 +18233,7 @@ function drawCage(x, y) {                                // left open and empty:
 }
 
 /* ---------- burrows, shafts and passages have earth behind them, not sky ---------- */
-function earthBacks() {
+function earthBacks() { if (G.vault && G.vault.i === 0) return;
   const L = G.level; if (!PROP_WOOD[G.biome.key] || G.tutorial) return;
   if (!L.backs) {
     const g = L.grid, S = (x, y) => y < 0 || y >= ROWS || x < 0 || x >= L.w || g[y][x] === '#' || g[y][x] === 'i'; L.backs = new Map();
@@ -18254,7 +18266,7 @@ function drawTiles__props(previous, t) { earthBacks(); drawKingHall(t); drawSupp
 const WHO_GUARDS = [
   [ { name: 'Clover', past: 'alone', hello: 'That\u2019s Clover. She greets everyone who comes through this gate.', dark: 'No one comes in. No one goes out.', vow: 'You never turned anyone away in your life. Hold still, I\u2019ll help.', why: 'Something was crying outside the gate, so I let it in. I always let them in.', bye: 'I\u2019d still open it. But next time I\u2019ll ask its name first.' },
     { name: 'Pip', past: 'net', hello: 'Pip sings the sun up. Nobody has heard her for days.', dark: 'Hush. If you sing, they find you.', vow: 'Nobody will catch you while I\u2019m here. Come down.', why: 'My song led the hunters to our hedge. The shadow said: then never sing again.', bye: 'Now listen to this one. I\u2019ve been saving it up all week.' },
-    { name: 'Hazel', past: 'stump', hello: 'Hazel counts every acorn twice. And not one of these is buried.', dark: 'Mine. All mine. They took the rest.', vow: 'Nobody is here to steal, Hazel. Let me help you remember.', why: 'They cut down the oak with our whole winter inside it. I was so angry that I said yes.', bye: 'Take an acorn. ...One. I\u2019ll know.' },
+    { name: 'Hazel', past: 'stump', hello: 'Hazel counts every acorn twice. And not one of these is buried.', dark: 'Mine. All mine. They took the rest.', vow: 'Nobody is here to steal, Hazel. Let me help you remember.', why: 'They cut down the oak with our whole winter inside it. I was so angry that I said yes.', bye: 'Here, take one acorn. Only one. I counted them, so I\u2019ll know.' },
     { name: 'Ash', past: 'alone', hello: 'Juniper? ...No. Your ears are darker. You\u2019re Ash, from the ridge.', dark: 'Go home, boy. Cats don\u2019t need people.', vow: 'Maybe you saw her. First I have to wake you.', why: 'I told everyone I needed no one. So when it came for me, there was no one to call.', bye: 'Your lynx did call for someone, the whole way past. She called for you.' },
     { name: 'Burdock', past: 'alone', hello: 'Clover\u2019s brother, Burdock. He told the warren he\u2019d be back by supper.', dark: 'I can hold it. I can hold it by myself.', vow: 'You don\u2019t have to. That\u2019s why I came.', why: 'I went in to fight it alone, to keep my sister safe. It likes it when you\u2019re alone.', bye: 'Did she see me lose? ...Tell her I tripped.' },
     { name: 'Fennel', past: 'stump', hello: 'The windmill has stopped. Old Fennel never lets it stop.', dark: 'If nothing moves, nothing can be lost.', vow: 'Nothing can be found, either. Stay with me, Fennel.', why: 'I lost my nest to the new road. It offered to stop every wheel in the world.', bye: 'The wind\u2019s up. Off you go, before I start on the story of my youth.' } ],
@@ -19458,7 +19470,7 @@ function Player_hurt__fooled(previous, ...args) { if (this.fooling) { if (decoy)
 /* ---------- lynx: still, then gone, then there ---------- */
 function hideTick(p, dt) {
   const calm = p.form === 'lynx' && p.onGround && !p.riding && !(p.stun > 0) && !p.oops && Math.abs(p.vx) < 9 && !(p.attackTime > 0) && !(p.attackCool > 0);
-  p.still = calm ? (p.still || 0) + dt : 0; const want = p.form === 'lynx' && p.still > .55 ? 1 : 0; const was = p.hide || 0;
+  p.still = calm ? (p.still || 0) + dt : 0; const fight = bossFight(), want = p.form === 'lynx' && p.still > .55 && !fight ? 1 : 0; if (fight && p === G.player && p.still > .55 && !G.level.saidHide) { G.level.saidHide = true; refuse(p, 'No hiding in a boss fight'); } const was = p.hide || 0;
   p.hide = p.form === 'lynx' ? approach(was, want, dt * (want ? 4 : 2.6)) : 0; if (was <= .5 && p.hide > .5) { Sound.play('tick'); burst(p.x + p.w / 2, p.y + p.h, '#9fd08a', 6, 40); }
   if (p.ambush && (p.form !== 'lynx' || p.attackTime <= 0)) p.ambush = false;
 }
@@ -21264,7 +21276,7 @@ function swoopY(s, x, floor, high) { const span = x < s.aim === s.from < s.aim ?
 /* ---------- hurt badly enough, a boss links two attacks before it stops for breath ---------- */
 function Boss_rest__arena(previous, time) {
   this.swoop = null; this.trail = null;
-  if (SD && SD.boss === this && SD.rage && time > 1 && time < 2.5 && !this.linked && (this.king || G.levelIndex > 1) && !Save.settings.easy) { this.linked = true; previous.call(this, .55); this.open = 0; return; }
+  if (SD && SD.boss === this && (SD.rage || guardRank(this) > .4 && (this.turns = (this.turns || 0) + 1) % 3 === 0) && time > 1 && time < 2.5 && !this.linked && (this.king || guarding(this)) && !Save.settings.easy) { this.linked = true; previous.call(this, .55); this.open = 0; return; }
   const twice = this.linked; this.linked = false; previous.call(this, twice ? time + .5 : time);
 }
 
@@ -21425,7 +21437,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = 'c3350cafb3f6';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = 'dbae058e8b88';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -21867,11 +21879,11 @@ dressed('acorns', {
 
 dressed('gale', {
   draw(s, t) {
-    const w = this.wind(), d = Math.sign(w), c = d > 0 ? ['#2f8a34', '#6fd45c', '#c8ffb0'] : ['#96203a', '#ef4a5c', '#ffb8ae'];
+    const w = this.wind(), d = Math.sign(w), gap = clamp(t - (s.flagAt || t), 0, .1); s.flagAt = t; s.fly = s.fly === undefined ? d : approach(s.fly, d, gap * 5); const f = s.fly || .01, c = f > 0 ? ['#2f8a34', '#6fd45c'] : ['#96203a', '#ef4a5c'];      // plain cloth, swinging round when the wind turns
     for (const o of sigObjs('6')) {
       const x = o.x, top = o.y - 14; inkLine([[x, top], [x, GY]], 4, '#3f2816'); inkLine([[x - .5, top], [x - .5, GY]], 2, '#a87c4c'); disc(ctx, x, top - 1, 3, 3, '#8a5a10'); disc(ctx, x - .5, top - 1.5, 2, 2, '#ffd75a');
-      const N = 8, up = [], dn = []; for (let i = 0; i <= N; i++) { const u = i / N, y = Math.sin(t * 13 - u * 5.4) * 2.6 * u; up.push([x + d * u * 27, top + 1 + y + u * 1.4]); dn.push([x + d * u * 27, top + 14 + y - u * 2.4]); } const cut = [x + d * 20, top + 7.4 + Math.sin(t * 13 - 4) * 2];
-      poly(ctx, [...up, cut, ...dn.slice().reverse()].map(([a, b]) => [a, b + .9]), c[0]); poly(ctx, [...up, cut, ...dn.slice().reverse()], c[1]); for (let i = 1; i < N; i += 2) inkLine([up[i], dn[i]], 1.4, Math.sin(t * 13 - i * .7) > 0 ? c[2] : c[0]);
+      const N = 8, up = [], dn = []; for (let i = 0; i <= N; i++) { const u = i / N, y = Math.sin(t * 13 - u * 5.4) * 2.6 * u; up.push([x + f * u * 27, top + 1 + y + u * 1.4]); dn.push([x + f * u * 27, top + 14 + y - u * 2.4]); } const cut = [x + f * 20, top + 7.4 + Math.sin(t * 13 - 4) * 2];
+      poly(ctx, [...up, cut, ...dn.slice().reverse()].map(([a, b]) => [a, b + .9]), c[0]); poly(ctx, [...up, cut, ...dn.slice().reverse()], c[1]);
     }
     for (let i = 0; i < 12; i++) {                          // long curling ribbons of air
       const span = s.x1 - s.x0 + 120, x = s.x0 - 60 + ((hash2(i, 9) * span + t * w * (1.7 + hash2(i, 4) * .8)) % span + span) % span, y = GY - 16 - hash2(i, 3) * 132, L = 34 + hash2(i, 6) * 34, a = .3 + hash2(i, 8) * .4; ctx.lineCap = 'round';
@@ -21879,7 +21891,7 @@ dressed('gale', {
       if (i % 3 === 0) { ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x + d * 1, y - 4, 4, d > 0 ? Math.PI * .5 : Math.PI * .5, d > 0 ? -Math.PI * .8 : Math.PI * 1.8, d > 0); ctx.stroke(); } else if (i % 3 === 1) leaf(x, y + 5, 3.4, t * 6 + i, i % 2 ? '#7cc24a' : '#e8b84a');
     }
   },
-  watch(s) { if (EDGE(s, 'wind', this.wind() > 0)) for (const o of sigObjs('6')) FX.ring(o.x, o.y - 6, 26, this.wind() > 0 ? '#b8ffa0' : '#ffb0a8'); }
+  watch() {}
 });
 
 dressed('thorns', {
@@ -23823,19 +23835,21 @@ function updatePlay__moon(previous, dt) { previous(dt); if (G.screen === 'play' 
 
 /* ################ src/90-secret-rooms.js ################ */
 /* =====================================================================
-   SECRET ROOMS  -  ten of them, two to a kingdom, under ground that only
+   SECRET ROOMS  -  twenty of them, four to a kingdom, under ground that only
    looks like ground. Hold Down on the right spot and you drop in; the
    mushroom at the far end sends you back up. Nobody tells you they exist.
    Three have a sign saying Shortcut. The rest breathe out a little dust.
    ===================================================================== */
 const ROOMS = [                                             // [kingdom, level, stage, first column, who is home, a sign?]
   [0, 1, 0, 243, 'studio', true], [0, 5, 1, 317, 'cards'], [1, 3, 1, 137, 'paintings'], [1, 5, 0, 224, 'lamp'], [2, 2, 0, 223, 'arcade', true],
-  [2, 6, 1, 121, 'choir'], [3, 2, 0, 180, 'lost'], [3, 4, 1, 130, 'theatre'], [4, 1, 1, 200, 'vending'], [4, 5, 0, 90, 'holiday', true]
+  [2, 6, 1, 121, 'choir'], [3, 2, 0, 180, 'lost'], [3, 4, 1, 130, 'theatre'], [4, 1, 1, 200, 'vending'], [4, 5, 0, 90, 'holiday', true],
+  [0, 3, 1, 90, 'blooms'], [1, 1, 0, 261, 'drums'], [2, 5, 0, 101, 'cups'], [3, 1, 2, 101, 'mirrors'], [4, 3, 0, 256, 'dials'],                     // a puzzle in each: 92-puzzle-rooms.js
+  [0, 2, 2, 236, 'door0'], [1, 2, 2, 193, 'door1'], [2, 3, 2, 95, 'door2'], [3, 5, 2, 78, 'door3'], [4, 4, 1, 290, 'door4']      // a door in each: 93-secret-levels.js
 ];
 const ROOM_W = 14, ROOM_TOP = 23, ROOM_FLOOR = 28;
 const roomNow = () => G.level && G.level.secret || null, roomsFound = () => Object.keys(Save.secrets || {}).length;
 function digRoom() {
-  const L = G.level, def = !G.tutorial && !G.umbraFight && !G.trial && ROOMS.find(q => q[0] === G.biomeIndex && q[1] === G.levelIndex && q[2] === G.stageIndex); if (!L || !def || L.secret) return;
+  const L = G.level, def = !G.tutorial && !G.umbraFight && !G.trial && !G.vault && ROOMS.find(q => q[0] === G.biomeIndex && q[1] === G.levelIndex && q[2] === G.stageIndex); if (!L || !def || L.secret) return;
   const x0 = def[3], g = L.grid; for (let x = x0 - 1; x <= x0 + ROOM_W; x++) for (let y = SURFACE; y < ROWS; y++) if (!isSolidTile(g[y][x])) return;      // somebody has built here since
   for (let y = ROOM_TOP; y < ROOM_FLOOR; y++) for (let x = x0; x < x0 + ROOM_W; x++) g[y][x] = ' ';
   for (const a of [1, ROOM_W - 3]) for (let x = x0 + a; x < x0 + a + 2; x++) { g[SURFACE][x] = '='; g[SURFACE + 1][x] = g[SURFACE + 2][x] = ' '; }
@@ -23883,7 +23897,7 @@ function drawRoom(q, t) {
   ctx.fillStyle = low; ctx.fillRect(X, Y, w, 3); ctx.fillRect(X, F - 4, w, 4); for (const lx of [X + w * .3, X + w * .62]) softGlow(lx, Y + 24, 64, '#ffca7a', .26);
   ROOM_ART[q.kind].draw(q, X, F, t, w, h); ctx.restore();
 }
-function useRoom(p) { const q = roomNow(), R = q && ROOM_ART[q.kind]; if (!q || !q.in || !R.use || Math.abs(mid(p) - (q.x0 * T + R.at)) > 26) return false; R.use(q, p); return true; }
+function useRoom(p) { const q = roomNow(), R = q && ROOM_ART[q.kind]; if (q && q.in && R.spots) { const i = nearSpot(q, p); if (i >= 0) R.press(q, p, i); return i >= 0; } if (!q || !q.in || !R.use || Math.abs(mid(p) - (q.x0 * T + R.at)) > 26) return false; R.use(q, p); return true; }
 function Player_tryPossess__room(previous) { if (this === G.player && useRoom(this)) return; previous.call(this); }
 function usePrompt(q, x, y) { if (Math.abs(mid(G.player) - x) > 26 || !q.in) return; panel(x - 8, y - 15, 17, 15, '#2b1b4a'); if (DeviceInfo.mobile) drawStar(x + .5, y - 8, 5, 0, '#fff59a'); else text('E', x + .5, y - 13, 10, '#fff59a', 'center'); }
 const lampAt = (x, y, t, c) => { softGlow(x, y + 5, 30, c || '#ffd98a', .5 + Math.sin(t * 7 + x) * .04); inkLine([[x, y - 14], [x, y]], 1, '#1c140f'); poly(ctx, [[x - 6, y + 4], [x + 6, y + 4], [x + 3, y - 1], [x - 3, y - 1]], '#3a2f2a'); disc(ctx, x, y + 4, 3, 2, '#fff3c4'); };
@@ -24002,6 +24016,263 @@ function drawTitleScene__day(previous, b, t) {
   previous(b, t); if (DAY === 'newyear') { const c = ['#ffe45c', '#ff6b8b', '#6ee7ff', '#9dff8a', '#e58bff']; for (let i = 0; i < 70; i++) { const y = (hash2(i, 91) * 320 + t * (16 + hash2(i, 92) * 22)) % 320 - 30 - OY, x = -OX + hash2(i, 93) * VW + Math.sin(t * 1.5 + i) * 9, f = Math.abs(Math.sin(t * 4 + i)); ctx.fillStyle = c[i % 5]; ctx.fillRect(x, y, 3.4 * f + .8, 2.4); } }
   if (DAY === 'spooky') for (let i = 0; i < 7; i++) { const x = (t * (22 + i * 3) + i * 97) % (VW + 60) - OX - 30, y = 56 + i * 11 + Math.sin(t * 2.4 + i * 2) * 9; drawSprite(batSprite(Math.floor(t * 12 + i) % 4, 'free'), x, y, .55, i % 2 === 0); }
 }
+
+/* ################ src/92-puzzle-rooms.js ################ */
+/* =====================================================================
+   PUZZLE ROOMS  -  five more secret rooms, each with something to work
+   out. Solve it once and it gives up a star relic to spend.
+   Nothing is explained: every one shows what it wants by how it behaves.
+   ===================================================================== */
+const puzzleRelics = () => Object.keys(Save.solved || {}).length;
+const solvedHere = q => !!(Save.solved || {})[q.id];
+function nearSpot(q, p) { const R = ROOM_ART[q.kind], x = mid(p) - q.x0 * T; let best = -1, d = 15; R.spots.forEach((s, i) => { const k = Math.abs(s - x); if (k < d) { d = k; best = i; } }); return best; }
+function spotPrompt(q, X, y) { if (!q.in || solvedHere(q) && !q.s.again) return; const i = nearSpot(q, G.player); if (i < 0) return; const x = X + ROOM_ART[q.kind].spots[i]; panel(x - 8, y - 15, 17, 15, '#2b1b4a'); if (DeviceInfo.mobile) drawStar(x + .5, y - 8, 5, 0, '#fff59a'); else text('E', x + .5, y - 13, 10, '#fff59a', 'center'); }
+function solveRoom(q) {
+  const all = Save.solved = Save.solved || {}; q.s.won = G.time; Sound.play('win'); if (all[q.id]) return; all[q.id] = 1; writeSave(); Sound.play('relic');
+  floatText((q.x0 + ROOM_W / 2) * T, (ROOM_TOP + .6) * T, '+1 star relic to spend', '#ffe45c');
+}
+function drawPrize(q, x, y, t) {                             // it stands in a niche behind glass until it is earned
+  const w = q.s.won, k = w ? clamp((G.time - w) / 1.8, 0, 1) : 0; if (solvedHere(q) && (!w || k >= 1)) { disc(ctx, x, y, 10, 10, 'rgba(0,0,0,.28)'); return; }
+  disc(ctx, x, y, 11, 11, 'rgba(0,0,0,.34)'); softGlow(x, y, 26, '#ffe45c', .5); drawStar(x, y - easeOut(k) * 16 + Math.sin(t * 3) * .8, 7 * (k > .8 ? (1 - k) / .2 : 1) + easeOut(Math.min(1, k * 3)) * 3 * (k > .8 ? 0 : 1), 0, GOLD_STAR);
+  if (!w) { ctx.strokeStyle = 'rgba(220,240,255,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 11, 0, TAU); ctx.stroke(); inkLine([[x - 6, y - 5], [x - 3, y - 8]], 1.2, '#ffffff'); } else for (let i = 0; i < 8; i++) fourPoint(x + Math.cos(i * TAU / 8 + k * 2) * (10 + k * 22), y - easeOut(k) * 16 + Math.sin(i * TAU / 8 + k * 2) * (10 + k * 22), 3 * (1 - k), '#ffe9a0');
+}
+const shuffled = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+
+Object.assign(ROOM_ART, {
+  /* five shy flowers: wake one and its neighbours change their minds too */
+  blooms: { spots: [48, 80, 112, 144, 176],
+    set(q) { const s = q.s; s.on = [1, 1, 1, 1, 1]; s.k = [0, 0, 0, 0, 0]; if (solvedHere(q)) return; for (const i of shuffled([0, 1, 2, 3, 4]).slice(0, 3)) this.turn(s, i); if (s.on.every(Boolean)) this.turn(s, 2); },
+    turn(s, i) { for (const j of [i - 1, i, i + 1]) if (j >= 0 && j < 5) s.on[j] ^= 1; },
+    press(q, p, i) { const s = q.s; if (solvedHere(q)) return; this.turn(s, i); Sound.choirNote(262 * Math.pow(2, [0, 2, 4, 7, 9][i] / 12)); if (s.on.every(Boolean)) solveRoom(q); },
+    tick(q) { if (!q.s.on) this.set(q); },
+    draw(q, X, F, t) {
+      const s = q.s; if (!s.on) this.set(q); drawPrize(q, X + 112, F - 68, t); lampAt(X + 28, F - 64, t); lampAt(X + 166, F - 74, t);
+      this.spots.forEach((c, i) => {
+        const x = X + c, k = s.k[i] = approach(s.k[i], s.on[i], .09), sway = Math.sin(t * 1.4 + i) * 1.2 * k, y = F - 27 - k * 5, col = ['#ff8fb4', '#ffb45c', '#ffe45c', '#8fb0ff', '#d59bff'][i]; if (k > .1) softGlow(x + sway, y, 24, col, .6 * k);
+        inPixels(x, F, -14, -46, 28, 48, 1, () => {
+          inkLine([[x, F], [x - 1, F - 13], [x + sway, y]], 2.4, '#4f9a44'); poly(ctx, [[x, F - 7], [x - 9, F - 13], [x - 5, F - 5]], '#5fb052'); poly(ctx, [[x, F - 10], [x + 9, F - 16], [x + 5, F - 7]], '#468c3e'); slabOf(x - 9, F - 3, 18, 4, '#6b4a2c', '#8a6238');
+          for (let j = 0; j < 8; j++) { const a = j * TAU / 8 + .2, r = .6 + k * 7.4, c = mixHex('#6f8a5c', col, k); disc(ctx, x + sway + Math.cos(a) * r, y + Math.sin(a) * r, 1.6 + k * 2.8, 2.6 + k * 1.8, j % 2 ? c : shadeHex(c, -18)); }
+          if (k > .5) { disc(ctx, x + sway, y, 4.4, 4.4, '#fff0b8'); slabOf(x + sway - 2.4, y - 1.4, 1.4, 1.8, '#5a3a20'); slabOf(x + sway + 1.2, y - 1.4, 1.4, 1.8, '#5a3a20'); slabOf(x + sway - 1.2, y + 1.6, 2.6, 1, '#c8604a'); } else { poly(ctx, [[x + sway - 4, y + 5], [x + sway + 4, y + 5], [x + sway, y - 2]], '#5fb052'); }
+        });
+      }); spotPrompt(q, X, F - 44);
+    } },
+
+  /* the band has one rule: play back what you hear */
+  drums: { spots: [64, 96, 128, 160], pitch: [131, 165, 196, 262],
+    press(q, p, i) {
+      const s = q.s; if (solvedHere(q)) { this.hit(s, i); return; } if (!s.mode) { this.next(s, 3); return; } if (s.mode !== 'turn') return; this.hit(s, i);
+      if (s.song[s.at] !== i) { s.mode = 'wrong'; s.wait = .9; Sound.play('deny'); return; } if (++s.at === s.song.length) { if (s.song.length >= 5) { s.mode = 'done'; solveRoom(q); } else { s.mode = 'good'; s.wait = .8; Sound.play('coin'); } }
+    },
+    hit(s, i) { (s.hits = s.hits || [0, 0, 0, 0])[i] = 1; Sound.choirNote(this.pitch[i]); Sound.play('thump'); },
+    next(s, n) { s.song = Array.from({ length: n }, (_, i) => i && Math.random() < .25 ? s.lastPick : (s.lastPick = Math.floor(Math.random() * 4))); s.mode = 'play'; s.at = 0; s.wait = .7; },
+    tick(q, p, dt) {
+      const s = q.s; s.hits = (s.hits || [0, 0, 0, 0]).map(v => Math.max(0, v - dt * 3.4)); if (!s.mode || s.mode === 'turn' || s.mode === 'done') return; s.wait -= dt; if (s.wait > 0) return;
+      if (s.mode === 'play') { if (s.at < s.song.length) { this.hit(s, s.song[s.at++]); s.wait = .52; } else { s.mode = 'turn'; s.at = 0; } } else if (s.mode === 'good') this.next(s, s.song.length + 1); else { s.mode = 'play'; s.at = 0; s.wait = .5; }
+    },
+    draw(q, X, F, t) {
+      const s = q.s, hits = s.hits || [0, 0, 0, 0], mine = s.mode === 'turn', C = ['#e0564a', '#f0b23a', '#5fae5a', '#4a90d8']; drawPrize(q, X + 112, F - 68, t); lampAt(X + 36, F - 64, t); lampAt(X + 166, F - 74, t);
+      const beat = s.mode === 'play' && Math.max(...hits) > .6 ? 2 : 0; drawAnimal('hyena', X + 32, F - beat, 1.3, false, t, 'free', false); inkLine([[X + 41, F - 13], [X + 47, F - 17 - beat * 3]], 1.4, '#e8d6b4');
+      if (s.mode) { const w = s.song.length * 9; for (let i = 0; i < s.song.length; i++) disc(ctx, X + 112 - w / 2 + 4.5 + i * 9, F - 47, 2.6, 2.6, mine || s.mode === 'good' || s.mode === 'done' ? i < s.at ? '#9dff8a' : 'rgba(255,255,255,.35)' : s.mode === 'wrong' ? '#ff6a7a' : i < s.at ? '#ffe45c' : 'rgba(255,255,255,.35)'); }
+      this.spots.forEach((c, i) => { const x = X + c, h = hits[i], y = F - 20 + h * 2; if (h) softGlow(x, y, 30, C[i], h);
+        inPixels(x, F, -15, -28, 30, 30, 1, () => { poly(ctx, [[x - 12, y], [x + 12, y], [x + 8, F], [x - 8, F]], '#8a5a34'); poly(ctx, [[x - 12, y], [x - 5, y], [x - 4, F], [x - 8, F]], '#a87444'); for (let j = 0; j < 4; j++) poly(ctx, [[x - 11 + j * 6, y + 4], [x - 6 + j * 5, y + 4], [x - 8 + j * 5.2, y + 11]], C[i]); disc(ctx, x, y, 12.5, 4.4, '#5a3820'); disc(ctx, x, y - .8, 11, 3.4, h > .3 ? '#ffffff' : '#f2e2c0'); disc(ctx, x, y - .8, 4, 1.4, C[i]); }); });
+      if (!s.mode || mine || solvedHere(q)) { if (solvedHere(q)) s.again = true; spotPrompt(q, X, F - 28); }
+    } },
+
+  /* keep your eye on it */
+  cups: { spots: [72, 112, 152],
+    press(q, p, i) {
+      const s = q.s; if (solvedHere(q)) return; if (!s.mode) { s.round = 0; this.deal(s); return; } if (s.mode !== 'pick') return; const cup = s.slot.indexOf(i); s.open = cup; s.mode = cup === s.star ? 'right' : 'wrong'; s.k = 0; Sound.play(cup === s.star ? 'coin' : 'deny');
+    },
+    deal(s) { s.slot = [0, 1, 2]; s.star = Math.floor(Math.random() * 3); s.mode = 'show'; s.k = 0; s.left = 4 + s.round * 2; },
+    tick(q, p, dt) {
+      const s = q.s; if (!s.mode || s.mode === 'pick' || s.mode === 'done') return; const len = { show: 1.5, mix: [.52, .4, .3][s.round], right: 1.2, wrong: 1.7 }[s.mode]; s.k += dt / len; if (s.k < 1) return; s.k = 0;
+      if (s.mode === 'show' || s.mode === 'mix') { if (s.swap) { const [a, b] = s.swap; [s.slot[a], s.slot[b]] = [s.slot[b], s.slot[a]]; s.swap = null; } if (s.left-- > 0) { s.swap = shuffled([0, 1, 2]).slice(0, 2); s.mode = 'mix'; Sound.play('whoosh'); } else s.mode = 'pick'; }
+      else if (s.mode === 'right') { if (++s.round === 3) { s.mode = 'done'; solveRoom(q); } else this.deal(s); } else this.deal(s);
+    },
+    draw(q, X, F, t) {
+      const s = q.s; drawPrize(q, X + 112, F - 68, t); lampAt(X + 40, F - 62, t); lampAt(X + 166, F - 74, t); for (let i = 0; i < 3; i++) disc(ctx, X + 103 + i * 9, F - 50, 2.4, 2.4, solvedHere(q) || i < (s.round || 0) ? '#9dff8a' : 'rgba(255,255,255,.3)');
+      drawAnimal('monkey', X + 194, F, 1.35, true, s.mode === 'mix' ? t * 2 : t, 'free', s.mode === 'mix'); inPixels(X, F, 46, -13, 134, 14, 1, () => { slabOf(X + 48, F - 9, 130, 9, '#7a5230', '#9c7044'); disc(ctx, X + 178, F - 4.5, 3, 4.6, '#c79a62'); disc(ctx, X + 178, F - 4.5, 1.4, 2.4, '#9c7044'); });
+      const cups = [0, 1, 2].map(c => { let x = this.spots[(s.slot || [0, 1, 2])[c]], y = 0, front = 0; if (s.swap && s.swap.includes(c)) { const [a, b] = s.swap, o = c === a ? b : a, k = easeInOut(clamp(s.k, 0, 1)); front = c === a ? 1 : -1; x = lerp(x, this.spots[s.slot[o]], k); y = Math.sin(k * Math.PI) * (c === a ? 0 : 9); } return { c, x, y, front }; }).sort((a, b) => a.front - b.front);
+      for (const { c, x: cx, y: up } of cups) {
+        const x = X + cx, up2 = s.mode === 'show' && c === s.star ? Math.sin(clamp(s.k * 1.15, 0, 1) * Math.PI) * 17 : (s.mode === 'right' || s.mode === 'wrong') && (c === s.open || c === s.star && s.k > .35) ? Math.sin(clamp(s.k * 1.1, 0, 1) * Math.PI) * 17 : 0, y = F - 9 - up;
+        if (up2 > 1 && c === s.star) { softGlow(x, y - 6, 20, '#ffe45c', .7); drawStar(x, y - 6, 5.4, 0, GOLD_STAR); }
+        inPixels(x, y - up2, -15, -24, 30, 25, 1, () => { ctx.fillStyle = '#c9905a'; ctx.beginPath(); ctx.moveTo(x - 9, y - up2 - 11); ctx.quadraticCurveTo(x - 8, y - up2 - 20, x, y - up2 - 21); ctx.quadraticCurveTo(x + 8, y - up2 - 20, x + 9, y - up2 - 11); ctx.fill(); disc(ctx, x - 4, y - up2 - 15, 1.6, 3, '#e8b988'); poly(ctx, [[x - 11, y - up2 - 12], [x + 11, y - up2 - 12], [x + 9, y - up2], [x - 9, y - up2]], '#6b4527'); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) slabOf(x - 9 + i * 4 + j % 2 * 2, y - up2 - 11 + j * 3.6, 1.6, 1.6, '#8a5e38'); });
+      }
+      if (!s.mode || s.mode === 'pick') spotPrompt(q, X, F - 36);
+    } },
+
+  /* a beam of cold light, four mirrors, and a crystal that would like some */
+  mirrors: { spots: [58, 90, 134, 166], at4: [[58, 62], [58, 26], [150, 26], [150, 62]],
+    want: [1, 1, 0, 0],                                      // 1 leans like \\, 0 like /
+    set(q) { const s = q.s; s.m = solvedHere(q) ? this.want.slice() : [0, 1, 1, 1]; s.a = s.m.map(v => v ? 1 : 0); if (!solvedHere(q)) { if (Math.random() < .5) { s.m[0] = 1; s.m[1] = 0; } s.a = s.m.slice(); } },
+    press(q, p, i) { const s = q.s; if (solvedHere(q)) return; s.m[i] ^= 1; const mate = [2, 3, 1, 0][i]; if (i > 1) s.m[mate] ^= 1; Sound.play('tick'); if (this.beam(s).lit) solveRoom(q); },      // the two on the right are geared to one on the left
+    tick(q) { if (!q.s.m) this.set(q); },
+    beam(s) {
+      let x = 6, y = 62, dx = 1, dy = 0; const pts = [[x, y]]; let lit = false;
+      for (let n = 0; n < 9; n++) {
+        let hit = -1, d = 999; this.at4.forEach(([mx, my], i) => { const k = dx ? (my === y ? (mx - x) * dx : -1) : mx === x ? (my - y) * -dy : -1; if (k > 1 && k < d) { d = k; hit = i; } });      // y counts up from the floor
+        if (hit < 0) { if (dx > 0 && y === 62) { pts.push([204, y]); lit = pts.length > 5; } else pts.push(dx ? [dx > 0 ? 222 : 2, y] : [x, dy > 0 ? 2 : 78]); break; }
+        [x, y] = this.at4[hit]; pts.push([x, y]); const back = s.m[hit]; [dx, dy] = back ? [dy, dx] : [-dy, -dx];
+      }
+      return { pts, lit };
+    },
+    draw(q, X, F, t) {
+      const s = q.s; if (!s.m) this.set(q); s.a = s.a.map((v, i) => approach(v, s.m[i], .12)); const { pts, lit } = this.beam(s), P = pts.map(([x, y]) => [X + x, F - y]);
+      drawPrize(q, X + 104, F - 66, t); inPixels(X, F, 0, -72, 14, 22, 1, () => { slabOf(X, F - 69, 8, 14, '#5a7fa8', '#8fb4d8'); slabOf(X + 7, F - 65, 4, 6, '#d8f0ff'); });
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; for (const [w, c] of [[7, 'rgba(110,220,255,.16)'], [3.4, 'rgba(150,235,255,.4)'], [1.4, 'rgba(240,255,255,.95)']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.stroke(); } ctx.restore();
+      const cx = X + 206, cy = F - 62; softGlow(cx, cy, 30, '#8fe8ff', lit ? 1 : .22); inPixels(cx, cy, -10, -16, 20, 32, 1, () => { poly(ctx, [[cx, cy - 13], [cx + 7, cy - 3], [cx + 4, cy + 11], [cx - 4, cy + 11], [cx - 7, cy - 3]], lit ? '#c9f6ff' : '#4f7ea8'); poly(ctx, [[cx, cy - 13], [cx - 7, cy - 3], [cx - 4, cy + 11], [cx - 1, cy - 2]], lit ? '#ffffff' : '#6d9cc4'); });
+      this.at4.forEach(([mx, my], i) => { const x = X + mx, y = F - my, a = lerp(-Math.PI / 4, Math.PI / 4, s.a[i]), c = Math.cos(a) * 11, n = Math.sin(a) * 11; inkLine([[x, y], [x, y > F - 40 ? F - 10 : y - 18]], 1.4, '#38506e'); inkLine([[x - c, y - n], [x + c, y + n]], 4.4, '#2c4260'); inkLine([[x - c, y - n], [x + c, y + n]], 2.2, '#d8f4ff'); disc(ctx, x, y, 2, 2, '#ffcf4d'); });
+      this.spots.forEach((c, i) => { const x = X + c, [mx, my] = this.at4[i]; inkLine([[x, F - 12], [X + mx, F - 14]], 1, 'rgba(20,34,54,.6)'); inPixels(x, F, -7, -17, 14, 18, 1, () => { slabOf(x - 4, F - 6, 8, 6, '#5a6f8c', '#8aa4c4'); inkLine([[x, F - 5], [x + (s.a[i] - .5) * 9, F - 14]], 2, '#c9a368'); disc(ctx, x + (s.a[i] - .5) * 9, F - 14, 2.2, 2.2, '#e0564a'); }); for (let k = 0; k <= i; k++) slabOf(x - i * 1.5 + k * 3 - .7, F - 2.6, 1.6, 1.6, '#ffffff'); for (let k = 0; k <= i; k++) slabOf(X + mx - i * 1.5 + k * 3 - .7, F - my + (my > 40 ? -17 : 12), 1.6, 1.6, '#ffffff'); });
+      spotPrompt(q, X, F - 20);
+    } },
+
+  /* the answer has been on the wall for three thousand years */
+  dials: { spots: [70, 98, 126, 154],
+    set(q) { const s = q.s; s.want = shuffled([1, 2, 3, 4, 5]).slice(0, 4); s.d = solvedHere(q) ? s.want.slice() : [1, 1, 1, 1]; if (!solvedHere(q) && s.want.every(v => v === 1)) s.want[0] = 3; s.spin = [0, 0, 0, 0]; const all = []; s.want.forEach((n, k) => { for (let i = 0; i < n; i++) all.push(k); }); s.wall = shuffled(all); },
+    press(q, p, i) { const s = q.s; if (solvedHere(q)) return; s.d[i] = s.d[i] % 5 + 1; s.spin[i] = 1; Sound.play('tick'); if (s.d.every((v, k) => v === s.want[k])) solveRoom(q); },
+    tick(q, p, dt) { const s = q.s; if (!s.d) this.set(q); s.spin = s.spin.map(v => Math.max(0, v - dt * 5)); },
+    glyph(k, x, y, c) {
+      if (k === 0) { disc(ctx, x, y, 3, 3, c); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; inkLine([[x + Math.cos(a) * 4, y + Math.sin(a) * 4], [x + Math.cos(a) * 6, y + Math.sin(a) * 6]], 1, c); } }
+      else if (k === 1) { poly(ctx, [[x - 6, y - 1], [x - 3, y - 5], [x, y - 4], [x + 1, y], [x + 6, y + 3], [x - 1, y + 3]], c); inkLine([[x - 1, y + 3], [x - 1, y + 6]], 1.1, c); inkLine([[x + 1.4, y + 3], [x + 1.4, y + 6]], 1.1, c); }
+      else if (k === 2) { inkLine([[x - 6, y + 4], [x - 3, y], [x, y + 4], [x + 3, y], [x + 5, y - 4]], 1.8, c); disc(ctx, x + 5, y - 5, 1.8, 1.4, c); }
+      else { inkLine([[x, y + 6], [x, y - 2]], 1.6, c); for (const d of [-1, 1]) for (const h of [0, 1]) inkLine([[x, y - 3], [x + d * 3, y - 5 + h * 2], [x + d * 6, y - 2 + h * 3]], 1.3, c); }
+    },
+    draw(q, X, F, t) {
+      const s = q.s; if (!s.d) this.set(q); lampAt(X + 170, F - 74, t);
+      inPixels(X, F, 34, -80, 128, 40, 1, () => { slabOf(X + 38, F - 77, 120, 34, '#8a6a42', '#a8844f'); slabOf(X + 41, F - 73, 114, 27, '#d8ba84'); });
+      const per = Math.ceil(s.wall.length / 2); s.wall.forEach((k, i) => this.glyph(k, X + 41 + (i % per + .5) * 114 / per + (i >= per ? 2 : -2), F - 66 + Math.floor(i / per) * 13, ['#b5482e', '#2f5f8a', '#3f7a3a', '#7a4a1c'][k]));
+      drawPrize(q, X + 20, F - 60, t);
+      this.spots.forEach((c, i) => { const x = X + c, right = solvedHere(q), k = s.spin[i]; inPixels(x, F, -12, -36, 24, 38, 1, () => { slabOf(x - 10, F - 32, 20, 32, '#a3834f', '#cbab72'); slabOf(x - 10, F - 3, 20, 3, '#7e6238'); slabOf(x - 8, F - 14, 16, 9, right ? '#3f6a3a' : '#4a3620'); }); ctx.save(); ctx.translate(0, k * 2); this.glyph(i, x, F - 22, '#4a3018'); ctx.restore(); for (let j = 0; j < s.d[i]; j++) slabOf(x - s.d[i] * 1.5 + j * 3, F - 11 - k, 2, 4, right ? '#b8ff9a' : '#ffe08a'); });
+      spotPrompt(q, X, F - 34);
+    } }
+});
+
+/* ################ src/93-secret-levels.js ################ */
+/* =====================================================================
+   SECRET LEVELS  -  five doors under the ground, one to a kingdom. Each
+   opens on a short level with a rule of its own, and a skin at the end.
+   Falling out of one costs no life: you are back at the door.
+   ===================================================================== */
+OUTFITS.push(
+  { id: 'cloud', name: 'Cloud Hopper', price: null, prize: true, vault: true, how: 'Somewhere under the Grasslands there is a door.', colors: { r: '#ffffff', t: '#7cc4f4', g: '#ffe45c', p: '#4f8fd0', k: '#e9f6ff', o: '#ffffff', 1: '#ffffff', 2: '#d5e8f8' },
+    rows: { 0: '....111..11.....', 1: '..1111111111....', 2: '.11111111111111.', 3: '..122112211221..' } },
+  { id: 'zebra', name: 'Zebra Stripes', price: null, prize: true, vault: true, how: 'Somewhere under the Savanna there is a door.', colors: { r: '#22222e', t: '#f4f1ea', g: '#22222e', p: '#2a2a38', k: '#14141c', o: '#22222e', 1: '#f4f1ea', 2: '#22222e' },
+    rows: { 0: '...11..22..11...', 1: '...12.2121.21...', 2: '....21212121....', 3: '...1212121212...' } },
+  { id: 'firefly', name: 'Firefly', price: null, prize: true, vault: true, how: 'Somewhere under the Forest there is a door.', colors: { r: '#8fdc3c', t: '#2c3a24', g: '#f4ff7a', p: '#1d2818', k: '#121a10', o: '#f4ff7a', 1: '#2c3a24', 2: '#f4ff7a' },
+    rows: { 0: '...22......22...', 1: '....1......1....', 2: '.....111111.....', 3: '....11111111....' } },
+  { id: 'aurora', name: 'Aurora', price: null, prize: true, vault: true, how: 'Somewhere under Antarctica there is a door.', colors: { r: '#7a5cff', t: '#2fd0b0', g: '#eafff8', p: '#23508a', k: '#183a68', o: '#c0a8ff', 1: '#a8fff0', 2: '#7a5cff' },
+    rows: { 0: '....1...1...1...', 1: '....11.111.11...', 2: '....1211211211..', 3: '....11111111....' } },
+  { id: 'pharaoh', name: 'Little Pharaoh', price: null, prize: true, vault: true, how: 'Somewhere under the Desert there is a door.', colors: { r: '#1f5fb8', t: '#f6ecd2', g: '#ffc93a', p: '#e6d3a4', k: '#ffc93a', o: '#ffc93a', 1: '#ffc93a', 2: '#1f5fb8', 3: '#e0364f' },
+    rows: { 0: '.......33.......', 1: '....11211211....', 2: '...1211211211...', 3: '..121111111121..', 4: '..12........21..', 5: '..12........21..', 6: '..11........11..', 7: '..12........21..', 8: '..12........21..', 9: '..11........11..' } }
+);
+
+const VAULTS = [
+  { name: 'Cloud Road', say: 'Don\u2019t stand still up here.', skin: 'cloud', look: 3, build(g) {
+    g.put(3, 1, 'P'); g.run(0, 0, 9, '='); [[12, 1, 3], [18, 2, 3], [24, 4, 3], [30, 3, 3]].forEach(([x, h, n]) => { g.run(x, h, n, '%'); g.run(x, h + 2, n, 'c'); });
+    g.run(36, 3, 5, '='); g.put(39, 4, 'j'); g.run(43, 10, 4, '%'); g.run(43, 12, 4, 'c'); [[50, 8, 3], [56, 6, 3], [62, 7, 2], [67, 8, 2]].forEach(([x, h, n]) => { g.run(x, h, n, '%'); g.run(x, h + 2, n, 'c'); });
+    g.run(72, 6, 5, '='); g.put(75, 7, 'j'); g.run(79, 13, 3, '%'); [[85, 11, 3], [91, 9, 3], [97, 7, 3], [103, 5, 2]].forEach(([x, h, n]) => { g.run(x, h, n, '%'); g.run(x, h + 2, n, 'c'); }); g.run(108, 3, 14, '='); g.put(116, 4, 'O'); return 122; } },
+  { name: 'The Dust Behind', say: 'Run.', skin: 'zebra', look: 4, build(g) {
+    g.land(0, 150); let x = 16; for (const [kind, n, h] of [['hill', 3, 1], ['pit', 3], ['hill', 3, 2], ['thorn', 2], ['pit', 3], ['steps', 9, 3], ['pit', 4], ['thorn', 2], ['hill', 2, 2], ['pit', 3], ['hill', 4, 1], ['thorn', 3], ['steps', 9, 3], ['pit', 4]]) {
+      if (kind === 'hill') g.hill(x, n, h); if (kind === 'pit') g.pit(x, n); if (kind === 'thorn') g.run(x, 1, n, '^'); if (kind === 'steps') { g.hill(x, 3, 1); g.hill(x + 3, 3, 2); g.hill(x + 6, 3, 3); }
+      g.run(x, kind === 'steps' ? 6 : (h || 0) + 4, Math.min(n, 4), 'c'); x += n + 5; } g.put(x + 8, 1, 'O'); return x + 16; } },
+  { name: 'Lights Out', say: 'The fireflies know the way.', skin: 'firefly', look: 5, dark: true, build(g) {
+    g.land(0, 8); let x = 11; for (const [h, n] of [[1, 3], [3, 3], [2, 2], [4, 3], [6, 3], [5, 2], [3, 2], [5, 3], [7, 2], [6, 2], [4, 3], [2, 2], [4, 2], [6, 3], [3, 3], [1, 3]]) { g.hill(x, n, h); g.put(x + Math.floor(n / 2), h + 2, 'c'); x += n + 3; } for (let i = 8; i < x; i++) g.spike(i); g.land(x, 14); g.put(x + 8, 1, 'O'); return x + 14; } },
+  { name: 'Next to Nothing', say: 'You hardly weigh a thing in here.', skin: 'aurora', look: 3, light: .5, build(g) {
+    g.land(0, 8); let x = 15; for (const [h, n, gap] of [[4, 3, 7], [8, 3, 6], [5, 3, 8], [8, 3, 6], [11, 3, 7], [7, 3, 7], [3, 3, 6], [7, 3, 7], [11, 3, 7], [8, 3, 7], [4, 3, 7]]) { g.hill(x, n, h); g.put(x + 1, h + 3, 'c'); g.run(x + n + 2, h + 5, 3, 'c'); x += n + gap; } for (let i = 8; i < x; i++) g.spike(i); g.land(x, 14); g.put(x + 8, 1, 'O'); return x + 14; } },
+  { name: 'The Blinking Floor', say: 'It comes and goes.', skin: 'pharaoh', look: 4, place: 'tomb', build(g) {
+    g.land(0, 8); let x = 8; const go = (list, h) => { for (const [ch, dh, n] of list) { h += dh; g.run(x + 1, h, n, ch); g.put(x + 1 + Math.floor(n / 2), h + 2, 'c'); x += n + 2; } return h; };
+    const rest = h => { g.hill(x + 1, 4, h); x += 6; }; go([['1', 1, 4], ['2', 1, 4], ['1', 1, 4]], 0); rest(3); go([['2', 1, 3], ['1', 1, 3], ['2', 1, 3], ['1', 1, 3]], 3); rest(6); go([['1', -1, 3], ['2', -1, 3], ['1', 1, 3], ['2', 2, 3]], 6); rest(7); go([['2', -2, 3], ['1', -2, 3], ['2', -1, 3]], 7);
+    for (let i = 8; i < x + 1; i++) g.spike(i); g.land(x + 1, 14); g.put(x + 9, 1, 'O'); return x + 15; } }
+];
+
+function vaultStage(v) {
+  const W0 = 200, rows = Array.from({ length: ROWS }, () => Array(W0).fill(' ')), set = (x, y, ch) => { if (x >= 0 && x < W0 && y >= 0 && y < ROWS) rows[y][x] = ch; };      // h counts tiles up from the ground line; 0 is the ground itself
+  const g = { put: (x, h, ch) => set(x, SURFACE - h, ch), run: (x, h, n, ch) => { for (let i = 0; i < n; i++) g.put(x + i, h, ch); }, land: (x, n) => { for (let i = 0; i < n; i++) for (let y = SURFACE; y < ROWS; y++) set(x + i, y, '#'); }, hill: (x, n, top) => { for (let i = 0; i < n; i++) for (let y = SURFACE - top; y < ROWS; y++) set(x + i, y, '#'); },
+    pit: (x, n) => { for (let i = 0; i < n; i++) { set(x + i, SURFACE, ' '); set(x + i, SURFACE + 1, ' '); set(x + i, SURFACE + 2, '^'); } }, spike: x => { if (rows[SURFACE + 2][x] === ' ') { set(x, SURFACE + 2, '^'); for (let y = SURFACE + 3; y < ROWS; y++) set(x, y, '#'); } } };
+  const w = v.build(g), st = { w, grid: rows.map(r => r.slice(0, w)), hints: [], shrines: [], switchRequirements: {}, gateBarriers: [], spans: [] }; if (v.place) st.places = [{ a: 0, b: w, kind: v.place }]; return st;
+}
+function buildStage__vault(previous, b, l, s) { return G.vault ? vaultStage(VAULTS[G.vault.i]) : previous(b, l, s); }
+
+/* ---------- in and out ---------- */
+function enterVault(i, q) {
+  const p = G.player, v = VAULTS[i]; Sound.play('portal'); if (Fly.on) flyEnd();
+  G.vault = { i, going: true, t: 0, back: { stage: G.stageIndex, x: (q.x0 + 7) * T, form: p.form, hp: p.hp, taken: G.taken, at: G.respawnAt, biome: G.biome, sky: TW, lit: G.checkpoints.map(k => k.lit), task: G.task } };
+  G.biome = levelLook(G.biomeIndex, v.look); G.taken = new Set(); G.respawnAt = null; G.task = null; loadStage(G.stageIndex, null, maxHealth()); G.vault.going = false;
+  TW = { kind: v.dark ? 'dark' : null, sky: v.dark ? 'none' : null, clock: 1e9, list: [], x0: G.player.x }; G.bannerText = v.name; G.bannerSub = v.say; G.banner = 3; G.vault.chase = -190; G.portal && (G.portal.vault = true);
+}
+function leaveVault(won) {
+  const V = G.vault, b = V.back, v = VAULTS[V.i], fresh = won && !Save.skins[v.skin]; G.vault = null; G.biome = b.biome; G.taken = b.taken; loadStage(b.stage, b.form, Math.max(1, b.hp)); G.respawnAt = b.at; G.task = b.task; TW = b.sky; const p = G.player, q = roomNow();
+  G.checkpoints.forEach((k, i) => { k.lit = !!b.lit[i]; }); if (q) q.found = -9; p.x = p.safeX = b.x; p.y = p.safeY = ROOM_FLOOR * T - p.h - .01; p.inv = 1; G.cam.x = clamp(p.x - VW / ZOOM / 2, 0, Math.max(0, G.level.w * T - VW / ZOOM)); G.cam.low = ROWS * T; G.cam.y = ROWS * T - VH / ZOOM; G.banner = 0;
+  if (!won) { Sound.play('deny'); return; } Sound.play('win');
+  if (fresh) { Save.skins[v.skin] = true; G.bannerText = OUTFITS.find(o => o.id === v.skin).name; G.bannerSub = 'A new outfit. It is waiting in your wardrobe.'; G.banner = 4; } else { Save.coins += 40; G.coinsEarned += 40; floatText(mid(p), p.y - 14, '+40', '#ffe45c'); } writeSave();
+}
+function usePortal__vault(previous) { if (G.vault) leaveVault(true); else previous(); }
+function loseLife__vault(previous, ...a) { if (!G.vault) return previous(...a); G.vault.out = true; G.player.hp = 1; G.player.inv = 3; }
+/* any other way into a stage (restart, quit, the dev menu) forgets the door */
+function loadStage__vault(previous, ...a) { if (G.vault && !G.vault.going) { G.biome = G.vault.back.biome; G.vault = null; } previous(...a); }
+function startLevel__vault(previous, ...a) { G.vault = null; previous(...a); }
+function startUmbra__vault(previous) { G.vault = null; previous(); }
+function startTutorial__vault(previous) { G.vault = null; previous(); }
+
+function updatePlay__vault(previous, dt) {
+  const V = G.vault, p0 = G.player; previous(dt); if (!V || G.vault !== V || G.screen !== 'play' || G.player !== p0 || G.paused || G.cine || G.confirmLeave) return; const v = VAULTS[V.i], p = p0;
+  if (V.out) { leaveVault(false); return; } if (G.hitStop > 0 || p.oops) return; V.t += dt;
+  if (V.i === 0) for (const key in G.tileState) { const st = G.tileState[key]; if (st.whole || st.ch !== '%') continue; for (const d of [-1, 1]) for (let x = st.tx; tileAt(x, st.ty) === '%'; x += d) G.tileState[tileKey(x, st.ty)] = Object.assign(G.tileState[tileKey(x, st.ty)] || {}, { t: st.t, ch: '%', tx: x, ty: st.ty, whole: true }); }      // a cloud goes all at once
+  if (v.light && !p.onGround && !p.climbing) p.vy -= GRAV * v.light * dt;
+  if (V.i === 1 && V.t > 1.6) {                               // the herd is quicker the further it is behind
+    const run = Math.max(88, Math.min(170, (p.x - V.chase) * .55)); V.chase += run * dt; V.beat = (V.beat || 0) - dt; if (V.beat <= 0) { V.beat = .3; if (p.x - V.chase < 260) { Sound.play('thump'); shake(1.6); } }
+    if (p.x < V.chase + 6 && !(p.inv > 0)) { p.hurt(V.chase - 20); V.chase = p.x - 150; }
+  }
+}
+
+/* ---------- how they look ---------- */
+function vaultCloud(x, y, w, t, shake2, sink, a) {
+  ctx.save(); ctx.globalAlpha *= a; const X = x + shake2, n = Math.max(3, Math.round(w / 13)), y0 = y + sink; inPixels(X + w / 2, y0, -w / 2 - 12, -10, w + 24, 32, 1, () => {
+    for (const [dy, c, k] of [[7, '#9cc4e6', 1], [4.4, '#cfe5f7', 1], [1.6, '#ffffff', .94]]) { for (let i = 0; i < n; i++) { const r = 8.6 + hash2(Math.round(x / 16) + i, 4) * 3; disc(ctx, X + (i + .5) * w / n, y0 + 5 + dy * .7, (w / n * .72 + 3) * k, r * k * .82, c); } } ctx.fillStyle = '#ffffff'; ctx.fillRect(X - 1, y0, w + 2, 4); }, '#86aed4'); ctx.restore();
+}
+function drawTiles__vault(previous, t) {
+  const V = G.vault; if (!V || V.i !== 0) return previous(t); const g = G.level.grid, back = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < G.level.w; x++) if (g[y][x] === '%' || g[y][x] === '=') { back.push([x, y, g[y][x]]); g[y][x] = ' '; } previous(t); for (const [x, y, c] of back) g[y][x] = c;
+  for (const [x, y, c] of back) { if (g[y][x - 1] === c) continue; let n = 1; while (g[y][x + n] === c) n++; if ((x + n + 2) * T < G.cam.x || (x - 2) * T > G.cam.x + W) continue; const st = c === '%' ? G.tileState[tileKey(x, y)] : null, k = st ? st.t : 0, gone = k >= .55, again = clamp((k - 2.9) / .5, 0, 1);
+    vaultCloud(x * T, y * T, n * T, t, gone ? 0 : Math.sin(t * 50) * k * 1.8, gone && !again ? (k - .55) * 26 : gone ? 0 : k * 3, gone ? Math.max(clamp(1 - (k - .55) * 2.6, 0, 1), again) : 1); }
+}
+/* so high up that there is nothing below but more of the same */
+function drawBackground__vault(previous, b, camX, camY, t) {
+  if (!G.vault || G.vault.i !== 0 || G.screen !== 'play') return previous(b, camX, camY, t); ctx.save(); const x0 = -OX, y0 = -OY, g = ctx.createLinearGradient(0, y0, 0, y0 + VH); g.addColorStop(0, '#2f86d8'); g.addColorStop(.55, '#8fd0f4'); g.addColorStop(1, '#e9f7ff'); ctx.fillStyle = g; ctx.fillRect(x0, y0, VW, VH);
+  softGlow(x0 + VW * .76, y0 + 52, 130, '#fff6d0', .8); disc(ctx, x0 + VW * .76, y0 + 52, 19, 19, '#fffbe8'); const lift = (camY - 100) * -.12;
+  for (const [n, sp, y, s, hi, lo] of [[5, .05, 92, .5, '#dff1fd', '#b9ddf5'], [5, .11, 150, .72, '#eff8ff', '#c5e2f6'], [6, .2, 205, 1.05, '#ffffff', '#cfe7f8']]) for (let i = 0; i < n; i++) { const gap = (VW + 220) / n, x = x0 - 110 + (((i * gap - camX * sp + t * sp * 26) % (VW + 220)) + VW + 220) % (VW + 220); littleCloud(x, y0 + VH - 270 + y + lift * sp * 5 + hash2(i, n) * 22, s, 1, hi, lo, i); }
+  for (const [y, c, sp] of [[232, '#d3e9f8', .3], [248, '#f4fbff', .42]]) { ctx.fillStyle = c; ctx.fillRect(x0, y0 + VH - 270 + y, VW, 80); for (let i = -1; i < VW / 34 + 2; i++) { const o = (camX * sp) % 34, k = i + Math.floor(camX * sp / 34); ctx.beginPath(); ctx.ellipse(x0 + i * 34 - o, y0 + VH - 270 + y + 3, 21, 9 + hash2(k, y) * 8, 0, 0, TAU); ctx.fill(); } } ctx.restore();
+}
+function drawEffects__vault(previous) {
+  previous(); const V = G.vault; if (!V || V.i !== 1 || V.t < .4) return; const x = V.chase, t = G.time, y0 = SURFACE * T; if (x < G.cam.x - 160) return;
+  for (let i = 0; i < 5; i++) { const zx = x - 18 - i * 21 + Math.sin(t * 3 + i) * 5, hop = Math.abs(Math.sin(t * 11 + i * 1.3)) * 5; drawAnimal(['zebra', 'zebra', 'buffalo'][i % 3] in ANIMALS ? ['zebra', 'zebra', 'buffalo'][i % 3] : 'elephant', zx, y0 - hop, 1.35 + i % 2 * .15, false, t * 1.6 + i, 'free', true); }
+  for (let i = 0; i < 26; i++) { const k = (t * (1.1 + hash2(i, 2) * .5) + hash2(i, 1)) % 1, r = 6 + k * 24 + hash2(i, 3) * 7, dx = -hash2(i, 4) * 96 + 10 - k * 26; ctx.fillStyle = 'rgba(' + (i % 3 ? '214,170,112' : '184,136,84') + ',' + Math.sin(k * Math.PI) * .5 + ')'; ctx.beginPath(); ctx.arc(x + dx, y0 - 4 - k * (18 + hash2(i, 5) * 46), r, 0, TAU); ctx.fill(); }
+  const g = ctx.createLinearGradient(x - 110, 0, x - 10, 0); g.addColorStop(0, 'rgba(196,148,92,.95)'); g.addColorStop(1, 'rgba(196,148,92,0)'); ctx.fillStyle = g; ctx.fillRect(G.cam.x - 40, G.cam.y - 20, Math.max(0, x - 10 - G.cam.x + 40), H + 40);
+}
+function drawDarkness__vault(previous, alpha) {
+  if (!G.vault || !VAULTS[G.vault.i].dark) return previous(alpha); const c = darkCanvas = darkCanvas || document.createElement('canvas'), w = Math.ceil(VW), h = Math.ceil(VH); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const d = c.getContext('2d'), z = zoomNow(), p = G.player;
+  d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, w, h); d.fillStyle = 'rgba(3,2,12,.965)'; d.fillRect(0, 0, w, h); d.globalCompositeOperation = 'destination-out'; const flies = G.items.filter(it => it.kind === 'coin' && Math.abs(it.x - p.x) < W);
+  const hole = (x, y, r) => { x = (x - G.cam.x) * z + OX; y = (y - G.cam.y) * z + OY; r *= z; const g = d.createRadialGradient(x, y, r * .2, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, TAU); d.fill(); };
+  hole(mid(p), p.y + p.h / 2, 58 + Math.sin(G.time * 5) * 2); for (const it of flies) hole(it.x, it.y + 14, 40 + Math.sin(G.time * 2.4 + it.x) * 5); if (G.portal) hole(G.portal.x + 16, G.portal.y + 24, 70); ctx.drawImage(c, -OX, -OY);
+  ctx.save(); ctx.scale(z, z); ctx.translate(-G.cam.x, -G.cam.y); for (const it of flies) for (let i = 0; i < 3; i++) { const a = G.time * (1.1 + i * .3) + it.x + i * 2.1, x = it.x + Math.cos(a) * (9 + i * 4), y = it.y + 4 + Math.sin(a * 1.3) * (6 + i * 3), on = .5 + .5 * Math.sin(G.time * 3 + i * 2 + it.x); softGlow(x, y, 7, '#d8ff6a', on * .8); ctx.fillStyle = '#f4ffb0'; ctx.globalAlpha = .4 + on * .6; ctx.fillRect(x - .8, y - .8, 1.6, 1.6); ctx.globalAlpha = 1; } ctx.restore();
+}
+/* the firefly suit gives a little light of its own */
+function Player_draw__firefly(previous, ...a) { if (this === G.player && !this.form && Save.outfit === 'firefly') softGlow(mid(this), this.y + 8, 26 + Math.sin(this.t * 3) * 2, '#d8ff6a', .5); previous.apply(this, a); }
+
+/* ---------- the doors ---------- */
+const DOOR_LOOK = [['#8a93a8', '#b9c2d6', '#7cc4f4', '#ffffff'], ['#8a5a34', '#b07c4c', '#f0c26a', '#fff0c8'], ['#3f4a44', '#5f6e64', '#16241c', '#d8ff6a'], ['#4a78a8', '#86b4dc', '#2a3f88', '#a8fff0'], ['#a3834f', '#d0b078', '#3a2a5a', '#ffc93a']];
+VAULTS.forEach((v, i) => {
+  ROOM_ART['door' + i] = { spots: [112], press(q) { enterVault(i, q); }, draw(q, X, F, t) {
+    const [stone, hi, deep, glow] = DOOR_LOOK[i], x = X + 112, got = !!Save.skins[v.skin]; softGlow(x, F - 30, 62, glow, .45 + Math.sin(t * 2) * .06); lampAt(X + 44, F - 62, t); lampAt(X + 168, F - 74, t);
+    inPixels(x, F, -34, -76, 68, 78, 1, () => { const arch = (w, h, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w, F); ctx.lineTo(x - w, F - h); ctx.arc(x, F - h, w, Math.PI, 0); ctx.lineTo(x + w, F); ctx.closePath(); ctx.fill(); }; arch(29, 41, stone); arch(26, 41, hi); arch(24, 41, stone); arch(19, 41, deep); for (let k = 0; k < 4; k++) for (const d of [-1, 1]) slabOf(x + d * 24.5 - 4.5, F - 9 - k * 10, 9, 1.2, shadeHex(stone, -34)); slabOf(x - 31, F - 4, 62, 4, hi, '#ffffff'); poly(ctx, [[x - 6, F - 72], [x + 6, F - 72], [x + 4, F - 59], [x - 4, F - 59]], hi); });
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 19, F - 42, 38, 38); ctx.arc(x, F - 41, 19, Math.PI, 0); ctx.clip();
+    if (i === 0) for (let k = 0; k < 4; k++) { const cx = x - 34 + (t * (7 + k * 2) + k * 21) % 68; for (const [a, b, r] of [[-6, 1, 5], [0, -2, 7], [7, 1, 5]]) disc(ctx, cx + a, F - 12 - k * 12 + b, r, r * .7, '#ffffff'); }
+    if (i === 1) for (let k = 0; k < 9; k++) { const p = (t * .7 + k / 9) % 1; disc(ctx, x + 24 - p * 52, F - 8 - hash2(k, 1) * 34, 4 + p * 7, 3 + p * 5, 'rgba(150,100,54,' + Math.sin(p * Math.PI) * .7 + ')'); }
+    if (i === 2) for (let k = 0; k < 7; k++) { const a = .5 + .5 * Math.sin(t * 2.2 + k * 2); softGlow(x + Math.sin(t * .8 + k * 2.1) * 14, F - 24 + Math.cos(t * .7 + k * 1.7) * 18, 6, glow, a); disc(ctx, x + Math.sin(t * .8 + k * 2.1) * 14, F - 24 + Math.cos(t * .7 + k * 1.7) * 18, 1, 1, glow); }
+    if (i === 3) for (let k = 0; k < 3; k++) { ctx.fillStyle = ['rgba(90,255,200,.4)', 'rgba(150,120,255,.4)', 'rgba(110,220,255,.35)'][k]; ctx.beginPath(); ctx.moveTo(x - 20, F - 4); for (let a = -20; a <= 20; a += 4) ctx.lineTo(x + a, F - 26 - k * 8 + Math.sin(a * .16 + t * 1.3 + k) * 7); ctx.lineTo(x + 20, F - 4); ctx.fill(); }
+    if (i === 4) for (let k = 0; k < 6; k++) { const on = Math.floor(t * 1.1 + k) % 2; slabOf(x - 15 + k % 2 * 16, F - 14 - Math.floor(k / 2) * 13, 13, 4, on ? '#ffc93a' : '#5a4878'); }
+    ctx.restore(); if (got) { drawSprite(orionPreview(v.skin, 'none'), X + 44, F, 1.25, false); } spotPrompt(q, X, F - 60);
+  } };
+});
 
 /* ################ src/99-wiring.js ################ */
 /* =====================================================================
@@ -24455,6 +24726,19 @@ drawMill = layered(drawMill, drawMill__poked);
 drawSprite = layered(drawSprite, drawSprite__title);
 drawTitleScene = layered(drawTitleScene, drawTitleScene__day);
 frameUpdate = layered(frameUpdate, frameUpdate__keepsCheats);
+buildStage = layered(buildStage, buildStage__vault);
+usePortal = layered(usePortal, usePortal__vault);
+loseLife = layered(loseLife, loseLife__vault);
+loadStage = layered(loadStage, loadStage__vault);
+startLevel = layered(startLevel, startLevel__vault);
+startUmbra = layered(startUmbra, startUmbra__vault);
+startTutorial = layered(startTutorial, startTutorial__vault);
+updatePlay = layered(updatePlay, updatePlay__vault);
+drawTiles = layered(drawTiles, drawTiles__vault);
+drawEffects = layered(drawEffects, drawEffects__vault);
+drawDarkness = layered(drawDarkness, drawDarkness__vault);
+Player.prototype.draw = layered(Player.prototype.draw, Player_draw__firefly);
+drawBackground = layered(drawBackground, drawBackground__vault);
 
 /* ################ src/zz-boot.js ################ */
 requestAnimationFrame(loop);
