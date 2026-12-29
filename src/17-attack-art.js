@@ -299,7 +299,7 @@ const DENS = {
 };
 
 Shrine.prototype.spawn = function () {
-  if (this.pool) { const n = this.pool.length; if (this.sent) this.turn = (this.turn + 1) % n; this.sent = true; this.kind = this.king && Math.random() < .12 ? RARE_OF[G.biomeIndex] : this.pool[this.turn]; }
+  if (this.pool) nextFighter(this);
   if (this.asleep()) return;
   this.enemy = new Enemy(this.kind, this.x + 1, this.y, this); this.enemy.calm = !!this.pool;
   G.enemies.push(this.enemy);

@@ -4660,17 +4660,32 @@ function deflect(boss, p) {
   }
 }
 
-/* every guardian and King arena keeps a fighter Orion can borrow */
+/* every guardian and King arena keeps a fighter Orion can borrow. Nearly always it is one that has to go up to the boss:
+   an animal that throws things from the far side of the room makes a fight too easy, so that is a treat now and then */
 const FIGHTERS = [['squirrel', 'lynx', 'bird', 'rabbit'], ['elephant', 'giraffe', 'cheetah', 'lion'], ['gorilla', 'monkey', 'wolf', 'hawk', 'bear'], ['polarbear', 'seal', 'albatross', 'penguin'], ['snake', 'camel', 'armadillo', 'scorpion']];
+const NIGHT_FIGHTERS = [['fox', 'hedgehog'], ['hyena'], ['bat'], [], []], THROWERS = new Set(['squirrel', 'monkey', 'seal', 'polarbear', 'camel', 'scorpion']);
+const mixed = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+/* who comes out of the den next: all the others in turn before anybody comes twice, friends from the kingdoms before this one among them,
+   and a thrower only one time in six */
+function nextFighter(den) {
+  const free = k => !ANIMALS[k].night || isNight(), last = den.kind, far = den.pool.filter(k => THROWERS.has(k)); den.dry = (den.dry || 0) + 1;
+  if (den.king && last && !ANIMALS[last].rare && Math.random() < .12) return den.kind = RARE_OF[G.biomeIndex];
+  if (far.length && den.dry > 5) { den.dry = 0; den.far = ((den.far === undefined ? Math.floor(Math.random() * far.length) : den.far) + 1) % far.length; return den.kind = far[den.far]; }
+  let bag = (den.bag || []).filter(free); if (!bag.length) {
+    const close = den.pool.filter(k => !THROWERS.has(k) && free(k)), old = mixed(FIGHTERS.slice(0, G.biomeIndex).flat().filter(k => !THROWERS.has(k) && k !== last)); bag = mixed([...close, ...old.slice(0, Math.max(1, 4 - close.length))]); if (bag.length > 1 && bag[0] === last) bag.push(bag.shift());
+  }
+  den.bag = bag; return den.kind = bag.shift() || last;
+}
 
 function loadStage__fighterState(previous, s, form, hp) {
   previous(s, form, hp);
-  if (!G.boss || G.boss.umbra || G.tutorial) return;
-  const list = FIGHTERS[G.biomeIndex].filter(k => k !== G.boss.kind);
-  const x = (G.level.w - 32 + 2) * T;
-  G.enemies = G.enemies.filter(e => e.x < (G.level.w - 40) * T);      // nobody else in the arena: the fight is between the two of you
-  const den = (k0, X) => { const d = new Shrine(list[k0 % list.length], X, SURFACE * T); d.pool = list; d.turn = k0 % list.length; d.king = G.boss.king; if (d.enemy) d.enemy.calm = true; G.shrines.push(d); };
-  den(G.boss.king ? 0 : G.levelIndex, x);                // one calm animal at a time, a different one each time
+  if (!G.boss || G.boss.umbra || G.tutorial || G.vault) return;
+  const b = G.biomeIndex, L = G.level, pool = [...FIGHTERS[b], ...NIGHT_FIGHTERS[b]].filter(k => k !== G.boss.kind), x = (L.w - 32 + 2) * T;
+  G.enemies = G.enemies.filter(e => e.x < (L.w - 40) * T);      // nobody else in the arena: the fight is between the two of you
+  /* those on the road to it are all different too, and none of them throws; whoever is needed for a gate stays */
+  const road = G.enemies.filter(e => e.x > (L.w - 90) * T && !e.shrine && !ANIMALS[e.kind].rare), here = new Set(G.enemies.filter(e => e.shrine).map(e => e.kind)), others = mixed(FIGHTERS[b].filter(k => !THROWERS.has(k)));
+  for (const e of road) { if (!THROWERS.has(e.kind) && !here.has(e.kind)) { here.add(e.kind); continue; } const k = others.find(q => !here.has(q)) || (THROWERS.has(e.kind) ? others[0] : null); if (!k) continue; here.add(k); G.enemies[G.enemies.indexOf(e)] = new Enemy(k, e.x, e.y + e.h, null); }
+  const first = { pool, king: G.boss.king }, d = new Shrine(nextFighter(first), x, SURFACE * T); Object.assign(d, first); if (d.enemy) d.enemy.calm = true; G.shrines.push(d);      // one calm animal at a time
 }
 
 /* ---------- 6. every kingdom's guardian fights its own way ---------- */
@@ -7052,7 +7067,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.3';
+const GAME_VERSION = '4.7.4';
 
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
 
@@ -9583,7 +9598,7 @@ const DENS = {
 };
 
 Shrine.prototype.spawn = function () {
-  if (this.pool) { const n = this.pool.length; if (this.sent) this.turn = (this.turn + 1) % n; this.sent = true; this.kind = this.king && Math.random() < .12 ? RARE_OF[G.biomeIndex] : this.pool[this.turn]; }
+  if (this.pool) nextFighter(this);
   if (this.asleep()) return;
   this.enemy = new Enemy(this.kind, this.x + 1, this.y, this); this.enemy.calm = !!this.pool;
   G.enemies.push(this.enemy);
@@ -21468,7 +21483,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = 'c69b7f16c2d3';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '681f9ab59013';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
