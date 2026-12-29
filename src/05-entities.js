@@ -622,17 +622,17 @@ class Enemy {
   }
   draw() {
     const cx = this.x + this.w / 2, by = this.y + this.h + (this.a.small ? 0 : 1);
-    const dazed = this.state === 'dazed';
+    const calm = this.state === 'dazed', dazed = calm && !this.coming;      // one that is running after you has its wits about it
     if (dazed && this.daze < 1.5 && Math.floor(this.t * 10) % 2) ctx.globalAlpha = 0.55;
     const q = turnPose(this, 7);
-    leaning(cx, by, q.lean, () => inTurn(q, () => drawAnimal(this.kind, cx, by, 1.25, q.flip, this.t, dazed ? 'free' : 'evil', !dazed && !(this.rest > 0), q.w, (dazed ? 0.82 : 1) * q.h)));
+    leaning(cx, by, q.lean, () => inTurn(q, () => drawAnimal(this.kind, cx, by, 1.25, q.flip, this.t, calm ? 'free' : 'evil', !dazed && !(this.rest > 0), q.w, (dazed ? 0.82 : 1) * q.h)));
     ctx.globalAlpha = 1;
     if (dazed) {
       for (let i = 0; i < 3; i++) {
         const a = this.t * 4 + i * 2.1;
         drawStar(cx + Math.cos(a) * 12, this.y - 9 + Math.sin(a) * 3, 3.5, this.t);
       }
-    } else {
+    } else if (!calm) {
       ctx.fillStyle = 'rgba(190,60,255,' + (0.35 + Math.sin(this.t * 5) * 0.2) + ')';
       for (let i = 0; i < 3; i++) {
         const k = (this.t * 0.8 + i / 3) % 1;

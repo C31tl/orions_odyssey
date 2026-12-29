@@ -170,7 +170,16 @@ function friendTick(dt) {
   const f = G.friend, p = G.player; if (!f) return;
   if (f.friend !== G.level || !p) { G.friend = null; return; }
   f.state = 'dazed'; f.daze = 5;                           // it will not turn on you again
-  const far = Math.hypot(f.x - p.x, f.y - p.y); f.apart = !p.form && p.onGround && !p.riding && !p.oops && (far > 90 || f.dead) ? (f.apart || 0) + dt : 0;
+  const dx = p.x + p.w / 2 - f.x - f.w / 2, far = Math.hypot(dx, p.y - f.y), free = !p.form && !p.riding && !p.oops;
   if (p.form && (f.dead || far > W * 1.5)) { f.dead = true; G.friend = null; return; }           // you have moved on with another
-  if (f.apart > 1.2) { const kind = f.kind; G.friend = null; f.dead = true; stayClose(p, kind); if (G.friend) { burst(p.x + p.w / 2, p.y + p.h / 2, '#bfe9ff', 14, 80); Sound.play('possess'); } }
+  /* left behind, it comes after you on its own feet: it runs, hops up steps and over gaps, and stops beside you */
+  if (!f.coming && free && p.onGround && far > 150) { f.coming = true; f.best = far; f.lost = 0; } if (f.coming && (far < 42 || !free)) f.coming = false;
+  if (f.coming && !f.dead) {
+    const d = Math.sign(dx) || 1, front = f.x + f.w / 2 + d * (f.w / 2 + 7), wall = boxHitsSolid(f.x + d * 6, f.y - 1, f.w, f.h), gap = !boxHitsSolid(front - 3, f.y + f.h + 2, 6, 30), up = p.y + p.h < f.y - 20 && Math.abs(dx) < 70;
+    f.dir = d; if (Math.abs(dx) > 14) f.vx = d * clamp(far * .9, 120, 210); if (f.onGround && (wall || gap || up)) f.vy = -345;
+    if (far < f.best - 6) { f.best = far; f.lost = 0; } else f.lost += dt;
+  }
+  /* and only when there is no way through at all does it slip out of sight and turn up again at your side */
+  f.apart = free && p.onGround && (f.dead || f.coming && f.lost > 2.2) ? (f.apart || 0) + dt : 0;
+  if (f.apart > .5) { const kind = f.kind; if (!f.dead) burst(f.x + f.w / 2, f.y + f.h / 2, '#bfe9ff', 14, 80); G.friend = null; f.dead = true; stayClose(p, kind); if (G.friend) { burst(p.x + p.w / 2, p.y + p.h / 2, '#bfe9ff', 14, 80); Sound.play('possess'); } }
 }

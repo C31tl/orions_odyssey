@@ -599,7 +599,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.7.9';
+const GAME_VERSION = '4.8.0';
 
 /*@site*/
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';

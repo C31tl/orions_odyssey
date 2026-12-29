@@ -67,22 +67,23 @@ function heroFace(put, eyes, face, mouth) {                // put(x, y, colour),
 /* ---------- a proper walk for the story: every step is planted and the body travels over it ----------
    Lengths are in thirds of a cell. `at` runs 0..1 through one full stride (left and right), `amp` is how far he has got into it:
    nothing when he stands, all of it a step or so later, so he sets off and stops on his own two feet. */
-const REACH = 10, PLANTED = .6, STROLL = REACH * 2 / PLANTED / FINE;      // cells he covers in a full stride
-function strollFoot(at) {                                  // where the ankle is under the hip, and how the boot is tipped
-  const down = u => { const x = REACH - REACH * 2 * u, tip = u < .16 ? -.3 * (1 - u / .16) : u > .66 ? .62 * Math.pow((u - .66) / .34, 1.4) : 0, C = Math.cos(tip), S = Math.sin(tip); return tip > 0 ? [x + 6 - 6 * C + 4 * S, 21 - 6 * S - 4 * C, tip] : [x - 4 + 4 * C + 4 * S, 21 + 4 * S - 4 * C, tip]; };
-  if (at < PLANTED) return down(at / PLANTED);
-  const u = (at - PLANTED) / (1 - PLANTED), a = down(1), b = down(0), e = u * u * (3 - 2 * u); return [lerp(a[0], b[0], e), lerp(a[1], b[1], e) - Math.sin(u * Math.PI) * 2.6, lerp(a[2], b[2], Math.min(1, e * 1.15)) ];
+const strollGait = run => ({ on: lerp(.62, .36, run), reach: lerp(8.4, 12, run), lift: lerp(1.9, 6, run), heel: lerp(.12, .06, run), toe: lerp(.3, .85, run) });      // run: 0 a stroll, 1 flat out
+const strideCells = run => { const g = strollGait(run); return g.reach * 2 / g.on / FINE; };      // cells he covers in a full stride, so that the foot on the ground stays where it is
+function strollFoot(at, run) {                             // where the ankle is under the hip, and how the boot is tipped
+  const g = strollGait(run), down = u => { const x = g.reach - g.reach * 2 * u, tip = u < .14 ? -g.heel * (1 - u / .14) : u > .74 ? g.toe * Math.pow((u - .74) / .26, 1.6) : 0, C = Math.cos(tip), S = Math.sin(tip); return tip > 0 ? [x + 6 - 6 * C + 4 * S, 21 - 6 * S - 4 * C, tip] : [x - 4 + 4 * C + 4 * S, 21 + 4 * S - 4 * C, tip]; };
+  if (at < g.on) return down(at / g.on);
+  const u = (at - g.on) / (1 - g.on), a = down(1), b = down(0), e = u * u * (3 - 2 * u); return [lerp(a[0], b[0], e), lerp(a[1], b[1], e) - Math.sin(Math.pow(u, .8) * Math.PI) * g.lift, lerp(a[2], b[2], Math.min(1, e * 1.3))];
 }
-const strollDip = (at, amp) => Math.cos(at * TAU * 2) * amp > .35 ? 1 : 0;      // lowest with both feet down, tallest over the one
-function strollBody(big, W0, H0, at, amp, dip) {           // big: the standing drawing, three to a cell; its legs and hands come off and walking ones go on
+const strollDip = (at, amp, run) => (run > .5 ? -Math.cos(at * TAU * 2 - .9) : Math.cos(at * TAU * 2 - .3)) * amp > .3 ? 1 : 0;      // strolling he is lowest with both feet down, running he sinks as each foot lands
+function strollBody(big, W0, H0, at, amp, run, dip) {           // big: the standing drawing, three to a cell; its legs and hands come off and walking ones go on
   const F0 = FINE, cell = (x, y) => big[(y * F0 + 1) * W0 + x * F0 + 1], cloth = cell(4, 19), boot = cell(4, 23), skin = ORION_COLORS.s, sleeve = cell(4, 15) || cell(8, 15), hip = 17 * F0, dark = (c, k) => mixHex(c, '#0c0818', k);
   for (let y = hip + F0; y < H0; y++) for (let x = 0; x < W0; x++) big[y * W0 + x] = null;
   for (let y = 12 * F0; y < 16 * F0; y++) for (let x = 11 * F0; x < W0; x++) big[y * W0 + x] = null;
   const put = (x, y, c, under) => { if (x < 0 || y < 0 || x >= W0 || y >= H0) return; const n = y * W0 + x; if (!under || !big[n] || x < 9 && y > 12 * F0) big[n] = c; };
   const limb = (a, b, r0, r1, c, under) => { const X0 = Math.floor(Math.min(a[0], b[0]) - 5), X1 = Math.ceil(Math.max(a[0], b[0]) + 5), Y0 = Math.max(under ? 0 : hip, Math.floor(Math.min(a[1], b[1]) - 5)), Y1 = Math.ceil(Math.max(a[1], b[1]) + 5), dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1; for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const k = clamp(((x + .5 - a[0]) * dx + (y + .5 - a[1]) * dy) / L, 0, 1); if (Math.hypot(x + .5 - a[0] - dx * k, y + .5 - a[1] - dy * k) < lerp(r0, r1, k)) put(x, y, c, under); } };
   const leg = (phase, stand, stride, shade) => {
-    const f = strollFoot(phase % 1), hx = lerp(stand, stride, amp), hy = hip + 4, an = [hx + f[0] * amp, hip + lerp(17, f[1], amp) - dip], tip = f[2] * amp, c = dark(cloth, shade), k = dark(boot, shade * 1.3);
-    const A0 = 8.6, B0 = 8.8, dx = an[0] - hx, dy = an[1] - hy, D = Math.min(Math.hypot(dx, dy), A0 + B0 - .05), base = Math.atan2(dy, dx), bend = Math.acos(clamp((A0 * A0 + D * D - B0 * B0) / (2 * A0 * D), -1, 1)), knee = [hx + Math.cos(base - bend) * A0, hy + Math.sin(base - bend) * A0];
+    const f = strollFoot(phase % 1, run), hx = lerp(stand, stride, amp), hy = hip + 4, an = [hx + f[0] * amp, hip + lerp(17, f[1], amp) - dip], tip = f[2] * amp, c = dark(cloth, shade), k = dark(boot, shade * 1.3);
+    const dx = an[0] - hx, dy = an[1] - hy, D = Math.hypot(dx, dy), A0 = Math.max(6.7, D / 2 + .02), B0 = A0, base = Math.atan2(dy, dx), bend = Math.acos(clamp((A0 * A0 + D * D - B0 * B0) / (2 * A0 * D), -1, 1)), knee = [hx + Math.cos(base - bend) * A0, hy + Math.sin(base - bend) * A0];
     const wide = lerp(4.5, 3.8, amp); limb([hx, hy], knee, lerp(4.6, 4.3, amp), wide, c); limb(knee, an, wide, lerp(4.5, 3.4, amp), c);
     const C = Math.cos(tip), S = Math.sin(tip); for (let y = -10; y <= 10; y++) for (let x = -12; x <= 12; x++) { const X = Math.round(an[0] + x) + .5 - an[0], Y = Math.round(an[1] + y) + .5 - an[1], u = X * C + Y * S, v = -X * S + Y * C; if (u >= -4.6 && u < 4.4 && v >= -2.2 && v < 4 || u >= 4.4 && u < 7.4 && v >= .8 && v < 4) put(Math.round(an[0] + x), Math.round(an[1] + y), k); }
   };
@@ -90,13 +91,13 @@ function strollBody(big, W0, H0, at, amp, dip) {           // big: the standing 
   for (let y = hip; y < hip + F0; y++) for (let x = 9; x < 33; x++) big[y * W0 + x] = cloth;
   /* the arms go against the legs, and come out from behind him: one in front, then the other at his back */
   const w = Math.cos((at + .5) * TAU), arm = (a, b) => { limb(a, b, 2.6, 2.4, dark(sleeve, .14), true); limb(b, [b[0] + .8, b[1] + .6], 2.7, 2.6, skin, true); };
-  arm([31, 37], [lerp(37, 35.6 + w * 4, amp), lerp(39.5, 43 - Math.abs(w) * 1.6, amp)]); if (amp > .4) arm([11, 38], [10 + Math.min(0, w) * 5, 44.5]);
+  arm([31, 37], [lerp(37, 35.6 + w * lerp(2.6, 5, run), amp), lerp(39.5, 43.4 - Math.abs(w) * lerp(1, 4, run), amp)]); if (amp > .4) arm([11, 38], [10 + Math.min(0, w) * lerp(3.4, 6, run), lerp(44.5, 42.5, run)]);
 }
 /* in the story he gets the same light and outline as everybody else there */
 function fineHero(spr, face) {
-  let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const go = face.stroll, dip = go ? strollDip(go[0], go[1]) : 0, key = [face.blink ? 1 : 0, face.open || 0, face.mood || '', go || ''].join(); if (set[key]) return set[key];
+  let set = fineArt.get(spr); if (!set) fineArt.set(spr, set = {}); const go = face.stroll, dip = go ? strollDip(...go) : 0, key = [face.blink ? 1 : 0, face.open || 0, face.mood || '', go || ''].join(); if (set[key]) return set[key];
   const src = hexCells(spr), W0 = spr.width, eyes = heroEyes(src, W0), lips = [], blush = ORION_COLORS.b, cheeks = []; for (let y = 6; y < 10; y++) for (let x = 0; x < W0; x++) { const n = y * W0 + x; if (src[n] === ORION_COLORS.m) { lips.push([x, y]); src[n] = ORION_COLORS.s; } else if (src[n] === blush) { cheeks.push([x, y]); src[n] = ORION_COLORS.s; } }
-  const body = finePlain(src, W0, spr.height, go && ((big, w, h) => strollBody(big, w, h, go[0], go[1], dip))), put = (x, y, c) => { body.col[(y + FPAD) * body.w + x + FPAD] = c; };
+  const body = finePlain(src, W0, spr.height, go && ((big, w, h) => strollBody(big, w, h, ...go, dip))), put = (x, y, c) => { body.col[(y + FPAD) * body.w + x + FPAD] = c; };
   for (const [x, y] of cheeks) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) put(x * FINE + i, y * FINE + j, mixHex(ORION_COLORS.s, blush, .8));
   heroFace(put, eyes, face, lips.length === 2 && [(lips[0][0] + lips[1][0] + 1) / 2, lips[0][1]]); return (set[key] = inked(body.col, body.w, body.h));
 }
@@ -131,10 +132,10 @@ function drawFineAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy) {
   if (!isBeast(kind) || !['free', 'evil', 'orion', undefined].includes(mode)) { if (kind === 'bat') { const f = moving ? Math.floor(t * 12) % 4 : Math.floor(t * 2) % 2; drawFine(batSprite(f, mode || 'free'), x, y, s * .68, flip, sx, sy); return; } drawAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy); return; }
   drawBeast(kind, x, y, flip, t, mode || 'free', moving, false, sx || 1, (sy || 1) / (sx || 1), { k: s > 5 ? 6 : s > 3.7 ? 4 : 3, size: s });
 }
-/* is he strolling just now, and how far into it? A sprint across the picture keeps the running steps he has in the levels */
+/* how far into the step he is just now. The faster he has to be there, the more of a run it is */
 function strollOf(a) {
-  if (!a.moving || !a.to) return null; const far = Math.abs(a.to[0] - a.from[0]); if (far / a.dur / a.s > 24) return null;
-  const gone = Math.abs(a.x - a.from[0]), left = Math.abs(a.to[0] - a.x), full = STROLL * a.s, amp = Math.round(clamp(Math.min(gone, left) / (full * .3), 0, 1) * 6) / 6;
-  return [Math.floor((gone / full + .6) % 1 * 28) / 28, amp];
+  if (!a.moving || !a.to) return null; const far = Math.abs(a.to[0] - a.from[0]), run = Math.round(clamp((far / a.dur / a.s - 13) / 13, 0, 1) * 5) / 5, full = strideCells(run) * a.s;
+  const gone = Math.abs(a.x - a.from[0]), left = Math.abs(a.to[0] - a.x), amp = Math.round(clamp(Math.min(gone, left) / (full * .28), 0, 1) * 6) / 6;
+  return [Math.floor((gone / full + .55) % 1 * 32) / 32, amp, run];
 }
 const paceOf = (p, dur) => { const r = Math.min(.3, .35 / dur), v = 1 / (1 - r); return p < r ? v * p * p / (2 * r) : p > 1 - r ? 1 - v * (1 - p) * (1 - p) / (2 * r) : v * (p - r / 2); };      // up to walking speed, along at it, and to a stop
