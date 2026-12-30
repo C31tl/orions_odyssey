@@ -601,7 +601,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
 /* v on the website, i on the itch.io page. The number is the same; only the letter tells them apart */
 const EDITION = /*@site*/ 'v' /*@end*/ /*@itch 'i' */;
-const GAME_VERSION = '4.8.2';
+const GAME_VERSION = '4.8.3';
 
 /*@site*/
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';

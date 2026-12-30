@@ -521,14 +521,14 @@ function deflect(boss, p) {
 const FIGHTERS = [['squirrel', 'lynx', 'bird', 'rabbit'], ['elephant', 'giraffe', 'cheetah', 'lion'], ['gorilla', 'monkey', 'wolf', 'hawk', 'bear'], ['polarbear', 'seal', 'albatross', 'penguin'], ['snake', 'camel', 'armadillo', 'scorpion']];
 const NIGHT_FIGHTERS = [['fox', 'hedgehog'], ['hyena'], ['bat'], [], []], THROWERS = new Set(['squirrel', 'monkey', 'seal', 'polarbear', 'camel', 'scorpion']);
 const mixed = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
-/* who comes out of the den next: all the others in turn before anybody comes twice, friends from the kingdoms before this one among them,
+/* who comes out of the den next: only animals that live in this land, each in turn before anybody comes twice,
    and a thrower only one time in six */
 function nextFighter(den) {
   const free = k => !ANIMALS[k].night || isNight(), last = den.kind, far = den.pool.filter(k => THROWERS.has(k)); den.dry = (den.dry || 0) + 1;
   if (den.king && last && !ANIMALS[last].rare && Math.random() < .12) return den.kind = RARE_OF[G.biomeIndex];
   if (far.length && den.dry > 5) { den.dry = 0; den.far = ((den.far === undefined ? Math.floor(Math.random() * far.length) : den.far) + 1) % far.length; return den.kind = far[den.far]; }
   let bag = (den.bag || []).filter(free); if (!bag.length) {
-    const close = den.pool.filter(k => !THROWERS.has(k) && free(k)), old = mixed(FIGHTERS.slice(0, G.biomeIndex).flat().filter(k => !THROWERS.has(k) && k !== last)); bag = mixed([...close, ...old.slice(0, Math.max(1, 4 - close.length))]); if (bag.length > 1 && bag[0] === last) bag.push(bag.shift());
+    const close = den.pool.filter(k => !THROWERS.has(k) && free(k)); bag = mixed(close.length > 1 || !far.length ? close : [...close, far[den.far = ((den.far === undefined ? -1 : den.far) + 1) % far.length]]); if (bag.length > 1 && bag[0] === last) bag.push(bag.shift());
   }
   den.bag = bag; return den.kind = bag.shift() || last;
 }
