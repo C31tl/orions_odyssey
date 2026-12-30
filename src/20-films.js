@@ -69,8 +69,8 @@ function stepFilm(c, dt) {                        // returns false once the film
     while (a.cues && a.cues.length && c.bt >= a.cues[0][0]) { const q = a.cues.shift(); Object.assign(a, q[1]); if (q[1].emote) a.emoteAt = c.T; if (q[2]) Sound.play(q[2]); }
     for (const k in a.tw || {}) { const [from, to, sec, wait] = a.tw[k]; a[k] = lerp(from, to, easeInOut(clamp((c.bt - wait) / sec, 0, 1))); }
     if (!a.to) continue;
-    const p = clamp((c.bt - a.wait) / a.dur, 0, 1), e = a.hop ? p : a.kind === 'orion' && a.moving ? paceOf(p, a.dur) : easeInOut(p);
-    const was = a.x; a.x = lerp(a.from[0], a.to[0], e); if (a.moving) a.trod = (a.trod || 0) + Math.abs(a.x - was); a.y = lerp(a.from[1], a.to[1], e) - Math.sin(p * Math.PI) * a.hop;
+    const p = clamp((c.bt - a.wait) / a.dur, 0, 1), pace = a.kind === 'orion' && a.moving ? paceOf(p, a.dur, Math.abs(a.to[0] - a.from[0])) : null, e = a.hop ? p : pace ? pace[0] : easeInOut(p); a.sink = pace ? pace[2] : 0;
+    const was = a.x; a.x = lerp(a.from[0], a.to[0], e); if (a.moving) a.trod = (a.trod || 0) + Math.abs(a.x - was); a.y = lerp(a.from[1], a.to[1], e) - Math.sin(p * Math.PI) * a.hop - (pace ? pace[1] : 0);
     if (p >= 1) { if (a.hop) { a.landed = c.T; } a.to = null; a.moving = false; a.hop = 0; }
   }
   if (c.camTo) {
@@ -169,7 +169,7 @@ function drawActor(c, a) {
   const drop = ANIMALS[a.kind] && !a.hop ? footGap(a.kind) * a.s * sy : 0;       // some are drawn a little above the bottom of their square
   const paint = () => leaning(a.x, a.y, lean, () => {
     ALOFT = a.pose === 'flap' || a.y < GROUND - 12 && !!BIRD_WINGS[a.kind];
-    if (a.kind === 'orion') { const go = strollOf(a), waits = a.moving && c.bt <= a.wait, spr = orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.moving && !go ? walkPose((a.trod || 0) / (a.s * 26) * 8) : a.moving ? 'idle' : a.pose, q), face = faceNow(c, a); if (go && !waits && spr === orionSprites.idle) face.stroll = go; drawFine(waits ? orionNow(a.pose, q) : spr, a.x + dx, a.y, a.s, flip, sx, sy, face); }
+    if (a.kind === 'orion') drawFine(orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.pose, q), a.x + dx, a.y, a.s, flip, sx * (1 + .03 * (a.sink || 0)), sy * (1 - .05 * (a.sink || 0)), faceNow(c, a));
     else if (a.kind === 'lyra') { const step = Math.floor((a.trod || 0) / (a.s * 6)) % 4, up = a.moving && step % 2 ? a.s * .5 : 0; drawFine(lyraSprites[a.moving ? ['walk0', 'idle', 'walk1', 'idle'][step] : a.pose] || lyraSprites.idle, a.x + dx, a.y - up, a.s, flip, sx, sy, faceNow(c, a)); }
     else if (person) drawFolk(a, T, flip);
     else if (ANIMALS[a.kind]) {
