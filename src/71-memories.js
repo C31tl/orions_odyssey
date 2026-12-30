@@ -70,13 +70,13 @@ function warnBlizzard(b, l) {
   return { set, cast: [A('f', 'fire', 330, { s: 3.4 }), A('w', 'snowblow', 0, { y: GROUND + 200, s: 1.1 }), A('o', 'orion', -30, { mood: 'worry' })], beats: [
     { cam: { x: 200, y: 148, z: 1.12 }, camIn: .01, do: { o: { to: [150, GROUND], in: 3, tilt: .17 } }, sfx: 'whoosh', d: 2.6 },
     { title: ['THE LONG COLD', 'Keep your warmth up'], cam: { x: 160, y: 162, z: 1.8 }, camIn: .01, do: { o: { pose: 'kneel', tilt: .06, sy: .95, fight: .35 } }, sfx: 'whoosh', d: 2.2 },
-    { say: ['Orion', 'My fingers are going numb. That fire looks very good.'], cam: { x: 262, y: 156, z: 1.35 }, camIn: .01, do: { o: { pose: 'idle', fight: 0, sy: 1, tilt: .1 } } },
-    { cam: { x: 300, y: 162, z: 1.8 }, camIn: 1.6, do: { o: { to: [286, GROUND], in: 1.5, cues: [[1.6, { pose: 'offer', tilt: 0, mood: 'soft' }]] }, w: { tween: { s: [.45, 2] } } }, sfx: 'heart', d: 2.6 },
+    { say: ['Orion', 'My fingers are going numb. That fire looks very good.'], cam: { x: 262, y: 156, z: 1.35 }, camIn: .01, do: { o: { at: [270, GROUND], pose: 'idle', fight: 0, sy: 1, tilt: .1 } } },
+    { cam: { x: 300, y: 162, z: 1.8 }, camIn: 1.6, do: { o: { to: [286, GROUND], in: 1.5, cues: [[1, { pose: 'reach', tilt: 0, mood: 'soft' }]] }, w: { tween: { s: [.45, 2] } } }, sfx: 'heart', d: 2.6 },
     { say: ['Orion', 'Fire to fire. No dawdling in between.'], cam: { x: 300, y: 160, z: 1.9 }, camIn: 1, do: { o: { mood: 'soft' } } }] };
 }
 function warnQuicksand(b, l) {
   return { set: levelSet(b, l), cast: [A('s', 'sinkhole', 300, { s: 4, y: GROUND + 7, back: true }), A('r', 'boulder', 300, { s: 1.5, y: GROUND + 6 }), A('o', 'orion', -30)], beats: [
-    { cam: { x: 236, y: 152, z: 1.15 }, camIn: .01, do: { o: { to: [186, GROUND], in: 1.8 } }, d: 1.9 },
+    { cam: { x: 236, y: 152, z: 1.15 }, camIn: .01, do: { o: { to: [154, GROUND], in: 1.8 } }, d: 1.9 },
     { cam: { x: 300, y: 172, z: 2.2 }, camIn: .01, do: { r: { tween: { sy: [.05, 2.2], a: [0, .5, 2] }, tilt: .1 } }, sfx: 'thump', d: 2.6 },
     { cam: { x: 240, y: 154, z: 1.35 }, camIn: .01, title: ['HUNGRY SANDS', 'Jump before it takes you'], do: { o: { to: [272, GROUND + 5], in: .8, mood: 'wide', cues: [[.9, { mood: 'wide', fight: .5 }, 'warn']], tween: { sy: [.72, 1.1, .9] } } }, d: 2.1 },
     { cam: { x: 222, y: 154, z: 1.35 }, camIn: .3, do: { o: { to: [172, GROUND], in: .6, hop: 48, face: false, fight: 0, sy: 1, mood: 'worry' } }, sfx: 'jump', d: 1.2 },

@@ -103,9 +103,19 @@ function drawFineAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy) {
   if (!isBeast(kind) || !['free', 'evil', 'orion', undefined].includes(mode)) { if (kind === 'bat') { const f = moving ? Math.floor(t * 12) % 4 : Math.floor(t * 2) % 2; drawFine(batSprite(f, mode || 'free'), x, y, s * .68, flip, sx, sy); return; } drawAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy); return; }
   drawBeast(kind, x, y, flip, t, mode || 'free', moving, false, sx || 1, (sy || 1) / (sx || 1), { k: s > 5 ? 6 : s > 3.7 ? 4 : 3, size: s });
 }
-/* in the story Orion gets about in small paces, like a figure moved across a stage: up, along, and down on both feet, never sliding.
-   Returns how far along he is, how high off the ground, and how far through the landing */
-function paceOf(p, dur, dist) {
-  if (p <= 0 || p >= 1) return [clamp(p, 0, 1), 0, 0]; const n = Math.max(1, Math.round(dur / .34)), i = Math.floor(p * n), u = p * n - i, k = clamp(u / .74, 0, 1);
-  return [(i + easeInOut(k)) / n, Math.sin(k * Math.PI) * clamp(2.4 + dist / n * .09, 3, 9), u > .74 ? Math.sin((u - .74) / .26 * Math.PI) : 0];
+/* in the story Orion does not walk: he is standing where he is needed when a shot opens, and whatever is to happen comes to him.
+   A jump, a stagger or stepping into an animal's spirit is still his own to make */
+function rooted(spec) {
+  const who = (spec.cast || []).filter(a => a.kind === 'orion').map(a => a.id); if (!who.length) return spec;
+  const cast = spec.cast.map(a => Object.assign({}, a)), away = x => x < -10 || x > 490;
+  const beats = spec.beats.map((b, i) => {
+    if (!b.do) return b; const cut = i === 0 || !!b.set || !!b.cam && b.camIn !== undefined && b.camIn <= .02, out = Object.assign({}, b, { do: Object.assign({}, b.do) });
+    for (const id of who) {
+      const a = cast.find(q => q.id === id), m = b.do[id]; if (!m) continue; const n = out.do[id] = Object.assign({}, m);
+      if (m.to && !m.hop && !m.slide) { for (const k of ['to', 'in', 'wait', 'face']) delete n[k]; if (!away(m.to[0])) { if (cut || m.at) n.at = m.to; else if (away(a.now === undefined ? a.x : a.now)) { if (a.now === undefined) a.x = m.to[0]; else n.at = m.to; a.now = m.to[0]; } } else if (m.at && away(m.at[0])) delete n.at; }
+      if (n.at) a.now = n.at[0]; if (n.to) a.now = n.to[0];
+    }
+    return out;
+  });
+  return Object.assign({}, spec, { cast, beats });
 }

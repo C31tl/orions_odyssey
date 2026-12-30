@@ -101,13 +101,13 @@ const TRAIL = {
 
   /* 2. her collar on a gatepost, and the day he gave it to her */
   '0:4': () => ({ set: levelSet(0, 4), cast: [A('p', 'gatepost', 286, { back: true, y: GROUND - 2 }), J(420, { collar: false, s: 1.7 }), A('o', 'orion', -30)], beats: [
-    { cam: { x: 206, y: 150, z: 1.12 }, camIn: .01, do: { o: { to: [186, GROUND], in: 2 } }, d: 2.1 },
+    { cam: { x: 206, y: 150, z: 1.12 }, camIn: .01, do: { o: { to: [158, GROUND], in: 2 } }, d: 2.1 },
     { cam: { x: 288, y: 146, z: 2.5 }, camIn: .01, sfx: 'coin', d: 2.1 },
     { cam: { x: 256, y: 156, z: 1.7 }, camIn: .01, say: ['Orion', 'Her collar.'], do: { o: { to: [246, GROUND], in: 1.1, cues: [[1.2, { pose: 'reach' }]] } }, d: 2.6 },
     { set: paintedSet('#7fc8f4', '#fff2d0', '#6cb84c', '#8a5a33', { grade: '#ffeccc', pieces: [['cottage', 92, 0, 1.05], ['oak', 420, 4, .9]] }), memory: true, flash: true, cam: { x: 250, y: 160, z: 1.45 }, camIn: .01, do: { p: { a: 0 }, o: { at: [214, GROUND], pose: 'sit', flip: false }, j: { a: 1, at: [378, GROUND + 3], flip: true, to: [316, GROUND + 3], in: 1.5, cues: [[1.6, { sy: .8 }], [2.3, { sy: 1 }]] } }, sfx: 'coin', d: 2.6 },
-    { memory: true, cam: { x: 240, y: 166, z: 2 }, camIn: 1, do: { o: { pose: 'offer' }, j: { to: [262, GROUND + 3], in: .6, hop: 26, face: false, cues: [[1.3, { collar: true }, 'coin']] } }, sfx: 'jump', d: 2.5 },
+    { memory: true, cam: { x: 240, y: 166, z: 2 }, camIn: 1, do: { o: { pose: 'reach' }, j: { to: [262, GROUND + 3], in: .6, hop: 26, face: false, cues: [[1.3, { collar: true }, 'coin']] } }, sfx: 'jump', d: 2.5 },
     { memory: true, cam: { x: 246, y: 166, z: 2.2 }, camIn: 2, do: { j: { emote: '\u2665', tween: { tilt: [-.08, .8] } } }, sfx: 'heart', d: 2 },
-    { set: levelSet(0, 4), flash: true, say: ['Orion', 'She never once tried to take it off. Something wanted her quiet.'], cam: { x: 256, y: 156, z: 1.7 }, camIn: .01, do: { j: { a: 0 }, p: { a: 1, grow: 1 }, o: { at: [246, GROUND], pose: 'kneel' } } },
+    { set: levelSet(0, 4), flash: true, say: ['Orion', 'She never once tried to take it off. Something wanted her quiet.'], cam: { x: 256, y: 156, z: 1.7 }, camIn: .01, do: { j: { a: 0 }, p: { a: 1, grow: 1 }, o: { at: [246, GROUND], pose: 'idle' } } },
     { say: ['Orion', 'I\u2019ll keep it for you.'], cam: { x: 246, y: 164, z: 2 }, camIn: 1.2, do: { o: { pose: 'offer' } } }] }),
 
   /* 3. she is in the stampede, and for a moment she hears him */
@@ -119,12 +119,12 @@ const TRAIL = {
     { cam: { x: 222, y: 156, z: 1.35 }, camIn: .01, do: { j: { to: [262, GROUND + 9], in: 1.1, flip: true }, o: { pose: 'idle', to: [168, GROUND], in: .9, hop: 18 } }, d: 1.5 },
     { cam: { x: 268, y: 160, z: 1.8 }, camIn: .6, do: { sm: { at: [262, GROUND + 9], tween: { a: [1, .6], s: [3.4, 1.2] } }, j: { fight: .8, cues: [[1.1, { mode: 'evil', fight: 0 }, 'possess'], [1.6, { flip: false }]] } }, sfx: 'warn', shake: 3, d: 2 },
     { cam: { x: 260, y: 154, z: 1.2 }, camIn: .8, do: { sm: { to: [640, GROUND + 9], in: 1.4, slide: true, tween: { a: [0, 1.3] } }, j: { to: [640, GROUND + 9], in: 1.3, flip: false }, o: { to: [276, GROUND], in: 1.2 } }, sfx: 'dash', d: 1.8 },
-    { say: ['Orion', 'She heard me. She\u2019s still in there.'], cam: { x: 280, y: 160, z: 1.9 }, camIn: 1.2, do: { o: { pose: 'idle' } } }] }),
+    { say: ['Orion', 'She heard me. She\u2019s still in there.'], cam: { x: 184, y: 160, z: 1.9 }, camIn: 1.2, do: { o: { pose: 'idle' } } }] }),
 
   /* 4. a cut net, and how it came to be cut */
   '1:4': () => ({ set: levelSet(1, 4), cast: [A('h', 'net', 296, { s: 2.6, y: GROUND + 2 }), A('sm', 'smoke', 180, { a: 0, s: 2.2, thin: true }), A('r', 'rabbit', 296, { a: 0, s: 2.6 }), A('n', 'snare', 0, { a: 0, on: 'r', fly: 1 }), J(-40, { collar: false, mode: 'evil' }), A('o', 'orion', -30)], beats: [
     { cam: { x: 210, y: 150, z: 1.12 }, camIn: .01, do: { o: { to: [226, GROUND], in: 2.2 } }, d: 2.3 },
-    { say: ['Orion', 'A hunter\u2019s net, slashed clean through. Those are lynx claws.'], cam: { x: 264, y: 162, z: 1.8 }, camIn: .01, do: { o: { to: [250, GROUND], in: .5, cues: [[.6, { pose: 'kneel' }]] } } },
+    { say: ['Orion', 'A hunter\u2019s net, slashed clean through. Those are lynx claws.'], cam: { x: 264, y: 162, z: 1.8 }, camIn: .01, do: { o: { to: [250, GROUND], in: .5, cues: [[.6, { pose: 'reach' }]] } } },
     { set: paintedSet('#241a3c', '#c87a5a', '#a08a48', '#5a3c26', { land: 1, stars: true, night: true, empty: true, grade: '#d8a088', gradeCast: 'rgba(70,30,80,.24)', pieces: [['tent', 430, 0, .95]] }), memory: 2, flash: true, cam: { x: 262, y: 160, z: 1.4 }, camIn: .01, do: { h: { a: 0 }, o: { a: 0 }, r: { a: 1, at: [296, GROUND], flip: true, fight: .8, sy: .86 }, n: { a: 1 }, j: { a: 1, at: [40, GROUND], to: [206, GROUND], in: 2 }, sm: { a: .8, at: [40, GROUND], to: [206, GROUND], in: 2, slide: true } }, sfx: 'warn', d: 2.5 },
     { memory: 2, cam: { x: 250, y: 166, z: 1.95 }, camIn: 1, do: { r: { fight: .3 }, j: { fight: .5, cues: [[1.1, { fight: 0 }], [1.5, { mode: 'free' }, 'heart']] }, sm: { tween: { a: [0, .7, 1.2], s: [1.2, .8, 1.1] } } }, d: 2.5 },
     { memory: 2, cam: { x: 280, y: 162, z: 1.7 }, camIn: .5, shake: 3, do: { j: { to: [270, GROUND], in: .32, hop: 20, face: false }, n: { tween: { a: [0, .3, .4] } }, h: { at: [300, GROUND + 6], a: 0, tween: { a: [1, .3, .5] } }, r: { fight: 0, sy: 1 } }, sfx: 'slash', d: 1.4 },
@@ -146,7 +146,7 @@ const TRAIL = {
     { cam: { x: 250, y: 132, z: 1.7 }, camIn: .01, sfx: 'coin', d: 1.5 },
     { cam: { x: 224, y: 146, z: 1.1 }, camIn: .01, do: { o: { to: [214, GROUND], in: 2 } }, sfx: 'coin', d: 2.2 },
     { say: ['Orion', 'Juniper\u2019s bell. Tied with a bow. Cats can\u2019t tie bows.'], cam: { x: 254, y: 144, z: 1.75 }, camIn: .01, do: { o: { to: [246, GROUND], in: .7, cues: [[.8, { pose: 'reach' }]] } } },
-    { cam: { x: 306, y: 172, z: 1.9 }, camIn: 1.6, do: { o: { pose: 'kneel' }, t: { tween: { grow: [1, 2.6] } } }, sfx: 'magic', d: 3 },
+    { cam: { x: 306, y: 172, z: 1.9 }, camIn: 1.6, do: { o: { pose: 'idle' }, t: { tween: { grow: [1, 2.6] } } }, sfx: 'magic', d: 3 },
     { say: ['Orion', 'Bare feet, right beside her. Somebody wants me to follow.'], cam: { x: 270, y: 156, z: 1.5 }, camIn: .01, do: { o: { pose: 'idle' } } },
     { cam: { x: 300, y: 150, z: 1.1 }, camIn: 1.4, do: { o: { to: [560, GROUND], in: 2.8 } }, d: 2.1 }] }),
 
@@ -157,7 +157,7 @@ const TRAIL = {
     { set: room, memory: true, flash: true, cam: { x: 252, y: 160, z: 1.6 }, camIn: .01, do: { t: { a: 0 }, f: { at: [300, GROUND] }, o: { at: [214, GROUND], pose: 'sit' }, j: { a: 1, at: [96, GROUND + 4], to: [180, GROUND + 4], in: 1.9, s: 2.2, flip: false } }, sfx: 'whoosh', d: 2.1 },
     { memory: true, cam: { x: 224, y: 168, z: 2.1 }, camIn: 1.8, do: { j: { to: [236, GROUND + 5], in: .7, hop: 12, tween: { sy: [.72, .9, .9] }, cues: [[2, { emote: '\u2665' }]] } }, sfx: 'heart', d: 3.4 },
     { set: night, flash: true, cam: { x: 330, y: 172, z: 1.8 }, camIn: .01, do: { j: { a: 0 }, t: { a: 1 }, f: { at: [286, GROUND] }, o: { at: [238, GROUND], pose: 'sit' } }, d: 1.7 },
-    { say: ['Orion', 'Two of them slept here. Someone is keeping her warm.'], cam: { x: 256, y: 160, z: 1.7 }, camIn: .01, do: { o: { pose: 'kneel' } } }] }; },
+    { say: ['Orion', 'Two of them slept here. Someone is keeping her warm.'], cam: { x: 256, y: 160, z: 1.7 }, camIn: .01, do: { o: { pose: 'idle' } } }] }; },
 
   /* 8. face to face, with the ice breaking between them */
   '3:4': () => ({ set: Object.assign(levelSet(3, 4), { motes: '#ffffff' }), cast: [A('k', 'crack', 250, { back: true, y: GROUND, grow: 0 }), A('sh', 'shards', 250, { y: GROUND, grow: 0 }), A('sm', 'smoke', 372, { a: 0, s: 2 }), J(372, { a: 1, flip: false, collar: false }), A('o', 'orion', -30)], beats: [
@@ -173,12 +173,12 @@ const TRAIL = {
   /* 9. lost in the sandstorm, until something shows him the way */
   '4:1': () => ({ set: Object.assign(levelSet(4, 1, 'rgba(200,140,70,.34)'), { grade: '#e8b878', gradeCast: 'rgba(150,90,40,.2)' }), cast: [A('fl', 'bloom', 300, { s: 1.6, a: 0, y: GROUND }), J(410, { a: 0, collar: false }), A('w', 'sandblow', 0, { y: GROUND + 200, s: 2.6 }), A('o', 'orion', -30)], beats: [
     { cam: { x: 200, y: 148, z: 1.2 }, camIn: .01, do: { o: { to: [150, GROUND], in: 3, tilt: .16 } }, sfx: 'whoosh', d: 2.8 },
-    { say: ['Orion', 'I can\u2019t see her prints. I can\u2019t see anything.'], cam: { x: 158, y: 160, z: 1.8 }, camIn: .01, do: { o: { pose: 'kneel', tilt: .08 } } },
+    { say: ['Orion', 'I can\u2019t see her prints. I can\u2019t see anything.'], cam: { x: 158, y: 160, z: 1.8 }, camIn: .01, do: { o: { pose: 'idle', mood: 'worry', tilt: .08 } } },
     { cam: { x: 300, y: 170, z: 2.2 }, camIn: .01, do: { fl: { a: 1 } }, sfx: 'magic', d: 1.8 },
     { say: ['Orion', 'A meadow flower. That grows outside our door.'], cam: { x: 270, y: 162, z: 1.7 }, camIn: .01, do: { o: { pose: 'idle', at: [220, GROUND], to: [266, GROUND], in: 1.2, tilt: .1, cues: [[1.3, { pose: 'offer', tilt: 0 }]] } } },
     { cam: { x: 316, y: 150, z: 1.25 }, camIn: 1.6, do: { w: { tween: { s: [.9, 2] } }, j: { at: [410, GROUND], flip: true, mode: 'free', tween: { a: [1, 1.5, .4] }, cues: [[2.6, { flip: false }]] }, fl: { a: 0 }, o: { pose: 'idle' } }, d: 3 },
     { cam: { x: 330, y: 152, z: 1.2 }, camIn: .6, do: { j: { to: [580, GROUND], in: 1.6, flip: false }, o: { to: [380, GROUND], in: 2 } }, sfx: 'dash', d: 1.7 },
-    { say: ['Orion', 'She isn\u2019t running from me any more. She\u2019s leading me.'], cam: { x: 372, y: 160, z: 1.7 }, camIn: 1 }] }),
+    { say: ['Orion', 'She isn\u2019t running from me any more. She\u2019s leading me.'], cam: { x: 280, y: 160, z: 1.7 }, camIn: 1 }] }),
 
   /* 10. the door */
   '4:5': () => ({ set: Object.assign(paintedSet('#2a1a4a', '#e88a5a', '#d8a860', '#94683a', { land: 4, stars: true, night: true, empty: true, grade: '#e0a890', gradeCast: 'rgba(80,30,80,.2)' }), { motes: '#c9a0ff' }), cast: [A('d', 'tomb', 338, { back: true, y: GROUND - 1 }), A('t', 'tag', 290, { y: GROUND + 5 }), A('tr', 'tracks', 110, { y: GROUND + 3, w: .9 }), A('sm', 'smoke', 338, { a: 0, s: 2.4, back: true, y: GROUND - 2, thin: true }), A('o', 'orion', -30)], beats: [

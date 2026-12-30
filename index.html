@@ -7067,7 +7067,9 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* <<APP>> */
 
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
-const GAME_VERSION = '4.8.1';
+/* v on the website, i on the itch.io page. The number is the same; only the letter tells them apart */
+const EDITION = /*@site*/ 'v' /*@end*/ /*@itch 'i' */;
+const GAME_VERSION = '4.8.2';
 
 /*@site*/
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
@@ -7094,7 +7096,7 @@ function drawComputer(x, y, laptop) {            // our own little pictures, not
 
 function drawTitle__download(previous) {
   previous();
-  text('v' + GAME_VERSION, 6, H - 12, 7, '#fff', 'left');
+  text(EDITION + GAME_VERSION, 6, H - 12, 7, '#fff', 'left');
   /*@site*/ if (SecretAccess.unlocked) UI.button(32, H - 21, 72, 18, 'Dev Menu', () => { Dev.from = null; G.screen = 'secretMenu'; G.screenTime = 0; UI.reset(); }, { size: 8, color: '#3d3660' });
   if (canDownload()) UI.button(W - 108, H - 21, 102, 18, '\u2193 Download App', () => go('download'), { size: 8, color: '#6b3fc0' }); /*@end*/
 }
@@ -11546,6 +11548,7 @@ const GROUND = 188;
 function A(id, kind, x, o) { return Object.assign({ id, kind, x, y: GROUND, s: 3, flip: false, mode: 'free', a: 1, pose: 'idle', sy: 1 }, o || {}); }
 
 function makeCine(spec) {
+  spec = rooted(spec);
   const c = { type: 'film', t: 0, dur: 1e9, spec, i: -1, bt: 0, T: 0, actors: {}, order: [], cam: { x: 240, y: 150, z: 1 }, out: 0, set: spec.set, chars: 0, onDone: spec.onDone || null };
   for (const a of spec.cast) { c.actors[a.id] = Object.assign({}, a); c.order.push(a.id); }
   nextBeat(c);
@@ -11600,8 +11603,8 @@ function stepFilm(c, dt) {                        // returns false once the film
     while (a.cues && a.cues.length && c.bt >= a.cues[0][0]) { const q = a.cues.shift(); Object.assign(a, q[1]); if (q[1].emote) a.emoteAt = c.T; if (q[2]) Sound.play(q[2]); }
     for (const k in a.tw || {}) { const [from, to, sec, wait] = a.tw[k]; a[k] = lerp(from, to, easeInOut(clamp((c.bt - wait) / sec, 0, 1))); }
     if (!a.to) continue;
-    const p = clamp((c.bt - a.wait) / a.dur, 0, 1), pace = a.kind === 'orion' && a.moving ? paceOf(p, a.dur, Math.abs(a.to[0] - a.from[0])) : null, e = a.hop ? p : pace ? pace[0] : easeInOut(p); a.sink = pace ? pace[2] : 0;
-    const was = a.x; a.x = lerp(a.from[0], a.to[0], e); if (a.moving) a.trod = (a.trod || 0) + Math.abs(a.x - was); a.y = lerp(a.from[1], a.to[1], e) - Math.sin(p * Math.PI) * a.hop - (pace ? pace[1] : 0);
+    const p = clamp((c.bt - a.wait) / a.dur, 0, 1), e = a.hop ? p : easeInOut(p);
+    const was = a.x; a.x = lerp(a.from[0], a.to[0], e); if (a.moving) a.trod = (a.trod || 0) + Math.abs(a.x - was); a.y = lerp(a.from[1], a.to[1], e) - Math.sin(p * Math.PI) * a.hop;
     if (p >= 1) { if (a.hop) { a.landed = c.T; } a.to = null; a.moving = false; a.hop = 0; }
   }
   if (c.camTo) {
@@ -11700,7 +11703,7 @@ function drawActor(c, a) {
   const drop = ANIMALS[a.kind] && !a.hop ? footGap(a.kind) * a.s * sy : 0;       // some are drawn a little above the bottom of their square
   const paint = () => leaning(a.x, a.y, lean, () => {
     ALOFT = a.pose === 'flap' || a.y < GROUND - 12 && !!BIRD_WINGS[a.kind];
-    if (a.kind === 'orion') drawFine(orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.pose, q), a.x + dx, a.y, a.s, flip, sx * (1 + .03 * (a.sink || 0)), sy * (1 - .05 * (a.sink || 0)), faceNow(c, a));
+    if (a.kind === 'orion') drawFine(orionNow(a.hop && a.pose === 'idle' ? 'jump' : a.pose, q), a.x + dx, a.y, a.s, flip, sx, sy, faceNow(c, a));
     else if (a.kind === 'lyra') { const step = Math.floor((a.trod || 0) / (a.s * 6)) % 4, up = a.moving && step % 2 ? a.s * .5 : 0; drawFine(lyraSprites[a.moving ? ['walk0', 'idle', 'walk1', 'idle'][step] : a.pose] || lyraSprites.idle, a.x + dx, a.y - up, a.s, flip, sx, sy, faceNow(c, a)); }
     else if (person) drawFolk(a, T, flip);
     else if (ANIMALS[a.kind]) {
@@ -11958,7 +11961,7 @@ function endingFilm() {
     { cam: { x: 215, y: 150, z: 1.15 }, camIn: .01, do: { u: { a: 1 }, smoke: { a: .8, at: [310, GROUND], s: 5 }, o: { to: [150, GROUND], in: 1.6 } } },
     { cam: { x: 290, y: 140, z: 1.35 }, camIn: 2.2, do: { glow: { a: 1, tween: { s: [6, 2.2] } }, u: { pose: 'roar', tween: { a: [.15, 1.3, 1.1] } }, smoke: { tween: { a: [0, 1.6, .8] } }, o: { pose: 'reach', to: [176, GROUND], in: 1.2 } }, sfx: 'magic', shake: 4, d: 2.6 },
     { set: dawn, flash: true, say: tell('The light reached the very center of Umbra, and found no monster there.'), cam: { x: 265, y: 158, z: 1.5 },
-      do: { u: { a: 0, pose: 'idle' }, glow: { tween: { s: [2, 1.5], a: [.5, 2] } }, lyra: { a: 1, at: [310, GROUND], pose: 'curl' }, o: { pose: 'idle' } }, sfx: 'break' },
+      do: { u: { a: 0, pose: 'idle' }, glow: { tween: { s: [2, 1.5], a: [.5, 2] } }, lyra: { a: 1, at: [310, GROUND], pose: 'curl' }, o: { pose: 'idle', at: [252, GROUND] } }, sfx: 'break' },
     { say: tell('Only a girl, curled up small, who had been cold for a very long time.'), cam: { x: 280, y: 166, z: 2 }, camIn: 2.4, do: { o: { to: [246, GROUND], in: 1.9 } } },
     { cam: { x: 280, y: 166, z: 2.1 }, do: { o: { pose: 'offer' }, lyra: { cues: [[.9, { pose: 'sit' }]] } }, sfx: 'heart', d: 2 },
     /* who she was */
@@ -12016,10 +12019,10 @@ function endingFilm() {
       do: shot({ o: { a: 1, at: [190, GROUND], flip: false, pose: 'sit' } }), d: 3.4 },
     { say: tell('...a little lynx with warm, ordinary eyes walked up the hill.'), cam: { x: 290, y: 160, z: 1.4 }, camIn: 2.4,
       do: { j: { a: 1, at: [520, GROUND], to: [340, GROUND], in: 3.4 } } },
-    { cam: { x: 260, y: 165, z: 1.8 }, camIn: 1, do: { o: { pose: 'idle' }, j: { emote: '...' } }, d: 1.4 },
-    { do: { o: { to: [226, GROUND], in: .8, cues: [[.85, { pose: 'offer' }]] }, j: { to: [272, GROUND], in: 1 } }, sfx: 'heart', d: 1.7 },
-    { cam: { x: 252, y: 168, z: 2.1 }, say: ['Orion', 'There you are. Come on, Juniper. You\u2019re home.'], do: { j: { to: [260, GROUND], in: .6, emote: '\u2665', tween: { tilt: [-.12, .6] } }, o: { emote: '\u2665' } } },
-    { say: tell('And someone new sat down beside them both.'), cam: { x: 220, y: 152, z: 1.3 }, camIn: 1.8, do: { o: { pose: 'sit' }, j: { tween: { tilt: [0, .5], sy: [.8, .8] } }, lyra: { a: 1, at: [20, GROUND], flip: false, pose: 'idle', to: [170, GROUND], in: 3, cues: [[3.05, { pose: 'sit', emote: '\u2665' }]] } } },
+    { cam: { x: 256, y: 164, z: 1.65 }, camIn: 1, do: { o: { pose: 'idle' }, j: { emote: '...' } }, d: 1.4 },
+    { do: { o: { cues: [[.85, { pose: 'offer' }]] }, j: { to: [236, GROUND], in: 1.4 } }, sfx: 'heart', d: 2 },
+    { cam: { x: 214, y: 168, z: 2.1 }, say: ['Orion', 'There you are. Come on, Juniper. You\u2019re home.'], do: { j: { to: [224, GROUND], in: .6, emote: '\u2665', tween: { tilt: [-.12, .6] } }, o: { emote: '\u2665' } } },
+    { say: tell('And someone new sat down beside them both.'), cam: { x: 220, y: 152, z: 1.3 }, camIn: 1.8, do: { o: { pose: 'sit' }, j: { tween: { tilt: [0, .5], sy: [.8, .8] } }, lyra: { a: 1, at: [20, GROUND], flip: false, pose: 'idle', to: [146, GROUND], in: 3, cues: [[3.05, { pose: 'sit', emote: '\u2665' }]] } } },
     { title: ['THE END', 'Orion\u2019s Odyssey'], cam: { x: 270, y: 128, z: 1 }, camIn: 2.4, do: { sky: { a: 1, tween: { grow: [1, 2.8] } } }, sfx: 'star', d: 5 }
   ] };
 }
@@ -12048,14 +12051,12 @@ function openingFilm() {
     { cam: { x: 284, y: 166, z: 2.1 }, camIn: 1, do: { jsm: { at: [288, GROUND + 4], tween: { a: [1, 1] } }, j: { flip: true, cues: [[.7, { fight: .7 }], [1.5, { mode: 'evil' }, 'possess'], [2, { fight: 0 }]] } }, sfx: 'warn', d: 2.6 },
     { cam: { x: 250, y: 156, z: 1.35 }, camIn: .8, do: { o: { emote: '!', pose: 'reach' }, j: { cues: [[.5, { flip: false }]] } }, d: .9 },
     { cam: { x: 300, z: 1.12 }, camIn: 1.4, do: { jsm: { tween: { a: [0, .3] } }, j: { to: [620, GROUND + 4], in: 1.5, flip: false }, o: { pose: 'idle', to: [336, GROUND], in: 1.7 } }, sfx: 'dash', d: 1.8 },
-    { cam: { x: 336, y: 162, z: 1.6 }, camIn: 1.4, do: { o: { pose: 'kneel' } }, d: 1.8 },
-    { set: hilltop, say: ['Narrator', 'That night a star fell on the hill above his house.'], cam: { x: 210, y: 132, z: 1.02 }, camIn: .01,
-      do: { j: { a: 0 }, o: { at: [130, GROUND], flip: false, pose: 'sit' }, star: { a: 1, s: 4, at: [-60, -110], to: [330, GROUND - 4], in: 1.5, wait: 1.3, slide: true, cues: [[2.82, { a: 0 }, 'slam']] }, em: { at: [330, GROUND + 3], s: 3, cues: [[2.8, { a: 1 }]] } }, d: 3 },
-    { cam: { x: 230, y: 150, z: 1.15 }, camIn: .5, flash: true, shake: 8, do: { o: { pose: 'idle', emote: '!' } }, d: 1.3 },
-    { cam: { x: 300, y: 162, z: 1.7 }, camIn: 2.2, do: { o: { to: [286, GROUND], in: 2.4 } }, d: 2.5 },
-    { do: { o: { pose: 'offer' } }, sfx: 'magic', d: 1.3 },
-    { cam: { x: 288, y: 146, z: 1.4 }, camIn: 1.2, do: { em: { bowl: true, tween: { s: [1.2, 1.1], a: [0, .5, .9] } }, gift: { a: 1, grow: 0, tween: { grow: [1, 4.4] } }, o: { pose: 'spread', tween: { y: [GROUND - 34, 1.8, .3] } } }, sfx: 'star', d: 4.1 },
-    { do: { o: { pose: 'idle', to: [286, GROUND], in: .8, slide: true }, gift: { tween: { a: [0, .8] } } }, sfx: 'heart', d: 1.3 },
+    { cam: { x: 204, y: 160, z: 1.6 }, camIn: 1.4, do: { o: { pose: 'idle', mood: 'worry' } }, d: 1.8 },
+    { set: hilltop, say: ['Narrator', 'That night a star fell on the hill above his house.'], cam: { x: 236, y: 134, z: 1.04 }, camIn: .01,
+      do: { j: { a: 0 }, o: { at: [240, GROUND], flip: false, pose: 'sit', mood: 'worry', cues: [[1.7, { pose: 'idle', mood: 'wide' }]] }, star: { a: 1, s: 4, at: [-70, -120], to: [240, GROUND - 40], in: 1.6, wait: 1.3, slide: true, cues: [[2.9, { a: 0 }, 'slam']] } }, d: 3 },
+    /* it falls right into his arms, and lifts him off his feet */
+    { cam: { x: 240, y: 146, z: 1.45 }, camIn: 1.6, flash: true, shake: 6, do: { gift: { a: 1, grow: 0, tween: { grow: [1, 4.4] } }, o: { pose: 'spread', mood: 'soft', tween: { y: [GROUND - 34, 1.8, .3] } } }, sfx: 'star', d: 4.1 },
+    { do: { o: { pose: 'idle', to: [240, GROUND], in: .8, slide: true }, gift: { tween: { a: [0, .8] } } }, sfx: 'heart', d: 1.3 },
     { say: ['Narrator', 'Its light gave him the old gift of the Spiritwalker: to daze a shadowed animal, step into its spirit, and set it free.'], cam: { x: 280, y: 154, z: 1.2 }, camIn: .01, flash: true,
       do: { em: { a: 0 }, o: { at: [150, GROUND], to: [206, GROUND], in: 1.2, cues: [[1.8, { pose: 'reach' }]] }, bear: { a: 1, at: [440, GROUND], to: [330, GROUND], in: 1.6, cues: [[2.2, { fight: .5, sy: .84 }, 'hurt'], [3.2, { fight: 0 }]] } } },
     { cam: { x: 312, y: 160, z: 1.55 }, camIn: .9, do: { o: { pose: 'reach', to: [312, GROUND], in: .7, slide: true, tween: { a: [0, .35, .4] } }, gb: { a: 1, grow: 0, tween: { grow: [.9, 2.6, .5] } }, bear: { cues: [[1.7, { mode: 'free', sy: 1 }, 'heart']] } }, sfx: 'possess', d: 3 },
@@ -21091,11 +21092,21 @@ function drawFineAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy) {
   if (!isBeast(kind) || !['free', 'evil', 'orion', undefined].includes(mode)) { if (kind === 'bat') { const f = moving ? Math.floor(t * 12) % 4 : Math.floor(t * 2) % 2; drawFine(batSprite(f, mode || 'free'), x, y, s * .68, flip, sx, sy); return; } drawAnimal(kind, x, y, s, flip, t, mode, moving, sx, sy); return; }
   drawBeast(kind, x, y, flip, t, mode || 'free', moving, false, sx || 1, (sy || 1) / (sx || 1), { k: s > 5 ? 6 : s > 3.7 ? 4 : 3, size: s });
 }
-/* in the story Orion gets about in small paces, like a figure moved across a stage: up, along, and down on both feet, never sliding.
-   Returns how far along he is, how high off the ground, and how far through the landing */
-function paceOf(p, dur, dist) {
-  if (p <= 0 || p >= 1) return [clamp(p, 0, 1), 0, 0]; const n = Math.max(1, Math.round(dur / .34)), i = Math.floor(p * n), u = p * n - i, k = clamp(u / .74, 0, 1);
-  return [(i + easeInOut(k)) / n, Math.sin(k * Math.PI) * clamp(2.4 + dist / n * .09, 3, 9), u > .74 ? Math.sin((u - .74) / .26 * Math.PI) : 0];
+/* in the story Orion does not walk: he is standing where he is needed when a shot opens, and whatever is to happen comes to him.
+   A jump, a stagger or stepping into an animal's spirit is still his own to make */
+function rooted(spec) {
+  const who = (spec.cast || []).filter(a => a.kind === 'orion').map(a => a.id); if (!who.length) return spec;
+  const cast = spec.cast.map(a => Object.assign({}, a)), away = x => x < -10 || x > 490;
+  const beats = spec.beats.map((b, i) => {
+    if (!b.do) return b; const cut = i === 0 || !!b.set || !!b.cam && b.camIn !== undefined && b.camIn <= .02, out = Object.assign({}, b, { do: Object.assign({}, b.do) });
+    for (const id of who) {
+      const a = cast.find(q => q.id === id), m = b.do[id]; if (!m) continue; const n = out.do[id] = Object.assign({}, m);
+      if (m.to && !m.hop && !m.slide) { for (const k of ['to', 'in', 'wait', 'face']) delete n[k]; if (!away(m.to[0])) { if (cut || m.at) n.at = m.to; else if (away(a.now === undefined ? a.x : a.now)) { if (a.now === undefined) a.x = m.to[0]; else n.at = m.to; a.now = m.to[0]; } } else if (m.at && away(m.at[0])) delete n.at; }
+      if (n.at) a.now = n.at[0]; if (n.to) a.now = n.to[0];
+    }
+    return out;
+  });
+  return Object.assign({}, spec, { cast, beats });
 }
 
 /* ################ src/66-juniper.js ################ */
@@ -21202,13 +21213,13 @@ const TRAIL = {
 
   /* 2. her collar on a gatepost, and the day he gave it to her */
   '0:4': () => ({ set: levelSet(0, 4), cast: [A('p', 'gatepost', 286, { back: true, y: GROUND - 2 }), J(420, { collar: false, s: 1.7 }), A('o', 'orion', -30)], beats: [
-    { cam: { x: 206, y: 150, z: 1.12 }, camIn: .01, do: { o: { to: [186, GROUND], in: 2 } }, d: 2.1 },
+    { cam: { x: 206, y: 150, z: 1.12 }, camIn: .01, do: { o: { to: [158, GROUND], in: 2 } }, d: 2.1 },
     { cam: { x: 288, y: 146, z: 2.5 }, camIn: .01, sfx: 'coin', d: 2.1 },
     { cam: { x: 256, y: 156, z: 1.7 }, camIn: .01, say: ['Orion', 'Her collar.'], do: { o: { to: [246, GROUND], in: 1.1, cues: [[1.2, { pose: 'reach' }]] } }, d: 2.6 },
     { set: paintedSet('#7fc8f4', '#fff2d0', '#6cb84c', '#8a5a33', { grade: '#ffeccc', pieces: [['cottage', 92, 0, 1.05], ['oak', 420, 4, .9]] }), memory: true, flash: true, cam: { x: 250, y: 160, z: 1.45 }, camIn: .01, do: { p: { a: 0 }, o: { at: [214, GROUND], pose: 'sit', flip: false }, j: { a: 1, at: [378, GROUND + 3], flip: true, to: [316, GROUND + 3], in: 1.5, cues: [[1.6, { sy: .8 }], [2.3, { sy: 1 }]] } }, sfx: 'coin', d: 2.6 },
-    { memory: true, cam: { x: 240, y: 166, z: 2 }, camIn: 1, do: { o: { pose: 'offer' }, j: { to: [262, GROUND + 3], in: .6, hop: 26, face: false, cues: [[1.3, { collar: true }, 'coin']] } }, sfx: 'jump', d: 2.5 },
+    { memory: true, cam: { x: 240, y: 166, z: 2 }, camIn: 1, do: { o: { pose: 'reach' }, j: { to: [262, GROUND + 3], in: .6, hop: 26, face: false, cues: [[1.3, { collar: true }, 'coin']] } }, sfx: 'jump', d: 2.5 },
     { memory: true, cam: { x: 246, y: 166, z: 2.2 }, camIn: 2, do: { j: { emote: '\u2665', tween: { tilt: [-.08, .8] } } }, sfx: 'heart', d: 2 },
-    { set: levelSet(0, 4), flash: true, say: ['Orion', 'She never once tried to take it off. Something wanted her quiet.'], cam: { x: 256, y: 156, z: 1.7 }, camIn: .01, do: { j: { a: 0 }, p: { a: 1, grow: 1 }, o: { at: [246, GROUND], pose: 'kneel' } } },
+    { set: levelSet(0, 4), flash: true, say: ['Orion', 'She never once tried to take it off. Something wanted her quiet.'], cam: { x: 256, y: 156, z: 1.7 }, camIn: .01, do: { j: { a: 0 }, p: { a: 1, grow: 1 }, o: { at: [246, GROUND], pose: 'idle' } } },
     { say: ['Orion', 'I\u2019ll keep it for you.'], cam: { x: 246, y: 164, z: 2 }, camIn: 1.2, do: { o: { pose: 'offer' } } }] }),
 
   /* 3. she is in the stampede, and for a moment she hears him */
@@ -21220,12 +21231,12 @@ const TRAIL = {
     { cam: { x: 222, y: 156, z: 1.35 }, camIn: .01, do: { j: { to: [262, GROUND + 9], in: 1.1, flip: true }, o: { pose: 'idle', to: [168, GROUND], in: .9, hop: 18 } }, d: 1.5 },
     { cam: { x: 268, y: 160, z: 1.8 }, camIn: .6, do: { sm: { at: [262, GROUND + 9], tween: { a: [1, .6], s: [3.4, 1.2] } }, j: { fight: .8, cues: [[1.1, { mode: 'evil', fight: 0 }, 'possess'], [1.6, { flip: false }]] } }, sfx: 'warn', shake: 3, d: 2 },
     { cam: { x: 260, y: 154, z: 1.2 }, camIn: .8, do: { sm: { to: [640, GROUND + 9], in: 1.4, slide: true, tween: { a: [0, 1.3] } }, j: { to: [640, GROUND + 9], in: 1.3, flip: false }, o: { to: [276, GROUND], in: 1.2 } }, sfx: 'dash', d: 1.8 },
-    { say: ['Orion', 'She heard me. She\u2019s still in there.'], cam: { x: 280, y: 160, z: 1.9 }, camIn: 1.2, do: { o: { pose: 'idle' } } }] }),
+    { say: ['Orion', 'She heard me. She\u2019s still in there.'], cam: { x: 184, y: 160, z: 1.9 }, camIn: 1.2, do: { o: { pose: 'idle' } } }] }),
 
   /* 4. a cut net, and how it came to be cut */
   '1:4': () => ({ set: levelSet(1, 4), cast: [A('h', 'net', 296, { s: 2.6, y: GROUND + 2 }), A('sm', 'smoke', 180, { a: 0, s: 2.2, thin: true }), A('r', 'rabbit', 296, { a: 0, s: 2.6 }), A('n', 'snare', 0, { a: 0, on: 'r', fly: 1 }), J(-40, { collar: false, mode: 'evil' }), A('o', 'orion', -30)], beats: [
     { cam: { x: 210, y: 150, z: 1.12 }, camIn: .01, do: { o: { to: [226, GROUND], in: 2.2 } }, d: 2.3 },
-    { say: ['Orion', 'A hunter\u2019s net, slashed clean through. Those are lynx claws.'], cam: { x: 264, y: 162, z: 1.8 }, camIn: .01, do: { o: { to: [250, GROUND], in: .5, cues: [[.6, { pose: 'kneel' }]] } } },
+    { say: ['Orion', 'A hunter\u2019s net, slashed clean through. Those are lynx claws.'], cam: { x: 264, y: 162, z: 1.8 }, camIn: .01, do: { o: { to: [250, GROUND], in: .5, cues: [[.6, { pose: 'reach' }]] } } },
     { set: paintedSet('#241a3c', '#c87a5a', '#a08a48', '#5a3c26', { land: 1, stars: true, night: true, empty: true, grade: '#d8a088', gradeCast: 'rgba(70,30,80,.24)', pieces: [['tent', 430, 0, .95]] }), memory: 2, flash: true, cam: { x: 262, y: 160, z: 1.4 }, camIn: .01, do: { h: { a: 0 }, o: { a: 0 }, r: { a: 1, at: [296, GROUND], flip: true, fight: .8, sy: .86 }, n: { a: 1 }, j: { a: 1, at: [40, GROUND], to: [206, GROUND], in: 2 }, sm: { a: .8, at: [40, GROUND], to: [206, GROUND], in: 2, slide: true } }, sfx: 'warn', d: 2.5 },
     { memory: 2, cam: { x: 250, y: 166, z: 1.95 }, camIn: 1, do: { r: { fight: .3 }, j: { fight: .5, cues: [[1.1, { fight: 0 }], [1.5, { mode: 'free' }, 'heart']] }, sm: { tween: { a: [0, .7, 1.2], s: [1.2, .8, 1.1] } } }, d: 2.5 },
     { memory: 2, cam: { x: 280, y: 162, z: 1.7 }, camIn: .5, shake: 3, do: { j: { to: [270, GROUND], in: .32, hop: 20, face: false }, n: { tween: { a: [0, .3, .4] } }, h: { at: [300, GROUND + 6], a: 0, tween: { a: [1, .3, .5] } }, r: { fight: 0, sy: 1 } }, sfx: 'slash', d: 1.4 },
@@ -21247,7 +21258,7 @@ const TRAIL = {
     { cam: { x: 250, y: 132, z: 1.7 }, camIn: .01, sfx: 'coin', d: 1.5 },
     { cam: { x: 224, y: 146, z: 1.1 }, camIn: .01, do: { o: { to: [214, GROUND], in: 2 } }, sfx: 'coin', d: 2.2 },
     { say: ['Orion', 'Juniper\u2019s bell. Tied with a bow. Cats can\u2019t tie bows.'], cam: { x: 254, y: 144, z: 1.75 }, camIn: .01, do: { o: { to: [246, GROUND], in: .7, cues: [[.8, { pose: 'reach' }]] } } },
-    { cam: { x: 306, y: 172, z: 1.9 }, camIn: 1.6, do: { o: { pose: 'kneel' }, t: { tween: { grow: [1, 2.6] } } }, sfx: 'magic', d: 3 },
+    { cam: { x: 306, y: 172, z: 1.9 }, camIn: 1.6, do: { o: { pose: 'idle' }, t: { tween: { grow: [1, 2.6] } } }, sfx: 'magic', d: 3 },
     { say: ['Orion', 'Bare feet, right beside her. Somebody wants me to follow.'], cam: { x: 270, y: 156, z: 1.5 }, camIn: .01, do: { o: { pose: 'idle' } } },
     { cam: { x: 300, y: 150, z: 1.1 }, camIn: 1.4, do: { o: { to: [560, GROUND], in: 2.8 } }, d: 2.1 }] }),
 
@@ -21258,7 +21269,7 @@ const TRAIL = {
     { set: room, memory: true, flash: true, cam: { x: 252, y: 160, z: 1.6 }, camIn: .01, do: { t: { a: 0 }, f: { at: [300, GROUND] }, o: { at: [214, GROUND], pose: 'sit' }, j: { a: 1, at: [96, GROUND + 4], to: [180, GROUND + 4], in: 1.9, s: 2.2, flip: false } }, sfx: 'whoosh', d: 2.1 },
     { memory: true, cam: { x: 224, y: 168, z: 2.1 }, camIn: 1.8, do: { j: { to: [236, GROUND + 5], in: .7, hop: 12, tween: { sy: [.72, .9, .9] }, cues: [[2, { emote: '\u2665' }]] } }, sfx: 'heart', d: 3.4 },
     { set: night, flash: true, cam: { x: 330, y: 172, z: 1.8 }, camIn: .01, do: { j: { a: 0 }, t: { a: 1 }, f: { at: [286, GROUND] }, o: { at: [238, GROUND], pose: 'sit' } }, d: 1.7 },
-    { say: ['Orion', 'Two of them slept here. Someone is keeping her warm.'], cam: { x: 256, y: 160, z: 1.7 }, camIn: .01, do: { o: { pose: 'kneel' } } }] }; },
+    { say: ['Orion', 'Two of them slept here. Someone is keeping her warm.'], cam: { x: 256, y: 160, z: 1.7 }, camIn: .01, do: { o: { pose: 'idle' } } }] }; },
 
   /* 8. face to face, with the ice breaking between them */
   '3:4': () => ({ set: Object.assign(levelSet(3, 4), { motes: '#ffffff' }), cast: [A('k', 'crack', 250, { back: true, y: GROUND, grow: 0 }), A('sh', 'shards', 250, { y: GROUND, grow: 0 }), A('sm', 'smoke', 372, { a: 0, s: 2 }), J(372, { a: 1, flip: false, collar: false }), A('o', 'orion', -30)], beats: [
@@ -21274,12 +21285,12 @@ const TRAIL = {
   /* 9. lost in the sandstorm, until something shows him the way */
   '4:1': () => ({ set: Object.assign(levelSet(4, 1, 'rgba(200,140,70,.34)'), { grade: '#e8b878', gradeCast: 'rgba(150,90,40,.2)' }), cast: [A('fl', 'bloom', 300, { s: 1.6, a: 0, y: GROUND }), J(410, { a: 0, collar: false }), A('w', 'sandblow', 0, { y: GROUND + 200, s: 2.6 }), A('o', 'orion', -30)], beats: [
     { cam: { x: 200, y: 148, z: 1.2 }, camIn: .01, do: { o: { to: [150, GROUND], in: 3, tilt: .16 } }, sfx: 'whoosh', d: 2.8 },
-    { say: ['Orion', 'I can\u2019t see her prints. I can\u2019t see anything.'], cam: { x: 158, y: 160, z: 1.8 }, camIn: .01, do: { o: { pose: 'kneel', tilt: .08 } } },
+    { say: ['Orion', 'I can\u2019t see her prints. I can\u2019t see anything.'], cam: { x: 158, y: 160, z: 1.8 }, camIn: .01, do: { o: { pose: 'idle', mood: 'worry', tilt: .08 } } },
     { cam: { x: 300, y: 170, z: 2.2 }, camIn: .01, do: { fl: { a: 1 } }, sfx: 'magic', d: 1.8 },
     { say: ['Orion', 'A meadow flower. That grows outside our door.'], cam: { x: 270, y: 162, z: 1.7 }, camIn: .01, do: { o: { pose: 'idle', at: [220, GROUND], to: [266, GROUND], in: 1.2, tilt: .1, cues: [[1.3, { pose: 'offer', tilt: 0 }]] } } },
     { cam: { x: 316, y: 150, z: 1.25 }, camIn: 1.6, do: { w: { tween: { s: [.9, 2] } }, j: { at: [410, GROUND], flip: true, mode: 'free', tween: { a: [1, 1.5, .4] }, cues: [[2.6, { flip: false }]] }, fl: { a: 0 }, o: { pose: 'idle' } }, d: 3 },
     { cam: { x: 330, y: 152, z: 1.2 }, camIn: .6, do: { j: { to: [580, GROUND], in: 1.6, flip: false }, o: { to: [380, GROUND], in: 2 } }, sfx: 'dash', d: 1.7 },
-    { say: ['Orion', 'She isn\u2019t running from me any more. She\u2019s leading me.'], cam: { x: 372, y: 160, z: 1.7 }, camIn: 1 }] }),
+    { say: ['Orion', 'She isn\u2019t running from me any more. She\u2019s leading me.'], cam: { x: 280, y: 160, z: 1.7 }, camIn: 1 }] }),
 
   /* 10. the door */
   '4:5': () => ({ set: Object.assign(paintedSet('#2a1a4a', '#e88a5a', '#d8a860', '#94683a', { land: 4, stars: true, night: true, empty: true, grade: '#e0a890', gradeCast: 'rgba(80,30,80,.2)' }), { motes: '#c9a0ff' }), cast: [A('d', 'tomb', 338, { back: true, y: GROUND - 1 }), A('t', 'tag', 290, { y: GROUND + 5 }), A('tr', 'tracks', 110, { y: GROUND + 3, w: .9 }), A('sm', 'smoke', 338, { a: 0, s: 2.4, back: true, y: GROUND - 2, thin: true }), A('o', 'orion', -30)], beats: [
@@ -21538,7 +21549,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = 'e0e0059256c1';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = 'aae4f175a797';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -21699,13 +21710,13 @@ function warnBlizzard(b, l) {
   return { set, cast: [A('f', 'fire', 330, { s: 3.4 }), A('w', 'snowblow', 0, { y: GROUND + 200, s: 1.1 }), A('o', 'orion', -30, { mood: 'worry' })], beats: [
     { cam: { x: 200, y: 148, z: 1.12 }, camIn: .01, do: { o: { to: [150, GROUND], in: 3, tilt: .17 } }, sfx: 'whoosh', d: 2.6 },
     { title: ['THE LONG COLD', 'Keep your warmth up'], cam: { x: 160, y: 162, z: 1.8 }, camIn: .01, do: { o: { pose: 'kneel', tilt: .06, sy: .95, fight: .35 } }, sfx: 'whoosh', d: 2.2 },
-    { say: ['Orion', 'My fingers are going numb. That fire looks very good.'], cam: { x: 262, y: 156, z: 1.35 }, camIn: .01, do: { o: { pose: 'idle', fight: 0, sy: 1, tilt: .1 } } },
-    { cam: { x: 300, y: 162, z: 1.8 }, camIn: 1.6, do: { o: { to: [286, GROUND], in: 1.5, cues: [[1.6, { pose: 'offer', tilt: 0, mood: 'soft' }]] }, w: { tween: { s: [.45, 2] } } }, sfx: 'heart', d: 2.6 },
+    { say: ['Orion', 'My fingers are going numb. That fire looks very good.'], cam: { x: 262, y: 156, z: 1.35 }, camIn: .01, do: { o: { at: [270, GROUND], pose: 'idle', fight: 0, sy: 1, tilt: .1 } } },
+    { cam: { x: 300, y: 162, z: 1.8 }, camIn: 1.6, do: { o: { to: [286, GROUND], in: 1.5, cues: [[1, { pose: 'reach', tilt: 0, mood: 'soft' }]] }, w: { tween: { s: [.45, 2] } } }, sfx: 'heart', d: 2.6 },
     { say: ['Orion', 'Fire to fire. No dawdling in between.'], cam: { x: 300, y: 160, z: 1.9 }, camIn: 1, do: { o: { mood: 'soft' } } }] };
 }
 function warnQuicksand(b, l) {
   return { set: levelSet(b, l), cast: [A('s', 'sinkhole', 300, { s: 4, y: GROUND + 7, back: true }), A('r', 'boulder', 300, { s: 1.5, y: GROUND + 6 }), A('o', 'orion', -30)], beats: [
-    { cam: { x: 236, y: 152, z: 1.15 }, camIn: .01, do: { o: { to: [186, GROUND], in: 1.8 } }, d: 1.9 },
+    { cam: { x: 236, y: 152, z: 1.15 }, camIn: .01, do: { o: { to: [154, GROUND], in: 1.8 } }, d: 1.9 },
     { cam: { x: 300, y: 172, z: 2.2 }, camIn: .01, do: { r: { tween: { sy: [.05, 2.2], a: [0, .5, 2] }, tilt: .1 } }, sfx: 'thump', d: 2.6 },
     { cam: { x: 240, y: 154, z: 1.35 }, camIn: .01, title: ['HUNGRY SANDS', 'Jump before it takes you'], do: { o: { to: [272, GROUND + 5], in: .8, mood: 'wide', cues: [[.9, { mood: 'wide', fight: .5 }, 'warn']], tween: { sy: [.72, 1.1, .9] } } }, d: 2.1 },
     { cam: { x: 222, y: 154, z: 1.35 }, camIn: .3, do: { o: { to: [172, GROUND], in: .6, hop: 48, face: false, fight: 0, sy: 1, mood: 'worry' } }, sfx: 'jump', d: 1.2 },
