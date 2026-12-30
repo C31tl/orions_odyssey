@@ -258,6 +258,12 @@ const MECH = [
     const xs = pick(k, [[8, 18, 28], [10, 24], [7, 14, 22, 29], [12, 27], [9, 20, 30], [8, 16, 25]]);
     xs.forEach((x, i) => g.put(x, 2 + (i + k) % 2, '9'));
     pick(k, [[13, 23], [15, 16, 24], [11, 19, 27], [14, 21], [12, 17, 25], [13, 22, 23]]).forEach(x => g.put(x, 1, '^'));
+    /* the way over the top is no stroll either: thorns, a stone to climb and a hole to clear (never over a thorn below) */
+    const up = pick(k, [
+      { thorns: [[10, 2], [26, 2]], stone: [15, 2], hole: 19 }, { thorns: [[10, 2], [25, 2]], stone: [9, 1], hole: 18 }, { thorns: [[9, 2], [20, 2]], stone: [25, 2], hole: 13 },
+      { thorns: [[10, 3], [29, 1]], stone: [16, 2], hole: 22 }, { thorns: [[14, 2], [21, 2], [27, 1]], stone: [20, 1], hole: 8 }, { thorns: [[9, 2], [22, 2]], stone: [12, 1], hole: 16 }]);
+    for (const [x, n] of up.thorns) g.run(x, 7, n, '^');
+    g.run(up.stone[0], 7, up.stone[1], '#'); g.run(up.hole, 6, 3, ' '); g.coins(up.hole, 9, 3); g.put(up.thorns[1][0], 9, '9');
     g.coins(10, 3, 3); g.coins(20, 3, 3); g.put(33, 1, 'e');
   },
   update(s, dt, p) {

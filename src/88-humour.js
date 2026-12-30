@@ -249,12 +249,45 @@ const SHORTCUTS = [[1, 0, 0, 57]];
 const shortcutHere = () => SHORTCUTS.filter(([b, l, s]) => !G.tutorial && !G.umbraFight && b === G.biomeIndex && l === G.levelIndex && s === G.stageIndex);
 function topOfColumn(tx) { for (let y = 2; y < ROWS; y++) if (isSolidTile(G.level.grid[y][tx]) && !isSolidTile(G.level.grid[y - 1][tx])) return y; return 0; }
 function drawShortcuts() {
-  for (const [, , , tx] of shortcutHere()) { const ty = topOfColumn(tx); if (!ty || ty > SURFACE - 5) continue; const x = (tx - 1) * T + 2, y = ty * T; if (Math.abs(x - G.cam.x - W / 2) > W) continue;
-    drawShortcutSign(x, y); }
+  for (const [, , , tx] of shortcutHere()) { const ty = topOfColumn(tx); if (!ty || ty > SURFACE - 5) continue; const x = (tx - .5) * T, y = ty * T; if (Math.abs(x - G.cam.x - W / 2) > W) continue;
+    drawShortcutSign(x - 19, y); drawHatch(x, y); }
+}
+/* and it is one: Down on the hatch, or a pound, and he slides through the inside of the rock, under the thorns, and out beyond them */
+const CHUTE_OUT = { '1:0:0': 91 }, CHUTE_ROW = SURFACE + 4;
+function hatchNow() { const q = shortcutHere()[0]; if (!q) return null; const ty = topOfColumn(q[3]); return ty ? { x: (q[3] - .5) * T, y: ty * T, out: (CHUTE_OUT[q.slice(0, 3).join(':')] + .5) * T } : null; }
+let hatchOpen = 0;
+function drawHatch(x, y) {
+  const k = clamp(hatchOpen / .5, 0, 1); inPixels(x, y, -16, -16, 32, 24, 1, () => {
+    ctx.fillStyle = '#2a160c'; ctx.fillRect(x - 13, y, 26, 6);
+    if (k > 0) { ctx.fillStyle = '#120806'; ctx.fillRect(x - 11, y, 22, 5); for (const d of [-1, 1]) { ctx.fillStyle = '#8a6238'; ctx.fillRect(x + d * 12 - 1.5, y - 10 * k, 3, 10 * k + 1); } return; }
+    for (const d of [0, 1]) { ctx.fillStyle = '#b98b58'; ctx.fillRect(x - 12 + d * 12.5, y, 11.5, 4); ctx.fillStyle = '#d9ae74'; ctx.fillRect(x - 12 + d * 12.5, y, 11.5, 1); ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x - 8 + d * 12.5, y + 1, 1, 3); }
+    ctx.fillStyle = '#5b5560'; ctx.fillRect(x - 3, y - 1, 2, 2); ctx.fillRect(x + 1, y - 1, 2, 2);
+  });
+}
+function loadStage__shortcut(previous, ...a) { previous(...a); const q = hatchNow(); if (q) for (const it of G.items) if (it.kind === 'coin' && Math.abs(it.x - q.x) < 60 && it.y > q.y - 56 && it.y < q.y) it.y -= 48; }      // no coins hanging in front of the sign
+function chuteTick(dt) {
+  hatchOpen = Math.max(0, hatchOpen - dt); const p = G.player, q = p && hatchNow(); if (!q || p.chute || p.oops || p.under || p.stun > 0 || p.climbing || G.dying) return;
+  const on = p.onGround && Math.abs(p.y + p.h - q.y) < 3 && Math.abs(mid(p) - q.x) < 17; p.hatchWait = on && Math.abs(p.vx) < 6 ? (p.hatchWait || 0) + dt : 0;
+  if (!on || !(Keys.is('downk') || p.hatchPound || DeviceInfo.mobile && p.hatchWait > .9)) { if (p.onGround) p.hatchPound = false; else p.hatchPound = !!(p.diving || p.pound); return; }
+  p.hatchPound = false; p.hatchWait = 0; hatchOpen = .5; const low = CHUTE_ROW * T, pts = [[q.x, q.y - p.h / 2], [q.x, low - 14], [q.x + 14, low], [q.out - 14, low], [q.out, low - 14], [q.out, SURFACE * T - p.h / 2 - 1]];
+  const len = []; let sum = 0; for (let i = 1; i < pts.length; i++) len.push(sum += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  p.chute = { pts, len, d: 0, v: 160, sum, trail: [] }; p.under = { row: CHUTE_ROW, t: 0, trail: [], x0: p.x }; p.vx = p.vy = 0; p.diving = p.pound = false; p.riding = null; p.dir = 1; Sound.play('whoosh'); earthBurst(q.x, q.y, 12, 80);
+}
+function Player_update__chute(previous, dt) {
+  const c = this === G.player && this.chute; if (!c) return previous.call(this, dt); this.t += dt; c.v = Math.min(620, c.v + 900 * dt); c.d = Math.min(c.sum, c.d + c.v * dt);
+  let i = c.len.findIndex(n => n >= c.d - 1e-6); if (i < 0) i = c.len.length - 1; const a = c.pts[i], b = c.pts[i + 1], from = i ? c.len[i - 1] : 0, k = clamp((c.d - from) / (c.len[i] - from), 0, 1), x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k);
+  this.x = x - this.w / 2; this.y = y - this.h / 2; this.vx = this.vy = 0; this.inv = 0; c.trail.unshift([x, y]); if (c.trail.length > 24) c.trail.pop();
+  if (c.d < c.sum) return; this.chute = null; this.under = null; this.y = SURFACE * T - this.h - .5; this.vy = -330; this.vx = 60; this.onGround = false; this.springing = true; this.flaps = 0; this.inv = 0; this.safeX = this.x; this.safeY = SURFACE * T - this.h - .01; this.squash = -.3;
+  Sound.play('spring'); shake(2); earthBurst(x, SURFACE * T, 20, 130);
+}
+function Player_draw__chute(previous) {
+  const c = this === G.player && this.chute; if (!c) return previous.call(this); const pts = c.trail, u = this.under;
+  for (const [grow, dark] of [[2.5, '#6a4128'], [0, '#3d2417']]) for (let i = pts.length - 1; i >= 0; i--) { const [x, y] = pts[i], r = (11 + grow) * Math.sqrt(1 - i / 25), n = pts[i + 1] || pts[i]; ctx.fillStyle = dark; for (let j = 0; j < 3; j++) { const X = lerp(x, n[0], j / 3), Y = lerp(y, n[1], j / 3); if (Y + r > SURFACE * T || Math.abs(X - c.pts[0][0]) < 2) ctx.fillRect(Math.round(X - r), Math.round(Math.max(Y - r, Y > SURFACE * T ? SURFACE * T : c.pts[0][1] + this.h / 2)), Math.round(r * 2), Math.round(r * 2)); } }
+  const [x, y] = pts[0] || c.pts[0]; this.under = null; this.chute = null; ctx.save(); ctx.translate(x, y); ctx.rotate(this.t * 11); ctx.scale(.8, .8); ctx.translate(-x, -y); previous.call(this); ctx.restore(); this.under = u; this.chute = c;
 }
 
 
 /* ---------- kept going together ---------- */
-function updatePlay__funny(previous, dt) { previous(dt); if (G.screen !== 'play' || G.paused || G.confirmLeave || G.cine || !G.player || G.warp || SD && SD.card) return; if (G.hitStop > 0) return; visitTick(dt); nodTick(G.player, dt); hiderTick(dt); sayTick(dt); }
+function updatePlay__funny(previous, dt) { previous(dt); if (G.screen !== 'play' || G.paused || G.confirmLeave || G.cine || !G.player || G.warp || SD && SD.card) return; if (G.hitStop > 0) return; visitTick(dt); nodTick(G.player, dt); hiderTick(dt); sayTick(dt); chuteTick(dt); }
 function drawMechanisms__funny(previous, t) { drawShortcuts(); drawHider(); previous(t); }
 function drawEffects__funny(previous) { drawVisit(); previous(); drawQuip(); }

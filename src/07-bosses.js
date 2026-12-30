@@ -526,15 +526,32 @@ const mixed = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--)
 function nextFighter(den) {
   const free = k => !ANIMALS[k].night || isNight(), last = den.kind, far = den.pool.filter(k => THROWERS.has(k)); den.dry = (den.dry || 0) + 1;
   if (den.king && last && !ANIMALS[last].rare && Math.random() < .12) return den.kind = RARE_OF[G.biomeIndex];
-  if (far.length && den.dry > 5) { den.dry = 0; den.far = ((den.far === undefined ? Math.floor(Math.random() * far.length) : den.far) + 1) % far.length; return den.kind = far[den.far]; }
+  if (far.length && den.dry > 5 && !(den.king && den.pool.filter(k => !THROWERS.has(k) && free(k)).length > 1)) {      // a King's never throws, where there is anybody else to send
+    den.dry = 0; den.far = ((den.far === undefined ? Math.floor(Math.random() * far.length) : den.far) + 1) % far.length; return den.kind = far[den.far]; }
   let bag = (den.bag || []).filter(free); if (!bag.length) {
     const close = den.pool.filter(k => !THROWERS.has(k) && free(k)); bag = mixed(close.length > 1 || !far.length ? close : [...close, far[den.far = ((den.far === undefined ? -1 : den.far) + 1) % far.length]]); if (bag.length > 1 && bag[0] === last) bag.push(bag.shift());
   }
   den.bag = bag; return den.kind = bag.shift() || last;
 }
 
+/* and nobody who throws is left standing about near the end of the stage before, or on the boss's own stage, to be carried in.
+   Those a gate needs stay where they are */
+function noThrowers(s) {
+  const from = s === 2 ? 0 : (G.level.w - 130) * T, kinds = FIGHTERS[G.biomeIndex].filter(k => !THROWERS.has(k)); let n = 0;
+  G.enemies = G.enemies.map(e => e.shrine || e.x < from || !THROWERS.has(e.kind) ? e : new Enemy(kinds[n++ % kinds.length], e.x, e.y + e.h, null));
+}
+/* throwing from the far side of the room works once each time the boss makes a move; after that it knocks them away until its next */
+function Boss_nextMove__watching(previous, ...a) { this.thrown = 0; return previous.apply(this, a); }
+function Boss_takeHit__watching(previous, how, ...a) {
+  if (how !== 'shot' || G.tutorial || Save.settings.easy || this.dizzy > 0) return previous.call(this, how, ...a);
+  this.thrown = (this.thrown || 0) + 1; if (this.thrown < 2) return previous.call(this, how, ...a);
+  this.inv = .3; Sound.play('deny'); burst(this.x + this.w / 2, this.y + this.h * .4, '#ffffff', 7, 90);
+  if (G.time - (this.saidThrown || -9) > 3) { this.saidThrown = G.time; floatText(this.x + this.w / 2, this.y - 34, 'It knocks your throws away! Get in close', '#ffb3b3'); }
+}
+
 function loadStage__fighterState(previous, s, form, hp) {
   previous(s, form, hp);
+  if (!G.tutorial && !G.umbraFight && !G.trial && !G.vault && s > 0) noThrowers(s);
   if (!G.boss || G.boss.umbra || G.tutorial || G.vault) return;
   const b = G.biomeIndex, L = G.level, pool = [...FIGHTERS[b], ...NIGHT_FIGHTERS[b]].filter(k => k !== G.boss.kind), x = (L.w - 32 + 2) * T;
   G.enemies = G.enemies.filter(e => e.x < (L.w - 40) * T);      // nobody else in the arena: the fight is between the two of you
