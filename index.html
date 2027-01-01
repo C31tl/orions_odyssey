@@ -2145,7 +2145,7 @@ const ANIMALS = {
   bear:      { name: 'Bear',       biome: 2, ai: 'walker',  speed: 115, jump: 345, attack: 'melee', breaker: true, ability: 'Swipes knock thrown shots back. Every third swipe shakes the ground', z: 'Heavy swipe', lore: 'Would really like to go back to his nap.' },
   monkey:    { name: 'Monkey',     biome: 2, ai: 'shooter', speed: 140, jump: 365, attack: 'shot',  shot: 'banana', climb: true, ability: 'Its banana comes back. Catch it to throw again: run to meet it and you throw sooner. Climbs walls', z: 'Banana boomerang', lore: 'Considers gravity to be more of a suggestion.' },
   gorilla:   { name: 'Gorilla',    biome: 2, ai: 'charger', speed: 125, jump: 355, attack: 'melee', breaker: true, heavy: true, ability: 'Its punch sends a foe flying into the others. Punch in the air for a ground pound', z: 'Power punch', lore: 'Gentle gardener of the canopy, until someone threatens a friend.' },
-  hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 6, glide: true, ability: 'Fly (6 flaps) and glide. Z in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
+  hawk:      { name: 'Hawk',       biome: 2, ai: 'flyer',   speed: 135, jump: 330, attack: 'dive',  flaps: 3, glide: true, ability: 'Fly (3 flaps) and glide. Z in air: dive', z: 'Gust dash', lore: 'Can read a mouse\u2019s name tag from a mile up.' },
   penguin:   { name: 'Penguin',    biome: 3, ai: 'slider',  speed: 112, jump: 340, attack: 'slide', ability: 'Belly-slides under low gaps. Every foe it bowls over keeps it sliding', z: 'Belly slide', lore: 'Formal at all times. Falls over at most of them.' },
   seal:      { name: 'Seal',       biome: 3, ai: 'hopper',  speed: 108, jump: 340, attack: 'shot',  shot: 'bubble', swim: true, ability: 'Its bubbles lift foes into the air, and you can bounce on them. Swims freely', z: 'Bubble trap', lore: 'Sings to the aurora, and on good nights it answers.' },
   polarbear: { name: 'Polar Bear', biome: 3, ai: 'charger', speed: 130, jump: 355, attack: 'melee', breaker: true, warm: true, ability: 'Rolls a snowball that grows, scoops up foes and smashes stone. Never slips or freezes', z: 'Snowball', lore: 'Patient as a glacier, and about as easy to move.' },
@@ -5733,7 +5733,7 @@ const TRAITS = {
   rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump', 'Stand still to hide'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['At top speed: runs on water and quicksand'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: ['[Z] in air: ground pound'], bear: ['Breaks stone, bats shots back'], penguin: ['Slides under low gaps'], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps', 'Foes go for the decoy'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
-  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
+  hawk: ['[SPACE] in air: 3 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
   bat: ['[SPACE] in air: 4 flaps, hold to glide', '[Z] in air: sonic beam straight down', 'Fits narrow gaps'],
   albatross: ['[SPACE] in air: 3 flaps, hold to soar', 'Immune to cold, slow on land'], armadillo: ['Rebounds off walls, fits low gaps', 'Sends shots back'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
@@ -6472,6 +6472,12 @@ function millSail() {                                      // one arm, pointing 
   g.strokeStyle = 'rgba(138,95,63,.42)'; g.lineWidth = .55; for (const x of [13.4, 18.8, 24.2]) { const h = 2.6 + (x - 8) / 21.4 * 1.4; g.beginPath(); g.moveTo(x, -h); g.lineTo(x, h); g.stroke(); }
   g.fillStyle = '#6b4730'; g.fillRect(0, -.9, 30, 1.8); g.fillStyle = '#a57850'; g.fillRect(0, -.9, 30, .6); return (millArt.sail = c);
 }
+/* every windmill in the game is this one: its tower, and its sails at any angle */
+function millBody(x, y, s) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.scale(s, s); ctx.drawImage(millTower(), -24, -80, 48, 84); ctx.restore(); }
+function millSails(x, y, s, angle) {
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(angle); for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.drawImage(millSail(), -3, -8, 36, 16); }
+  disc(ctx, 0, 0, 2.4, 2.4, '#5b3c28'); disc(ctx, -.3, -.3, 1.5, 1.5, '#b98a5c'); ctx.restore();
+}
 function drawMill(x, y, s, t) {                            // standing with its foot at x, y
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.scale(s, s); disc(ctx, 2, 1, 17, 2.6, 'rgba(24,60,30,.28)'); ctx.drawImage(millTower(), -24, -80, 48, 84);
   ctx.translate(0, -46); ctx.rotate(t * .4); for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.drawImage(millSail(), -3, -8, 36, 16); } disc(ctx, 0, 0, 2.4, 2.4, '#5b3c28'); disc(ctx, -.3, -.3, 1.5, 1.5, '#b98a5c'); ctx.restore();
@@ -7086,7 +7092,7 @@ if (Save.coinsBeforeCheat !== undefined) {
 /* ---------- the desktop app: a button on the title and a page with both builds ---------- */
 /* v on the website, i on the itch.io page. The number is the same; only the letter tells them apart */
 const EDITION = /*@site*/ 'v' /*@end*/ /*@itch 'i' */;
-const GAME_VERSION = '4.8.4';
+const GAME_VERSION = '4.8.5';
 
 /*@site*/
 const RELEASE = 'https://github.com/C31tl/orions_odyssey/releases/latest/download/';
@@ -8952,14 +8958,6 @@ class SailMover extends Mover {
       p.y = this.y - p.h - .01;
     }
   }
-  draw() {
-    ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(this.hx, this.hy); ctx.lineTo(this.x + this.w / 2, this.y + 4); ctx.stroke();
-    disc(ctx, this.hx, this.hy, 7, 7, '#4a321c'); disc(ctx, this.hx, this.hy, 3, 3, '#c99b66');
-    ctx.fillStyle = '#f3e6cf'; ctx.fillRect(this.x, this.y, this.w, this.h);
-    ctx.fillStyle = '#a8432f'; ctx.fillRect(this.x, this.y + 5, this.w, 3);
-    ctx.fillStyle = '#6b4a2c'; for (let i = 6; i < this.w; i += 8) ctx.fillRect(this.x + i, this.y, 1, 5);
-  }
 }
 
 /* ---------- runtime: twists and skies ---------- */
@@ -10011,7 +10009,7 @@ const MARKS = {
   oaks: [190, (i) => { ctx.fillStyle = '#5c3418'; ctx.fillRect(-12, -96, 24, 96); poly(ctx, [[-12, -60], [-40, -96], [-32, -98], [-4, -70]], '#5c3418'); for (const [x, y, r] of [[-38, -104, 28], [0, -124, 36], [36, -100, 30]]) disc(ctx, x, y, r, r * .75, i % 2 ? '#d9731f' : '#c4901f'); disc(ctx, 0, -44, 5, 7, '#2a1608'); }],
   crags: [210, (i) => { poly(ctx, [[-120, 0], [-50, -96], [-26, -80], [12, -150], [52, -90], [70, -104], [130, 0]], '#66719c'); poly(ctx, [[-6, -120], [12, -150], [32, -118], [14, -126]], '#eef2ff'); ctx.fillStyle = '#e0364f'; ctx.fillRect(12, -172, 2, 22); poly(ctx, [[14, -172], [34, -167], [14, -162]], '#e0364f'); }],
   willows: [160, (i) => { ctx.fillStyle = '#3d2f28'; ctx.fillRect(-5, -82, 10, 82); disc(ctx, 0, -92, 40, 26, '#2f6450'); ctx.strokeStyle = '#3f7a5c'; ctx.lineWidth = 2; for (let k = -36; k <= 36; k += 8) { ctx.beginPath(); ctx.moveTo(k, -92); ctx.quadraticCurveTo(k * 1.2 + 3, -56, k * 1.25 + Math.sin(G.time + k) * 3, -26); ctx.stroke(); } }],
-  windmills: [230, (i) => { poly(ctx, [[-22, 0], [-13, -96], [13, -96], [22, 0]], '#e9d3b4'); poly(ctx, [[-17, -96], [0, -118], [17, -96]], '#a8432f'); ctx.fillStyle = '#6b4a2c'; ctx.fillRect(-5, -26, 10, 26); ctx.save(); ctx.translate(0, -96); ctx.rotate(G.time * .5 + i); for (let k = 0; k < 4; k++) { ctx.rotate(TAU / 4); ctx.fillStyle = '#6b4a2c'; ctx.fillRect(-1.5, 0, 3, 52); ctx.fillStyle = '#f6ecd8'; ctx.fillRect(1.5, 12, 12, 38); } ctx.restore(); }],
+  windmills: [230, (i) => { drawMill(0, 4, 1.9 + i % 3 * .14, G.time * 1.2 + i * 2.1); }],
   termites: [180, (i) => { const h = 70 + i % 3 * 22; poly(ctx, [[-24, 0], [-12, -h * .6], [-6, -h * .5], [0, -h], [8, -h * .55], [15, -h * .72], [26, 0]], '#9a5526'); ctx.fillStyle = '#6e3814'; for (let k = 0; k < 6; k++) ctx.fillRect(-10 + hash2(i, k) * 20, -10 - hash2(k, i) * h * .5, 3, 4); }],
   acacias: [190, (i) => { ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(4, -56); ctx.lineTo(-28, -96); ctx.moveTo(4, -56); ctx.lineTo(34, -108); ctx.stroke(); disc(ctx, -30, -100, 40, 12, '#5f7a2c'); disc(ctx, 36, -112, 46, 13, '#6c8a32'); }],
   boulders: [170, (i) => { disc(ctx, -18, -20, 40, 30, '#8a5030'); disc(ctx, 24, -14, 30, 24, '#a2643a'); disc(ctx, -8, -62, 24 + i % 2 * 8, 22, '#a2643a'); disc(ctx, -14, -68, 10, 7, '#c4885a'); }],
@@ -10472,8 +10470,12 @@ const MECH = [
     g.coins(8 + Math.floor(gap / 2) - 1, h + 4, 3); g.put(8 + gap + 2, 1, 'e');
   },
   start(s) { for (const o of sigObjs('8')) for (let i = 0; i < 3; i++) G.movers.push(new SailMover(o.x, o.y + 8, i * TAU / 3 + o.x)); },
-  update(s, dt, p) { if (bonded('mill') && !p.diving && !p.onGround && sigObjs('8').some(o => Math.abs(mid(p) - o.x) < 84) && p.y > GY - 9 * T) { if (p.vy > -40) p.vy = approach(p.vy, -40, 1500 * dt); } },
-  draw() { for (const o of sigObjs('8')) { drawPost(o.x, o.y + 10, 12, 'pale'); } } },
+  /* the air off the sails: it never holds anyone up by itself. Hold jump and it carries you, less and less towards its top */
+  update(s, dt, p) {
+    if (!bonded('mill') || p.diving || p.onGround || p.inWater || !Keys.is('jump') || !sigObjs('8').some(o => Math.abs(mid(p) - o.x) < 76)) return;
+    const k = clamp((p.y - (GY - 11 * T)) / (4 * T), 0, 1); if (k > 0 && p.vy > -110 * k) p.vy = approach(p.vy, -110 * k, 1500 * k * dt);
+  },
+  draw() { for (const o of sigObjs('8')) { drawSailTower(o.x, o.y + 8); if (bonded('mill')) drawUpdraft(o.x); } } },
 { key: 'glow', name: 'Glow Worms', line: 'Your light is fading. Gather glow worms to feed it.', mk: '9', w: 36, dark: true,
   make(g, k) {
     g.plat(5, 6, 26, '#');
@@ -13788,17 +13790,7 @@ function drawSkyThing(o, camX, t, v) {
     if (o.warn > 0 && k < 1) { ctx.fillStyle = 'rgba(255,70,70,' + (.12 + k * .26) + ')'; ctx.fillRect(x + 12, y - 5, o.w - 24, 10); if (Math.floor(t * 12) % 2) { ctx.fillStyle = '#fff59a'; for (let q = 14; q < (o.w - 24) * k; q += 14) ctx.fillRect(x + q, y - 1, 6, 2); } }
     if (on) zigzag(x + 10, y, x2 - 10, y, t);
   } else {
-    poly(ctx, [[x - 13, o.ground], [x - 6, y], [x + 6, y], [x + 13, o.ground]], '#d8c49c');
-    poly(ctx, [[x - 8, y + 2], [x, y - 12], [x + 8, y + 2]], '#b4483a');
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(x - 3, o.ground - 11, 6, 11);
-    for (let k = 0; k < 4; k++) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(o.turn + k * Math.PI / 2);
-      ctx.fillStyle = '#2b1b30'; ctx.fillRect(4, -4, o.len - 1, 8);
-      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(4, -1, o.len - 4, 2);
-      for (let r = 9; r < o.len; r += 8) { ctx.fillStyle = (r / 8 | 0) % 2 ? '#fff4dc' : '#e86a5a'; ctx.fillRect(r, -3, 6, 6); }
-      ctx.restore();
-    }
-    outlineCircle(x, y, 4, '#c8a060');
+    millBody(x, o.ground, (o.ground - y) / 46); millSails(x, y, o.len / 29.6, o.turn);
   }
 }
 GAMES[0] = {
@@ -14429,7 +14421,7 @@ const KEEPSAKES = {
   acorns: (a, b, c) => { acorn(a[0], a[1], 1.3); acorn(a[0] + 9, a[1] + 5, .9); acorn(c[0], c[1], 1); acorn(c[0] - 8, c[1] + 2, .7); DK.tri([[b[0] - 4, b[1]], [b[0], b[1] - 4], [b[0] + 5, b[1] + 1]], '#d9822b'); },
   gale: (a, b, c, t) => { for (const [x, y] of [a, c]) { DK.box(x - .7, y - 16, 1.4, 16, '#6b4226'); const f = Math.sin(t * 7 + x) * 2; DK.tri([[x, y - 16], [x + 11, y - 13 + f], [x, y - 10]], '#ff4560'); } for (let i = 0; i < 3; i++) { const u = (t * .7 + i * .33) % 1; DK.line([[b[0] - 10 + u * 24, b[1] - i * 5], [b[0] - 3 + u * 24, b[1] - i * 5]], 1, 'rgba(255,255,255,' + (1 - u) + ')'); } },
   thorns: (a, b, c, t) => { for (const [x, y] of [a, c]) { const s = 1 + Math.sin(t * 2.1 + x) * .18; DK.shade(x, y, 8); for (let i = 0; i < 5; i++) { const ang = Math.PI + i * Math.PI / 4; DK.line([[x, y], [x + Math.cos(ang) * 8 * s, y + Math.sin(ang) * 9 * s]], 1.8, '#2f6b34'); DK.oval(x + Math.cos(ang) * 8 * s, y + Math.sin(ang) * 9 * s, 1.5, 1.5, '#c4243c'); } } flower(b[0], b[1], '#c4243c'); },
-  mill: (a, b, c, t) => { const [x, y] = a; DK.shade(x, y, 8); DK.tri([[x - 6, y], [x - 3, y - 15], [x + 3, y - 15], [x + 6, y]], '#efe2c4'); DK.tri([[x - 4, y - 15], [x, y - 20], [x + 4, y - 15]], '#a8432c'); for (let i = 0; i < 4; i++) { const g = t * 1.5 + i * Math.PI / 2; DK.line([[x, y - 14], [x + Math.cos(g) * 10, y - 14 + Math.sin(g) * 10]], 2.4, '#fff'); } DK.oval(x, y - 14, 1.6, 1.6, '#6b4226'); DK.oval(c[0], c[1] - 3, 5, 4, '#e8c46a'); DK.box(c[0] - 4, c[1] - 4, 8, 1, '#a8862c'); },
+  mill: (a, b, c, t) => { const [x, y] = a; DK.shade(x, y, 8); millBody(x, y, .4); millSails(x, y - 18.4, .42, t * 1.5); DK.oval(c[0], c[1] - 3, 5, 4, '#e8c46a'); DK.box(c[0] - 4, c[1] - 4, 8, 1, '#a8862c'); },
   glow: (a, b, c, t) => { DK.oval(a[0], a[1] - 3, 9, 6, '#6b4a32'); DK.oval(a[0], a[1] - 2, 5, 3.6, '#1a0e0a'); for (const [i, [x, y]] of [a, b, c, [c[0] - 7, c[1] + 2]].entries()) { const yy = y - 6 + Math.sin(t * 2 + i) * 2; softGlow(x + 5, yy, 7, '#d8ff6a', .9); DK.oval(x + 5, yy, 1.4, 1.4, '#f4ffb0'); } },
   /* Savanna */
   tumble: (a, b, c, t) => { for (const [i, [x, y]] of [a, c].entries()) { const hop = Math.abs(Math.sin(t * 2.4 + i * 2)) * 4; DK.shade(x, y, 6); for (let k = 0; k < 3; k++) DK.ring(x, y - 6 - hop, 6 - k, 5 - k * .5, 1, ['#8a6a32', '#b8944a', '#6e5226'][k]); DK.line([[x - 5, y - 9 - hop], [x + 5, y - 3 - hop]], 1, '#8a6a32'); } },
@@ -15242,7 +15234,7 @@ function drawFlapsLeft(p) {
 function drawSkySigns() {                                  // a wooden sign where the steady wind begins: a golden ring, and feathers back again
   drawFeathers(); for (const [a, , who] of G.level.skies || []) { if (who === 'bird') continue; const x = (a - 2) * T, y = SURFACE * T; if (Math.abs(x - G.cam.x - W / 2) > W) continue;
     inPixels(x, y, -4, -40, 58, 42, 1, () => { ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x + 23, y - 22, 4, 22); ctx.fillStyle = '#8a6238'; ctx.fillRect(x, y - 38, 50, 18); ctx.fillStyle = '#c89a62'; ctx.fillRect(x, y - 38, 50, 4); ctx.fillStyle = '#6f4c2a'; ctx.fillRect(x + 1, y - 35, 48, 14); });
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(featherArt[3], x + 4, y - 34, 7, 12); ctx.drawImage(featherArt[4], x + 14, y - 31, 7, 7); for (let i = 0; i < 3; i++) ctx.drawImage(featherArt[0], x + 25 + i * 7, y - 31, 6, 7); ctx.restore(); }
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(featherArt[3], x + 4, y - 34, 7, 12); ctx.drawImage(featherArt[4], x + 14, y - 31, 7, 7); const n = ANIMALS[who].flaps; for (let i = 0; i < n; i++) ctx.drawImage(featherArt[0], x + 25 + i * 7, y - 31, 6, 7); ctx.restore(); }
 }
 
 /* ################ src/30-scenery.js ################ */
@@ -16117,7 +16109,7 @@ const BONDS = {
   acorns: [['squirrel'], 'your acorns crack the rolling ones'],
   gale: [['bird', 'hawk'], 'the tailwind gives your wings back'],
   thorns: [['rabbit', 'hedgehog'], 'brambles only tickle you'],
-  mill: [['bird', 'bat', 'owl'], 'the sails stir up air that lifts you'],
+  mill: [['bird', 'bat', 'owl'], 'hold jump above the sails and the air lifts you'],
   glow: [['lynx', 'bat', 'owl', 'fox'], 'your eyes keep the dark back'],
   tumble: [['cheetah'], 'each tumbleweed recharges your dash'],
   bees: [['giraffe'], 'bees cannot sting through your hide'],
@@ -16352,16 +16344,15 @@ const WALK_ARMS = [
   ['rrrtttgtttt.....', 'rrrttgggtttt....', 'rr.tttgtttts....', 'r..tttttttt.....', '...oooooooo.....'],
   ['rrrtttgtttt.....', 'rrsttgggttt.....', 'rrstttgtttt.....', 'r..tttttttt.....', '...oooooooo.....']
 ];
-function walkLegs(phase) {
-  const g = Array.from({ length: 7 }, () => Array(16).fill('.'));
-  for (const [at, hip, leg, shoe] of [[phase + Math.PI, 3, 'P', 'K'], [phase, 6, 'p', 'k']]) {      // the far leg first, a shade darker
-    const swing = Math.sin(at), up = Math.max(0, Math.cos(at)), lift = Math.round(up * 1.7), foot = 6 - lift;
-    let x = hip;
-    for (let r = 0; r <= foot; r++) {
-      const u = r / 6; x = Math.round(hip + 1 + swing * 4.2 * u + up * 2.2 * Math.sin(u * Math.PI) - (up > .3 ? u * 1.2 : 0));
-      for (let i = 0; i < 3; i++) if (x + i >= 0 && x + i < 16) g[r][x + i] = r > foot - 2 ? shoe : leg;
-    }
-    if (x + 3 < 16) g[foot][x + 3] = shoe;
+/* where a foot is through one stride: down in front, back under him along the ground, then up behind and through */
+const STEP_X = [4, 1.6, -.9, -3.4, -4.4, -2.6, .6, 3.4], STEP_Y = [0, 0, 0, 0, 1, 2, 2, 1];
+function walkLegs(frame) {
+  const g = Array.from({ length: 7 }, () => Array(16).fill('.')), put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < 16 && y >= 0 && y < 7) g[y][x] = c; };
+  for (const [f, hip, leg, shoe] of [[(frame + 4) % 8, 4, 'P', 'K'], [frame, 6, 'p', 'k']]) {      // the far leg first, a shade darker
+    const ankle = 5 - STEP_Y[f], foot = hip + STEP_X[f] * (f > 3 ? .9 : 1), bend = [.3, .5, .3, .2, .8, 2, 2.4, 1.2][f];
+    for (let r = 0; r < ankle; r++) { const u = r / 5, x = hip + (foot - hip) * u + Math.sin(Math.min(1, r / ankle) * Math.PI) * bend; for (let i = 0; i < 3; i++) put(x + i, r, leg); }
+    if (f === 4 || f === 5) { for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) put(foot + i, ankle + k, shoe); put(foot + 2, ankle + 1, shoe); put(foot - 1, ankle, shoe); }      // pushing off: the heel is up
+    else { for (let i = 0; i < 3; i++) put(foot + i, ankle, shoe); for (let i = 0; i < 4; i++) put(foot + i, ankle + 1, shoe); }
   }
   for (let i = 3; i < 11; i++) g[0][i] = 'p';
   return g.map(r => r.join(''));
@@ -16369,11 +16360,11 @@ function walkLegs(phase) {
 ORION_COLORS.P = shadeHex(ORION_COLORS.p, -12); ORION_COLORS.K = shadeHex(ORION_COLORS.k, -26);
 for (let i = 0; i < 8; i++) {
   const pose = 'walk' + i;
-  ORION_POSES[pose] = WALK_ARMS[[0, 0, 1, 2, 2, 2, 1, 0][i]].concat(walkLegs(i / 8 * TAU));
+  ORION_POSES[pose] = WALK_ARMS[[2, 2, 1, 0, 0, 0, 1, 2][i]].concat(walkLegs(i));
   SKIN_POSES.push(pose); orionSprites[pose] = rasterize(ORION_TOP.concat(ORION_POSES[pose]), ORION_COLORS); orionSprites[pose].hero = true;
 }
 const walkPose = steps => 'walk' + (Math.floor(steps) % 8 + 8) % 8;
-const STRIDE = 42;                                          // pixels to a full stride, so the feet never skate
+const STRIDE = 34;                                          // pixels to a full stride, so the feet never skate
 
 function strideOf(p) {
   const d = Math.abs(p.x - (p.strideX === undefined ? p.x : p.strideX)); p.strideX = p.x;
@@ -20596,9 +20587,9 @@ function drawChecklist__fact(previous, ...args) {
 
 /* ---------- Orion can kneel, sit, reach out and hang in the air ---------- */
 const FILM_POSES = {
-  kneel: ['rrrtttgttttts...', 'rr.ttgggttt.s...', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
-  offer: ['rrrtttgttttt....', 'rr.ttgggttttt...', 'rr.tttgtttttss..', 'r..ttttttttt.s..', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
-  sit: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttss...', 'rr.ooooooopppp..', 'r..ppppppppppkk.', '...pppppppp..kk.'],
+  kneel: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttts.....', 'r..tttttttt.....', 'r..oooooooo.....', '...ppppppppp....', '...pppppppppp...', '.kkPPPPPPPPPP...', 'kkkPPPPPPPPP....'],
+  offer: ['rrrtttgttttt....', 'rr.ttgggttttt...', 'rr.tttgtttttss..', 'r..tttttttt..s..', 'r..oooooooo.....', '...ppppppppp....', '...pppppppppp...', '.kkPPPPPPPPPP...', 'kkkPPPPPPPPP....'],
+  sit: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttss...', 'rr.oooooooo.....', 'rr.pppppppppppk.', 'r..PPPPPPPPPPPkk'],
   reach: ['rrrtttgttttttss.', 'rr.ttgggttt.....', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '..ppp....ppp....', '..ppp....ppp....', '..kkk....kkk....', '..kkkk...kkkk...'],
   spread: ['sstttttttttttss.', '.rrttgggttt.r...', '.rrtttgtttt.r...', '.rrtttttttt.....', '.rroooooooo.....', '.r.pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '....pp..pp......', '....pp..pp......', '....kk...kk.....', '....kk...kk.....']
 };
@@ -20612,8 +20603,8 @@ const LYRA_POSES = {
   walk1: ['.hhyyrttgttt....', '.hhy.rtgggts....', '.hhy..ttgtts....', '.hh...tttt......', '......oooo......', '.....tttttt.....', '.....ttttTt.....', '.....tttttTt....', '....TTTTTTTT....', '......ss.ss.....', '......ssss......', '......sssss.....'],
   reach: ['.hhyyrttgtttsss.', '.hhy.rtgggt.....', '..hy..ttgtt.....', '..h...tttt......', '......oooo......', '.....tttttt.....', '.....ttttTt.....', '....ttttttTt....', '....TTTTTTTT....', '....ss...ss.....', '....ss...ss.....', '....sss..sss....'],
   spread: ['.hhyyttttgttttss', 'shhy.rtgggt.....', '.ssy..ttgtt.....', '.hhy..tttt......', '.hh...oooo......', '.h...tttttt.....', '.....ttttTt.....', '....ttttttTt....', '....TTTTTTTT....', '.....ss..ss.....', '.....ss..ss.....', '......s...s.....'],
-  kneel: ['.hhyyrttgttt....', '.hhy.rtgggts....', '..hy..ttgtts....', '..h...tttt.s....', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '...sTTTTTTTTTs..', '...sss...ssss...'],
-  offer: ['.hhyyrttgtt.....', '.hhy.rtggttt....', '..hy..ttgttsss..', '..h...tttt......', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '...sTTTTTTTTTs..', '...sss...ssss...'],
+  kneel: ['.hhyyrttgttt....', '.hhy.rtgggtt....', '..hy..ttgtts....', '..h...tttts.....', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '.ssstttttttttT..', '.ssTTTTTTTTTT...'],
+  offer: ['.hhyyrttgtt.....', '.hhy.rtggttt....', '..hy..ttgttsss..', '..h...tttt......', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '.ssstttttttttT..', '.ssTTTTTTTTTT...'],
   sit: ['.hhyyrttgtt.....', '.hhy.rtgggtt....', '.hhy..ttgttss...', '.hh..oootttttt..', '.h...tttttttTsss', '.....TTTTTTT..ss']
 };
 /* sitting on the ground with her arms round her knees and her face hidden */
@@ -20663,7 +20654,7 @@ function folkArt(who, act, leg, bare) {
   limb([8 + sx, 14 + top], H(hb), 3, dark, shadeHex(k.skin, -20));
   if (k.skirt) { for (let y = 20; y < 32; y++) { const w = 9 + Math.floor((y - 20) * .5), sway = act === 'walk' ? [0, 1, 0, -1][leg % 4] * (y > 26 ? 1 : 0) : 0; R(12 - w / 2 + sway, y, w, 1, k.skirt); R(12 - w / 2 + sway, y, 2, 1, shadeHex(k.skirt, -22)); if (y > 22 && y < 30) R(12 + sway, y, Math.ceil(w / 2) - 1, 1, k.apron); } R(8, 32, 3, 2, k.boot); R(13, 32, 4, 2, k.boot); }
   else {
-    const feet = act === 'walk' ? [[17, 6], [13, 10], [6, 17], [10, 13]][leg % 4] : act === 'strike' || act === 'throw' || act === 'push' ? [16, 6] : act === 'crouch' ? [15, 6] : [14, 8], lift = act === 'walk' ? [[0, 0], [0, 2], [0, 0], [2, 0]][leg % 4] : [0, 0], hip = 22 + low;
+    const feet = act === 'walk' ? [[17, 6], [13, 10], [6, 17], [10, 13]][leg % 4] : act === 'strike' || act === 'throw' || act === 'push' ? [16, 6] : act === 'crouch' ? [15, 4] : [14, 8], lift = act === 'walk' ? [[0, 0], [0, 2], [0, 0], [2, 0]][leg % 4] : [0, 0], hip = 22 + low;
     const legOf = (hx, fx, up, col) => { const knee = act === 'crouch' ? [fx + 2, 27] : [(hx + fx) / 2 + (up ? 1.5 : .4), 27]; limb([hx, hip], knee, 3, col); limb(knee, [fx, 31 - up], 3, col); R(fx, 31 - up, 3, 3, k.boot); R(fx + 3, 32 - up, 1, 2, k.boot); };
     legOf(9, feet[1], lift[1], shadeHex(k.legs, -20)); legOf(12, feet[0], lift[0], k.legs);
   }
@@ -21572,7 +21563,7 @@ const OLD_TWISTS = ['rare', 'night', 'coins', 'heart', 'fast', 'golden'];
    nothing would be lost: on the title, the map and the menus, never in a
    level. The desktop app does its own looking and only asks "may I?".
    ===================================================================== */
-const BUILD = 'a4d57215b22d';                                // stamped by build.js, and written to version.json beside the page
+const BUILD = '82c6e78ea62b';                                // stamped by build.js, and written to version.json beside the page
 const HOME_PAGE = 'https://orionsodyssey.vercel.app/';
 const OrionFresh = window.OrionFresh = {
   build: BUILD, news: null, at: 0, driven: false,         // driven: the desktop app is doing the looking
@@ -22021,11 +22012,27 @@ dressed('thorns', {
   watch() { for (const o of sigObjs('7')) { const h = this.height(o); if (gone(o, 'up', h > 10)) { FX.dust(o.x, GY, 6, soilNow(), 60); FX.leaves(o.x, GY - 12, 5, ['#5da43f', '#8fd06a'], 60); } } }
 });
 
+/* the mill whose sails can be ridden: the same tower as on the hills, on a cobbled pier down to the ground */
+function drawSailTower(x, y) {
+  const S = 2.3, foot = y + 46 * S, by = Math.max(groundUnder(x, y + 20), foot - 4), w = 25 * S;
+  if (by > foot - 6) {
+    ctx.fillStyle = '#574f4a'; ctx.fillRect(x - w / 2 - 2, foot - 5, w + 4, by - foot + 5);
+    for (let yy = foot - 1, r = 0; yy < by; yy += 7, r++) for (let q = -3; q <= 3; q++) { const cx = x + q * 9.4 + (r % 2 ? 4.7 : 0) - 2; if (Math.abs(cx - x) > w / 2 - 3) continue; const lit = clamp(.8 - (cx - x + w / 2) / w * .7 + hash2(q + 9, r) * .2, 0, 1); disc(ctx, cx, yy + 2, 4.5, 3.1, mixHex('#857b73', '#cbc2b6', lit)); disc(ctx, cx - .9, yy + 1, 2.4, 1.1, 'rgba(255,252,240,.3)'); }
+    ctx.fillStyle = '#8d8279'; ctx.fillRect(x - w / 2 - 5, foot - 6, w + 10, 5); ctx.fillStyle = '#c9c0b4'; ctx.fillRect(x - w / 2 - 5, foot - 6, w + 10, 1.6);
+  }
+  millBody(x, foot - 4, S);
+}
+function drawUpdraft(x) {                                   // curls of wind climbing off the sails, fading out where the lift does
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 2; const lo = GY - 2 * T, hi = GY - 11 * T;
+  for (let i = 0; i < 9; i++) { const u = (G.time * .34 + i * .381) % 1, y = lerp(lo, hi, u), sx = x + (hash2(i, 5) - .5) * 136, a = Math.sin(u * Math.PI) * .85; ctx.strokeStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')'; ctx.beginPath(); for (let q = 0; q <= 26; q += 3) ctx.lineTo(sx + Math.sin((y + q) * .11 + i) * 3.4, y + q); ctx.stroke(); }
+  ctx.restore();
+}
 SailMover.prototype.draw = function () {
   const hx = this.hx, hy = this.hy, x = this.x, y = this.y, w = this.w, cx = x + w / 2, a = Math.atan2(y + 4 - hy, cx - hx), L = Math.hypot(cx - hx, y + 4 - hy); shadowAt(cx, y + 10, 18, .2);
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); poly(ctx, [[10, 1], [L - 5, 1], [L - 5, 14], [10, 9]], 'rgba(90,60,34,.95)'); poly(ctx, [[11, 2], [L - 6, 2], [L - 6, 12.6], [11, 8]], '#f4e8d0'); ctx.fillStyle = 'rgba(150,110,70,.65)'; for (let i = 0; i < 4; i++) ctx.fillRect(15 + i * (L - 24) / 4, 2, 1.1, 9.4); ctx.fillRect(11, 6, L - 17, 1); inkLine([[0, 0], [L, 0]], 4.4, '#3f2816'); inkLine([[0, -.6], [L, -.6]], 2.2, '#a87c4c'); ctx.restore();
-  ctx.fillStyle = '#4a2a18'; ctx.fillRect(x - 1, y - .6, w + 2, 9.6); ctx.fillStyle = '#d9583e'; ctx.fillRect(x, y + 4.6, w, 3.6); ctx.fillStyle = '#fff1d6'; ctx.fillRect(x, y, w, 4.6); ctx.fillStyle = '#d8bd92'; for (let i = 7; i < w; i += 8) ctx.fillRect(x + i, y, 1, 4.6); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, 1); for (const d of [2, w - 4]) ctx.fillStyle = '#ffd75a', ctx.fillRect(x + d, y + 5.6, 2, 1.6);
-  disc(ctx, hx, hy, 8.4, 8.4, '#2e1c10'); disc(ctx, hx, hy, 7, 7, '#8d6640'); disc(ctx, hx - .6, hy - .8, 4.4, 4.4, '#c99b66'); disc(ctx, hx, hy, 1.8, 1.8, '#3f2816');
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(hx, hy); ctx.rotate(a); ctx.scale(L / 30, 1.75); ctx.drawImage(millSail(), -3, -8, 36, 16); ctx.restore();
+  /* the board at its tip to stand on: the same timber and cloth */
+  ctx.fillStyle = '#4a2f1f'; ctx.fillRect(x - 1, y - .6, w + 2, 9.6); ctx.fillStyle = '#8a5f3f'; ctx.fillRect(x, y + 4.4, w, 3.8); ctx.fillStyle = '#a57850'; ctx.fillRect(x, y + 4.4, w, 1.2); ctx.fillStyle = '#f7ebcd'; ctx.fillRect(x, y, w, 4.4); ctx.fillStyle = '#c9ae82'; for (let i = 7; i < w; i += 8) ctx.fillRect(x + i, y, 1, 4.4); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, 1.2);
+  disc(ctx, hx, hy, 6.4, 6.4, '#3d2718'); disc(ctx, hx, hy, 5.2, 5.2, '#5b3c28'); disc(ctx, hx - .6, hy - .7, 3.3, 3.3, '#b98a5c');
 };
 dressed('glow', { watch(s) { for (const o of sigObjs('9')) if (gone(o, 'eaten', !!o.gone)) { FX.glow(o.x, o.y, 60, '#d8ff8a', .6); FX.ring(o.x, o.y, 34, '#e4ff9c'); FX.sparks(o.x, o.y, 10, '#efffb8'); } } });
 

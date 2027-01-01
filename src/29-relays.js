@@ -163,5 +163,5 @@ function drawFlapsLeft(p) {
 function drawSkySigns() {                                  // a wooden sign where the steady wind begins: a golden ring, and feathers back again
   drawFeathers(); for (const [a, , who] of G.level.skies || []) { if (who === 'bird') continue; const x = (a - 2) * T, y = SURFACE * T; if (Math.abs(x - G.cam.x - W / 2) > W) continue;
     inPixels(x, y, -4, -40, 58, 42, 1, () => { ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x + 23, y - 22, 4, 22); ctx.fillStyle = '#8a6238'; ctx.fillRect(x, y - 38, 50, 18); ctx.fillStyle = '#c89a62'; ctx.fillRect(x, y - 38, 50, 4); ctx.fillStyle = '#6f4c2a'; ctx.fillRect(x + 1, y - 35, 48, 14); });
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(featherArt[3], x + 4, y - 34, 7, 12); ctx.drawImage(featherArt[4], x + 14, y - 31, 7, 7); for (let i = 0; i < 3; i++) ctx.drawImage(featherArt[0], x + 25 + i * 7, y - 31, 6, 7); ctx.restore(); }
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(featherArt[3], x + 4, y - 34, 7, 12); ctx.drawImage(featherArt[4], x + 14, y - 31, 7, 7); const n = ANIMALS[who].flaps; for (let i = 0; i < n; i++) ctx.drawImage(featherArt[0], x + 25 + i * 7, y - 31, 6, 7); ctx.restore(); }
 }

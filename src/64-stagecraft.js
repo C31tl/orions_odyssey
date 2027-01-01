@@ -6,9 +6,9 @@
 
 /* ---------- Orion can kneel, sit, reach out and hang in the air ---------- */
 const FILM_POSES = {
-  kneel: ['rrrtttgttttts...', 'rr.ttgggttt.s...', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
-  offer: ['rrrtttgttttt....', 'rr.ttgggttttt...', 'rr.tttgtttttss..', 'r..ttttttttt.s..', 'r..oooooooo.....', '...pppppppppp...', '...ppppppppppp..', '..ppppp....ppp..', '.kppppp....ppp..', 'kkppppp....kkkk.'],
-  sit: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttss...', 'rr.ooooooopppp..', 'r..ppppppppppkk.', '...pppppppp..kk.'],
+  kneel: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttts.....', 'r..tttttttt.....', 'r..oooooooo.....', '...ppppppppp....', '...pppppppppp...', '.kkPPPPPPPPPP...', 'kkkPPPPPPPPP....'],
+  offer: ['rrrtttgttttt....', 'rr.ttgggttttt...', 'rr.tttgtttttss..', 'r..tttttttt..s..', 'r..oooooooo.....', '...ppppppppp....', '...pppppppppp...', '.kkPPPPPPPPPP...', 'kkkPPPPPPPPP....'],
+  sit: ['rrrtttgtttt.....', 'rr.ttgggtttt....', 'rr.tttgttttss...', 'rr.oooooooo.....', 'rr.pppppppppppk.', 'r..PPPPPPPPPPPkk'],
   reach: ['rrrtttgttttttss.', 'rr.ttgggttt.....', 'rr.tttgtttt.....', 'r..tttttttt.....', 'r..oooooooo.....', '...pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '..ppp....ppp....', '..ppp....ppp....', '..kkk....kkk....', '..kkkk...kkkk...'],
   spread: ['sstttttttttttss.', '.rrttgggttt.r...', '.rrtttgtttt.r...', '.rrtttttttt.....', '.rroooooooo.....', '.r.pppppppp.....', '...ppp..ppp.....', '...ppp..ppp.....', '....pp..pp......', '....pp..pp......', '....kk...kk.....', '....kk...kk.....']
 };
@@ -22,8 +22,8 @@ const LYRA_POSES = {
   walk1: ['.hhyyrttgttt....', '.hhy.rtgggts....', '.hhy..ttgtts....', '.hh...tttt......', '......oooo......', '.....tttttt.....', '.....ttttTt.....', '.....tttttTt....', '....TTTTTTTT....', '......ss.ss.....', '......ssss......', '......sssss.....'],
   reach: ['.hhyyrttgtttsss.', '.hhy.rtgggt.....', '..hy..ttgtt.....', '..h...tttt......', '......oooo......', '.....tttttt.....', '.....ttttTt.....', '....ttttttTt....', '....TTTTTTTT....', '....ss...ss.....', '....ss...ss.....', '....sss..sss....'],
   spread: ['.hhyyttttgttttss', 'shhy.rtgggt.....', '.ssy..ttgtt.....', '.hhy..tttt......', '.hh...oooo......', '.h...tttttt.....', '.....ttttTt.....', '....ttttttTt....', '....TTTTTTTT....', '.....ss..ss.....', '.....ss..ss.....', '......s...s.....'],
-  kneel: ['.hhyyrttgttt....', '.hhy.rtgggts....', '..hy..ttgtts....', '..h...tttt.s....', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '...sTTTTTTTTTs..', '...sss...ssss...'],
-  offer: ['.hhyyrttgtt.....', '.hhy.rtggttt....', '..hy..ttgttsss..', '..h...tttt......', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '...sTTTTTTTTTs..', '...sss...ssss...'],
+  kneel: ['.hhyyrttgttt....', '.hhy.rtgggtt....', '..hy..ttgtts....', '..h...tttts.....', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '.ssstttttttttT..', '.ssTTTTTTTTTT...'],
+  offer: ['.hhyyrttgtt.....', '.hhy.rtggttt....', '..hy..ttgttsss..', '..h...tttt......', '......oooo......', '.....tttttttt...', '....ttttttttTt..', '.ssstttttttttT..', '.ssTTTTTTTTTT...'],
   sit: ['.hhyyrttgtt.....', '.hhy.rtgggtt....', '.hhy..ttgttss...', '.hh..oootttttt..', '.h...tttttttTsss', '.....TTTTTTT..ss']
 };
 /* sitting on the ground with her arms round her knees and her face hidden */
@@ -73,7 +73,7 @@ function folkArt(who, act, leg, bare) {
   limb([8 + sx, 14 + top], H(hb), 3, dark, shadeHex(k.skin, -20));
   if (k.skirt) { for (let y = 20; y < 32; y++) { const w = 9 + Math.floor((y - 20) * .5), sway = act === 'walk' ? [0, 1, 0, -1][leg % 4] * (y > 26 ? 1 : 0) : 0; R(12 - w / 2 + sway, y, w, 1, k.skirt); R(12 - w / 2 + sway, y, 2, 1, shadeHex(k.skirt, -22)); if (y > 22 && y < 30) R(12 + sway, y, Math.ceil(w / 2) - 1, 1, k.apron); } R(8, 32, 3, 2, k.boot); R(13, 32, 4, 2, k.boot); }
   else {
-    const feet = act === 'walk' ? [[17, 6], [13, 10], [6, 17], [10, 13]][leg % 4] : act === 'strike' || act === 'throw' || act === 'push' ? [16, 6] : act === 'crouch' ? [15, 6] : [14, 8], lift = act === 'walk' ? [[0, 0], [0, 2], [0, 0], [2, 0]][leg % 4] : [0, 0], hip = 22 + low;
+    const feet = act === 'walk' ? [[17, 6], [13, 10], [6, 17], [10, 13]][leg % 4] : act === 'strike' || act === 'throw' || act === 'push' ? [16, 6] : act === 'crouch' ? [15, 4] : [14, 8], lift = act === 'walk' ? [[0, 0], [0, 2], [0, 0], [2, 0]][leg % 4] : [0, 0], hip = 22 + low;
     const legOf = (hx, fx, up, col) => { const knee = act === 'crouch' ? [fx + 2, 27] : [(hx + fx) / 2 + (up ? 1.5 : .4), 27]; limb([hx, hip], knee, 3, col); limb(knee, [fx, 31 - up], 3, col); R(fx, 31 - up, 3, 3, k.boot); R(fx + 3, 32 - up, 1, 2, k.boot); };
     legOf(9, feet[1], lift[1], shadeHex(k.legs, -20)); legOf(12, feet[0], lift[0], k.legs);
   }

@@ -86,14 +86,6 @@ class SailMover extends Mover {
       p.y = this.y - p.h - .01;
     }
   }
-  draw() {
-    ctx.strokeStyle = '#6b4a2c'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(this.hx, this.hy); ctx.lineTo(this.x + this.w / 2, this.y + 4); ctx.stroke();
-    disc(ctx, this.hx, this.hy, 7, 7, '#4a321c'); disc(ctx, this.hx, this.hy, 3, 3, '#c99b66');
-    ctx.fillStyle = '#f3e6cf'; ctx.fillRect(this.x, this.y, this.w, this.h);
-    ctx.fillStyle = '#a8432f'; ctx.fillRect(this.x, this.y + 5, this.w, 3);
-    ctx.fillStyle = '#6b4a2c'; for (let i = 6; i < this.w; i += 8) ctx.fillRect(this.x + i, this.y, 1, 5);
-  }
 }
 
 /* ---------- runtime: twists and skies ---------- */

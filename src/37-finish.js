@@ -9,16 +9,15 @@ const WALK_ARMS = [
   ['rrrtttgtttt.....', 'rrrttgggtttt....', 'rr.tttgtttts....', 'r..tttttttt.....', '...oooooooo.....'],
   ['rrrtttgtttt.....', 'rrsttgggttt.....', 'rrstttgtttt.....', 'r..tttttttt.....', '...oooooooo.....']
 ];
-function walkLegs(phase) {
-  const g = Array.from({ length: 7 }, () => Array(16).fill('.'));
-  for (const [at, hip, leg, shoe] of [[phase + Math.PI, 3, 'P', 'K'], [phase, 6, 'p', 'k']]) {      // the far leg first, a shade darker
-    const swing = Math.sin(at), up = Math.max(0, Math.cos(at)), lift = Math.round(up * 1.7), foot = 6 - lift;
-    let x = hip;
-    for (let r = 0; r <= foot; r++) {
-      const u = r / 6; x = Math.round(hip + 1 + swing * 4.2 * u + up * 2.2 * Math.sin(u * Math.PI) - (up > .3 ? u * 1.2 : 0));
-      for (let i = 0; i < 3; i++) if (x + i >= 0 && x + i < 16) g[r][x + i] = r > foot - 2 ? shoe : leg;
-    }
-    if (x + 3 < 16) g[foot][x + 3] = shoe;
+/* where a foot is through one stride: down in front, back under him along the ground, then up behind and through */
+const STEP_X = [4, 1.6, -.9, -3.4, -4.4, -2.6, .6, 3.4], STEP_Y = [0, 0, 0, 0, 1, 2, 2, 1];
+function walkLegs(frame) {
+  const g = Array.from({ length: 7 }, () => Array(16).fill('.')), put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < 16 && y >= 0 && y < 7) g[y][x] = c; };
+  for (const [f, hip, leg, shoe] of [[(frame + 4) % 8, 4, 'P', 'K'], [frame, 6, 'p', 'k']]) {      // the far leg first, a shade darker
+    const ankle = 5 - STEP_Y[f], foot = hip + STEP_X[f] * (f > 3 ? .9 : 1), bend = [.3, .5, .3, .2, .8, 2, 2.4, 1.2][f];
+    for (let r = 0; r < ankle; r++) { const u = r / 5, x = hip + (foot - hip) * u + Math.sin(Math.min(1, r / ankle) * Math.PI) * bend; for (let i = 0; i < 3; i++) put(x + i, r, leg); }
+    if (f === 4 || f === 5) { for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) put(foot + i, ankle + k, shoe); put(foot + 2, ankle + 1, shoe); put(foot - 1, ankle, shoe); }      // pushing off: the heel is up
+    else { for (let i = 0; i < 3; i++) put(foot + i, ankle, shoe); for (let i = 0; i < 4; i++) put(foot + i, ankle + 1, shoe); }
   }
   for (let i = 3; i < 11; i++) g[0][i] = 'p';
   return g.map(r => r.join(''));
@@ -26,11 +25,11 @@ function walkLegs(phase) {
 ORION_COLORS.P = shadeHex(ORION_COLORS.p, -12); ORION_COLORS.K = shadeHex(ORION_COLORS.k, -26);
 for (let i = 0; i < 8; i++) {
   const pose = 'walk' + i;
-  ORION_POSES[pose] = WALK_ARMS[[0, 0, 1, 2, 2, 2, 1, 0][i]].concat(walkLegs(i / 8 * TAU));
+  ORION_POSES[pose] = WALK_ARMS[[2, 2, 1, 0, 0, 0, 1, 2][i]].concat(walkLegs(i));
   SKIN_POSES.push(pose); orionSprites[pose] = rasterize(ORION_TOP.concat(ORION_POSES[pose]), ORION_COLORS); orionSprites[pose].hero = true;
 }
 const walkPose = steps => 'walk' + (Math.floor(steps) % 8 + 8) % 8;
-const STRIDE = 42;                                          // pixels to a full stride, so the feet never skate
+const STRIDE = 34;                                          // pixels to a full stride, so the feet never skate
 
 function strideOf(p) {
   const d = Math.abs(p.x - (p.strideX === undefined ? p.x : p.strideX)); p.strideX = p.x;

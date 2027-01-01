@@ -10,7 +10,7 @@ const BONDS = {
   acorns: [['squirrel'], 'your acorns crack the rolling ones'],
   gale: [['bird', 'hawk'], 'the tailwind gives your wings back'],
   thorns: [['rabbit', 'hedgehog'], 'brambles only tickle you'],
-  mill: [['bird', 'bat', 'owl'], 'the sails stir up air that lifts you'],
+  mill: [['bird', 'bat', 'owl'], 'hold jump above the sails and the air lifts you'],
   glow: [['lynx', 'bat', 'owl', 'fox'], 'your eyes keep the dark back'],
   tumble: [['cheetah'], 'each tumbleweed recharges your dash'],
   bees: [['giraffe'], 'bees cannot sting through your hide'],

@@ -344,7 +344,7 @@ const TRAITS = {
   rabbit: ['High hops'], bird: ['[SPACE] in air: flap twice', '[Z] in air: dive, then [SPACE] to swoop up'], lynx: ['Very high jump', 'Stand still to hide'], squirrel: ['[SPACE] hold in air: float'], cheetah: ['At top speed: runs on water and quicksand'],
   elephant: ['Every landing is a ground pound', 'Jump on a tired boss: triple damage'], gorilla: ['[Z] in air: ground pound'], bear: ['Breaks stone, bats shots back'], penguin: ['Slides under low gaps'], seal: ['[\u2193] Dive   [SPACE] hold: leap out of water'],
   wolf: ['Keep running to speed up'], fox: ['Low, long leaps', 'Foes go for the decoy'], owl: ['[SPACE] hold in air: fly', '[Z] in air: talon drop, [SPACE] to swoop up'], monkey: ['Push into a wall to cling   [\u2191] Climb', 'Arms tire: land to rest them'],
-  hawk: ['[SPACE] in air: 6 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
+  hawk: ['[SPACE] in air: 3 flaps, hold to glide', '[Z] in air: dive, then [SPACE] to swoop up'],
   bat: ['[SPACE] in air: 4 flaps, hold to glide', '[Z] in air: sonic beam straight down', 'Fits narrow gaps'],
   albatross: ['[SPACE] in air: 3 flaps, hold to soar', 'Immune to cold, slow on land'], armadillo: ['Rebounds off walls, fits low gaps', 'Sends shots back'],
   polarbear: ['Immune to cold, never slips'], camel: ['Walks on quicksand'],
@@ -1082,6 +1082,12 @@ function millSail() {                                      // one arm, pointing 
   const cloth = g.createLinearGradient(0, -4, 0, 4); cloth.addColorStop(0, '#fffdf2'); cloth.addColorStop(.5, '#f7ebcd'); cloth.addColorStop(1, '#e4d0a6'); g.beginPath(); g.moveTo(8, -2.6); g.lineTo(29.4, -4); g.quadraticCurveTo(30.6, 0, 29.4, 4); g.lineTo(8, 2.6); g.closePath(); g.fillStyle = cloth; g.fill(); g.strokeStyle = '#8a5f3f'; g.lineWidth = .7; g.lineJoin = 'round'; g.stroke();
   g.strokeStyle = 'rgba(138,95,63,.42)'; g.lineWidth = .55; for (const x of [13.4, 18.8, 24.2]) { const h = 2.6 + (x - 8) / 21.4 * 1.4; g.beginPath(); g.moveTo(x, -h); g.lineTo(x, h); g.stroke(); }
   g.fillStyle = '#6b4730'; g.fillRect(0, -.9, 30, 1.8); g.fillStyle = '#a57850'; g.fillRect(0, -.9, 30, .6); return (millArt.sail = c);
+}
+/* every windmill in the game is this one: its tower, and its sails at any angle */
+function millBody(x, y, s) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.scale(s, s); ctx.drawImage(millTower(), -24, -80, 48, 84); ctx.restore(); }
+function millSails(x, y, s, angle) {
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(angle); for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.drawImage(millSail(), -3, -8, 36, 16); }
+  disc(ctx, 0, 0, 2.4, 2.4, '#5b3c28'); disc(ctx, -.3, -.3, 1.5, 1.5, '#b98a5c'); ctx.restore();
 }
 function drawMill(x, y, s, t) {                            // standing with its foot at x, y
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(x, y); ctx.scale(s, s); disc(ctx, 2, 1, 17, 2.6, 'rgba(24,60,30,.28)'); ctx.drawImage(millTower(), -24, -80, 48, 84);

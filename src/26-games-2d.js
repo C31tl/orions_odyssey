@@ -51,17 +51,7 @@ function drawSkyThing(o, camX, t, v) {
     if (o.warn > 0 && k < 1) { ctx.fillStyle = 'rgba(255,70,70,' + (.12 + k * .26) + ')'; ctx.fillRect(x + 12, y - 5, o.w - 24, 10); if (Math.floor(t * 12) % 2) { ctx.fillStyle = '#fff59a'; for (let q = 14; q < (o.w - 24) * k; q += 14) ctx.fillRect(x + q, y - 1, 6, 2); } }
     if (on) zigzag(x + 10, y, x2 - 10, y, t);
   } else {
-    poly(ctx, [[x - 13, o.ground], [x - 6, y], [x + 6, y], [x + 13, o.ground]], '#d8c49c');
-    poly(ctx, [[x - 8, y + 2], [x, y - 12], [x + 8, y + 2]], '#b4483a');
-    ctx.fillStyle = '#6e4a2c'; ctx.fillRect(x - 3, o.ground - 11, 6, 11);
-    for (let k = 0; k < 4; k++) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(o.turn + k * Math.PI / 2);
-      ctx.fillStyle = '#2b1b30'; ctx.fillRect(4, -4, o.len - 1, 8);
-      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(4, -1, o.len - 4, 2);
-      for (let r = 9; r < o.len; r += 8) { ctx.fillStyle = (r / 8 | 0) % 2 ? '#fff4dc' : '#e86a5a'; ctx.fillRect(r, -3, 6, 6); }
-      ctx.restore();
-    }
-    outlineCircle(x, y, 4, '#c8a060');
+    millBody(x, o.ground, (o.ground - y) / 46); millSails(x, y, o.len / 29.6, o.turn);
   }
 }
 GAMES[0] = {

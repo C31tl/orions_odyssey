@@ -116,11 +116,27 @@ dressed('thorns', {
   watch() { for (const o of sigObjs('7')) { const h = this.height(o); if (gone(o, 'up', h > 10)) { FX.dust(o.x, GY, 6, soilNow(), 60); FX.leaves(o.x, GY - 12, 5, ['#5da43f', '#8fd06a'], 60); } } }
 });
 
+/* the mill whose sails can be ridden: the same tower as on the hills, on a cobbled pier down to the ground */
+function drawSailTower(x, y) {
+  const S = 2.3, foot = y + 46 * S, by = Math.max(groundUnder(x, y + 20), foot - 4), w = 25 * S;
+  if (by > foot - 6) {
+    ctx.fillStyle = '#574f4a'; ctx.fillRect(x - w / 2 - 2, foot - 5, w + 4, by - foot + 5);
+    for (let yy = foot - 1, r = 0; yy < by; yy += 7, r++) for (let q = -3; q <= 3; q++) { const cx = x + q * 9.4 + (r % 2 ? 4.7 : 0) - 2; if (Math.abs(cx - x) > w / 2 - 3) continue; const lit = clamp(.8 - (cx - x + w / 2) / w * .7 + hash2(q + 9, r) * .2, 0, 1); disc(ctx, cx, yy + 2, 4.5, 3.1, mixHex('#857b73', '#cbc2b6', lit)); disc(ctx, cx - .9, yy + 1, 2.4, 1.1, 'rgba(255,252,240,.3)'); }
+    ctx.fillStyle = '#8d8279'; ctx.fillRect(x - w / 2 - 5, foot - 6, w + 10, 5); ctx.fillStyle = '#c9c0b4'; ctx.fillRect(x - w / 2 - 5, foot - 6, w + 10, 1.6);
+  }
+  millBody(x, foot - 4, S);
+}
+function drawUpdraft(x) {                                   // curls of wind climbing off the sails, fading out where the lift does
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 2; const lo = GY - 2 * T, hi = GY - 11 * T;
+  for (let i = 0; i < 9; i++) { const u = (G.time * .34 + i * .381) % 1, y = lerp(lo, hi, u), sx = x + (hash2(i, 5) - .5) * 136, a = Math.sin(u * Math.PI) * .85; ctx.strokeStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')'; ctx.beginPath(); for (let q = 0; q <= 26; q += 3) ctx.lineTo(sx + Math.sin((y + q) * .11 + i) * 3.4, y + q); ctx.stroke(); }
+  ctx.restore();
+}
 SailMover.prototype.draw = function () {
   const hx = this.hx, hy = this.hy, x = this.x, y = this.y, w = this.w, cx = x + w / 2, a = Math.atan2(y + 4 - hy, cx - hx), L = Math.hypot(cx - hx, y + 4 - hy); shadowAt(cx, y + 10, 18, .2);
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); poly(ctx, [[10, 1], [L - 5, 1], [L - 5, 14], [10, 9]], 'rgba(90,60,34,.95)'); poly(ctx, [[11, 2], [L - 6, 2], [L - 6, 12.6], [11, 8]], '#f4e8d0'); ctx.fillStyle = 'rgba(150,110,70,.65)'; for (let i = 0; i < 4; i++) ctx.fillRect(15 + i * (L - 24) / 4, 2, 1.1, 9.4); ctx.fillRect(11, 6, L - 17, 1); inkLine([[0, 0], [L, 0]], 4.4, '#3f2816'); inkLine([[0, -.6], [L, -.6]], 2.2, '#a87c4c'); ctx.restore();
-  ctx.fillStyle = '#4a2a18'; ctx.fillRect(x - 1, y - .6, w + 2, 9.6); ctx.fillStyle = '#d9583e'; ctx.fillRect(x, y + 4.6, w, 3.6); ctx.fillStyle = '#fff1d6'; ctx.fillRect(x, y, w, 4.6); ctx.fillStyle = '#d8bd92'; for (let i = 7; i < w; i += 8) ctx.fillRect(x + i, y, 1, 4.6); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, 1); for (const d of [2, w - 4]) ctx.fillStyle = '#ffd75a', ctx.fillRect(x + d, y + 5.6, 2, 1.6);
-  disc(ctx, hx, hy, 8.4, 8.4, '#2e1c10'); disc(ctx, hx, hy, 7, 7, '#8d6640'); disc(ctx, hx - .6, hy - .8, 4.4, 4.4, '#c99b66'); disc(ctx, hx, hy, 1.8, 1.8, '#3f2816');
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(hx, hy); ctx.rotate(a); ctx.scale(L / 30, 1.75); ctx.drawImage(millSail(), -3, -8, 36, 16); ctx.restore();
+  /* the board at its tip to stand on: the same timber and cloth */
+  ctx.fillStyle = '#4a2f1f'; ctx.fillRect(x - 1, y - .6, w + 2, 9.6); ctx.fillStyle = '#8a5f3f'; ctx.fillRect(x, y + 4.4, w, 3.8); ctx.fillStyle = '#a57850'; ctx.fillRect(x, y + 4.4, w, 1.2); ctx.fillStyle = '#f7ebcd'; ctx.fillRect(x, y, w, 4.4); ctx.fillStyle = '#c9ae82'; for (let i = 7; i < w; i += 8) ctx.fillRect(x + i, y, 1, 4.4); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, 1.2);
+  disc(ctx, hx, hy, 6.4, 6.4, '#3d2718'); disc(ctx, hx, hy, 5.2, 5.2, '#5b3c28'); disc(ctx, hx - .6, hy - .7, 3.3, 3.3, '#b98a5c');
 };
 dressed('glow', { watch(s) { for (const o of sigObjs('9')) if (gone(o, 'eaten', !!o.gone)) { FX.glow(o.x, o.y, 60, '#d8ff8a', .6); FX.ring(o.x, o.y, 34, '#e4ff9c'); FX.sparks(o.x, o.y, 10, '#efffb8'); } } });
 

@@ -250,8 +250,12 @@ const MECH = [
     g.coins(8 + Math.floor(gap / 2) - 1, h + 4, 3); g.put(8 + gap + 2, 1, 'e');
   },
   start(s) { for (const o of sigObjs('8')) for (let i = 0; i < 3; i++) G.movers.push(new SailMover(o.x, o.y + 8, i * TAU / 3 + o.x)); },
-  update(s, dt, p) { if (bonded('mill') && !p.diving && !p.onGround && sigObjs('8').some(o => Math.abs(mid(p) - o.x) < 84) && p.y > GY - 9 * T) { if (p.vy > -40) p.vy = approach(p.vy, -40, 1500 * dt); } },
-  draw() { for (const o of sigObjs('8')) { drawPost(o.x, o.y + 10, 12, 'pale'); } } },
+  /* the air off the sails: it never holds anyone up by itself. Hold jump and it carries you, less and less towards its top */
+  update(s, dt, p) {
+    if (!bonded('mill') || p.diving || p.onGround || p.inWater || !Keys.is('jump') || !sigObjs('8').some(o => Math.abs(mid(p) - o.x) < 76)) return;
+    const k = clamp((p.y - (GY - 11 * T)) / (4 * T), 0, 1); if (k > 0 && p.vy > -110 * k) p.vy = approach(p.vy, -110 * k, 1500 * k * dt);
+  },
+  draw() { for (const o of sigObjs('8')) { drawSailTower(o.x, o.y + 8); if (bonded('mill')) drawUpdraft(o.x); } } },
 { key: 'glow', name: 'Glow Worms', line: 'Your light is fading. Gather glow worms to feed it.', mk: '9', w: 36, dark: true,
   make(g, k) {
     g.plat(5, 6, 26, '#');
